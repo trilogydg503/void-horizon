@@ -38,3 +38,23 @@ export function requestSource(details: SourceDetails): string {
   }
   return details.referrer;
 }
+
+/** The fields read to find a request's top-level document; structural for unit tests. */
+export interface TopDetails {
+  readonly initiatorOrigin?: string | undefined;
+  readonly frame?: { readonly top?: { readonly url: string } | null } | null | undefined;
+}
+
+/**
+ * URL of the top-level document a request belongs to, for per-site exceptions.
+ * Falls back to the initiator (e.g. service workers). Unknown means no exception applies.
+ */
+export function requestTopUrl(details: TopDetails): string {
+  try {
+    const url = details.frame?.top?.url;
+    if (url) return url;
+  } catch {
+    // The frame may already be gone.
+  }
+  return details.initiatorOrigin ?? '';
+}

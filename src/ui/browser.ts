@@ -47,28 +47,62 @@ function render(state: BrowserState): void {
   element('real-url').title = active?.url ?? '';
   element('message').textContent = state.message;
   element<HTMLSelectElement>('provider').value = state.provider;
-  renderShield(state.shield);
+  renderShield(state, active);
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
 }
 
+type TabView = BrowserState['tabs'][number];
+const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : version;
+
 /** Shield state comes from the main process; OFF is never presented as protection. */
-function renderShield(shield: BrowserState['shield']): void {
+function renderShield(state: BrowserState, active: TabView | undefined): void {
+  const shield = state.shield;
   const names = shield.lists.map((list) => list.title).join(' + ');
-  const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : version;
   const dates = [...new Set(shield.lists.map((list) => dated(list.version)))].join(', ');
-  const active = shield.state === 'active';
+  const protecting = shield.state === 'active';
+  const site = active?.site ?? null;
+  const siteOff = protecting && site !== null && active?.shieldOff === true;
   const label = element('shield');
-  label.textContent = active ? `Horizon Shield · On · ${names}` : 'Horizon Shield · OFF · filter lists failed to load';
-  label.classList.toggle('off', !active);
-  element('shield-notice').textContent = active
-    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists are not updated automatically yet, and per-site exceptions are not available yet.`
+  label.textContent = !protecting ? 'Horizon Shield · OFF · filter lists failed to load'
+    : siteOff ? `Horizon Shield · Off for ${site}` : `Horizon Shield · On · ${names}`;
+  label.classList.toggle('off', !protecting);
+  label.classList.toggle('site-off', siteOff);
+  label.setAttribute('aria-expanded', String(state.panelOpen));
+  element('shield-notice').textContent = protecting
+    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists are not updated automatically yet. Use the Horizon Shield button to turn it off for one site.`
     : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
+
+  document.documentElement.classList.toggle('overlay', state.panelOpen);
+  element('backdrop').hidden = !state.panelOpen;
+  const panel = element('shield-panel');
+  const opening = panel.hidden && state.panelOpen;
+  panel.hidden = !state.panelOpen;
+  if (!state.panelOpen) return;
+  element('panel-state').textContent = !protecting ? `Off for this session: ${shield.detail}`
+    : site === null ? 'On. This tab has no website.'
+    : siteOff ? `Off for ${site}. You turned it off; other sites stay protected.` : `On for ${site}.`;
+  const toggle = element<HTMLButtonElement>('panel-toggle');
+  toggle.hidden = !protecting || site === null;
+  toggle.textContent = siteOff ? `Turn back on for ${site}` : `Turn off for ${site ?? ''}`;
+  element<HTMLButtonElement>('panel-reload').hidden = site === null;
+  element('panel-note').textContent = site === null ? '' : 'Changes apply to new requests right away. Reload to apply them to what this page already loaded.';
+  element('count-page').textContent = String(active?.blocked ?? 0);
+  element('count-total').textContent = String(state.blockedTotal);
+  element('panel-lists').textContent = protecting
+    ? `Lists: ${shield.lists.map((list) => `${list.title} ${dated(list.version)}`).join(', ')} · bundled, not updated automatically`
+    : 'No filter lists loaded.';
+  if (opening) {
+    const rect = label.getBoundingClientRect();
+    panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - panel.offsetWidth - 8))}px`;
+    (toggle.hidden ? panel : toggle).focus();
+  }
 }
 
 address.addEventListener('input', () => { editing = true; if (current?.activeId) drafts.set(current.activeId, address.value); });
 // Capture phase: Escape discards an address edit first; otherwise it stops a loading page.
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
+  if (current?.panelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
   if (event.target === address && id && (editing || drafts.has(id))) {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
@@ -85,5 +119,13 @@ element<HTMLSelectElement>('provider').addEventListener('change', (event) => {
   const provider = (event.target as HTMLSelectElement).value;
   if (provider === 'bing' || provider === 'duckduckgo') void command({ action: 'search-provider', provider });
 });
+const activeTab = (): TabView | undefined => current?.tabs.find((tab) => tab.id === current?.activeId);
+element('shield').addEventListener('click', () => { void command({ action: 'shield-panel', open: !current?.panelOpen }); });
+element('backdrop').addEventListener('click', () => { void command({ action: 'shield-panel', open: false }); });
+element('panel-toggle').addEventListener('click', () => {
+  const tab = activeTab();
+  if (tab) void command({ action: 'shield-site', id: tab.id, enabled: tab.shieldOff });
+});
+element('panel-reload').addEventListener('click', () => { void command({ action: 'reload' }); });
 horizon.subscribe(render);
 void command({ action: 'state' });

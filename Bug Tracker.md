@@ -229,7 +229,7 @@ this session neither restores nor regenerates icon assets.
   Website page backgrounds are unchanged. `tools/patches/BUG-009-010_new_tab_surface_and_menu.py`.
 - **Verification:** Automated PASS (shell 21/21; regression red on unfixed source).
   Real-window screenshot shows the dark surface and the notice.
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `971e3d5`.
 
 ## BUG-010 — Electron's default application menu is shown
 
@@ -247,4 +247,4 @@ this session neither restores nor regenerates icon assets.
   copy/paste in the address bar still works without the menu (one-off real-app probe:
   Ctrl+A, Ctrl+C, Ctrl+V round-trip). That probe used the real system clipboard and
   overwrote the owner's clipboard text. It is not repeated in the automated suite.
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `971e3d5`.

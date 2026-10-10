@@ -24,8 +24,12 @@ test('special networks and unsupported schemes never become clear-web navigation
 });
 
 test('privileged command payloads are bounded and exact', () => {
-  for (const payload of [null, [], 'new-tab', {}, { action: 'close', id: -1 }, { action: 'close', id: 1.2 }, { action: 'new-tab', extra: true }, { action: 'navigate', input: 'x'.repeat(4097) }, { action: 'search-provider', provider: 'attacker' }])
+  for (const payload of [null, [], 'new-tab', {}, { action: 'close', id: -1 }, { action: 'close', id: 1.2 }, { action: 'new-tab', extra: true }, { action: 'navigate', input: 'x'.repeat(4097) }, { action: 'search-provider', provider: 'attacker' },
+    { action: 'shield-site', id: 1 }, { action: 'shield-site', id: 1, enabled: 'yes' }, { action: 'shield-site', id: 0, enabled: true },
+    { action: 'shield-site', id: 1, enabled: true, site: 'example.com' }, { action: 'shield-panel', open: 1 }, { action: 'shield-panel' }])
     assert.throws(() => parseCommand(payload));
   assert.deepEqual(parseCommand({ action: 'close', id: 1 }), { action: 'close', id: 1 });
   assert.deepEqual(parseCommand({ action: 'navigate', input: 'hello' }), { action: 'navigate', input: 'hello' });
+  assert.deepEqual(parseCommand({ action: 'shield-site', id: 2, enabled: false }), { action: 'shield-site', id: 2, enabled: false });
+  assert.deepEqual(parseCommand({ action: 'shield-panel', open: true }), { action: 'shield-panel', open: true });
 });

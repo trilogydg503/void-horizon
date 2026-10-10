@@ -3,6 +3,8 @@ import { BaseWindow, WebContentsView, session, type Input } from 'electron';
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
 import type { BrowsingProfile } from './profiles';
+import type { RequestDecisionEvent } from './shield/pipeline';
+import { siteOf } from './shield/site';
 import { TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
@@ -17,6 +19,12 @@ export class BrowserShell {
   private provider: SearchProvider = 'duckduckgo';
   private closing = false;
   private readonly unregister: () => void;
+  private readonly blocked = new Map<number, number>();
+  private blockedTotal = 0;
+  private readonly counted = new Set<number>();
+  private readonly stopObserving: () => void;
+  private publishTimer: NodeJS.Timeout | undefined;
+  private panelOpen = false;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus) {
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
@@ -27,8 +35,11 @@ export class BrowserShell {
       preload: path.join(root, 'out/src/main/ui-preload.js'),
     } });
     this.window.contentView.addChildView(this.ui);
+    // Transparent view so the Shield panel can float over the page while the UI is raised.
+    this.ui.setBackgroundColor('#00000000');
     this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input) });
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
+    this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
@@ -49,7 +60,7 @@ export class BrowserShell {
       });
     });
     this.window.on('closed', () => {
-      this.unregister(); this.tabs.dispose();
+      this.unregister(); this.stopObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
     });
@@ -63,12 +74,18 @@ export class BrowserShell {
 
   state(): BrowserState {
     return {
-      tabs: this.tabs.all.map((tab) => ({
-        id: tab.id, title: tab.contents.getTitle().slice(0, 512), url: tab.contents.getURL(),
-        loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(),
-        canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
-      })),
+      tabs: this.tabs.all.map((tab) => {
+        const url = tab.contents.getURL();
+        const site = siteOf(url) ?? null;
+        return {
+          id: tab.id, title: tab.contents.getTitle().slice(0, 512), url,
+          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(),
+          canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
+          site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
+        };
+      }),
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.shieldStatus,
+      blockedTotal: this.blockedTotal, panelOpen: this.panelIsOpen(),
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
     };
   }
@@ -76,6 +93,8 @@ export class BrowserShell {
   async command(command: BrowserCommand): Promise<BrowserState> {
     const tab = this.tabs.active;
     if (tab && (command.action === 'back' || command.action === 'forward' || command.action === 'reload')) this.messages.delete(tab.id);
+    // Tab changes stack website views above the UI; close the panel first.
+    if (command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
     switch (command.action) {
       case 'state': break;
       case 'new-tab': this.tabs.createTab(this.profile); this.focusAddress(); break;
@@ -110,6 +129,18 @@ export class BrowserShell {
       case 'reload': tab?.contents.reload(); break;
       case 'stop': tab?.contents.stop(); break;
       case 'search-provider': this.provider = command.provider; break;
+      case 'shield-site': {
+        const target = this.tabs.all.find((item) => item.id === command.id);
+        if (!target) throw new Error('Tab does not belong to this window');
+        if (this.shieldStatus.state !== 'active') throw new Error('Horizon Shield is not active');
+        // The site is derived here from the tab's real URL, never taken from the UI.
+        const site = siteOf(target.contents.getURL());
+        if (site === undefined) throw new Error('This tab has no website');
+        // Applies to new requests; never reloads a page on its own (Audio is King).
+        this.profile.pipeline.exceptions.set(site, !command.enabled);
+        break;
+      }
+      case 'shield-panel': this.setPanel(command.open); break;
     }
     this.publish();
     return this.state();
@@ -117,8 +148,49 @@ export class BrowserShell {
 
   private publish(): void {
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
+    for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
       this.ui.webContents.send(STATE_CHANNEL, this.state());
+  }
+
+  private schedulePublish(): void {
+    // Bursts of blocked requests are batched into one state update.
+    if (this.publishTimer !== undefined) return;
+    this.publishTimer = setTimeout(() => { this.publishTimer = undefined; this.publish(); }, 200);
+  }
+
+  /** Counts rule blocks once per request; a tab's count restarts when it starts loading a page. */
+  private observe(event: RequestDecisionEvent): void {
+    const id = event.webContentsId;
+    if (id === undefined || !this.tabs.has(id)) return;
+    if (event.resourceType === 'mainFrame') {
+      if (this.blocked.delete(id)) this.schedulePublish();
+      return;
+    }
+    if (event.decision.action !== 'block' || this.counted.has(event.requestId)) return;
+    this.counted.add(event.requestId);
+    if (this.counted.size > 4096) this.counted.delete(this.counted.values().next().value as number);
+    this.blocked.set(id, (this.blocked.get(id) ?? 0) + 1);
+    this.blockedTotal += 1;
+    this.schedulePublish();
+  }
+
+  private panelIsOpen(): boolean {
+    // A popup or new tab view added on top hides the panel; report what is actually visible.
+    if (this.panelOpen && this.window.contentView.children.at(-1) !== this.ui) this.panelOpen = false;
+    return this.panelOpen;
+  }
+
+  /** The panel is drawn by the trusted UI, so the UI view is raised above website views while open. */
+  private setPanel(open: boolean): void {
+    if (this.window.isDestroyed() || this.panelIsOpen() === open) return;
+    this.panelOpen = open;
+    if (open) {
+      this.window.contentView.addChildView(this.ui);
+      this.ui.webContents.focus();
+    } else {
+      this.window.contentView.addChildView(this.ui, 0);
+    }
   }
 
   private focusAddress(): void {

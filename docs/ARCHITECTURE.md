@@ -28,7 +28,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 | Area | Responsibility | Spike module |
 | --- | --- | --- |
 | Main process | Tab/session lifecycle, navigation policy, permissions | `src/main/tabs.ts`, `profiles.ts`, `navigation-policy.ts`, `permissions.ts`, `hardening.ts` |
-| Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/`; Shield panel pending |
+| Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/` (incl. Shield panel) |
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
 | Profile storage | Settings/bookmarks/history | Not built yet (Phase 2) |
@@ -261,3 +261,52 @@ decisions, tampering, path escape, size limit, non-list, and declined/accepted f
 paths. Spike 87/87 (`source-context`, `redirect-surrogate`). Shell 20/20 (On and OFF
 rendering). The launcher test passed. The production toolbar was read back over a
 test-only DevTools port. The failure dialog's native appearance is NOT RUN manually.
+
+## Phase 1b Shield controls (Session 3)
+
+**Site key.** `shield/site.ts` `siteOf()` returns the registrable domain via tldts with
+`allowPrivateDomains: true`, so `alice.github.io` ≠ `bob.github.io` and
+`example.com.attacker.test` is `attacker.test`. IPs are their own site, and non-web
+URLs have no site.
+
+**Exceptions.** `shield/exceptions.ts` `SiteExceptions` (bounded to 1000) lives on each
+`PolicyPipeline`, so the scope is per profile/session and private profiles start
+empty. A request belongs to the site of its **top-level document**
+(`requestTopUrl()`: `details.frame.top.url`, else `initiatorOrigin`; unknown means no
+exception, which fails protected). Documents use their own URL. When it matches, the
+pipeline skips the engine (`decision.action: 'exception'`) and `$csp` injection, and
+`cosmetics.ts` injects no CSS. The pipeline still owns the only `webRequest` hooks.
+
+**Command.** `shield-site {id, enabled}` is validated by `parseCommand`. The main
+process derives the site from the tab's actual URL; the UI never supplies a site
+string. It refuses when Shield is unprotected or the tab has no website. It never
+reloads (Audio is King): the panel says changes apply to new requests and offers an
+explicit Reload. Already-injected CSS stays until the page reloads.
+
+**Counters.** `BrowserShell` subscribes one `PolicyPipeline` observer (removed when the
+window closes). It counts `block` decisions only, once per request ID (bounded ID set),
+attributed by `webContentsId` to its own tabs. A tab's count resets at that tab's next
+`mainFrame` request, i.e. "since this tab last started loading a page". The window total
+covers this window's tabs since launch. Updates are batched into one publish per
+200 ms. Engine-error fail-closed blocks and exceptions are not counted.
+
+**Panel and z-order.** Website views stack above the UI view. To draw the panel, the
+`shield-panel {open}` command raises the UI view to the top (`addChildView`). The UI
+view background is transparent, and `html.overlay` makes the area below the toolbar
+transparent, so the live page stays visible and running under the floating panel.
+Clicking the backdrop, pressing Escape, and tab/navigation commands close it (the UI
+view returns to index 0). `panelIsOpen()` reports the panel closed if any view (e.g. a
+popup tab) is stacked above the UI.
+
+**New-tab surface (BUG-009).** Idle, never-navigated, non-popup tabs keep their view
+hidden, so the UI's dark new-tab surface shows instead of a white `about:blank`.
+
+**Verification:** unit 29/29 (site keys, look-alikes, private suffixes, exception bounds,
+top-document attribution, command validation). Shell 26/26: the count equals the
+ad/tracker requests an unprotected session sent to the server (6 for `basic.html`);
+the exception via real panel clicks causes no reload, background audio keeps
+advancing, an explicit reload then loads blocked requests and shows hidden elements,
+`cdn.localhost` stays blocked, the private profile is unaffected, and restore plus
+Escape work. Real-window screenshots of the panel (On and Off states) over a live
+fixture page are not checked in. NOT RUN: keyboard-only panel navigation with a
+screen reader, high-contrast mode.

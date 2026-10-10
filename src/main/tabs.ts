@@ -73,6 +73,10 @@ export class TabManager {
     return [...this.tabs.values()];
   }
 
+  has(id: number): boolean {
+    return this.tabs.has(id);
+  }
+
   get active(): Tab | undefined {
     return this.activeId === undefined ? undefined : this.tabs.get(this.activeId);
   }

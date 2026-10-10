@@ -2,6 +2,7 @@ import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import { isWebUrl } from '../navigation-policy';
 import { COSMETIC_CHANNELS } from './ghostery';
 import { PolicyPipeline } from './pipeline';
+import { siteOf } from './site';
 import type { DomFeatures } from './shield';
 
 const MAX_FEATURES = 4096;
@@ -32,6 +33,10 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
     }
     const pipeline = PolicyPipeline.forSession(event.sender.session);
     if (pipeline === undefined) {
+      return;
+    }
+    // "Off for this site": no cosmetic hiding on that site's pages.
+    if (pipeline.exceptions.has(siteOf(url))) {
       return;
     }
     let dom: DomFeatures | undefined;

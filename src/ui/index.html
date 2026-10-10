@@ -5,8 +5,18 @@
   <header>
     <div class="top"><span class="brand">VOID HORIZON</span><div id="tabs" role="tablist" aria-label="Browser tabs"></div><button id="new-tab" title="New tab (Ctrl+T)" aria-label="New tab">+</button></div>
     <form id="navigation"><button id="back" type="button" title="Back (Alt+Left)" aria-label="Back">←</button><button id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">→</button><button id="reload" type="button" title="Reload (Ctrl+R)" aria-label="Reload">↻</button><button id="stop" type="button" aria-label="Stop loading">×</button><input id="address" aria-label="Address or search" autocomplete="off" spellcheck="false" placeholder="Search or enter an HTTPS address"><button type="submit">Go</button><select id="provider" aria-label="Search provider"><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></form>
-    <div class="status"><span id="security">New tab</span><span id="real-url" aria-label="Current page URL"></span><span id="shield" class="shield">Horizon Shield</span><span id="message" role="status">Development preview</span></div>
+    <div class="status"><span id="security">New tab</span><span id="real-url" aria-label="Current page URL"></span><button id="shield" class="shield" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shield-panel" title="Horizon Shield panel">Horizon Shield</button><span id="message" role="status">Development preview</span></div>
   </header>
+  <div id="backdrop" hidden></div>
+  <section id="shield-panel" role="dialog" aria-labelledby="panel-title" tabindex="-1" hidden>
+    <h2 id="panel-title">Horizon Shield</h2>
+    <p id="panel-state"></p>
+    <div class="panel-row"><button id="panel-toggle" type="button"></button><button id="panel-reload" type="button">Reload page</button></div>
+    <p id="panel-note" class="muted"></p>
+    <dl class="counts"><div><dt>Blocked on this page</dt><dd id="count-page">0</dd></div><div><dt>Blocked in this window</dt><dd id="count-total">0</dd></div></dl>
+    <p class="muted">Counts network requests stopped by filter rules since the page started loading. Hidden page elements are not counted.</p>
+    <p id="panel-lists" class="muted"></p>
+  </section>
   <main><div class="welcome"><p class="eyebrow">OWN YOUR HORIZON.</p><h1>Room to explore.</h1><p>Enter an address or search above.</p><p id="shield-notice" class="notice">Development preview.</p></div></main>
   <script type="module" src="browser.js"></script>
 </body></html>

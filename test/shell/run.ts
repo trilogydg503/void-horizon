@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, dialog, Menu, WebContentsView, type WebContents } from 'electron';
+import { app, dialog, Menu, session, WebContentsView, type WebContents } from 'electron';
 import { applyAppHardening } from '../../src/main/hardening';
 import { BrowserShell } from '../../src/main/browser-shell';
-import { createNormalProfile } from '../../src/main/profiles';
+import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { isWebsiteTab, WEBSITE_WEB_PREFERENCES } from '../../src/main/tabs';
@@ -134,6 +134,84 @@ async function run(): Promise<void> {
     assert.equal(first.view.getBounds().y, 132);
     assert.equal(second.view.getVisible(), false);
     pass('new tabs inherit protection and their own status; activation reserves browser chrome');
+
+    // Counters: a page's blocked count equals what an unprotected session actually sends.
+    const control = new WebContentsView({ webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: session.fromPartition('shell-unprotected-control') } });
+    shell.window.contentView.addChildView(control);
+    await control.webContents.loadURL(`${fixture.origin('site')}/basic.html?t=countctl`);
+    await delay(1500);
+    const expectedBlocked = fixture.seen('countctl', 'ads').length + fixture.seen('countctl', 'tracker').length;
+    shell.window.contentView.removeChildView(control);
+    control.webContents.close();
+    assert.ok(expectedBlocked >= 5, `negative control saw ${expectedBlocked}`);
+    await command({ action: 'activate', id: second.id });
+    const totalBefore = shell.state().blockedTotal;
+    const blockedOn = (id: number): number => shell.state().tabs.find((tab) => tab.id === id)?.blocked ?? -1;
+    await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=count` });
+    await wait(() => blockedOn(second.id) === expectedBlocked).catch(() => undefined);
+    await delay(500);
+    assert.equal(blockedOn(second.id), expectedBlocked);
+    assert.equal(shell.state().blockedTotal - totalBefore, expectedBlocked);
+    assert.equal(fixture.seen('count', 'ads').length + fixture.seen('count', 'tracker').length, 0);
+    pass('per-page blocked count equals the requests an unprotected session sends; no duplicates');
+
+    // Per-site exception from the Shield panel: explicit, no automatic reload, playback continues.
+    await shell.tabs.navigate(first, `${fixture.origin('site')}/media.html?t=excmedia`);
+    await first.contents.executeJavaScript("window.__marker = 'kept'; document.querySelector('audio').play()", true);
+    await wait(() => first.contents.isCurrentlyAudible());
+    await second.contents.executeJavaScript("window.__marker = 'kept'");
+    await evaluate(ui, "document.getElementById('shield').click()");
+    await wait(() => shell.window.contentView.children.at(-1) === shell.ui);
+    await wait(async () => evaluate<boolean>(ui, "!document.getElementById('shield-panel').hidden"));
+    assert.equal(await evaluate(ui, "document.getElementById('panel-state').textContent"), 'On for site.localhost.');
+    assert.equal(await evaluate(ui, "document.getElementById('count-page').textContent"), String(expectedBlocked));
+    const audioBefore = await evaluate<number>(first.contents, "document.querySelector('audio').currentTime");
+    await evaluate(ui, "document.getElementById('panel-toggle').click()");
+    await wait(async () => evaluate<boolean>(ui, "document.getElementById('shield').textContent === 'Horizon Shield · Off for site.localhost'"));
+    assert.equal(profile.pipeline.exceptions.has('site.localhost'), true);
+    await delay(400);
+    assert.ok(await evaluate<number>(first.contents, "document.querySelector('audio').currentTime") > audioBefore);
+    assert.equal(await evaluate(first.contents, 'window.__marker'), 'kept');
+    assert.equal(await evaluate(second.contents, 'window.__marker'), 'kept');
+    pass('Shield panel turns protection off for one site without reloading or interrupting playback');
+
+    await evaluate(ui, "document.getElementById('panel-reload').click()");
+    await wait(() => fixture.seen('count', 'ads').length > 0 && !second.contents.isLoading());
+    await delay(800);
+    assert.equal(blockedOn(second.id), 0);
+    assert.notEqual(await evaluate(second.contents, "getComputedStyle(document.getElementById('ad-banner')).display"), 'none');
+    pass('after an explicit reload the excepted site loads its blocked requests and hidden elements');
+
+    await command({ action: 'new-tab' });
+    const other = shell.tabs.active!;
+    assert.equal(shell.window.contentView.children[0], shell.ui);
+    await command({ action: 'navigate', input: `${fixture.origin('cdn')}/frame.html?t=excother` });
+    await wait(() => !other.contents.isLoading() && other.contents.getURL().includes('excother'));
+    await delay(600);
+    assert.equal(fixture.seen('excother', 'ads').length, 0);
+    assert.ok(fixture.seen('excother', 'cdn').length > 0);
+    const privateProfile = createPrivateProfile(profile.pipeline.shieldEngine);
+    assert.equal(privateProfile.pipeline.exceptions.has('site.localhost'), false);
+    await disposePrivateProfile(privateProfile);
+    await command({ action: 'close', id: other.id });
+    pass('the exception is scoped: other sites and private profiles stay protected');
+
+    await command({ action: 'activate', id: second.id });
+    await evaluate(ui, "document.getElementById('shield').click()");
+    await wait(async () => evaluate<boolean>(ui, "!document.getElementById('shield-panel').hidden"));
+    assert.match(await evaluate<string>(ui, "document.getElementById('panel-state').textContent"), /^Off for site\.localhost\./);
+    await evaluate(ui, "document.getElementById('panel-toggle').click()");
+    await wait(() => !profile.pipeline.exceptions.has('site.localhost'));
+    ui.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    ui.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    await wait(() => shell.window.contentView.children[0] === shell.ui);
+    await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=restored` });
+    await wait(() => !second.contents.isLoading() && second.contents.getURL().includes('restored'));
+    await delay(800);
+    assert.equal(fixture.seen('restored', 'ads').length, 0);
+    assert.equal(await evaluate(ui, "document.getElementById('shield').textContent"), 'Horizon Shield · On · Test-only fixture');
+    await first.contents.executeJavaScript("document.querySelector('audio').pause()");
+    pass('protection is restored from the panel; Escape closes the panel');
 
     await evaluate(ui, `const frame = document.createElement('iframe'); frame.id = 'csp-probe'; frame.src = ${JSON.stringify(fixture.origin('site') + '/popup.html?t=csp')}; document.body.append(frame);`);
     await wait(() => ui.mainFrame.frames.length > 0);

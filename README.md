@@ -5,10 +5,10 @@ tracker blocking (**Horizon Shield**).
 
 > **Status: Phase 1b in progress — real Horizon Shield baseline.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
-> hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. Not yet:
-> list updates, Balanced/Strict modes, per-site exceptions, the Shield panel and
-> counters. This is a development preview. Daily-driver and Brave-replacement gates
-> have not passed.
+> hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
+> Shield panel shows blocked-request counts and can turn Shield off for one site.
+> Not yet: list updates, a Strict mode, saved exceptions. This is a development
+> preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
 
@@ -21,6 +21,9 @@ tracker blocking (**Horizon Shield**).
 - `.onion`/`.i2p` address explanation; never submitted to clear-web search
 - Back, forward, reload, stop and keyboard shortcuts; unsaved-page Stay/Leave prompt
 - Icon-backed development desktop launcher, without an installer or admin rights
+- New tabs show the dark VOID new-tab surface; no generic application menu
+- Horizon Shield panel (toolbar button): per-page and per-window blocked counts and
+  "Turn off for <site>" / "Turn back on", with an explicit Reload button
 
 - Website tabs as sandboxed, context-isolated `WebContentsView`s with no Node access
 - Horizon Shield network blocking (Ghostery engine) attached to every session before
@@ -40,9 +43,8 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Shield panel with per-navigation/session counters, Balanced/Strict/Off-for-this-site
-modes and scoped exceptions (rest of Phase 1b); list updates with last-known-good
-rollback (Phase 2); request inspector, downloads, bookmarks/history/session restore,
+Strict mode with a reviewed annoyance list (needs a licensed list first); saved
+exceptions and list updates with last-known-good rollback (Phase 2); request inspector, downloads, bookmarks/history/session restore,
 permission prompts, find/zoom and packaging. Phase 1c brings basic downloads. Phases
 are defined in `AGENTS.md`.
 
@@ -135,8 +137,23 @@ Do not treat that behavior as a completed safe-download feature.
   unparsable, VOID HORIZON shows an error with **Quit** (default) or **Browse without
   protection**. In the second case, the toolbar shows **Horizon Shield · OFF** in red
   for the whole session. Protection is never silently dropped.
-- Toolbar: **Horizon Shield · On · EasyList + EasyPrivacy**; the new-tab page shows the
-  list date.
+- Toolbar button: **Horizon Shield · On · EasyList + EasyPrivacy**. Click it (Escape or
+  a click outside closes it) to open the **Shield panel**:
+  - **Blocked on this page:** network requests stopped by a filter rule since this tab
+    last started loading a page, each request counted once. **Blocked in this window:**
+    the same, for all of this window's tabs since launch. Hidden page elements and bytes
+    are not counted, and nothing is estimated.
+  - **Turn off for `<site>`** adds an explicit exception for the site (registrable
+    domain, e.g. `bbc.co.uk`; `alice.github.io` and `bob.github.io` are separate). On
+    that site's pages, network rules, `$csp` rules and element hiding are skipped. Every
+    other site stays protected, and the toolbar shows **Horizon Shield · Off for
+    `<site>`** in amber. **Turn back on** restores protection.
+  - Changes apply to new requests immediately. The page is **never reloaded
+    automatically**, so playing audio/video continues; use **Reload page** to apply
+    the change to what the page already loaded.
+  - Exceptions last for this run of the browser only (saving them is Phase 2). Private
+    profiles have their own, empty exception set.
+- The new-tab page shows the list date.
 - What it does: network blocking cancels matching requests before they are sent
   (including subframes, redirects, WebSockets and service-worker fetches). Cosmetic
   rules hide matching elements in the top-level page with CSS. `$third-party`/`domain=`
@@ -155,7 +172,8 @@ Do not treat that behavior as a completed safe-download feature.
 
   Then commit `assets\filters\*` together. Never hand-edit a list; its hash check
   would fail and Shield would refuse to start protected.
-- Modes, per-site exceptions, counters and scheduled updates are not implemented.
+- Not implemented: Strict mode, saved exceptions, scheduled/in-app list updates, a
+  request inspector.
 
 ## Project icon
 
@@ -185,8 +203,11 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **24/24**, architecture spike **87/87**
-(0 INCONCLUSIVE), and shell checks **20/20** pass. The production app was launched
+Typecheck, lint and build pass; unit tests **29/29**, architecture spike **87/87**
+(0 INCONCLUSIVE), and shell checks **26/26** pass. The shell suite checks that a page's
+blocked count equals the requests an unprotected session actually sent, and that a site
+exception is scoped, needs no reload and keeps audio playing. Real-window screenshots
+confirmed the new-tab surface and the panel floating over a live page. The production app was launched
 and its toolbar read back as "Horizon Shield · On · EasyList + EasyPrivacy" (UI ready
 in ~0.75 s, including hash checks and list parsing). Shell automation checks
 IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, per-tab

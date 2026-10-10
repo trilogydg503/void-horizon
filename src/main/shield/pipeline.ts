@@ -1,5 +1,8 @@
 import type { Session } from 'electron';
+import { SiteExceptions } from './exceptions';
 import type { HorizonShield, ShieldDecision } from './shield';
+import { siteOf } from './site';
+import { requestTopUrl, type TopDetails } from './source-context';
 
 /** One network decision, as seen by diagnostics observers. */
 export interface RequestDecisionEvent {
@@ -7,7 +10,10 @@ export interface RequestDecisionEvent {
   readonly webContentsId: number | undefined;
   readonly url: string;
   readonly resourceType: string;
-  readonly decision: ShieldDecision | { readonly action: 'error-blocked' | 'error-allowed' };
+  readonly decision:
+    | ShieldDecision
+    | { readonly action: 'error-blocked' | 'error-allowed' }
+    | { readonly action: 'exception'; readonly site: string };
   readonly time: number;
 }
 
@@ -25,6 +31,8 @@ const installed = new WeakMap<Session, PolicyPipeline>();
  */
 export class PolicyPipeline {
   private readonly observers = new Set<RequestObserver>();
+  /** User-approved "Off for this site" exceptions for this session's profile. */
+  readonly exceptions = new SiteExceptions();
 
   private constructor(
     private readonly session: Session,
@@ -41,7 +49,9 @@ export class PolicyPipeline {
       callback(pipeline.onBeforeRequest(details));
     });
     session.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
-      pipeline.shield.onHeadersReceived(details, callback);
+      // A site exception also skips `$csp` injection for that site's documents.
+      if (pipeline.exceptedSite(details) !== undefined) callback({});
+      else pipeline.shield.onHeadersReceived(details, callback);
     });
     installed.set(session, pipeline);
     return pipeline;
@@ -69,18 +79,31 @@ export class PolicyPipeline {
     installed.delete(this.session);
   }
 
+  /** The excepted site a request belongs to (its top-level document; documents use their own URL). */
+  exceptedSite(details: { readonly url: string; readonly resourceType: string } & TopDetails): string | undefined {
+    if (this.exceptions.size === 0) return undefined;
+    const site = siteOf(details.resourceType === 'mainFrame' ? details.url : requestTopUrl(details));
+    return this.exceptions.has(site) ? site : undefined;
+  }
+
   private onBeforeRequest(details: Electron.OnBeforeRequestListenerDetails): Electron.CallbackResponse {
     let decision: RequestDecisionEvent['decision'];
     let response: Electron.CallbackResponse;
     try {
-      const shieldDecision = this.shield.decide(details);
-      decision = shieldDecision;
-      response =
-        shieldDecision.action === 'block'
-          ? { cancel: true }
-          : shieldDecision.action === 'redirect'
-            ? { redirectURL: shieldDecision.redirectURL }
-            : {};
+      const site = this.exceptedSite(details);
+      if (site !== undefined) {
+        decision = { action: 'exception', site };
+        response = {};
+      } else {
+        const shieldDecision = this.shield.decide(details);
+        decision = shieldDecision;
+        response =
+          shieldDecision.action === 'block'
+            ? { cancel: true }
+            : shieldDecision.action === 'redirect'
+              ? { redirectURL: shieldDecision.redirectURL }
+              : {};
+      }
     } catch {
       // Fail closed for subresources: an engine error must not turn protection off.
       const isDocument = details.resourceType === 'mainFrame';

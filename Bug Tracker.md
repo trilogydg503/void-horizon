@@ -27,7 +27,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** Long security/Shield labels and nonshrinking buttons exceed the available row width.
 - **Fix:** Bound and truncate labels below 800px, keep full Shield text in its tooltip/accessibility text, flex the real URL and keep buttons reachable. Remove the hidden welcome layout while a panel overlays a page to avoid needless document scrolling.
 - **Verification:** Automated PASS: all five toolbar panel buttons fit inside 640px; panel fits 640×400 and focus scrolls Reset into view. UI-only capture inspected; eight page-tools checks and full suite pass. Manual DPI remains NOT RUN.
-- **Fixing commit(s):** Pending the Phase 3a implementation commit.
+- **Fixing commit(s):** `4c32d82`.
 
 ## BUG-018 — Repeated Ctrl+F unexpectedly advances the current match
 
@@ -43,7 +43,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** Every open-panel command called next-match, even if the panel was already open.
 - **Fix:** Resume the remembered query only when opening a closed panel. Repeated Ctrl+F only focuses/selects the field.
 - **Verification:** Automated PASS: real Ctrl+F regression retains match 4 of 4; eight page-tools checks and full `npm test` pass (93 unit plus all existing suites).
-- **Fixing commit(s):** Pending the Phase 3a implementation commit.
+- **Fixing commit(s):** `4c32d82`.
 
 ## BUG-017 — Restoring a page with native autoplay policy still starts muted video
 

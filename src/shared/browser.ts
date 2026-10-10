@@ -8,7 +8,8 @@ export type BrowserCommand =
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
   | { action: 'shield-site'; id: number; enabled: boolean }
-  | { action: 'shield-panel'; open: boolean };
+  | { action: 'shield-panel' | 'downloads-panel'; open: boolean }
+  | { action: 'download-cancel' | 'download-retry' | 'download-reveal'; id: number };
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
@@ -20,10 +21,16 @@ export interface TabState {
 export interface ShieldListInfo { title: string; version: string }
 /** Actual protection state. 'unprotected' only after an explicit user choice at startup. */
 export interface ShieldStatus { state: 'active' | 'unprotected'; lists: ShieldListInfo[]; detail: string }
+export interface DownloadState {
+  id: number; name: string; source: string; initiator: string; received: number; total: number;
+  status: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  path: string; detail: string; retryPending: boolean; active?: boolean;
+}
 export interface BrowserState {
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
+  downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;
@@ -38,7 +45,7 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop':
       if (keys === 'action') return { action: record['action'] };
       break;
-    case 'activate': case 'close':
+    case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
       break;
@@ -50,8 +57,8 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,enabled,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && typeof record['enabled'] === 'boolean')
         return { action: 'shield-site', id: record['id'] as number, enabled: record['enabled'] };
       break;
-    case 'shield-panel':
-      if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: 'shield-panel', open: record['open'] };
+    case 'shield-panel': case 'downloads-panel':
+      if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: record['action'], open: record['open'] };
       break;
     case 'search-provider':
       if (keys === 'action,provider' && (record['provider'] === 'duckduckgo' || record['provider'] === 'bing'))

@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 1a trusted shell implemented** (2026-10-10). This document records only what
+> Status: **Phase 1c managed downloads implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -27,7 +27,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 
 | Area | Responsibility | Spike module |
 | --- | --- | --- |
-| Main process | Tab/session lifecycle, navigation policy, permissions | `src/main/tabs.ts`, `profiles.ts`, `navigation-policy.ts`, `permissions.ts`, `hardening.ts` |
+| Main process | Tab/session lifecycle, navigation policy, permissions, downloads | `src/main/tabs.ts`, `profiles.ts`, `navigation-policy.ts`, `permissions.ts`, `hardening.ts`, `downloads.ts`, `download-path.ts` |
 | Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/` (incl. Shield panel) |
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
@@ -162,8 +162,8 @@ including one after a clean `npm ci`).
 - **Rule attribution:** Ghostery reports optimized or fused filters (for example, a
   combined regex for several Google Analytics rules), not always the original list line.
   A request inspector must label this honestly.
-- **Not implemented:** Balanced/Strict/Off-for-site modes, request inspector UI,
-  downloads handling (Electron default behavior), third-party cookie policy,
+- **Not implemented:** Strict mode, request inspector UI,
+  third-party cookie policy,
   persistent history/bookmarks and session restore.
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
   covered by tests. Popups open as foreground tabs whatever the disposition.
@@ -310,3 +310,57 @@ advancing, an explicit reload then loads blocked requests and shows hidden eleme
 Escape work. Real-window screenshots of the panel (On and Off states) over a live
 fixture page are not checked in. NOT RUN: keyboard-only panel navigation with a
 screen reader, high-contrast mode.
+
+## Phase 1c managed downloads (Session 4)
+
+`profiles.ts` installs one `DownloadManager` per website session before navigation.
+Its `will-download` handler looks up a registered shell owning the initiating
+WebContents. Unowned contents are denied. Each shell registers its tab ownership and
+an event callback; downloaded URL/path strings cannot be supplied through IPC. Records
+and numeric commands are scoped to that shell's captured owner ID. Private sessions
+use separate managers and forget records at window close; downloaded files remain.
+
+Chromium performs transfers through the protected session. The manager adds no
+`webRequest` hooks and does not fetch download bytes through Node. The current
+[DownloadItem API](https://www.electronjs.org/docs/latest/api/download-item) and
+[session event documentation](https://www.electronjs.org/docs/latest/api/session#event-will-download)
+were checked, along with pinned Electron 44.7.0 type definitions.
+`getInitiatorOrigin()` labels the initiator separately from the source URL. Source
+labels redact credentials/query/fragment; full retry URLs live only in main memory.
+
+`download-path.ts` normalizes/sanitizes filenames and reserves paths with exclusive
+`wx` creation in Windows Downloads/VOID HORIZON. Existing files/links are skipped;
+collision suffixes preserve extensions. The destination subfolder must be a regular
+directory. No remote input chooses a folder or alternate data stream. `setSavePath`
+keeps Chromium's native download handling and security metadata. Code neither copies
+completed files elsewhere nor edits/removes `Zone.Identifier`.
+
+The manager retains at most eight active transfers and 100 records per window. Progress
+is read from DownloadItem events, batched through the shell's existing publish timer.
+Cancel stops the native transfer; Retry submits a new request through an owned tab,
+with a 15-second pending-state bound. It cannot replay a POST body. Show in folder
+requires an explicit trusted-UI click and a completed regular file; nothing auto-opens.
+Both panels use the same UI z-order mechanism and cannot be open together. Closing a
+window cancels transfers, removes item listeners, clears retry timers and forgets rows.
+
+**Lifecycle fixes:** BUG-011 rejects private storage disposal while profile website
+contents are still live. Callers await `closeAll()`/destruction before disposal.
+BUG-012 stops late loading/destroyed callbacks from publishing/layouting against a
+destroyed native window, and keeps the numeric download owner ID independent of that
+window's native lifetime. Native uncaught-error dialogs initially masked these test
+failures; the download harness now fails on any uncaught exception.
+
+**Verification (Windows 11 Pro 10.0.26300, Electron 44.7.0):** typecheck, lint, build and
+`npm test` PASS: 32 unit, 87 spike (0 INCONCLUSIVE), 26 shell, 13 download checks.
+Real HTTP fixtures prove completed byte contents, collision preservation, cancel at
+the server, explicit retry, Shield-protected redirect rejection, filesystem failure,
+private record isolation/disposal and uninterrupted background audio. Completed inert
+`.exe`/text fixtures retain NTFS `Zone.Identifier` containing `ZoneId=3`; the test reads
+it without changing it. Show in folder is stubbed, not a manual Explorer verification.
+The UI-only panel screenshot was inspected for layout; it does not prove composed
+native-window appearance. The development shortcut launches/closes normally.
+
+**Limits:** no Save As, pause/resume, blob/data downloads, restored download records,
+file-opening UI or packaged metadata verification. Cancelled/failed transfers can
+leave an empty reservation/partial file. HTTPS fixtures, alternative filesystems,
+keyboard/screen-reader/DPI checks and packaged Windows verification are NOT RUN.

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-011**
+**Next free ID: BUG-013**
 
 ## Open bug summary
 
@@ -16,6 +16,59 @@ Those owner changes are preserved, unstaged. Its historical record remains open;
 this session neither restores nor regenerates icon assets.
 
 ---
+
+## BUG-011 — Private storage cleanup can hang while website contents are still closing
+
+- **Severity:** Medium (private lifecycle)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Phase 1c Windows download fixture
+- **Environment/build:** Windows 11 Pro; Electron 44.7.0; baseline `bd87761` plus Phase 1c work.
+- **Reproduction:** Create a private BrowserShell; complete a local HTTP attachment;
+  call `window.destroy()` and immediately `disposePrivateProfile(profile)`.
+- **Expected:** Cleanup finishes after all website contents are destroyed, or rejects
+  an invalid lifecycle call explicitly.
+- **Actual:** Cleanup was started while website destruction was pending. The fixture
+  appeared stalled at `session.clearStorageData()` and its timer did not run. Later
+  diagnostics identified the overlapping uncaught-window-error dialog in BUG-012.
+  No owner profile used; this is not proof of an Electron storage-engine deadlock.
+- **Evidence:** `npm run test:downloads` prints `PRIVATE clearStorageData start` and
+  never prints completion; fixture stopped through its own process session.
+- **Affected files:** `src/main/profiles.ts`, `test/downloads/run.ts`.
+- **Root cause:** The profile API accepted disposal with live renderers, allowing
+  storage clearing to race those renderers. The observed stall also involved BUG-012.
+- **Fix:** Reject disposal with live profile contents. The caller awaits website close
+  and destruction before clearing storage; no arbitrary cleanup timeout added.
+- **Verification:** Automated PASS: `npm run test:downloads` and final `npm test`:
+  premature disposal rejects, valid cleanup finishes, private records are gone and
+  saved downloads remain. Existing private-cookie clearing spike stays PASS.
+- **Fixing commit(s):** —
+
+## BUG-012 — Late renderer events touch a destroyed window and open a fatal error dialog
+
+- **Severity:** Medium (lifecycle; normal and private windows)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Phase 1c teardown diagnostics.
+- **Environment/build:** Windows 11 Pro; Electron 44.7.0; `bd87761` plus Phase 1c work.
+- **Reproduction:** Open a panel over a live page, start audio/a download, then forcibly
+  destroy the BaseWindow while its WebContentsViews are still closing.
+- **Expected:** Late renderer callbacks finish disposal without reading native window state.
+- **Actual:** `Object has been destroyed` from `BrowserShell.panelIsOpen/state/publish`
+  and `TabManager.layout`. Electron's default uncaught-error dialog masks the failure
+  and stalls automated timers. An explicit test uncaught handler exposed the stacks.
+- **Evidence:** `npm run test:downloads` with the uncaught handler reports those stacks
+  from `WebContents.destroyed`/loading events. Test pass reporting also needs to reject
+  any uncaught error rather than override its exit status.
+- **Affected files:** `src/main/browser-shell.ts`, `src/main/tabs.ts`, `test/downloads/run.ts`.
+- **Root cause:** Publication/layout callbacks continue after native window destruction;
+  window IDs are also read from the destroyed native object.
+- **Fix:** Guard publication, scheduled publication, panel state and layout after window
+  destruction; capture download owner IDs before destruction. Native cleanup remains
+  immediate; the experimental deferred cleanup was removed. The download harness
+  treats any uncaught exception as failure and cannot overwrite it with success.
+- **Verification:** Automated PASS: final `npm test` (32 unit, 87 spike, 26 shell,
+  13 download checks). Earlier diagnostic runs showed the actual exception stacks;
+  guarded teardown finishes with no uncaught errors, stops transfers and destroys views.
+- **Fixing commit(s):** —
 
 ## BUG-001 — `make_icon.py` usage/output path does not match its location
 

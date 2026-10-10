@@ -48,6 +48,7 @@ function render(state: BrowserState): void {
   element('message').textContent = state.message;
   element<HTMLSelectElement>('provider').value = state.provider;
   renderShield(state, active);
+  renderDownloads(state);
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
 }
 
@@ -72,8 +73,8 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
     ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists are not updated automatically yet. Use the Horizon Shield button to turn it off for one site.`
     : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
 
-  document.documentElement.classList.toggle('overlay', state.panelOpen);
-  element('backdrop').hidden = !state.panelOpen;
+  document.documentElement.classList.toggle('overlay', state.panelOpen || state.downloadsPanelOpen);
+  element('backdrop').hidden = !state.panelOpen && !state.downloadsPanelOpen;
   const panel = element('shield-panel');
   const opening = panel.hidden && state.panelOpen;
   panel.hidden = !state.panelOpen;
@@ -102,7 +103,7 @@ address.addEventListener('input', () => { editing = true; if (current?.activeId)
 // Capture phase: Escape discards an address edit first; otherwise it stops a loading page.
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (current?.panelOpen) { void command({ action: 'shield-panel', open: false }); return; }
+  if (current?.panelOpen || current?.downloadsPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
   if (event.target === address && id && (editing || drafts.has(id))) {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
@@ -127,5 +128,50 @@ element('panel-toggle').addEventListener('click', () => {
   if (tab) void command({ action: 'shield-site', id: tab.id, enabled: tab.shieldOff });
 });
 element('panel-reload').addEventListener('click', () => { void command({ action: 'reload' }); });
+element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
+element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
+
+function renderDownloads(state: BrowserState): void {
+  element('downloads').setAttribute('aria-expanded', String(state.downloadsPanelOpen));
+  const running = state.downloads.filter((download) => download.active).length;
+  element('downloads').textContent = running ? `Downloads · ${running}` : 'Downloads';
+  const panel = element('downloads-panel');
+  const opening = panel.hidden && state.downloadsPanelOpen;
+  panel.hidden = !state.downloadsPanelOpen;
+  element('download-folder').textContent = `Saved to: ${state.downloadFolder}`;
+  element('downloads-empty').hidden = state.downloads.length !== 0;
+  const list = element('download-list');
+  const wanted = new Set(state.downloads.map((download) => String(download.id)));
+  for (const child of [...list.children]) if (!wanted.has((child as HTMLElement).dataset['id'] ?? '')) child.remove();
+  for (const download of state.downloads) {
+    let row = list.querySelector<HTMLElement>(`[data-id="${download.id}"]`);
+    if (!row) {
+      row = document.createElement('article'); row.dataset['id'] = String(download.id);
+      for (const name of ['name', 'source', 'initiator', 'progress', 'detail']) {
+        const label = document.createElement('p'); label.dataset['field'] = name; row.append(label);
+      }
+      const meter = document.createElement('progress'); meter.setAttribute('aria-label', 'Downloaded bytes'); row.append(meter);
+      const actions = document.createElement('div'); actions.className = 'panel-row';
+      for (const [action, label] of [['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-reveal', 'Show in folder']] as const) {
+        const button = document.createElement('button'); button.dataset['action'] = action; button.textContent = label;
+        button.onclick = () => { void command({ action, id: download.id }); }; actions.append(button);
+      }
+      row.append(actions); list.prepend(row);
+    }
+    const label = (name: string, value: string): void => { row.querySelector<HTMLElement>(`[data-field="${name}"]`)!.textContent = value; };
+    label('name', download.name); label('source', `Source: ${download.source}`);
+    label('initiator', `Started by: ${download.initiator}`);
+    label('progress', `${download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
+    label('detail', download.detail);
+    const meter = row.querySelector('progress')!;
+    if (download.total > 0) { meter.max = download.total; meter.value = download.received; } else meter.removeAttribute('value');
+    row.querySelector<HTMLButtonElement>('[data-action="download-cancel"]')!.hidden = !download.active;
+    const retry = row.querySelector<HTMLButtonElement>('[data-action="download-retry"]')!;
+    retry.hidden = !!download.active || download.status === 'completed'; retry.disabled = download.retryPending;
+    row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!.hidden = download.status !== 'completed';
+  }
+  if (opening) element('downloads-close').focus();
+}
+
 horizon.subscribe(render);
 void command({ action: 'state' });

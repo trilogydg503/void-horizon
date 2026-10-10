@@ -3,10 +3,11 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 1b in progress — real Horizon Shield baseline.** Tabs, address/search
+> **Status: Phase 1c development preview — managed downloads.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
+> Downloads show progress, cancellation, retry and Show in folder, with safe filenames.
 > Not yet: list updates, a Strict mode, saved exceptions. This is a development
 > preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -24,6 +25,8 @@ tracker blocking (**Horizon Shield**).
 - New tabs show the dark VOID new-tab surface; no generic application menu
 - Horizon Shield panel (toolbar button): per-page and per-window blocked counts and
   "Turn off for <site>" / "Turn back on", with an explicit Reload button
+- Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
+  origin, cancel, retry and explicit Show in folder; no automatic file opening
 
 - Website tabs as sandboxed, context-isolated `WebContentsView`s with no Node access
 - Horizon Shield network blocking (Ghostery engine) attached to every session before
@@ -44,8 +47,9 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Planned (not implemented)
 
 Strict mode with a reviewed annoyance list (needs a licensed list first); saved
-exceptions and list updates with last-known-good rollback (Phase 2); request inspector, downloads, bookmarks/history/session restore,
-permission prompts, find/zoom and packaging. Phase 1c brings basic downloads. Phases
+exceptions and list updates with last-known-good rollback (Phase 2); request inspector,
+bookmarks/history/session restore, permission prompts, find/zoom and packaging.
+Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
 ## Windows prerequisites
@@ -73,7 +77,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:unit` | Address/command/navigation policy and hook-ownership tests, after a build |
 | `npm run test:spike` | Electron end-to-end spike against the local fixture server, after a build. Opens a window for about a minute. |
 | `npm run test:shell` | Real Electron shell regressions against local fixtures, after a build |
-| `npm test` | Build + unit + spike + shell |
+| `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
+| `npm test` | Build + unit + spike + shell + downloads |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -84,6 +89,10 @@ Shell tests use their own fresh `%TEMP%\void-horizon-shell-*` profiles and leave
 for inspection; they do not touch the normal profile. Results and the rendered shell
 preview are in `test-results\` (ignored). Fixtures are HTTP on `*.localhost` only;
 trusted HTTPS fixtures remain a Phase 1b task.
+Download tests use fresh `%TEMP%\void-horizon-downloads-*` profiles and file destinations;
+they leave only fixture files there, never use the owner's Downloads folder or clipboard,
+and stub Show in folder to avoid opening Explorer. Unit filename tests use their own
+`%TEMP%\void-horizon-download-path-*` folders. Results: `test-results\download-results.json`.
 
 ## Launch and controls
 
@@ -103,6 +112,7 @@ There is no packaged executable or packaged launch command yet.
 | Ctrl+1…8 / Ctrl+9 | Numbered tab / last tab |
 | Alt+Left / Alt+Right | Back / forward |
 | Ctrl+R / F5 | Reload |
+| Ctrl+J | Open / close Downloads |
 | Escape | In the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
@@ -122,8 +132,39 @@ would remain on disk; private mode cannot hide traffic from websites, networks o
 Permissions remain default-deny except gesture-gated fullscreen/sanitized clipboard
 write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
 blocking is unsupported/unverified; no working switch is advertised.
-Downloads still use Electron defaults: no managed progress/cancel/retry/open UI yet.
-Do not treat that behavior as a completed safe-download feature.
+Downloads are managed as described below. Private-window controls remain planned.
+
+## Downloads
+
+Click **Downloads** or press **Ctrl+J**. HTTP/HTTPS attachments from website tabs and
+their popups save to a **VOID HORIZON** subfolder inside Windows' configured Downloads
+folder (the exact path appears in the panel). Filenames are sanitized for Windows:
+path separators, alternate-stream syntax, reserved device names, control/bidi characters
+and invalid filename characters cannot select a destination. Existing files are preserved;
+duplicate downloads get numbered names. Shield still handles network requests and redirects.
+
+The panel shows the saved filename, source URL and initiating origin, received bytes,
+total size when supplied by the server, completion/cancellation/error state and controls:
+
+- **Cancel** stops an active transfer. **Retry** starts a new Chromium request with a
+  new filename; it may repeat a server action and cannot replay a POST body.
+- **Show in folder** selects a completed file in Explorer only after your click.
+  The browser never opens a downloaded file or runs an executable.
+- Escape, the close button or a click outside closes the panel. Playing media and page
+  state continue while it is open. Closing its window cancels active transfers.
+
+Up to eight transfers run at once per window; the last 100 records are retained in
+memory for that window and forgotten when it closes. Private profiles have separate
+records, but saved files remain on disk. Source labels omit credentials, query strings
+and fragments; Chromium's Windows origin metadata may retain the original download URL.
+The original `Zone.Identifier` is preserved unchanged and verified as `ZoneId=3` for
+completed NTFS fixture downloads in this development build. Packaged Windows verification
+and other filesystem types are **NOT RUN**.
+
+Limits: HTTP/HTTPS only (no `blob:`/`data:` downloads yet), one fixed destination,
+no Save As or automatic executable opening, no pause/resume or download restoration.
+Failed/cancelled transfers can leave a reserved empty or partial file. An unavailable
+folder reports failure; there is no silent fallback to an unmanaged save dialog.
 
 ## Horizon Shield (current state)
 
@@ -203,8 +244,12 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **29/29**, architecture spike **87/87**
-(0 INCONCLUSIVE), and shell checks **26/26** pass. The shell suite checks that a page's
+Typecheck, lint and build pass; unit tests **32/32**, architecture spike **87/87**
+(0 INCONCLUSIVE), shell checks **26/26**, and download checks **13/13** pass. Download
+checks verify actual fixture transfers, filename collisions, cancellation/retry, Shield
+redirect blocking, private record isolation, native NTFS origin metadata, audio continuity
+and window disposal. BUG-011 requires website destruction before private storage cleanup;
+BUG-012 guards late renderer events after native window destruction. The shell suite checks that a page's
 blocked count equals the requests an unprotected session actually sent, and that a site
 exception is scoped, needs no reload and keeps audio playing. Real-window screenshots
 confirmed the new-tab surface and the panel floating over a live page. The production app was launched
@@ -237,5 +282,4 @@ attributed to "The EasyList authors (https://easylist.to/)". See
 Keep Electron's Chromium runtime current and review dependency advisories before
 release. Phase 1b's baseline adds no npm dependencies and does not change the lockfile.
 No telemetry, cloud sync, remote UI assets, filter-update traffic or paid services are
-required or
-implemented. Submitted searches and explicitly visited sites make network requests.
+required or implemented. Submitted searches, visited sites and downloads make network requests.

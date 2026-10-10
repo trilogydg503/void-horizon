@@ -25,9 +25,13 @@ export class BrowserShell {
   private readonly stopObserving: () => void;
   private publishTimer: NodeJS.Timeout | undefined;
   private panelOpen = false;
+  private downloadsPanelOpen = false;
+  private readonly unregisterDownloads: () => void;
+  private readonly downloadOwner: number;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus) {
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
+    this.downloadOwner = this.window.id;
     const uiSession = session.fromPartition(`horizon-ui-${this.window.id}`);
     installUiProtocol(uiSession, root);
     this.ui = new WebContentsView({ webPreferences: {
@@ -40,6 +44,7 @@ export class BrowserShell {
     this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input) });
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
+    this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish() });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
@@ -60,7 +65,7 @@ export class BrowserShell {
       });
     });
     this.window.on('closed', () => {
-      this.unregister(); this.stopObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
+      this.unregister(); this.unregisterDownloads(); this.stopObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
     });
@@ -86,6 +91,7 @@ export class BrowserShell {
       }),
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.shieldStatus,
       blockedTotal: this.blockedTotal, panelOpen: this.panelIsOpen(),
+      downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: this.downloadsPanelOpen,
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
     };
   }
@@ -141,12 +147,19 @@ export class BrowserShell {
         break;
       }
       case 'shield-panel': this.setPanel(command.open); break;
+      case 'downloads-panel': this.setPanel(command.open, true); break;
+      case 'download-cancel': this.profile.downloads.cancel(this.downloadOwner, command.id); break;
+      case 'download-retry':
+        if (!tab) throw new Error('Retry needs a tab');
+        this.profile.downloads.retry(this.downloadOwner, command.id, tab.contents); break;
+      case 'download-reveal': this.profile.downloads.reveal(this.downloadOwner, command.id); break;
     }
     this.publish();
     return this.state();
   }
 
   private publish(): void {
+    if (this.window.isDestroyed()) return;
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
@@ -154,6 +167,7 @@ export class BrowserShell {
   }
 
   private schedulePublish(): void {
+    if (this.window.isDestroyed()) return;
     // Bursts of blocked requests are batched into one state update.
     if (this.publishTimer !== undefined) return;
     this.publishTimer = setTimeout(() => { this.publishTimer = undefined; this.publish(); }, 200);
@@ -176,15 +190,19 @@ export class BrowserShell {
   }
 
   private panelIsOpen(): boolean {
+    if (this.window.isDestroyed()) { this.panelOpen = false; this.downloadsPanelOpen = false; return false; }
     // A popup or new tab view added on top hides the panel; report what is actually visible.
-    if (this.panelOpen && this.window.contentView.children.at(-1) !== this.ui) this.panelOpen = false;
+    if ((this.panelOpen || this.downloadsPanelOpen) && this.window.contentView.children.at(-1) !== this.ui) { this.panelOpen = false; this.downloadsPanelOpen = false; }
     return this.panelOpen;
   }
 
   /** The panel is drawn by the trusted UI, so the UI view is raised above website views while open. */
-  private setPanel(open: boolean): void {
-    if (this.window.isDestroyed() || this.panelIsOpen() === open) return;
-    this.panelOpen = open;
+  private setPanel(open: boolean, downloads = false): void {
+    if (this.window.isDestroyed()) return;
+    this.panelIsOpen();
+    if (this.panelOpen === (open && !downloads) && this.downloadsPanelOpen === (open && downloads)) return;
+    this.panelOpen = open && !downloads;
+    this.downloadsPanelOpen = open && downloads;
     if (open) {
       this.window.contentView.addChildView(this.ui);
       this.ui.webContents.focus();
@@ -205,7 +223,8 @@ export class BrowserShell {
     const ctrl = input.control && !input.alt && !input.meta;
     let command: BrowserCommand | undefined;
     if (ctrl && key === 'l' || input.alt && key === 'd') { this.focusAddress(); return true; }
-    if (ctrl && key === 't') command = { action: 'new-tab' };
+    if (ctrl && key === 'j') command = { action: 'downloads-panel', open: !this.downloadsPanelOpen };
+    else if (ctrl && key === 't') command = { action: 'new-tab' };
     else if (ctrl && key === 'w' && this.tabs.active) command = { action: 'close', id: this.tabs.active.id };
     else if (key === 'f5' || ctrl && key === 'r') command = { action: 'reload' };
     else if (input.alt && key === 'arrowleft') command = { action: 'back' };

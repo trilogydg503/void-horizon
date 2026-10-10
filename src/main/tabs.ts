@@ -256,6 +256,7 @@ export class TabManager {
   }
 
   private layout(): void {
+    if (this.window.isDestroyed()) return;
     const { width, height } = this.window.getContentBounds();
     for (const tab of this.tabs.values()) {
       const isActive = tab.id === this.activeId && !isFreshTab(tab);

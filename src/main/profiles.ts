@@ -1,5 +1,6 @@
-import { session as electronSession, type Session } from 'electron';
+import { session as electronSession, webContents, type Session } from 'electron';
 import { applyDefaultDenyPermissions } from './permissions';
+import { DownloadManager } from './downloads';
 import { COSMETIC_PRELOAD_PATH } from './shield/ghostery';
 import { PolicyPipeline } from './shield/pipeline';
 import type { HorizonShield } from './shield/shield';
@@ -12,6 +13,7 @@ export interface BrowsingProfile {
   readonly partition: string;
   readonly session: Session;
   readonly pipeline: PolicyPipeline;
+  readonly downloads: DownloadManager;
 }
 
 const protectedProfiles = new WeakSet<BrowsingProfile>();
@@ -49,6 +51,11 @@ export async function disposePrivateProfile(profile: BrowsingProfile): Promise<v
   if (profile.kind !== 'private') {
     throw new Error('Only private profiles can be disposed');
   }
+  // Live renderers can race storage clearing; require their destruction before disposal.
+  // A BaseWindow 'closed' event alone does not establish WebContentsView destruction.
+  if (webContents.getAllWebContents().some((contents) => !contents.isDestroyed() && contents.session === profile.session)) {
+    throw new Error('Close private website contents and await destruction before disposing their profile');
+  }
   await profile.session.clearStorageData();
   await profile.session.clearCache();
   await profile.session.clearAuthCache();
@@ -60,7 +67,7 @@ function protect(kind: ProfileKind, partition: string, shield: HorizonShield): B
   applyDefaultDenyPermissions(session);
   const pipeline = PolicyPipeline.install(session, shield);
   session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH });
-  const profile: BrowsingProfile = { kind, partition, session, pipeline };
+  const profile: BrowsingProfile = { kind, partition, session, pipeline, downloads: DownloadManager.install(session) };
   protectedProfiles.add(profile);
   return profile;
 }

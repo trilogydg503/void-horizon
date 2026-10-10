@@ -5,7 +5,7 @@
   <header>
     <div class="top"><span class="brand">VOID HORIZON</span><div id="tabs" role="tablist" aria-label="Browser tabs"></div><button id="new-tab" title="New tab (Ctrl+T)" aria-label="New tab">+</button></div>
     <form id="navigation"><button id="back" type="button" title="Back (Alt+Left)" aria-label="Back">←</button><button id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">→</button><button id="reload" type="button" title="Reload (Ctrl+R)" aria-label="Reload">↻</button><button id="stop" type="button" aria-label="Stop loading">×</button><input id="address" aria-label="Address or search" autocomplete="off" spellcheck="false" placeholder="Search or enter an HTTPS address"><button type="submit">Go</button><select id="provider" aria-label="Search provider"><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></form>
-    <div class="status"><span id="security">New tab</span><span id="real-url" aria-label="Current page URL"></span><button id="shield" class="shield" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shield-panel" title="Horizon Shield panel">Horizon Shield</button><span id="message" role="status">Development preview</span></div>
+    <div class="status"><span id="security">New tab</span><span id="real-url" aria-label="Current page URL"></span><button id="shield" class="shield" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shield-panel" title="Horizon Shield panel">Horizon Shield</button><button id="downloads" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="downloads-panel" title="Downloads (Ctrl+J)">Downloads</button><span id="message" role="status">Development preview</span></div>
   </header>
   <div id="backdrop" hidden></div>
   <section id="shield-panel" role="dialog" aria-labelledby="panel-title" tabindex="-1" hidden>
@@ -16,6 +16,13 @@
     <dl class="counts"><div><dt>Blocked on this page</dt><dd id="count-page">0</dd></div><div><dt>Blocked in this window</dt><dd id="count-total">0</dd></div></dl>
     <p class="muted">Counts network requests stopped by filter rules since the page started loading. Hidden page elements are not counted.</p>
     <p id="panel-lists" class="muted"></p>
+  </section>
+  <section id="downloads-panel" role="dialog" aria-labelledby="downloads-title" tabindex="-1" hidden>
+    <div class="panel-row"><h2 id="downloads-title">Downloads</h2><button id="downloads-close" type="button" aria-label="Close downloads">×</button></div>
+    <p id="download-folder" class="muted"></p>
+    <p class="muted">Files stay on disk. Nothing opens automatically. Retry makes a new request and may repeat a server action.</p>
+    <p id="downloads-empty">No downloads in this window.</p>
+    <div id="download-list" aria-label="Downloads in this window"></div>
   </section>
   <main><div class="welcome"><p class="eyebrow">OWN YOUR HORIZON.</p><h1>Room to explore.</h1><p>Enter an address or search above.</p><p id="shield-notice" class="notice">Development preview.</p></div></main>
   <script type="module" src="browser.js"></script>

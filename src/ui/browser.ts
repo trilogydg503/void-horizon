@@ -49,9 +49,14 @@ function render(state: BrowserState): void {
 }
 
 address.addEventListener('input', () => { editing = true; if (current?.activeId) drafts.set(current.activeId, address.value); });
-address.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') { editing = false; if (current?.activeId) drafts.delete(current.activeId); if (current) render(current); address.blur(); }
-});
+// Capture phase: Escape discards an address edit first; otherwise it stops a loading page.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const id = current?.activeId;
+  if (event.target === address && id && (editing || drafts.has(id))) {
+    editing = false; drafts.delete(id); if (current) render(current); address.blur();
+  } else if (current?.tabs.some((tab) => tab.id === id && tab.loading)) void command({ action: 'stop' });
+}, true);
 element('navigation').addEventListener('submit', (event) => {
   event.preventDefault(); editing = false;
   if (current?.activeId) drafts.delete(current.activeId);

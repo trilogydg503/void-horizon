@@ -2,13 +2,14 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-004**
+**Next free ID: BUG-008**
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-001 | Low | Open | `make_icon.py` usage/output path does not match its location |
+| BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 
 BUG-001's generator and preview are already deleted in the incoming working tree.
 Those owner changes are preserved, unstaged. Its historical record remains open;
@@ -84,3 +85,95 @@ this session neither restores nor regenerates icon assets.
 - **Verification:** Automated PASS: `npm run test:shell`; native dialog appearance is
   NOT RUN manually. Background audio survives switching and ends when the tab closes.
 - **Fixing commit(s):** `4300625` (Phase 1a implementation and regressions).
+
+## BUG-004 — Intermittent shell-suite hang at the beforeunload close step
+
+- **Severity:** Medium (test reliability; may hide a real tab-close lifecycle hang)
+- **Status:** Investigating
+- **Discovered:** 2026-10-10, Session 3 baseline (Claude Code)
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `7808d12`
+- **Reproduction:** `npm run test:spike` then `npm run test:shell`. Observed once in 17 runs
+  (the first shell run of the session, straight after the spike). Not reproduced in 16
+  subsequent runs, including two spike→shell sequences, nor in 8 runs after the fixes below.
+- **Expected:** The suite finishes in ~5 s with all checks passing.
+- **Actual:** Last PASS was "background playback continues through switching and ends on
+  close"; the "beforeunload Stay retains the live tab" step never completed and the 60 s
+  suite timeout fired. The following `Object has been destroyed` at `TabManager.adopt`
+  was fallout: `app.exit(1)` destroyed the window while a `close` command was still
+  pending. That fallout exposed BUG-005.
+- **Evidence:** Session 3 console output (not retained beyond this record).
+- **Affected files:** `test/shell/run.ts`; possibly `src/main/tabs.ts` `closeTab()`
+- **Root cause:** Unknown. `closeTab()` resolves only on `destroyed` or on a
+  non-prevented `will-prevent-unload`. If Chromium neither shows the beforeunload prompt
+  nor closes the contents, that promise never settles. Unconfirmed hypothesis.
+- **Fix:** Diagnostics only so far. The suite timeout now names the pending stage plus
+  live state (prompt count, destroyed flag, tab count):
+  `tools/patches/BUG-004_shell_stage_diagnostics.py`. Do not add a production close
+  timeout until the stuck await is identified.
+- **Verification:** NOT RUN (no reproduction yet).
+- **Fixing commit(s):** — (diagnostics land with the BUG-005..007 fix commit)
+
+## BUG-005 — Window close is abandoned when the last tab is closing
+
+- **Severity:** Low
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 3 review of BUG-004 fallout
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `7808d12`
+- **Reproduction:** Close the last tab (Ctrl+W) and close the window before that tab has
+  finished unloading. Automated: `command({action:'close'})` on the last tab, then
+  `window.close()` without awaiting.
+- **Expected:** The window closes.
+- **Actual:** The pending close command resumed first and created a replacement tab, so
+  the window's `closeAll()` saw one tab and kept the window open. In the other ordering,
+  `createTab()` ran against a destroyed window and threw `Object has been destroyed`.
+- **Evidence:** New shell regression timed out waiting for window destruction before the fix.
+- **Affected files:** `src/main/browser-shell.ts`, `test/shell/run.ts`
+- **Root cause:** The replacement-tab rule ignored the shell's `closing` state and window
+  destruction after awaiting the unload.
+- **Fix:** Create the replacement tab only when the window is neither closing nor
+  destroyed. `tools/patches/BUG-005_last_tab_close_race.py`.
+- **Verification:** Automated PASS: `npm run test:shell` (19/19, 8 consecutive runs).
+- **Fixing commit(s):** recorded in the following docs commit.
+
+## BUG-006 — Escape in the address bar stops loading instead of discarding the edit
+
+- **Severity:** Low
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 3 Phase 1a review
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `7808d12`
+- **Reproduction:** Start loading a slow page, type in the address bar, press Escape.
+- **Expected:** As documented, Escape discards the address edit. A further Escape stops
+  the load.
+- **Actual:** The UI contents' `before-input-event` turned Escape into `stop` and
+  prevented it, so the address input never saw the key. The draft remained.
+- **Evidence:** New shell regression (held-open `site/slow.html` fixture) timed out waiting
+  for the draft to clear before the fix.
+- **Affected files:** `src/main/browser-shell.ts`, `src/ui/browser.ts`,
+  `test/shell/run.ts`, `test/fixtures/server.ts`
+- **Root cause:** The main-process shortcut handler didn't distinguish trusted-UI input
+  from website input for Escape.
+- **Fix:** Escape from website contents still stops loading in the main process. The
+  trusted UI handles its own Escape (capture phase): discard an address edit first, else
+  stop a loading tab. `tools/patches/BUG-006_escape_address_edit.py`.
+- **Verification:** Automated PASS: `npm run test:shell`.
+- **Fixing commit(s):** recorded in the following docs commit.
+
+## BUG-007 — Status message from one tab is shown on every tab
+
+- **Severity:** Low
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 3 Phase 1a review
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `7808d12`
+- **Reproduction:** Submit `hidden.onion` (or a failing address) in one tab, then open or
+  switch to another tab.
+- **Expected:** Each tab shows its own status. A new tab shows the default message.
+- **Actual:** A single window-wide `message` field. The other tab's explanation or
+  "Page could not load" appeared on unrelated tabs.
+- **Evidence:** New shell regression asserted a new tab's state contained the `.onion`
+  explanation before the fix.
+- **Affected files:** `src/main/browser-shell.ts`, `test/shell/run.ts`
+- **Root cause:** Status was modelled per window instead of per tab.
+- **Fix:** Per-tab messages. Cleared on that tab's next submission/back/forward/reload,
+  dropped when the tab is gone. `tools/patches/BUG-007_per_tab_status.py`.
+- **Verification:** Automated PASS: `npm run test:shell`.
+- **Fixing commit(s):** recorded in the following docs commit.

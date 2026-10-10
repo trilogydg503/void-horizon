@@ -201,7 +201,8 @@ package the application or change the default browser. Packaging remains a later
 
 Verification: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:unit`
 and `npm run test:shell` automated PASS on Windows: 12 unit tests, 77 spike checks
-(0 INCONCLUSIVE), and 17 shell checks. The launcher verification command documented in
+(0 INCONCLUSIVE), and 17 shell checks (19 after the Session 3 review fixes BUG-005..007;
+status messages are per tab). The launcher verification command documented in
 README also passes shortcut readback, overwrite refusal, actual
 Windows launch and close/exit. Shell results and a visually
 inspected capture are in ignored `test-results/`. Beforeunload uses real renderer

@@ -98,7 +98,7 @@ There is no packaged executable or packaged launch command yet.
 | Ctrl+1…8 / Ctrl+9 | Numbered tab / last tab |
 | Alt+Left / Alt+Right | Back / forward |
 | Ctrl+R / F5 | Reload |
-| Escape | Stop a loading page; in address input, discard the edit |
+| Escape | In the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
 are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
@@ -155,9 +155,11 @@ BUG-001 retains the historical generator issue.
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
 Typecheck, lint and build pass; unit tests **12/12**, architecture spike **77/77**
-(0 INCONCLUSIVE), and shell checks **17/17** pass. Shell automation checks
-IPC rejection, tab ownership, hostile titles, address drafts, first-request protection
-with test-only rules, keyboard commands, navigation and background audio/close. Native
+(0 INCONCLUSIVE), and shell checks **19/19** pass. Shell automation checks
+IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, per-tab
+status messages, first-request protection with test-only rules, keyboard commands,
+navigation, background audio/close and window close during last-tab close. One
+intermittent shell hang is under investigation (BUG-004). Native
 unsaved-page dialog appearance, desktop/taskbar icon appearance, DPI, fullscreen,
 suspend/resume, HTTPS fixtures and packaged download security metadata remain NOT RUN.
 The desktop shortcut's target, quoted arguments and icon path are verified by readback;

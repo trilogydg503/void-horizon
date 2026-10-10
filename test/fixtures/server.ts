@@ -98,6 +98,14 @@ export class FixtureServer {
       return;
     }
     switch (route) {
+      case 'site/slow.html':
+        // Held open so shell tests can act while a main-frame load is pending.
+        setTimeout(() => {
+          if (res.destroyed) return;
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end('<!doctype html><title>slow</title>');
+        }, 4000);
+        return;
       case 'site/sw.js':
         res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
         res.end(serviceWorker(this, token));

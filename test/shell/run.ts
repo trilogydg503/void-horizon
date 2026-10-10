@@ -28,7 +28,11 @@ async function wait(predicate: () => boolean | Promise<boolean>): Promise<void> 
   throw new Error('Condition timed out');
 }
 async function evaluate<T>(contents: WebContents, code: string): Promise<T> { return await contents.executeJavaScript(code) as T; }
-function pass(name: string): void { results.push(name); console.log(`PASS [shell] ${name}`); }
+// BUG-004 diagnostics: name the pending step and its live state if the suite times out.
+let stage = 'startup';
+let stageDetail = (): string => '';
+function enter(name: string, detail: () => string = () => ''): void { stage = name; stageDetail = detail; }
+function pass(name: string): void { results.push(name); console.log(`PASS [shell] ${name}`); enter(`after: ${name}`); }
 
 async function run(): Promise<void> {
   await app.whenReady();
@@ -93,16 +97,31 @@ async function run(): Promise<void> {
     assert.equal(shell.state().provider, 'bing');
     pass('search provider changes locally without reloading pages');
 
-    await command({ action: 'new-tab' });
+    // BUG-006: Escape in the address bar discards an edit before it stops a loading page.
+    void shell.tabs.navigate(first, `${fixture.origin('site')}/slow.html?t=escape`).catch(() => undefined);
+    await wait(() => first.contents.isLoading() && fixture.seen('escape').length > 0);
+    ui.focus();
+    await evaluate(ui, "{ const a = document.getElementById('address'); a.focus(); a.value = 'escape draft'; a.dispatchEvent(new Event('input')); }");
+    ui.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    ui.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    await wait(async () => evaluate<boolean>(ui, "document.getElementById('address').value !== 'escape draft'"));
+    assert.equal(first.contents.isLoading(), true);
+    ui.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    ui.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    await wait(() => !first.contents.isLoading());
+    pass('Escape discards an address edit first, then stops loading');
+
+    // BUG-007: status messages belong to the tab that produced them.
+    assert.doesNotMatch((await command({ action: 'new-tab' })).message, /separate network/);
     const second = shell.tabs.active!;
     assert.notEqual(second.id, first.id);
     await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=shell2` });
     await wait(() => !second.contents.isLoading() && second.contents.getURL().includes('shell2'));
     assert.equal(fixture.seen('shell2', 'ads').length, 0);
-    await command({ action: 'activate', id: first.id });
+    assert.match((await command({ action: 'activate', id: first.id })).message, /separate network/);
     assert.equal(first.view.getBounds().y, 132);
     assert.equal(second.view.getVisible(), false);
-    pass('new tabs inherit protection; activation reserves browser chrome');
+    pass('new tabs inherit protection and their own status; activation reserves browser chrome');
 
     await evaluate(ui, `const frame = document.createElement('iframe'); frame.id = 'csp-probe'; frame.src = ${JSON.stringify(fixture.origin('site') + '/popup.html?t=csp')}; document.body.append(frame);`);
     await wait(() => ui.mainFrame.frames.length > 0);
@@ -150,6 +169,7 @@ async function run(): Promise<void> {
     pass('background playback continues through switching and ends on close');
 
     // Simulate the native prompt choice; the beforeunload is in a real renderer.
+    enter('beforeunload: arm handler', () => `destroyed=${second.contents.isDestroyed()} tabs=${shell.tabs.all.length}`);
     await command({ action: 'activate', id: second.id });
     second.contents.sendInputEvent({ type: 'mouseDown', x: 30, y: 30, button: 'left', clickCount: 1 });
     second.contents.sendInputEvent({ type: 'mouseUp', x: 30, y: 30, button: 'left', clickCount: 1 });
@@ -158,15 +178,29 @@ async function run(): Promise<void> {
     let prompts = 0;
     dialog.showMessageBoxSync = () => { prompts++; return 0; };
     try {
+      const closeDetail = (): string => `prompts=${prompts} destroyed=${second.contents.isDestroyed()} tabs=${shell.tabs.all.length}`;
+      enter('beforeunload: close, Stay', closeDetail);
       await command({ action: 'close', id: second.id });
       assert.equal(prompts, 1);
       assert.equal(second.contents.isDestroyed(), false);
       assert.ok(shell.tabs.all.includes(second));
       dialog.showMessageBoxSync = () => 1;
+      enter('beforeunload: close, Leave', closeDetail);
       await command({ action: 'close', id: second.id });
       assert.equal(second.contents.isDestroyed(), true);
       pass('beforeunload Stay retains the live tab; Leave destroys it');
     } finally { dialog.showMessageBoxSync = originalDialog; }
+
+    // BUG-005: a window close that starts while the last tab unloads must still close the window.
+    const raceShell = new BrowserShell(ROOT, profile);
+    await raceShell.open();
+    const raceTab = raceShell.tabs.active!;
+    const closingTab = raceShell.command({ action: 'close', id: raceTab.id });
+    raceShell.window.close();
+    await closingTab;
+    await wait(() => raceShell.window.isDestroyed());
+    assert.equal(raceTab.contents.isDestroyed(), true);
+    pass('closing the window while its last tab closes does not reopen a tab');
 
     fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
     await delay(200);
@@ -181,7 +215,12 @@ async function run(): Promise<void> {
   }
 }
 
-const timeout = setTimeout(() => { console.error('Shell tests timed out'); app.exit(1); }, 60000);
+const timeout = setTimeout(() => {
+  let detail: string;
+  try { detail = stageDetail(); } catch (error: unknown) { detail = `detail unavailable: ${String(error)}`; }
+  console.error(`Shell tests timed out during: ${stage}${detail ? ` (${detail})` : ''}`);
+  app.exit(1);
+}, 60000);
 void run().then(() => {
   clearTimeout(timeout);
   fs.writeFileSync(path.join(ROOT, 'test-results/shell-results.json'), JSON.stringify({ results, passed: results.length, runtime: process.versions }, null, 2));

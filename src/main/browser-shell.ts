@@ -7,11 +7,13 @@ import { TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 
+const DEFAULT_MESSAGE = 'Phase 1a development preview';
+
 export class BrowserShell {
   readonly window: BaseWindow;
   readonly ui: WebContentsView;
   readonly tabs: TabManager;
-  private message = 'Phase 1a development preview';
+  private readonly messages = new Map<number, string>();
   private provider: SearchProvider = 'duckduckgo';
   private closing = false;
   private readonly unregister: () => void;
@@ -30,7 +32,7 @@ export class BrowserShell {
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
-    this.ui.webContents.on('before-input-event', (event, input) => { if (this.shortcut(input)) event.preventDefault(); });
+    this.ui.webContents.on('before-input-event', (event, input) => { if (this.shortcut(input, true)) event.preventDefault(); });
     const layout = (): void => {
       const { width, height } = this.window.getContentBounds();
       this.ui.setBounds({ x: 0, y: 0, width, height });
@@ -66,12 +68,14 @@ export class BrowserShell {
         loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(),
         canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
       })),
-      activeId: this.tabs.active?.id ?? null, message: this.message, provider: this.provider,
+      activeId: this.tabs.active?.id ?? null, provider: this.provider,
+      message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
     };
   }
 
   async command(command: BrowserCommand): Promise<BrowserState> {
     const tab = this.tabs.active;
+    if (tab && (command.action === 'back' || command.action === 'forward' || command.action === 'reload')) this.messages.delete(tab.id);
     switch (command.action) {
       case 'state': break;
       case 'new-tab': this.tabs.createTab(this.profile); this.focusAddress(); break;
@@ -80,7 +84,8 @@ export class BrowserShell {
         if (command.action === 'activate') this.tabs.activate(command.id);
         else {
           await this.tabs.closeTab(command.id);
-          if (!this.tabs.all.length) this.tabs.createTab(this.profile);
+          // A window close may have started while this tab unloaded; never reopen into it.
+          if (!this.tabs.all.length && !this.closing && !this.window.isDestroyed()) this.tabs.createTab(this.profile);
         }
         break;
       }
@@ -88,17 +93,17 @@ export class BrowserShell {
         if (!tab) break;
         try {
           const url = resolveAddress(command.input, this.provider);
-          this.message = 'Phase 1a development preview';
+          this.messages.delete(tab.id);
           // Do not keep IPC pending for a slow remote navigation.
           void this.tabs.navigate(tab, url).catch((error: unknown) => {
             if (tab.contents.isDestroyed() || !this.tabs.all.includes(tab)) return;
             const code = (error as { code?: string }).code;
             if (code === 'ERR_ABORTED') return;
-            this.message = 'Page could not load. Check the address or connection; HTTPS errors require explicit action.';
+            this.messages.set(tab.id, 'Page could not load. Check the address or connection; HTTPS errors require explicit action.');
             this.publish();
           });
           tab.contents.focus();
-        } catch (error: unknown) { this.message = error instanceof Error ? error.message : 'Invalid address'; }
+        } catch (error: unknown) { this.messages.set(tab.id, error instanceof Error ? error.message : 'Invalid address'); }
         break;
       case 'back': if (tab?.contents.navigationHistory.canGoBack()) tab.contents.navigationHistory.goBack(); break;
       case 'forward': if (tab?.contents.navigationHistory.canGoForward()) tab.contents.navigationHistory.goForward(); break;
@@ -111,6 +116,7 @@ export class BrowserShell {
   }
 
   private publish(): void {
+    for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
       this.ui.webContents.send(STATE_CHANNEL, this.state());
   }
@@ -121,7 +127,7 @@ export class BrowserShell {
     void this.ui.webContents.executeJavaScript("document.getElementById('address').focus(); document.getElementById('address').select();").catch(() => undefined);
   }
 
-  private shortcut(input: Input): boolean {
+  private shortcut(input: Input, fromUi = false): boolean {
     if (input.type !== 'keyDown') return false;
     const key = input.key.toLowerCase();
     const ctrl = input.control && !input.alt && !input.meta;
@@ -132,7 +138,8 @@ export class BrowserShell {
     else if (key === 'f5' || ctrl && key === 'r') command = { action: 'reload' };
     else if (input.alt && key === 'arrowleft') command = { action: 'back' };
     else if (input.alt && key === 'arrowright') command = { action: 'forward' };
-    else if (key === 'escape' && this.tabs.active?.contents.isLoading()) command = { action: 'stop' };
+    // The trusted UI handles its own Escape so an address edit is discarded before loading stops.
+    else if (key === 'escape' && !fromUi && this.tabs.active?.contents.isLoading()) command = { action: 'stop' };
     else if (ctrl && (key === 'tab' || /^[1-9]$/.test(key))) {
       const all = this.tabs.all;
       const index = all.findIndex((tab) => tab.id === this.tabs.active?.id);

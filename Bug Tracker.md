@@ -61,7 +61,7 @@ this session neither restores nor regenerates icon assets.
   resolution, including before search dispatch. This is a navigation guard; it does
   not implement a separate anonymity network or claim universal DNS/request filtering.
 - **Verification:** Automated PASS: `npm run test:unit` and `npm run test:shell`.
-- **Fixing commit(s):** Implementation hash recorded in ensuing handoff commit.
+- **Fixing commit(s):** `4300625` (Phase 1a implementation and regressions).
 
 ## BUG-003 — Tab close bypasses unsaved-page confirmation and forgets contents early
 
@@ -83,4 +83,4 @@ this session neither restores nor regenerates icon assets.
   only on destruction, clean temporary close listeners, and dispose all owned contents.
 - **Verification:** Automated PASS: `npm run test:shell`; native dialog appearance is
   NOT RUN manually. Background audio survives switching and ends when the tab closes.
-- **Fixing commit(s):** Implementation hash recorded in ensuing handoff commit.
+- **Fixing commit(s):** `4300625` (Phase 1a implementation and regressions).

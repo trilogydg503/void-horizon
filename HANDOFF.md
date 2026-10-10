@@ -3,11 +3,13 @@
 ## 2026-10-10 — Session 2 (Codex): Phase 1a trusted shell + desktop launcher
 
 - **Branch:** `main`; nothing pushed.
-- **Latest implementation commit:** Pending milestone commit; recorded below before
-  the final documentation commit. This entry ships with the implementation.
+- **Latest implementation commit:** `4300625` — feat: add Phase 1a trusted browser
+  shell and desktop launcher. This final handoff/hash record is included in the ensuing
+  documentation commit; that commit's own hash is intentionally not embedded here.
 - **Working tree:** incoming owner deletions of `assets/icons/make_icon.py` and
   `assets/icons/void-horizon-preview.png` are preserved, unstaged. They will remain
-  dirty after our commits. The `.ico` is unchanged. Generated builds/results ignored.
+  dirty after our commits. Rechecked after `4300625`: those are the only remaining
+  owner changes. The `.ico` is unchanged. Generated builds/results ignored.
 - **Local identity:** `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`, set and verified
   repository-locally. Sandbox `.git` writes required escalation; no global changes.
 - **Environment:** Windows 11 Pro 10.0.26300; Node 24.19.0; npm 11.17.0;

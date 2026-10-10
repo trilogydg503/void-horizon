@@ -1,5 +1,80 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 6, part 3 (Claude Code): BUG-001 closed, Phase 2c
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `38293e1`
+  `feat: normal-profile bookmarks and history`. Part 3 commits: `80e02c9` (BUG-001 closed;
+  owner's deletion of `assets/icons/make_icon.py` and the preview PNG committed at the
+  owner's request), `38293e1`, then the docs commit carrying this handoff.
+- **Working tree:** clean after the docs commit (first time this project; the owner's
+  long-pending icon-tool deletions are now committed). No dependency changes.
+- **BUG-001:** the owner said "delete bug 1… it wasn't needed". It is closed as obsolete,
+  not erased: AGENTS.md requires keeping closed entries and never reusing IDs. The
+  owner was told and can ask for physical removal.
+
+### Delivered (Phase 2c)
+
+- `json-file.ts`: shared bounded/strict versioned JSON read, atomic write with optional
+  backup, and copy-aside. `preferences.ts` was ported onto it (behavior unchanged; its
+  tests passed unchanged).
+- `bookmarks.ts`: `bookmarks.json`, flat, ≤ 5000, HTTP(S) without credentials, sanitized
+  titles, immediate writes with a backup, copy-aside recovery.
+- `history.ts`: `history.json`, committed top-level visits only (`TabManager.onVisit`
+  and `onTitle`), ≤ 5000 visits and 90 days, coalesced writes with flush on close and
+  quit, writes only when dirty. **No backup by design** (privacy). Clear removes the
+  file and set-aside copies.
+- Shell: a single `panel` kind replaces the two booleans. ID-only library commands.
+  Opening an entry reuses `navigate`. Panel lists are sent only while open.
+  Private profiles are refused a library.
+- UI: ☆/★ next to Go (Ctrl+D), Bookmarks (Ctrl+Shift+O) and History (Ctrl+H) panels,
+  search, Open/Remove, two-step Clear, and notices on the new-tab page.
+
+### Exact verification
+
+| Command/check | Result |
+| --- | --- |
+| `npm run typecheck` / `npm run lint` / `npm run build` | automated PASS |
+| `node --test out/test/unit/preferences.test.js` + `npm run test:preferences` after the port | automated PASS 14/14 + 5/5 |
+| Final full `npm test` | automated PASS: 86 unit, 87 spike (0 INCONCLUSIVE), 26 shell, 13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 4 instance |
+| Library suite during development | Two failures caused by my own test, both fixed in the test: a stale search filter, and a port that Chromium refuses as unsafe (now a free, closed loopback port). One real wart found and fixed: `flush()` rewrote an unchanged history file; it now writes only when dirty |
+| `test-results/library-bookmarks.png` | UI-only render inspected: hostile title is literal text, bidi override stripped, star filled |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS; owner profile has no `bookmarks.json`, `history.json` or `preferences.json` |
+| `python tools/patches/phase2c_library.py` rerun | PASS, 0 applied (51 present) |
+| Keyboard/screen reader/DPI of new panels, HTTPS fixtures, packaged build | NOT RUN |
+
+### Observation, not a bug
+
+`%APPDATA%\VOID HORIZON\filters\` appeared at 13:40:25 local (20:40:25Z) between checks.
+It holds a valid downloaded set (EasyList/EasyPrivacy 202610102026, Fanboy 202610102036).
+That Fanboy version is newer than the session's isolated live check fetched, and no
+automated path writes the owner profile. This is consistent with the owner using
+**Check for list updates** in the real app. It was left untouched; startup re-verifies it.
+
+### Bugs and limits
+
+- Open: **BUG-004** only (shell 26/26 in every run). **Next free ID: BUG-017.**
+- Library limits: no folders, editing, import/export, sync or address-bar suggestions.
+  History stores full URLs, including queries (local only; clearable). The panel shows
+  ≤ 200 rows per query.
+- Earlier phase patch scripts abort safely on rerun once later commits touch their lines
+  (they are idempotent against their stated base).
+
+### Next concrete task
+
+**Phase 2 remainder — session restore for the normal profile.** Save open normal tabs
+(URL, title, order, active tab) on change and close, through `json-file.ts`.
+Acceptance: after a normal restart, tabs come back lazily. Only the active tab loads;
+others load when selected, so no background media starts. Private tabs are never
+written. A damaged file falls back to a single new tab with a notice. Restored
+navigations go through `navigate`, so Shield protects first requests. Media never
+autoplays because of a restore. Crash vs. normal-exit semantics are documented (a
+restore prompt is optional). After that, Phase 2 is complete. Next would be Phase 3
+(find/zoom, permission prompts, accessibility/DPI passes, bounded diagnostics) and the
+outstanding trusted HTTPS fixture gate.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm ci`, `npm run typecheck`, `npm run lint`,
+`npm test` (about 5–6 minutes; Electron suites open real windows).
+
 ## 2026-10-10 — Session 6, part 2 (Claude Code): Phase 2b
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `1758f30`

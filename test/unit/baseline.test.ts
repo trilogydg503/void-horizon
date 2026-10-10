@@ -40,6 +40,17 @@ test('bundled baseline verifies offline and blocks real-world trackers, not firs
   assert.equal(startup.shield.decide(request('https://securepubads.g.doubleclick.net/tag/js/gpt.js', 'script')).action, 'block');
   assert.equal(startup.shield.decide(request('https://news.example/static/app.js', 'script')).action, 'allow');
   assert.equal(startup.shield.decide(request('https://news.example/images/photo.jpg', 'image')).action, 'allow');
+  assert.equal(startup.status.mode, 'balanced');
+  assert.equal(startup.status.strictAvailable, true);
+  assert.ok(startup.strict);
+  assert.deepEqual(startup.strict.status.lists.map((list) => list.title), ['EasyList', 'EasyPrivacy', "Fanboy's Annoyance List"]);
+  const annoyance = request('https://news.example/newsletterpopup.js', 'script');
+  assert.equal(startup.shield.decide(annoyance).action, 'allow');
+  assert.equal(startup.strict.shield.decide(annoyance).action, 'block');
+  assert.equal(startup.strict.shield.decide(request('https://www.googletagmanager.com/gtag/js?id=G-1', 'script')).action, 'block');
+  assert.equal(startup.strict.shield.decide(request('https://news.example/static/app.js', 'script')).action, 'allow');
+  assert.equal(startup.shield.cosmeticsFor('https://news.example/', { classes: ['js-cookie-light'], hrefs: [], ids: ['oneSignalBell'] }).styles, '');
+  assert.match(startup.strict.shield.cosmeticsFor('https://news.example/', { classes: ['js-cookie-light'], hrefs: [], ids: ['oneSignalBell'] }).styles, /js-cookie-light/);
 });
 
 test('a valid synthetic baseline loads with its provenance', async () => {
@@ -73,6 +84,26 @@ test('missing provenance, oversized lists and non-lists are explicit errors', as
   const html = '<html>not a list</html>';
   const notList = await loadBaseline(fixtureRoot(html, { sha256: createHash('sha256').update(html).digest('hex') }));
   assert.match(notList.ok ? '' : notList.error, /not an Adblock Plus filter list/);
+});
+
+test('corrupt optional Strict filters preserve Balanced protection and explain unavailability', async () => {
+  const root = fixtureRoot();
+  const file = path.join(root, 'assets/filters/PROVENANCE.json');
+  const provenance = JSON.parse(fs.readFileSync(file, 'utf8')) as { lists: Record<string, unknown>[] };
+  provenance.lists.push({ ...provenance.lists[0], name: 'annoyance', title: 'Annoyance', file: 'annoyance.txt', mode: 'strict' });
+  fs.writeFileSync(file, JSON.stringify(provenance));
+  // Absent and tampered optional assets must never require dropping a good base.
+  for (const optional of [undefined, `${LIST}tampered`]) {
+    if (optional !== undefined) fs.writeFileSync(path.join(root, 'assets/filters/annoyance.txt'), optional);
+    const startup = await initializeShield(root, () => assert.fail('Balanced is healthy'));
+    assert.ok(startup);
+    assert.equal(startup.status.state, 'active');
+    assert.equal(startup.status.mode, 'balanced');
+    assert.equal(startup.status.strictAvailable, false);
+    assert.equal(startup.strict, undefined);
+    assert.ok(startup.status.strictError);
+    assert.equal(startup.shield.decide(request('https://ads.example/ad.js', 'script')).action, 'block');
+  }
 });
 
 test('a failed baseline never silently starts unprotected', async () => {

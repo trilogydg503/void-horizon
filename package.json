@@ -16,8 +16,9 @@
     "test:spike": "electron out/test/spike/run.js",
     "test:shell": "electron out/test/shell/run.js",
     "test:downloads": "electron out/test/downloads/run.js",
+    "test:strict": "electron out/test/strict/run.js",
     "launcher:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict",
     "start": "npm run build && electron ."
   },
   "dependencies": {

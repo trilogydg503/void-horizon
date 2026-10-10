@@ -143,6 +143,20 @@ export class FixtureServer {
 type PageBuilder = (server: FixtureServer, token: string) => string;
 
 const PAGES: Record<string, PageBuilder> = {
+  'site/annoyance.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>annoyance fixture</title>
+<script src="${s.origin('cdn')}/newsletterpopup.js?t=${t}"></script>
+<script src="${s.origin('cdn')}/ad_header.js?t=${t}"></script>
+<script src="${s.origin('cdn')}/ordinary.js?t=${t}"></script>
+</head><body>
+<div class="js-cookie-light"><button id="accept" onclick="window.consentClicks++">Accept</button>Cookie banner</div>
+<div id="oneSignalBell">Notification prompt</div><div id="content">Real content</div>
+<audio src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>
+<button id="pop" style="position:fixed;left:20px;top:160px;width:180px;height:60px"
+ onclick="window.open('${s.origin('site')}/annoyance.html?t=${t}-popup')">Open protected popup</button>
+<script>window.consentClicks = 0; window.pageMarker = Math.random();</script>
+</body></html>`,
+
   'site/basic.html': (s, t) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>basic</title>
 <script src="${s.origin('ads')}/ad.js?t=${t}"></script>
@@ -243,6 +257,9 @@ const PAGES: Record<string, PageBuilder> = {
 
   'site/nav.html': () => `<!doctype html><title>nav</title><body>navigation policy</body>`,
 };
+
+// Same deterministic page on a different top-level site for scoped exceptions.
+PAGES['cdn/annoyance.html'] = PAGES['site/annoyance.html']!;
 
 function serviceWorker(s: FixtureServer, t: string): string {
   return `

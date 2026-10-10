@@ -1,5 +1,104 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 5 (Codex): Phase 1d Balanced/Strict Shield
+
+- **Branch:** `main`; nothing pushed. Inspected implementation base: `f05840e`.
+  Current implementation changes are verified and ready for the ensuing feature
+  commit; its hash will be recorded in the subsequent documentation/handoff commit.
+- **Working tree:** this milestone's source/assets/tests/docs are pending the feature
+  commit. The owner's deletions of `assets/icons/make_icon.py` and
+  `assets/icons/void-horizon-preview.png` remain untouched and unstaged. They are
+  intended to be the only dirty entries after the final docs commit.
+- **Identity/toolchain:** repository-local `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com` verified. Windows 11 Pro 10.0.26300; Node 24.19.0,
+  npm 11.17.0, Python 3.14.7; Electron 44.7.0 / Chromium 152.0.7977.130.
+  No new dependencies or lockfile changes.
+
+### Delivered and decisions
+
+- `baseline.ts` / `startup.ts`: default Balanced uses the unchanged EasyList and
+  EasyPrivacy assets. Strict adds bundled, unmodified Fanboy's Annoyance List,
+  reviewed against current upstream source/header/licence. Hash, upstream commit,
+  per-list fetch time and attribution are in PROVENANCE/NOTICE. Optional corruption
+  disables Strict with an error while preserving working Balanced; base failure
+  retains explicit Quit/Browse without protection behavior.
+- `pipeline.ts`: prebuilt mode catalog, engine/status reference selection without
+  replacing session hooks or reloading pages. All windows of a profile update;
+  private selection/exceptions stay separate. Modes reset to Balanced on restart.
+- `shared/browser.ts`, `browser-shell.ts`, `src/ui/`: validated mode command,
+  real active list state, disabled/error Strict state, compact toolbar label.
+  Current requests use the chosen engine; existing CSS stays until explicit reload.
+  Cookie-banner hiding does not reject consent and never clicks acceptance buttons.
+- **BUG-013:** Shield panel clipped below a short window. Real regression measured
+  bottom 561.83px vs viewport 401px with no scrolling. Height bound/overflow scrolling
+  now pass at minimum size. No page lifecycle change.
+- `tools/update_baseline.py --list fanboy-annoyance`: approved HTTPS-only single-list
+  refresh; verifies preserved lists and keeps their bytes/hashes. Default refresh
+  covers all three. The browser makes no filter-update requests yet.
+- `tools/patches/phase1d_strict.py`/`.json`: 14 exact-file anchors against `f05840e`,
+  all validated before atomic writes, idempotent and newline preserving. Capture
+  script is preparation only. Intermediate task scripts were consolidated/removed.
+  `BUG-013_shield_panel.py` remains a focused, idempotent fix script.
+
+### Exact verification
+
+| Command/check | Result |
+| --- | --- |
+| Baseline `npm test` before edits | automated PASS: 32 unit, 87 spike, 26 shell, 13 downloads |
+| `npm run typecheck` / `npm run lint` / `npm run build` | automated PASS |
+| Final `npm test` | automated PASS: 33 unit, 87 spike (0 INCONCLUSIVE), 26 shell, 13 downloads, 12 Strict = 171 checks |
+| `npm run test:strict` before/after BUG-013 fix | geometry regression confirmed red, then 12/12 PASS |
+| `python tools/update_baseline.py --list fanboy-annoyance` | PASS: licensed source fetched/validated, original two list hashes unchanged |
+| `python tools/patches/phase1d_strict.py` | PASS: 0 hunks applied, all 14 already present |
+| `python tools/patches/BUG-013_shield_panel.py` | PASS: 0 applied, all 3 already present |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS: fixture shortcut readback, overwrite refusal, actual Windows launch and normal close/exit |
+| `test-results/strict-panel.png` | UI-only render inspected; readable mode/control/list content |
+| `git diff --cached --check -- . ':(exclude)assets/filters/*.txt'` | PASS for source/docs/patch plans; raw licensed lists retain upstream whitespace and are verified byte-for-byte by hashes instead |
+| Manual composed window, keyboard/screen reader/DPI, HTTPS fixtures, packaged Windows | NOT RUN |
+
+Strict evidence uses actual production lists and server-observed traffic: extra
+annoyance requests stopped, baseline ad blocking retained, ordinary content allowed,
+real cookie/notification CSS hiding without consent clicks, site Off remains scoped
+through mode changes, private choice independent, new/popup first requests protected,
+same-profile UI updates, no media interruption or page reload. Rejected unavailable
+Strict retains active Balanced; unit tests simulate missing/tampered optional assets.
+Single final fixture run: both-engine initialization 562.4 ms; heap after workload
+86.4 MiB (GC-dependent, not a comparative/startup memory benchmark).
+
+### Safety, bugs and remaining limits
+
+- Fixture profiles use `%TEMP%/void-horizon-strict-*`; no owner profile, Downloads or
+  clipboard was used by Strict tests. Launcher smoke used only `about:blank` in the
+  normal profile and created its shortcut under ignored `test-results`, leaving the
+  existing Desktop shortcut alone. Profiles/results remain for inspection and are
+  ignored. Prior fixture suites retain their documented isolation. No changes to the
+  `.ico`, Windows proxy/DNS/default-browser settings or Brave profile.
+- Open: **BUG-001**, **BUG-004**. New **BUG-013** Verified/Closed; fixing hash to be
+  recorded after feature commit. Next free ID: **BUG-014**. BUG-004 did not reproduce;
+  it remains Investigating.
+- Shield limits: no saved modes/exceptions, in-app updates/rollback or inspector;
+  no iframe cosmetics/scriptlets/extended selectors, redirect-as-block,
+  referrer-based CSP injection. Strict can hide useful site widgets. No global Off
+  mode, automatic consent handling or claims of universal ad blocking.
+- HTTPS fixtures, packaging and daily-driver/release gates remain outstanding.
+
+### Next concrete task
+
+Begin **Phase 2 versioned profile preferences**: persist search provider, Shield
+mode and scoped exceptions for the normal profile under platform app-data, with
+bounded validation, atomic writes and migration backup/recovery. Acceptance: restart
+restores valid preferences before navigation; corrupt/unknown schemas are explained
+and recover safely without silent unprotected browsing; saved Strict with unavailable
+optional filters keeps working Balanced and visibly explains the unavailable choice;
+private profiles never read/write these settings; applying preferences preserves audio;
+hostile inputs, recovery and startup ordering have meaningful tests and all suites pass.
+Keep bookmarks/history/restore and in-app filter updates as separate slices.
+Trusted HTTPS fixtures remain a required independent gate; never weaken production TLS.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm run typecheck`, `npm run lint`, `npm test`.
+The existing development Desktop launcher uses the newly compiled build. Recheck Git,
+this handoff and owner edits before continuing.
+
 ## 2026-10-10 — Session 4 (Codex): Phase 1c downloads and lifecycle guards
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `5e13cb8`

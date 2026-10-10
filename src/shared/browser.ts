@@ -1,6 +1,7 @@
 export const UI_URL = 'void://browser/index.html';
 export const COMMAND_CHANNEL = 'horizon:command';
 export const STATE_CHANNEL = 'horizon:state';
+export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
   | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' }
@@ -8,6 +9,7 @@ export type BrowserCommand =
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
   | { action: 'shield-site'; id: number; enabled: boolean }
+  | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel'; open: boolean }
   | { action: 'download-cancel' | 'download-retry' | 'download-reveal'; id: number };
 export interface TabState {
@@ -20,7 +22,11 @@ export interface TabState {
 }
 export interface ShieldListInfo { title: string; version: string }
 /** Actual protection state. 'unprotected' only after an explicit user choice at startup. */
-export interface ShieldStatus { state: 'active' | 'unprotected'; lists: ShieldListInfo[]; detail: string }
+export interface ShieldStatus {
+  state: 'active' | 'unprotected'; lists: ShieldListInfo[]; detail: string;
+  /** Absent only in legacy fixture profiles without a mode catalog. */
+  mode?: ShieldMode; strictAvailable?: boolean; strictError?: string;
+}
 export interface DownloadState {
   id: number; name: string; source: string; initiator: string; received: number; total: number;
   status: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
@@ -52,6 +58,10 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'navigate':
       if (keys === 'action,input' && typeof record['input'] === 'string' && record['input'].length <= 4096)
         return { action: 'navigate', input: record['input'] };
+      break;
+    case 'shield-mode':
+      if (keys === 'action,mode' && (record['mode'] === 'balanced' || record['mode'] === 'strict'))
+        return { action: 'shield-mode', mode: record['mode'] };
       break;
     case 'shield-site':
       if (keys === 'action,enabled,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && typeof record['enabled'] === 'boolean')

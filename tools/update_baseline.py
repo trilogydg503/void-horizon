@@ -17,6 +17,7 @@ Usage (PowerShell, from the repository folder):
 Then review `git diff --stat -- assets/filters` and PROVENANCE.json, run the
 tests, and commit the lists together with their provenance.
 """
+import argparse
 import datetime
 import hashlib
 import json
@@ -41,6 +42,7 @@ LICENSE_URL = 'https://easylist.to/pages/licence.html'
 LISTS = [
     {'name': 'easylist', 'title': 'EasyList', 'url': 'https://easylist.to/easylist/easylist.txt'},
     {'name': 'easyprivacy', 'title': 'EasyPrivacy', 'url': 'https://easylist.to/easylist/easyprivacy.txt'},
+    {'name': 'fanboy-annoyance', 'title': "Fanboy's Annoyance List", 'url': 'https://easylist.to/easylist/fanboy-annoyance.txt', 'mode': 'strict'},
 ]
 
 
@@ -93,6 +95,8 @@ def validate(spec, data):
     if filter_lines < MIN_FILTER_LINES:
         raise ValueError(f"{spec['name']}: only {filter_lines} filter lines")
     return {
+        **({'mode': 'strict'} if spec.get('mode') == 'strict' else {}),
+        'fetchedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'name': spec['name'],
         'title': title,
         'file': f"{spec['name']}.txt",
@@ -116,8 +120,27 @@ def write_atomic(path, data):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--list', choices=[spec['name'] for spec in LISTS], help='Refresh one approved list, preserving the others byte-for-byte')
+    selected = parser.parse_args().list
     downloaded = []
+    previous = {}
+    if selected and (OUT / 'PROVENANCE.json').exists():
+        old = json.loads((OUT / 'PROVENANCE.json').read_text(encoding='utf-8'))
+        previous = {entry['name']: entry for entry in old['lists']}
+        for entry in previous.values():
+            entry.setdefault('fetchedAt', old['fetchedAt'])
     for spec in LISTS:
+        if selected and selected != spec['name']:
+            entry = previous.get(spec['name'])
+            if entry is not None:
+                if entry['file'] != spec['name'] + '.txt':
+                    raise ValueError('Existing provenance has an unexpected file path')
+                data = (OUT / entry['file']).read_bytes()
+                if hashlib.sha256(data).hexdigest() != entry['sha256']:
+                    raise ValueError('Existing baseline is corrupt; refusing partial refresh')
+                downloaded.append((entry, data))
+            continue
         data = fetch(spec['url'])
         downloaded.append((validate(spec, data), data))
         print(f"validated {spec['title']}: {len(data)} bytes")

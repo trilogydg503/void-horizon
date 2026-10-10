@@ -162,7 +162,7 @@ including one after a clean `npm ci`).
 - **Rule attribution:** Ghostery reports optimized or fused filters (for example, a
   combined regex for several Google Analytics rules), not always the original list line.
   A request inspector must label this honestly.
-- **Not implemented:** Strict mode, request inspector UI,
+- **Not implemented:** request inspector UI,
   third-party cookie policy,
   persistent history/bookmarks and session restore.
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
@@ -364,3 +364,62 @@ native-window appearance. The development shortcut launches/closes normally.
 file-opening UI or packaged metadata verification. Cancelled/failed transfers can
 leave an empty reservation/partial file. HTTPS fixtures, alternative filesystems,
 keyboard/screen-reader/DPI checks and packaged Windows verification are NOT RUN.
+
+## Phase 1d Balanced/Strict Shield (Session 5)
+
+**Reviewed data.** Strict adds the unmodified, bundled Fanboy's Annoyance List from
+[its approved EasyList HTTPS source](https://easylist.to/easylist/fanboy-annoyance.txt).
+The [EasyList homepage](https://easylist.to/) describes included cookie/social lists;
+the list header links the [EasyList licence](https://easylist.to/pages/licence.html).
+Version `202610101929`, upstream commit `57a1db22881dfc3b184b0bc4a19c681c1cffc8c5`,
+49,308 filter lines and SHA-256 are recorded in PROVENANCE. Existing EasyList and
+EasyPrivacy bytes/hashes remain unchanged. The maintainer tool supports a single
+approved-list refresh (`--list fanboy-annoyance`) and records per-list fetch times.
+The browser neither fetches lists nor follows their subscription metadata.
+
+**Startup and scope.** `loadBaseline` excludes `mode: strict` assets from Balanced.
+`initializeShield` verifies and parses Balanced, then the combined Strict set before
+any navigation. A missing/corrupt optional list only disables Strict and reports its
+error; working Balanced protection stays active. Required-base failure still needs
+the explicit Quit/Browse without protection decision. Two prebuilt engines use extra
+startup work/memory rather than parsing during a user's live mode change. A single
+final Windows fixture run measured both-engine initialization at 562.4 ms; heap at
+the end of that fixture was 86.4 MiB, affected by GC and workload. These are not
+startup/UI-readiness or comparative memory benchmarks; older baseline timings above
+describe the earlier two-list build.
+
+**Pipeline.** `PolicyPipeline.configureModes` installs a catalog once per profile;
+`setMode` atomically changes the selected engine/status references without touching
+the registered `webRequest` listeners, sessions, tabs, media or explicit exceptions.
+Network/CSP/cosmetic decisions use that current engine. Mode observers update all
+shells sharing the profile and unsubscribe at window destruction. Private profiles
+have independent selection/exception state, even when they share immutable prebuilt
+engines. Mode resets to Balanced on restart; persistence remains Phase 2.
+
+**UI and limitations.** The validated `shield-mode` IPC accepts Balanced/Strict only,
+never Off or arbitrary filter sources. The panel disables unavailable Strict, shows
+the error and lists the actual active set. The compact Strict toolbar label leaves
+list detail in the panel. Mode changes affect new requests immediately; existing
+injected CSS is not removed and documents are never reloaded automatically. Explicit
+Reload applies the new mode to already loaded content. The existing CSS-only,
+top-level-only, no-scriptlet/extended-selector limits apply equally to Strict. Cookie
+banner hiding is not consent rejection, and no consent buttons are clicked. Useful
+widgets can be hidden by annoyance rules; Balanced/site Off are explicit alternatives.
+
+**BUG-013.** Real geometry reproduced clipping: panel bottom 561.83px in a 401px
+viewport, no scrolling. A viewport height limit and `overflow: auto` now make the
+lower content reachable in the supported minimum-size window.
+
+**Verification.** `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`
+automated PASS on Windows 11 Pro 10.0.26300 / Electron 44.7.0: 33 unit, 87 spike
+(0 INCONCLUSIVE), 26 shell, 13 downloads, 12 Strict checks. `test/strict/run.ts` uses
+the production lists with real server-observed HTTP requests: Balanced allows
+`newsletterpopup.js`, Strict prevents it, both block EasyList's `ad_header.js`, and
+ordinary content loads. Actual CSS hides `.js-cookie-light`/`#oneSignalBell` only in
+Strict; the consent click count remains zero. Tests prove media/page-state continuity,
+same-profile UI updates, scoped Off through mode changes, private selection isolation,
+new/popups protected before requests, returning to Balanced and explicit unavailable
+mode rejection retaining baseline protection. Unit tamper/missing-optional tests and
+existing IPC/hook/isolation suites remain green. Short-window geometry and scrolling
+pass; the UI-only screenshot was inspected. Manual native composition, keyboard/screen
+reader/DPI, HTTPS fixtures and packaged Windows verification remain NOT RUN.

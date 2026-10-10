@@ -24,6 +24,7 @@ export interface BaselineList {
   readonly sha256: string;
   readonly license: string;
   readonly attribution: string;
+  readonly strictOnly: boolean;
 }
 
 export type BaselineResult =
@@ -40,7 +41,8 @@ function text(record: Record<string, unknown>, key: string, pattern: RegExp = /^
   return value;
 }
 
-export async function loadBaseline(root: string, { maxBytes = MAX_LIST_BYTES } = {}): Promise<BaselineResult> {
+export async function loadBaseline(root: string, { maxBytes = MAX_LIST_BYTES, mode = 'balanced' }:
+  { maxBytes?: number; mode?: 'balanced' | 'strict' } = {}): Promise<BaselineResult> {
   const directory = baselineDirectory(root);
   try {
     let provenance: unknown;
@@ -58,6 +60,9 @@ export async function loadBaseline(root: string, { maxBytes = MAX_LIST_BYTES } =
     for (const entry of entries as unknown[]) {
       if (typeof entry !== 'object' || entry === null) throw new Error('PROVENANCE.json: invalid list entry');
       const record = entry as Record<string, unknown>;
+      if (record['mode'] !== undefined && record['mode'] !== 'strict') throw new Error('PROVENANCE.json: invalid list mode');
+      const strictOnly = record['mode'] === 'strict';
+      if (strictOnly && mode === 'balanced') continue;
       // A bare file name only: provenance can never point outside assets/filters.
       const file = text(record, 'file', /^[a-z0-9][a-z0-9-]{0,63}\.txt$/);
       const sha256 = text(record, 'sha256', /^[0-9a-f]{64}$/);
@@ -70,11 +75,13 @@ export async function loadBaseline(root: string, { maxBytes = MAX_LIST_BYTES } =
       if (!content.startsWith('[Adblock Plus')) throw new Error(`${title}: not an Adblock Plus filter list`);
       sources.push({ name: title, text: content });
       lists.push({
-        name: text(record, 'name'), title, sha256,
+        name: text(record, 'name'), title, sha256, strictOnly,
         version: text(record, 'version'), lastModified: text(record, 'lastModified'),
         url: text(record, 'url'), license: text(record, 'license'), attribution: text(record, 'attribution'),
       });
     }
+    if (lists.length === 0) throw new Error('PROVENANCE.json: no Balanced baseline lists');
+    if (mode === 'strict' && !lists.some((list) => list.strictOnly)) throw new Error('Strict annoyance filters are not bundled.');
     return { ok: true, sources, lists };
   } catch (error: unknown) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };

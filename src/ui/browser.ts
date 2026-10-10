@@ -65,7 +65,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   const siteOff = protecting && site !== null && active?.shieldOff === true;
   const label = element('shield');
   label.textContent = !protecting ? 'Horizon Shield · OFF · filter lists failed to load'
-    : siteOff ? `Horizon Shield · Off for ${site}` : `Horizon Shield · On · ${names}`;
+    : siteOff ? `Horizon Shield · Off for ${site}` : shield.mode === 'strict' ? 'Horizon Shield · Strict' : `Horizon Shield · On · ${names}`;
   label.classList.toggle('off', !protecting);
   label.classList.toggle('site-off', siteOff);
   label.setAttribute('aria-expanded', String(state.panelOpen));
@@ -82,6 +82,13 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('panel-state').textContent = !protecting ? `Off for this session: ${shield.detail}`
     : site === null ? 'On. This tab has no website.'
     : siteOff ? `Off for ${site}. You turned it off; other sites stay protected.` : `On for ${site}.`;
+  const mode = element<HTMLSelectElement>('shield-mode');
+  mode.value = shield.mode ?? 'balanced';
+  mode.disabled = !protecting || shield.mode === undefined;
+  (mode.querySelector('[value="strict"]') as HTMLOptionElement).disabled = !shield.strictAvailable;
+  element('mode-note').textContent = shield.strictAvailable
+    ? 'Balanced blocks ads and trackers. Strict adds social widgets, popups and cookie-banner hiding. Hiding is not consent rejection; no consent buttons are clicked. Mode applies to this profile for this run.'
+    : `Strict unavailable: ${shield.strictError || 'annoyance filters are not loaded'}.`;
   const toggle = element<HTMLButtonElement>('panel-toggle');
   toggle.hidden = !protecting || site === null;
   toggle.textContent = siteOff ? `Turn back on for ${site}` : `Turn off for ${site ?? ''}`;
@@ -126,6 +133,10 @@ element('backdrop').addEventListener('click', () => { void command({ action: 'sh
 element('panel-toggle').addEventListener('click', () => {
   const tab = activeTab();
   if (tab) void command({ action: 'shield-site', id: tab.id, enabled: tab.shieldOff });
+});
+element<HTMLSelectElement>('shield-mode').addEventListener('change', (event) => {
+  const mode = (event.target as HTMLSelectElement).value;
+  if (mode === 'balanced' || mode === 'strict') void command({ action: 'shield-mode', mode });
 });
 element('panel-reload').addEventListener('click', () => { void command({ action: 'reload' }); });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });

@@ -23,6 +23,7 @@ export class BrowserShell {
   private blockedTotal = 0;
   private readonly counted = new Set<number>();
   private readonly stopObserving: () => void;
+  private readonly stopModeObserving: () => void;
   private publishTimer: NodeJS.Timeout | undefined;
   private panelOpen = false;
   private downloadsPanelOpen = false;
@@ -44,6 +45,7 @@ export class BrowserShell {
     this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input) });
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
+    this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
     this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish() });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
@@ -65,7 +67,7 @@ export class BrowserShell {
       });
     });
     this.window.on('closed', () => {
-      this.unregister(); this.unregisterDownloads(); this.stopObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
+      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
     });
@@ -89,7 +91,7 @@ export class BrowserShell {
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };
       }),
-      activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.shieldStatus,
+      activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.profile.pipeline.protectionStatus ?? this.shieldStatus,
       blockedTotal: this.blockedTotal, panelOpen: this.panelIsOpen(),
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: this.downloadsPanelOpen,
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
@@ -138,7 +140,7 @@ export class BrowserShell {
       case 'shield-site': {
         const target = this.tabs.all.find((item) => item.id === command.id);
         if (!target) throw new Error('Tab does not belong to this window');
-        if (this.shieldStatus.state !== 'active') throw new Error('Horizon Shield is not active');
+        if ((this.profile.pipeline.protectionStatus ?? this.shieldStatus).state !== 'active') throw new Error('Horizon Shield is not active');
         // The site is derived here from the tab's real URL, never taken from the UI.
         const site = siteOf(target.contents.getURL());
         if (site === undefined) throw new Error('This tab has no website');
@@ -146,6 +148,7 @@ export class BrowserShell {
         this.profile.pipeline.exceptions.set(site, !command.enabled);
         break;
       }
+      case 'shield-mode': this.profile.pipeline.setMode(command.mode); break;
       case 'shield-panel': this.setPanel(command.open); break;
       case 'downloads-panel': this.setPanel(command.open, true); break;
       case 'download-cancel': this.profile.downloads.cancel(this.downloadOwner, command.id); break;

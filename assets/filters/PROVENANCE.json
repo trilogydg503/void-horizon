@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "fetchedAt": "2026-10-10T15:25:20Z",
+  "fetchedAt": "2026-10-10T19:37:29Z",
   "tool": "tools/update_baseline.py",
   "lists": [
     {
@@ -16,7 +16,8 @@
       "filterLines": 80909,
       "license": "GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user's option",
       "licenseUrl": "https://easylist.to/pages/licence.html",
-      "attribution": "The EasyList authors (https://easylist.to/)"
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "fetchedAt": "2026-10-10T15:25:20Z"
     },
     {
       "name": "easyprivacy",
@@ -29,6 +30,24 @@
       "sha256": "b8e9895a3c84d29a4a19b47689edd4185ba035fba138104cb16dd47a49221d54",
       "bytes": 1508622,
       "filterLines": 56300,
+      "license": "GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user's option",
+      "licenseUrl": "https://easylist.to/pages/licence.html",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "fetchedAt": "2026-10-10T15:25:20Z"
+    },
+    {
+      "mode": "strict",
+      "fetchedAt": "2026-10-10T19:37:29Z",
+      "name": "fanboy-annoyance",
+      "title": "Fanboy's Annoyance List",
+      "file": "fanboy-annoyance.txt",
+      "url": "https://easylist.to/easylist/fanboy-annoyance.txt",
+      "version": "202610101929",
+      "lastModified": "10 Oct 2026 19:29 UTC",
+      "upstreamCommit": "57a1db22881dfc3b184b0bc4a19c681c1cffc8c5",
+      "sha256": "3840a64f4a2808218f3854f2b0a902d28ce70977f4a586cb6988f258f7648ad4",
+      "bytes": 1723924,
+      "filterLines": 49308,
       "license": "GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user's option",
       "licenseUrl": "https://easylist.to/pages/licence.html",
       "attribution": "The EasyList authors (https://easylist.to/)"

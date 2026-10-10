@@ -3,12 +3,13 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 1c development preview — managed downloads.** Tabs, address/search
+> **Status: Phase 1d development preview — Balanced/Strict Shield.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
 > Downloads show progress, cancellation, retry and Show in folder, with safe filenames.
-> Not yet: list updates, a Strict mode, saved exceptions. This is a development
+> Strict adds the bundled Fanboy annoyance list; mode changes preserve playing pages.
+> Not yet: in-app list updates or saved modes/exceptions. This is a development
 > preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -25,6 +26,9 @@ tracker blocking (**Horizon Shield**).
 - New tabs show the dark VOID new-tab surface; no generic application menu
 - Horizon Shield panel (toolbar button): per-page and per-window blocked counts and
   "Turn off for <site>" / "Turn back on", with an explicit Reload button
+- Balanced/Strict selection in the Shield panel: default Balanced uses EasyList +
+  EasyPrivacy; Strict adds Fanboy's Annoyance List. It applies to this profile for
+  this run, preserves explicit site exceptions and never automatically reloads media.
 - Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
   origin, cancel, retry and explicit Show in folder; no automatic file opening
 
@@ -46,8 +50,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Strict mode with a reviewed annoyance list (needs a licensed list first); saved
-exceptions and list updates with last-known-good rollback (Phase 2); request inspector,
+Saved modes/exceptions and list updates with last-known-good rollback (Phase 2); request inspector,
 bookmarks/history/session restore, permission prompts, find/zoom and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
@@ -78,7 +81,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:spike` | Electron end-to-end spike against the local fixture server, after a build. Opens a window for about a minute. |
 | `npm run test:shell` | Real Electron shell regressions against local fixtures, after a build |
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
-| `npm test` | Build + unit + spike + shell + downloads |
+| `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -88,11 +92,16 @@ uses a temporary profile under `%TEMP%\void-horizon-spike-*`; the next run delet
 Shell tests use their own fresh `%TEMP%\void-horizon-shell-*` profiles and leave them
 for inspection; they do not touch the normal profile. Results and the rendered shell
 preview are in `test-results\` (ignored). Fixtures are HTTP on `*.localhost` only;
-trusted HTTPS fixtures remain a Phase 1b task.
+trusted HTTPS fixtures remain an outstanding verification task.
 Download tests use fresh `%TEMP%\void-horizon-downloads-*` profiles and file destinations;
 they leave only fixture files there, never use the owner's Downloads folder or clipboard,
 and stub Show in folder to avoid opening Explorer. Unit filename tests use their own
 `%TEMP%\void-horizon-download-path-*` folders. Results: `test-results\download-results.json`.
+
+Strict tests use `%TEMP%\void-horizon-strict-*` profiles and actual bundled lists with
+HTTP loopback fixtures. No owner profile, Downloads folder or clipboard is used.
+Results: `test-results\strict-results.json`; `strict-panel.png` captures only the UI,
+not the composed native window. Fixture profiles remain for inspection.
 
 ## Launch and controls
 
@@ -169,17 +178,27 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
 ## Horizon Shield (current state)
 
 - Engine: `@ghostery/adblocker-electron` 2.20.1 (MPL-2.0).
-- Lists: **EasyList + EasyPrivacy**, bundled unmodified in `assets\filters\`. Exact
+- Lists: **Balanced (default): EasyList + EasyPrivacy. Strict: those two plus
+  Fanboy's Annoyance List**, bundled unmodified in `assets\filters\`. Exact
   versions, upstream commits and SHA-256 hashes are in `assets\filters\PROVENANCE.json`;
   attribution and licence are in `assets\filters\NOTICE.md`. Loading is local only:
   no network request is made at startup. Automated tests use a small test-only fixture
-  list instead.
-- Startup verifies every list's SHA-256 before use. If a list is missing, modified or
+  list in spike/shell/download tests; the Strict suite uses the actual bundled lists.
+- Startup verifies each enabled list's SHA-256 before use and prebuilds both engines.
+  If the optional annoyance list fails, Balanced remains active and the panel disables
+  Strict with the actual error. If a required Balanced list is missing, modified or
   unparsable, VOID HORIZON shows an error with **Quit** (default) or **Browse without
   protection**. In the second case, the toolbar shows **Horizon Shield · OFF** in red
   for the whole session. Protection is never silently dropped.
 - Toolbar button: **Horizon Shield · On · EasyList + EasyPrivacy**. Click it (Escape or
   a click outside closes it) to open the **Shield panel**:
+  - **Mode for this profile:** Balanced or Strict. Strict adds supported social-widget,
+    popup, notification and cookie-banner rules and shows **Horizon Shield · Strict**
+    in the toolbar. The panel lists the active lists and their dates. Cookie-banner
+    hiding does **not** reject consent; no consent buttons are clicked. Strict can
+    hide useful widgets or break a site; use Balanced or the explicit site exception.
+    Mode applies to all windows of the same profile; private profiles are independent.
+    It resets to Balanced after restart. There is no global Off mode selector.
   - **Blocked on this page:** network requests stopped by a filter rule since this tab
     last started loading a page, each request counted once. **Blocked in this window:**
     the same, for all of this window's tabs since launch. Hidden page elements and bytes
@@ -192,6 +211,8 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
   - Changes apply to new requests immediately. The page is **never reloaded
     automatically**, so playing audio/video continues; use **Reload page** to apply
     the change to what the page already loaded.
+    Existing injected CSS stays until reload; switching to Balanced does not unhide
+    already hidden content by itself. Mode changes also leave playing pages running.
   - Exceptions last for this run of the browser only (saving them is Phase 2). Private
     profiles have their own, empty exception set.
 - The new-tab page shows the list date.
@@ -213,7 +234,12 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
 
   Then commit `assets\filters\*` together. Never hand-edit a list; its hash check
   would fail and Shield would refuse to start protected.
-- Not implemented: Strict mode, saved exceptions, scheduled/in-app list updates, a
+  The maintainer tool refreshes all three approved sources by default. To refresh
+  only the optional list while preserving the others byte-for-byte, use
+  `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
+  hashes and upstream commits are recorded. No subscriptions from list metadata
+  are fetched. The browser itself performs no list-update requests yet.
+- Not implemented: saved modes/exceptions, scheduled/in-app list updates, a
   request inspector.
 
 ## Project icon
@@ -244,8 +270,13 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **32/32**, architecture spike **87/87**
-(0 INCONCLUSIVE), shell checks **26/26**, and download checks **13/13** pass. Download
+Typecheck, lint and build pass; unit tests **33/33**, architecture spike **87/87**
+(0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, and Strict checks
+**12/12** pass. Strict checks use the production offline lists: server-observed extra
+blocking, actual cookie/notification element hiding, no consent clicks, current mode
+in new/private/popup tabs, scoped exceptions, same-profile UI updates and uninterrupted
+audio/page state. Corrupt optional-list tests retain Balanced. BUG-013 is verified by
+native window geometry and panel scrolling at the supported minimum height. Download
 checks verify actual fixture transfers, filename collisions, cancellation/retry, Shield
 redirect blocking, private record isolation, native NTFS origin metadata, audio continuity
 and window disposal. BUG-011 requires website destruction before private storage cleanup;
@@ -275,11 +306,12 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 
 ## Licensing notes
 
-Ghostery adblocker packages are MPL-2.0 and are used unmodified from npm. EasyList and
-EasyPrivacy are bundled unmodified under their dual licence (GPLv3+ or CC BY-SA 3.0+),
+Ghostery adblocker packages are MPL-2.0 and are used unmodified from npm. EasyList,
+EasyPrivacy and Fanboy's Annoyance List are bundled unmodified under their dual licence
+(GPLv3+ or CC BY-SA 3.0+),
 attributed to "The EasyList authors (https://easylist.to/)". See
 `assets\filters\NOTICE.md`. Review the licence choice before any public release.
 Keep Electron's Chromium runtime current and review dependency advisories before
-release. Phase 1b's baseline adds no npm dependencies and does not change the lockfile.
+release. Phase 1d adds no npm dependencies and does not change the lockfile.
 No telemetry, cloud sync, remote UI assets, filter-update traffic or paid services are
 required or implemented. Submitted searches, visited sites and downloads make network requests.

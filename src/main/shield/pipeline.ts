@@ -1,4 +1,5 @@
 import type { Session } from 'electron';
+import type { ShieldMode, ShieldStatus } from '../../shared/browser';
 import { SiteExceptions } from './exceptions';
 import type { HorizonShield, ShieldDecision } from './shield';
 import { siteOf } from './site';
@@ -31,12 +32,16 @@ const installed = new WeakMap<Session, PolicyPipeline>();
  */
 export class PolicyPipeline {
   private readonly observers = new Set<RequestObserver>();
+  private readonly modeObservers = new Set<() => void>();
+  private catalog: { balanced: { shield: HorizonShield; status: ShieldStatus };
+    strict?: { shield: HorizonShield; status: ShieldStatus } } | undefined;
+  private currentStatus: ShieldStatus | undefined;
   /** User-approved "Off for this site" exceptions for this session's profile. */
   readonly exceptions = new SiteExceptions();
 
   private constructor(
     private readonly session: Session,
-    private readonly shield: HorizonShield,
+    private shield: HorizonShield,
   ) {}
 
   /** Attach Shield to `session`. Must run before the session loads anything. */
@@ -65,6 +70,31 @@ export class PolicyPipeline {
     return this.shield;
   }
 
+  /** Attach startup-validated mode choices once; never installs/replaces request hooks. */
+  configureModes(status: ShieldStatus, strict?: { shield: HorizonShield; status: ShieldStatus }): void {
+    if (this.catalog !== undefined) throw new Error('Shield modes are already configured');
+    this.currentStatus = { ...status, mode: 'balanced', strictAvailable: strict !== undefined };
+    this.catalog = { balanced: { shield: this.shield, status: this.currentStatus }, strict };
+  }
+
+  get protectionStatus(): ShieldStatus | undefined { return this.currentStatus; }
+
+  setMode(mode: ShieldMode): void {
+    if (this.currentStatus?.state !== 'active' || this.catalog === undefined) throw new Error('Horizon Shield is not active');
+    const selected = this.catalog[mode];
+    if (selected === undefined) throw new Error(this.currentStatus.strictError || 'Strict filters are unavailable');
+    if (this.currentStatus.mode === mode) return;
+    this.shield = selected.shield;
+    this.currentStatus = { ...selected.status, mode, strictAvailable: this.catalog.strict !== undefined };
+    for (const observer of this.modeObservers) { try { observer(); } catch { /* UI cannot affect protection. */ } }
+  }
+
+  /** Mode state is shared by windows of this profile, separate from private profiles. */
+  addModeObserver(observer: () => void): () => void {
+    this.modeObservers.add(observer);
+    return () => this.modeObservers.delete(observer);
+  }
+
   /** Register a diagnostics observer. Returns an unsubscribe function. */
   addObserver(observer: RequestObserver): () => void {
     this.observers.add(observer);
@@ -76,6 +106,7 @@ export class PolicyPipeline {
     this.session.webRequest.onBeforeRequest(null);
     this.session.webRequest.onHeadersReceived(null);
     this.observers.clear();
+    this.modeObservers.clear();
     installed.delete(this.session);
   }
 

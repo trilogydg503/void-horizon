@@ -7,9 +7,14 @@ baseline:
 | --- | --- | --- |
 | `easylist.txt` | EasyList | https://easylist.to/easylist/easylist.txt |
 | `easyprivacy.txt` | EasyPrivacy | https://easylist.to/easylist/easyprivacy.txt |
+| `fanboy-annoyance.txt` | Fanboy's Annoyance List (Strict only) | https://easylist.to/easylist/fanboy-annoyance.txt |
 
 Exact versions, upstream commits, fetch time and SHA-256 hashes are recorded in
 `PROVENANCE.json`. The browser verifies each file against that hash before use.
+Per-list fetch times are recorded separately when refreshing only one list.
+Fanboy's header identifies the same EasyList repository licence; the EasyList
+homepage describes its included cookie and social lists: https://easylist.to/.
+No referenced subscriptions or downloaded scriptlet code are fetched/executed.
 
 **Source and attribution:** The EasyList authors (https://easylist.to/).
 

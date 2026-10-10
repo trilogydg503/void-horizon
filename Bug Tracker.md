@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-013**
+**Next free ID: BUG-014**
 
 ## Open bug summary
 
@@ -16,6 +16,29 @@ Those owner changes are preserved, unstaged. Its historical record remains open;
 this session neither restores nor regenerates icon assets.
 
 ---
+
+## BUG-013 — Shield panel can extend below short Windows windows
+
+- **Severity:** Medium (controls inaccessible at the supported minimum window height).
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Phase 1d Strict panel review.
+- **Environment/build:** Windows 11 Pro; Electron 44.7.0; `f05840e` plus Strict controls.
+- **Reproduction:** Open the Shield panel, resize the window content to 640×400.
+  The panel starts at y=126 and has no height bound or scrolling; its content exceeds
+  the remaining viewport. The new mode explanation increases the existing exposure.
+- **Expected:** All panel controls remain reachable inside the supported window size.
+- **Actual:** Lower panel content can extend below the window.
+- **Evidence:** Real Electron regression fails with panel bottom 561.83px versus
+  viewport height 401px, scroll/client heights both 434px, `overflowY: visible`.
+- **Affected files:** `src/ui/browser.css`, `test/strict/run.ts`.
+- **Root cause:** Shield panel layout assumes enough vertical space.
+- **Fix:** `BUG-013_shield_panel.py` bounds height to the viewport and allows scrolling;
+  the mode selector fills the available panel width. The Strict toolbar label remains compact.
+- **Verification:** Automated PASS: `npm run test:strict` and final `npm test`.
+  Real native window resized to 640×400 content: panel bottom is within the viewport,
+  overflow is `auto`, scroll height exceeds client height and scrollTop advances.
+  UI-only capture inspected; no manual composed-window/DPI claim.
+- **Fixing commit(s):** Pending.
 
 ## BUG-011 — Private storage cleanup can hang while website contents are still closing
 

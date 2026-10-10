@@ -23,7 +23,9 @@ async function main(): Promise<void> {
   }) === 1);
   if (!startup) { app.quit(); return; }
   installCosmeticIpc(isWebsiteTab);
-  const shell = new BrowserShell(root, createNormalProfile(startup.shield), startup.status);
+  const profile = createNormalProfile(startup.shield);
+  profile.pipeline.configureModes(startup.status, startup.strict);
+  const shell = new BrowserShell(root, profile, startup.status);
   const args = process.argv.slice(app.isPackaged ? 1 : 2);
   await shell.open(args.find((arg) => !arg.startsWith('--')) ?? 'about:blank');
 }

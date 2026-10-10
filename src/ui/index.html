@@ -2,6 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"></head>
 <body>
+  <div id="fullscreen-strip"><span id="fullscreen-origin" role="status"></span><button id="fullscreen-exit" type="button">Exit fullscreen</button></div>
   <header>
     <div class="top"><span class="brand">VOID HORIZON</span><div id="tabs" role="tablist" aria-label="Browser tabs"></div><button id="new-tab" title="New tab (Ctrl+T)" aria-label="New tab">+</button></div>
     <form id="navigation"><button id="back" type="button" title="Back (Alt+Left)" aria-label="Back">←</button><button id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">→</button><button id="reload" type="button" title="Reload (Ctrl+R)" aria-label="Reload">↻</button><button id="stop" type="button" aria-label="Stop loading">×</button><input id="address" aria-label="Address or search" autocomplete="off" spellcheck="false" placeholder="Search or enter an HTTPS address"><button type="submit">Go</button><button id="bookmark" type="button" aria-pressed="false" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page (Ctrl+D)">☆</button><select id="provider" aria-label="Search provider"><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></form>
@@ -53,6 +54,7 @@
     <p id="page-results" role="status" aria-live="polite"></p>
     <div class="panel-row"><button id="page-previous" type="button" title="Previous match (Shift+F3)">Previous</button><button id="page-next" type="button" title="Next match (F3)">Next</button></div>
     <div class="panel-row zoom-row"><button id="page-zoom-out" type="button" aria-label="Zoom out (Ctrl+minus)">−</button><output id="page-zoom-percent" aria-label="Page zoom">100%</output><button id="page-zoom-in" type="button" aria-label="Zoom in (Ctrl+plus)">+</button><button id="page-zoom-reset" type="button" title="Reset zoom (Ctrl+0)">Reset</button></div>
+    <button id="fullscreen-toggle" type="button">Window fullscreen (F11)</button>
     <p class="muted">Enter / F3: next match. Shift+Enter / Shift+F3: previous. Escape: close. Zoom applies to this tab for this run.</p>
   </section>
   <main><div class="welcome"><p class="eyebrow">OWN YOUR HORIZON.</p><h1 id="welcome-title">Room to explore.</h1><p>Enter an address or search above.</p><p id="saved-tab-note" class="notice" hidden>Saved tabs stay unloaded after restart to prevent automatic playback. Opening this tab loads its website; muted video may play then.</p><button id="open-saved" type="button" hidden>Open saved tab</button><p id="shield-notice" class="notice">Development preview.</p><p id="prefs-notice" class="notice" role="status" hidden></p><p id="library-notice" class="notice" role="status" hidden></p><p id="restore-notice" class="notice" role="status" hidden></p></div></main>

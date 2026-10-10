@@ -3,6 +3,7 @@ import { BaseWindow, WebContentsView, session, type Input } from 'electron';
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
 import { PageTools } from './page-tools';
+import { FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 import { type BookmarkStore, libraryUrl } from './bookmarks';
 import type { HistoryStore } from './history';
 import type { SessionStore } from './session-restore';
@@ -72,10 +73,7 @@ export class BrowserShell {
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
     this.ui.webContents.on('before-input-event', (event, input) => { if (this.shortcut(input, true)) event.preventDefault(); });
-    const layout = (): void => {
-      const { width, height } = this.window.getContentBounds();
-      this.ui.setBounds({ x: 0, y: 0, width, height });
-    };
+    const layout = (): void => this.layoutUi();
     this.window.on('resize', layout);
     layout();
     this.window.on('close', (event) => {
@@ -127,6 +125,7 @@ export class BrowserShell {
   state(): BrowserState {
     const panel = this.openPanel();
     return {
+      fullscreen: this.tabs.fullscreen.state(),
       pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
       tabs: this.tabs.all.map((tab) => {
         const url = tab.restore?.url ?? tab.contents.getURL();
@@ -156,6 +155,8 @@ export class BrowserShell {
     if (command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
     switch (command.action) {
       case 'state': break;
+      case 'fullscreen-toggle': this.setPanel(false); this.tabs.fullscreen.toggleWindow(); break;
+      case 'fullscreen-exit': this.tabs.fullscreen.escape(); tab?.contents.focus(); break;
       case 'page-tools-panel': {
         const opening = command.open && this.openPanel() !== 'page-tools';
         this.setPanel(command.open, 'page-tools');
@@ -260,6 +261,8 @@ export class BrowserShell {
 
   private publish(): void {
     if (this.window.isDestroyed()) return;
+    if (this.tabs.fullscreen.pageId !== undefined) this.setPanel(false);
+    this.layoutUi();
     this.pageTools.sync(this.tabs.all, this.tabs.active?.id);
     this.saveTabs();
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
@@ -267,6 +270,12 @@ export class BrowserShell {
     this.library?.history.retainTabs(new Set(this.tabs.all.map((tab) => tab.id)));
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
       this.ui.webContents.send(STATE_CHANNEL, this.state());
+  }
+
+  private layoutUi(): void {
+    if (this.window.isDestroyed()) return;
+    const { width, height } = this.window.getContentBounds();
+    this.ui.setBounds({ x: 0, y: 0, width, height: this.tabs.fullscreen.pageId === undefined ? height : FULLSCREEN_STRIP_HEIGHT });
   }
 
   private saveTabs(): void {
@@ -338,6 +347,7 @@ export class BrowserShell {
   /** Panels are drawn by the trusted UI, so the UI view is raised above website views while one is open. */
   private setPanel(open: boolean, kind: PanelKind = 'shield'): void {
     if (this.window.isDestroyed()) return;
+    if (open) this.tabs.fullscreen.exitPage();
     const next = open ? kind : undefined;
     if (this.openPanel() === next) return;
     if (this.panel === 'page-tools') this.pageTools.cancel();
@@ -351,6 +361,7 @@ export class BrowserShell {
   }
 
   private focusAddress(): void {
+    this.tabs.fullscreen.exitPage();
     this.ui.webContents.focus();
     // Only the fixed trusted UI receives this fixed script; no page input is evaluated.
     void this.ui.webContents.executeJavaScript("document.getElementById('address').focus(); document.getElementById('address').select();").catch(() => undefined);
@@ -359,6 +370,8 @@ export class BrowserShell {
   private shortcut(input: Input, fromUi = false): boolean {
     if (input.type !== 'keyDown') return false;
     const key = input.key.toLowerCase();
+    if (key === 'f11' && !input.control && !input.alt && !input.meta) { this.setPanel(false); this.tabs.fullscreen.toggleWindow(); return true; }
+    if (key === 'escape' && this.tabs.fullscreen.escape()) return true;
     const ctrl = input.control && !input.alt && !input.meta;
     let command: BrowserCommand | undefined;
     if (ctrl && key === 'f') {

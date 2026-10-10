@@ -6,6 +6,7 @@ import {
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
 import type { SavedTab } from './session-restore';
+import { FullscreenController, FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 
 /** webPreferences for every untrusted website view. Never weakened for compatibility. */
 export const WEBSITE_WEB_PREFERENCES = {
@@ -22,6 +23,8 @@ export const WEBSITE_WEB_PREFERENCES = {
   safeDialogs: true,
   // Electron 44: avoid the default per-origin zoom shared by other tabs.
   zoomMode: 'isolated',
+  // FullscreenController coordinates native state instead of Chromium resizing the owner.
+  disableHtmlFullscreenWindowResize: true,
 } as const satisfies Electron.WebPreferences;
 
 /** How long a real input event lets the page open one popup (Chromium uses ~5 s). */
@@ -63,6 +66,7 @@ export interface PopupDecision {
 }
 
 export class TabManager {
+  readonly fullscreen: FullscreenController;
   private readonly tabs = new Map<number, Tab>();
   private activeId: number | undefined;
   private closingAll = false;
@@ -74,6 +78,7 @@ export class TabManager {
     onVisit?: (tab: Tab, url: string) => void; onTitle?: (tab: Tab, title: string) => void;
     onNavigationError?: (tab: Tab, error: unknown) => void;
   } = {}) {
+    this.fullscreen = new FullscreenController(window, () => this.activeId, () => { this.layout(); this.options.onChange?.(); });
     window.on('resize', this.onResize);
   }
 
@@ -125,6 +130,7 @@ export class TabManager {
     if (!this.tabs.has(id)) {
       return;
     }
+    this.fullscreen.activate(id);
     this.activeId = id;
     const tab = this.tabs.get(id)!;
     if (openSaved && tab.restorePending && tab.restore) {
@@ -140,6 +146,7 @@ export class TabManager {
   async closeTab(id: number): Promise<void> {
     const tab = this.tabs.get(id);
     if (!tab || tab.contents.isDestroyed()) return;
+    this.fullscreen.exitFor(id);
     await new Promise<void>((resolve) => {
       const cleanup = (): void => {
         tab.contents.off('destroyed', cleanup);
@@ -164,6 +171,7 @@ export class TabManager {
 
   dispose(): void {
     this.window.off('resize', this.onResize);
+    this.fullscreen.dispose();
     for (const tab of this.all) if (!tab.contents.isDestroyed()) tab.contents.close();
   }
 
@@ -218,6 +226,8 @@ export class TabManager {
       }
     });
 
+    // Forget a destroyed tab before fullscreen cleanup can trigger native resize/publication.
+    this.fullscreen.track(tab);
     view.setVisible(false);
     this.window.contentView.addChildView(view);
     this.options.onChange?.();
@@ -288,7 +298,7 @@ export class TabManager {
     for (const tab of this.tabs.values()) {
       const isActive = tab.id === this.activeId && !tab.restorePending && !isFreshTab(tab);
       if (isActive) {
-        const top = this.options.topInset ?? 0;
+        const top = this.fullscreen.pageId === tab.id ? FULLSCREEN_STRIP_HEIGHT : this.options.topInset ?? 0;
         tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
       }
       tab.view.setVisible(isActive);

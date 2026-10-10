@@ -4,7 +4,7 @@ export const STATE_CHANNEL = 'horizon:state';
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' }
+  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' }
   | { action: 'activate' | 'close'; id: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
@@ -79,7 +79,9 @@ export interface PageToolsState {
   available: boolean; query: string; matchCase: boolean; matches: number; activeMatch: number;
   searching: boolean; zoomPercent: number;
 }
+export interface FullscreenState { window: boolean; pageId: number | null; origin: string }
 export interface BrowserState {
+  fullscreen: FullscreenState;
   pageTools: PageToolsState; pageToolsPanelOpen: boolean;
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
@@ -103,7 +105,7 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear':
+    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':

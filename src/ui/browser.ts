@@ -17,6 +17,10 @@ async function command(value: BrowserCommand): Promise<void> {
 
 function render(state: BrowserState): void {
   current = state;
+  document.documentElement.classList.toggle('page-fullscreen', state.fullscreen.pageId !== null);
+  element('fullscreen-origin').textContent = `${state.fullscreen.origin} · Fullscreen · Esc to exit`;
+  element('fullscreen-origin').title = state.fullscreen.origin;
+  element('fullscreen-toggle').textContent = state.fullscreen.window ? 'Exit window fullscreen (F11)' : 'Window fullscreen (F11)';
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   if (editTab !== state.activeId) { editing = false; editTab = state.activeId; }
   if (!editing) address.value = (active && drafts.get(active.id)) ?? (active?.url === 'about:blank' ? '' : active?.url ?? '');
@@ -329,6 +333,8 @@ function renderPageTools(state: BrowserState): void {
   if (opening) (tools.available ? field : element('page-tools-close')).focus();
 }
 element('page-tools').addEventListener('click', () => { void command({ action: 'page-tools-panel', open: !current?.pageToolsPanelOpen }); });
+element('fullscreen-toggle').addEventListener('click', () => { void command({ action: 'fullscreen-toggle' }); });
+element('fullscreen-exit').addEventListener('click', () => { void command({ action: 'fullscreen-exit' }); });
 element('page-tools-close').addEventListener('click', () => { void command({ action: 'page-tools-panel', open: false }); });
 const submitFind = (): void => {
   const tab = activeTab();

@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3a development preview — find-in-page and per-tab zoom.** Tabs, address/search
+> **Status: Phase 3b development preview — fullscreen and media lifecycle.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -16,6 +16,8 @@ tracker blocking (**Horizon Shield**).
 > Normal tabs return after restart, unloaded until you explicitly open one.
 > Find / Zoom adds native text matches, next/previous and case sensitivity, plus
 > isolated 25–500% tab zoom without reloading pages or interrupting started audio.
+> F11 window fullscreen and top-frame page/video fullscreen now have controlled exit
+> behavior, with a trusted origin strip during page fullscreen.
 > Not yet: scheduled list updates, permission prompts or folders/import. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -41,6 +43,8 @@ tracker blocking (**Horizon Shield**).
 - Normal-profile bookmarks/history and recoverable tab order, titles and selection.
   Saved tabs stay dormant after restart; **Open saved tab**, selecting a tab or Reload
   opens it through the protected navigation path (see "Session restore").
+- F11 native window fullscreen and top-frame page fullscreen: persistent origin/Exit strip,
+  Escape, safe tab/navigation/close/crash handling and tested media continuity
 - Find / Zoom panel (Ctrl+F): native page/frame matches, case sensitivity, next/previous,
   clear and close; per-tab zoom persists across navigation for this run only.
 - Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
@@ -58,7 +62,7 @@ tracker blocking (**Horizon Shield**).
 - Popups: unsolicited ones denied; user-initiated ones open as tabs with `window.opener`
   kept
 - Navigation policy: website tabs cannot navigate to `file:`, `chrome:` and similar
-- Default-deny permissions (except fullscreen and gesture-gated clipboard write)
+- Default-deny permissions (except active top-frame web fullscreen and gesture-gated clipboard write)
 
 Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -66,7 +70,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Scheduled (automatic) list updates; request inspector, bookmark
 folders and import, address-bar suggestions from bookmarks/history, permission prompts,
-media/fullscreen verification, accessibility/DPI, measured performance and packaging.
+further media/DRM/suspend verification, accessibility/DPI, measured performance and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
@@ -103,7 +107,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + instance |
+| `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -164,10 +169,11 @@ replaces a page you already have open.
 | Ctrl+J | Open / close Downloads |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
+| F11 | Toggle native window fullscreen; browser toolbar stays available |
 | Ctrl+F | Open Find / Zoom and focus/select the query |
 | F3 / Ctrl+G, Shift+F3 / Ctrl+Shift+G | Next / previous match; reopen the remembered query |
 | Ctrl+plus (or Ctrl+=) / Ctrl+minus / Ctrl+0 | Zoom in / out / reset the active page |
-| Escape | Close Find / Zoom and clear highlights; in the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
+| Escape | Exit page fullscreen first, or native window fullscreen; otherwise close Find / Zoom and clear highlights; in the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
 are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
@@ -175,6 +181,41 @@ are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typ
 marked “Not encrypted”. Search-provider changes and tab switching do not reload media.
 Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
 until you open them. Media state is never restored.
+
+## Fullscreen and media
+
+**F11** toggles native window fullscreen from either the page or browser controls.
+The normal browser toolbar stays visible. Find / Zoom also offers **Window fullscreen**.
+Exiting restores the prior native bounds/maximized state; this mode is not saved.
+
+A user-initiated top-frame website/video fullscreen request replaces the toolbar with
+a permanent **40px trusted strip** showing the real web origin and **Exit fullscreen**.
+Page content fills the remaining area. Press **Escape** or click Exit. If page fullscreen
+started inside an existing F11 window, Escape returns to that window mode; F11 exits it.
+No page title/path/query is used as the origin label. The fixed exit operation runs in
+a separate unprivileged context, so website overrides of DOM exit/keyboard handlers
+cannot trap the browser controls. No page gains access to app IPC, Node or local files.
+
+Switching to another tab, navigating, closing the owner or a renderer crash clears
+page fullscreen. Opening browser panels or focusing the address bar also exits page
+fullscreen. No automatic reload, play, pause or seek is introduced by these actions.
+Stay on an unsaved-page prompt keeps the playing document with normal controls.
+Tests preserve started PCM audio and decoded **VP8/Opus** video through background
+tabs, fullscreen, native minimization/restoration, find, zoom and panels; explicit page
+Pause/Play and popup closure are checked separately. No sleeping tabs or forced media
+resume are implemented. A video-only fixture paused when hidden while separate audio
+continued; background silent-video behavior follows Chromium and is not promised.
+
+**Limits:** fullscreen is granted only to the active, visible, nonminimized web tab's
+top frame. Embedded players/frames and trusted UI fullscreen are denied; use F11 for
+those pages. Automatic fullscreen, keyboard lock and pointer lock stay denied.
+Electron can leave denied Fullscreen API promises pending rather than rejecting them
+([upstream issue #37719](https://github.com/electron/electron/issues/37719), BUG-021).
+Further fullscreen requests in that document may also stall; explicitly Reload if
+needed. Protection/permissions are never relaxed, and no automatic reload repairs this.
+DRM, H.264/HEVC and other codecs, external media sites, hardware acceleration variations,
+actual suspend/resume, screen readers and manual Windows DPI/fullscreen appearance are
+**NOT RUN**. This is a tested development slice, not a daily-driver recommendation.
 
 ## Find and zoom
 
@@ -309,8 +350,8 @@ covers the very first request. Changing a choice never reloads a page.
 - To reset everything, close VOID HORIZON and delete `preferences.json` and
   `preferences.backup.json`. The defaults return on the next start.
 - Only one VOID HORIZON process uses the profile (see "Launch and controls").
-Permissions remain default-deny except gesture-gated fullscreen/sanitized clipboard
-write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
+Permissions remain default-deny except active top-frame web fullscreen and gesture-gated
+sanitized clipboard write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
 blocking is unsupported/unverified; no working switch is advertised.
 Downloads are managed as described below. Private-window controls remain planned.
 
@@ -473,11 +514,21 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **93/93**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **95/95**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
-**7/7**, restore checks **9/9**, page-tools checks **8/8** and production
-single-instance/restart checks **6/6** pass (Codex Phase 3a, full `npm test`).
+**7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13** and
+production single-instance/restart checks **6/6** pass (Codex Phase 3b, full `npm test`).
+Media checks use fresh `%TEMP%\void-horizon-media-*` profiles and a local fixture
+that records/decodes VP8/Opus WebM, plus PCM audio. Actual frame/time advancement,
+native bounds, trusted origin/exit controls, F11/maximized state, explicit Pause/Play,
+tab switches, panels, Stop, minimize/restore, navigation, protected popups, private
+teardown, Stay, renderer crash and repeated disposal pass without browser-induced
+reloads. BUG-020/022 reproduced failing and now pass. Hidden/UI/frame fullscreen
+denials prevent takeover; upstream pending promises remain BUG-021. Strip and video
+captures were inspected separately; composed native fullscreen appearance, manual
+dialogs, DPI/high contrast/screen readers, other codecs/DRM, OS suspend/resume, HTTPS
+fixtures and packaging remain NOT RUN.
 Page-tools tests use fresh `%TEMP%\void-horizon-page-tools-*` profiles and local
 fixture requests, leaving only fixture files for inspection. They never touch owner
 profiles/Downloads/clipboard. `test-results\page-tools-minimum.png` is a UI-only
@@ -485,8 +536,8 @@ capture inspected at the minimum content size. Native matches include a cross-or
 frame; tests exercise query input, shortcuts, refocus, wrap/case/no-result/literal
 text, stale events, per-tab ownership, dormant views, independent same-origin/popup/
 private zoom, navigation, bounds, media/Shield continuity and listener disposal.
-BUG-018/019 reproduced failing and now pass. Manual screen readers, Windows DPI/high
-contrast, composed fullscreen rendering, real video/DRM and suspend/resume are NOT RUN.
+BUG-018/019 reproduced failing and now pass. Manual screen readers and Windows DPI/high
+contrast remain NOT RUN.
 Restore checks use fresh `%TEMP%\void-horizon-restore-*` profiles and loopback servers;
 they never read or write the owner's normal session file. Results are in
 `test-results\restore-results.json`; UI-only captures are `restore-ready.png` and
@@ -496,8 +547,8 @@ background user-started audio continuity, scoped private isolation, teardown wit
 waking dormant tabs, corrupt recovery, asynchronous failed-save notices and Stay.
 The production instance suite also verifies normal restart and recovery after forced
 termination against its isolated `--user-data-dir` and server-observed requests.
-These tests use a WAV fixture in audio/video elements; real video codecs, DRM,
-fullscreen and suspend/resume remain NOT RUN.
+Those restore tests use a WAV fixture in audio/video elements. The separate Phase 3b
+suite verifies real VP8/Opus decoding and fullscreen; DRM and suspend/resume remain NOT RUN.
 Bookmark/history checks prove the following in real windows:
 - Only committed top-level visits are recorded: not the iframe, `about:blank` or a real
   connection failure.
@@ -543,8 +594,9 @@ IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, p
 status messages, first-request protection with test-only rules, keyboard commands,
 navigation, background audio/close and window close during last-tab close. One
 intermittent shell hang is under investigation (BUG-004). Native
-unsaved-page dialog appearance, desktop/taskbar icon appearance, DPI, fullscreen,
-suspend/resume, HTTPS fixtures and packaged download security metadata remain NOT RUN.
+unsaved-page dialog appearance, desktop/taskbar icon appearance, DPI, composed native
+fullscreen appearance, suspend/resume, HTTPS fixtures and packaged download security
+metadata remain NOT RUN.
 The desktop shortcut's target, quoted arguments and icon path are verified by readback;
 the launcher test also confirms overwrite refusal, actual Windows launch and normal
 close/exit. The requested shortcut was created on the owner's Desktop.

@@ -10,6 +10,7 @@
  * tests assert on real server-observed traffic, not on blocker counters.
  */
 import http from 'node:http';
+import { mediaLifecyclePage } from './media-page';
 import type { AddressInfo } from 'node:net';
 
 export interface ObservedRequest {
@@ -143,6 +144,9 @@ export class FixtureServer {
 type PageBuilder = (server: FixtureServer, token: string) => string;
 
 const PAGES: Record<string, PageBuilder> = {
+  'site/media-lifecycle.html': (s, t) => mediaLifecyclePage(s.origin('cdn'), s.origin('ads'), s.origin('site'), t),
+  'site/media-embed.html': (s, t) => `<!doctype html><iframe allowfullscreen src="${s.origin('cdn')}/media-frame.html?t=${t}"></iframe>`,
+  'cdn/media-frame.html': () => '<!doctype html><button id="full" onclick="document.body.requestFullscreen().then(()=>window.result=true).catch(()=>window.result=false)">Fullscreen frame</button>',
   'site/page-tools.html': (s, t) => `<!doctype html><meta charset="utf-8"><title>Page tools fixture</title>
 <p>horizon Horizon HORIZON</p><p>&lt;img src=x onerror=alert(1)&gt;</p>
 <iframe src="${s.origin('cdn')}/page-tools-frame.html?t=${t}"></iframe>

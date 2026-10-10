@@ -23,8 +23,9 @@
     "test:library": "electron out/test/library/run.js",
     "test:restore": "electron out/test/restore/run.js",
     "test:page-tools": "electron out/test/page-tools/run.js",
+    "test:media": "electron out/test/media/run.js",
     "launcher:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:instance",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:instance",
     "start": "npm run build && electron ."
   },
   "dependencies": {

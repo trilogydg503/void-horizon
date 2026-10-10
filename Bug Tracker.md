@@ -2,16 +2,65 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-020**
+**Next free ID: BUG-023**
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
+| BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
 
 ---
+
+## BUG-022 — Fullscreen owner destruction reads dead website contents
+
+- **Severity:** Medium (uncaught lifecycle exception)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3b direct-destruction regression
+- **Environment/build:** Windows 11 Pro, Electron 44.7.0; `c68b48b` plus fullscreen implementation.
+- **Reproduction:** Enter page fullscreen, then directly close its WebContents instead of using the normal tab-close command.
+- **Expected:** Drop tab ownership, exit fullscreen and dispose listeners without reading destroyed contents.
+- **Actual:** `TypeError: Object has been destroyed` in `isFreshTab`, triggered by native fullscreen exit layout before tab removal.
+- **Evidence:** `npm run test:media` failed at direct owner destruction after eleven earlier checks passed; stack goes through FullscreenController's destroyed handler and TabManager.layout.
+- **Affected files:** `src/main/tabs.ts`, `src/main/fullscreen.ts`, `test/media/run.ts`.
+- **Root cause:** Fullscreen cleanup registered its destroyed listener before TabManager's ownership-removal listener; leaving native fullscreen synchronously causes resize/publication.
+- **Fix:** Register fullscreen tracking after the tab's destroyed ownership handler, while still attaching before any navigation. Removal then precedes fullscreen callbacks.
+- **Verification:** Automated PASS: real owner destruction and renderer crash restore controls/bounds without exception; ten create/close cycles leave no fullscreen handlers or owner gates. `npm run test:media` (13/13) and full `npm test` pass on Windows.
+- **Fixing commit(s):** Pending.
+
+## BUG-021 — Upstream: denied fullscreen promises remain pending
+
+- **Severity:** Low (page API compatibility; denial still prevents window takeover)
+- **Status:** Blocked
+- **Discovered:** 2026-10-10, Codex Phase 3b negative permission checks
+- **Environment/build:** Windows 11 Pro, Electron 44.7.0; `c68b48b` plus controlled fullscreen implementation.
+- **Reproduction:** From a hidden website or trusted UI renderer, call `requestFullscreen()` with a test gesture while the synchronous session permission handler returns false; observe its returned promise.
+- **Expected:** Denial rejects the promise and fires fullscreenerror.
+- **Actual:** No native/DOM fullscreen occurs, but the promise remains pending. A test that awaited it timed out after 8 seconds; later fullscreen requests from that renderer can also stall until navigation/reload.
+- **Evidence:** Hidden fixture result stayed `pending` and native/page fullscreen stayed off. Trusted UI request also exceeded the bounded renderer wait. This matches [Electron issue #37719](https://github.com/electron/electron/issues/37719), closed upstream as not planned.
+- **Affected files:** Electron runtime; `src/main/permissions.ts`, `test/media/run.ts` negative checks.
+- **Root cause:** Upstream permission-denial handling does not settle the Fullscreen API promise.
+- **Fix:** No safe app-level API fix claimed. Keep synchronous default-deny handlers, bound tests, and assert native/DOM state and owner gates without awaiting the denied promise. Do not replace website APIs or weaken denial to make tests pass.
+- **Verification:** Real Electron denial/pending behavior reproduced. Final `npm test` passes hidden-tab, UI and embedded-frame denial checks against actual native/DOM state and owner gates without awaiting the pending promise. This compatibility limit remains Blocked until runtime behavior changes.
+- **Fixing commit(s):** None; upstream limitation.
+
+## BUG-020 — HTML fullscreen keeps the normal toolbar/page inset
+
+- **Severity:** Medium
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3b runtime probe
+- **Environment/build:** Windows 11 Pro, Electron 44.7.0; `c68b48b` plus a test-only probe.
+- **Reproduction:** Open the local media fixture in BrowserShell; user-activate `document.body.requestFullscreen()`.
+- **Expected:** Page fullscreen gets a dedicated layout with a trusted origin/exit strip; normal browser controls return on exit.
+- **Actual:** Native and DOM fullscreen become true, but the website retains its normal 132px inset and the full toolbar.
+- **Evidence:** Probe printed native/page `true`, content 1440×900 and website bounds `{x:0,y:132,width:1440,height:768}`; its fullscreen layout assertion failed.
+- **Affected files:** `src/main/tabs.ts`, `src/main/browser-shell.ts`, `src/main/permissions.ts`, trusted UI; new fullscreen controller and media tests.
+- **Root cause:** There is no app handling for HTML fullscreen events or a fullscreen-specific view layout.
+- **Fix:** FullscreenController owns native/page state and lifecycle. Active top-frame permissions, controlled resize and a 40px trusted origin/Exit strip replace the normal 132px chrome inset during page fullscreen. Escape uses a fixed isolated-world DOM exit; browser state is reclaimed immediately.
+- **Verification:** Automated PASS: actual UI/page native bounds, origin, Exit/Escape, F11/maximized restoration, tab switch/navigation/popup close, private teardown and playing VP8/Opus/PCM. Separate strip and video captures inspected. `npm run test:media` (13/13) and full `npm test` pass; composed native appearance/DPI remain NOT RUN.
+- **Fixing commit(s):** Pending.
 
 ## BUG-019 — Toolbar panel buttons overflow the minimum-width window
 

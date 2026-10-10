@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+
+# Build output
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Installers and packaged artifacts
+release/
+*.exe
+*.msi
+*.msix
+*.blockmap
+*.nupkg
+
+# Logs and diagnostics
+*.log
+logs/
+npm-debug.log*
+
+# Local browser profiles (never commit browsing data)
+profile/
+profiles/
+test-profile/
+.test-profile/
+.spike-profile/
+user-data/
+
+# Test output
+test-results/
+coverage/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local Claude Code settings
+.claude/settings.local.json

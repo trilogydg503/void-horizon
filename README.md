@@ -283,9 +283,13 @@ and window disposal. BUG-011 requires website destruction before private storage
 BUG-012 guards late renderer events after native window destruction. The shell suite checks that a page's
 blocked count equals the requests an unprotected session actually sent, and that a site
 exception is scoped, needs no reload and keeps audio playing. Real-window screenshots
-confirmed the new-tab surface and the panel floating over a live page. The production app was launched
+confirmed the new-tab surface and the panel floating over a live page in Phase 1b.
+The earlier Phase 1b production app was launched
 and its toolbar read back as "Horizon Shield · On · EasyList + EasyPrivacy" (UI ready
-in ~0.75 s, including hash checks and list parsing). Shell automation checks
+in ~0.75 s, including two-list hash checks and parsing). This timing predates Strict;
+both-engine initialization measured 562.4 ms in the current isolated fixture, not a
+full UI startup benchmark. The updated production launcher opens/closes normally.
+Shell automation checks
 IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, per-tab
 status messages, first-request protection with test-only rules, keyboard commands,
 navigation, background audio/close and window close during last-tab close. One

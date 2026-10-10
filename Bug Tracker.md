@@ -38,7 +38,7 @@ this session neither restores nor regenerates icon assets.
   Real native window resized to 640×400 content: panel bottom is within the viewport,
   overflow is `auto`, scroll height exceeds client height and scrollTop advances.
   UI-only capture inspected; no manual composed-window/DPI claim.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `c9f53dc`.
 
 ## BUG-011 — Private storage cleanup can hang while website contents are still closing
 

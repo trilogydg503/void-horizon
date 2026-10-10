@@ -2,11 +2,12 @@
 
 ## 2026-10-10 — Session 5 (Codex): Phase 1d Balanced/Strict Shield
 
-- **Branch:** `main`; nothing pushed. Inspected implementation base: `f05840e`.
-  Current implementation changes are verified and ready for the ensuing feature
-  commit; its hash will be recorded in the subsequent documentation/handoff commit.
-- **Working tree:** this milestone's source/assets/tests/docs are pending the feature
-  commit. The owner's deletions of `assets/icons/make_icon.py` and
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `c9f53dc`
+  `feat: add Balanced and Strict Horizon Shield modes`; inspected base `f05840e`.
+  Final handoff, BUG-013 fixing-hash record and historical timing clarification ship
+  in the ensuing docs commit.
+- **Working tree:** implementation/assets/tests/docs committed; final handoff/hash
+  record pending the docs commit. The owner's deletions of `assets/icons/make_icon.py` and
   `assets/icons/void-horizon-preview.png` remain untouched and unstaged. They are
   intended to be the only dirty entries after the final docs commit.
 - **Identity/toolchain:** repository-local `jass3n1337` /
@@ -53,6 +54,7 @@
 | `python tools/patches/BUG-013_shield_panel.py` | PASS: 0 applied, all 3 already present |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS: fixture shortcut readback, overwrite refusal, actual Windows launch and normal close/exit |
 | `test-results/strict-panel.png` | UI-only render inspected; readable mode/control/list content |
+| Final read-only fixture process inventory | PASS: no strict/spike/shell/download Electron main processes remain |
 | `git diff --cached --check -- . ':(exclude)assets/filters/*.txt'` | PASS for source/docs/patch plans; raw licensed lists retain upstream whitespace and are verified byte-for-byte by hashes instead |
 | Manual composed window, keyboard/screen reader/DPI, HTTPS fixtures, packaged Windows | NOT RUN |
 
@@ -73,8 +75,8 @@ Single final fixture run: both-engine initialization 562.4 ms; heap after worklo
   existing Desktop shortcut alone. Profiles/results remain for inspection and are
   ignored. Prior fixture suites retain their documented isolation. No changes to the
   `.ico`, Windows proxy/DNS/default-browser settings or Brave profile.
-- Open: **BUG-001**, **BUG-004**. New **BUG-013** Verified/Closed; fixing hash to be
-  recorded after feature commit. Next free ID: **BUG-014**. BUG-004 did not reproduce;
+- Open: **BUG-001**, **BUG-004**. New **BUG-013** Verified/Closed in `c9f53dc`.
+  Next free ID: **BUG-014**. BUG-004 did not reproduce;
   it remains Investigating.
 - Shield limits: no saved modes/exceptions, in-app updates/rollback or inspector;
   no iframe cosmetics/scriptlets/extended selectors, redirect-as-block,

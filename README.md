@@ -86,7 +86,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences |
+| `npm run test:instance` | Launches the production app several times with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -127,6 +128,14 @@ It depends on this repository and `node_modules`; it is not a packaged app. The 
 refuses to overwrite an existing shortcut. To move the repository, explicitly remove
 the old shortcut and recreate it from the new location. No terminal appears on launch.
 There is no packaged executable or packaged launch command yet.
+
+VOID HORIZON runs **one process per profile**. If it is already running, launching it
+again (shortcut, `npm start`, or `electron . <address>`) brings the existing window to
+the front and exits the new process before it loads lists, preferences or any profile
+data. An address given to that launch opens in the running window. It reuses an
+untouched new tab or opens a new one, and it is parsed exactly like address-bar input,
+so HTTPS preference, search and the `.onion`/`.i2p` explanation all apply. Nothing
+replaces a page you already have open.
 
 | Shortcut | Control |
 | --- | --- |
@@ -183,8 +192,7 @@ covers the very first request. Changing a choice never reloads a page.
 - Private windows never read or write this file. Their panel says choices are not saved.
 - To reset everything, close VOID HORIZON and delete `preferences.json` and
   `preferences.backup.json`. The defaults return on the next start.
-- Only one VOID HORIZON process should use the profile at a time. There is no
-  single-instance lock yet; with two processes, the last save wins.
+- Only one VOID HORIZON process uses the profile (see "Launch and controls").
 Permissions remain default-deny except gesture-gated fullscreen/sanitized clipboard
 write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
 blocking is unsupported/unverified; no working switch is advertised.

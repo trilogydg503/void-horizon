@@ -7,11 +7,27 @@ import { applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { installCosmeticIpc } from './shield/cosmetics';
 import { initializeShield } from './shield/startup';
+import { forwardedLaunch, launchTarget, parseForwardedLaunch } from './launch';
 import { isWebsiteTab } from './tabs';
 import { registerUiScheme } from './ui-protocol';
 
-applyAppHardening();
-registerUiScheme();
+// One process per profile. A second launch only forwards its address and exits here,
+// before it loads filter lists or preferences or opens any session.
+const target = launchTarget(process.argv, app.isPackaged);
+const primary = app.requestSingleInstanceLock(forwardedLaunch(target));
+let shell: BrowserShell | undefined;
+const pending: (string | undefined)[] = [];
+
+if (primary) {
+  applyAppHardening();
+  registerUiScheme();
+  app.on('second-instance', (_event, _argv, _directory, data) => {
+    // Untrusted: an exact shape and the address bar's own parsing (launch.ts).
+    const forwarded = parseForwardedLaunch(data).target;
+    if (shell) void shell.reveal(forwarded).catch(() => undefined);
+    else if (pending.length < 8) pending.push(forwarded);
+  });
+}
 
 async function main(): Promise<void> {
   await app.whenReady();
@@ -29,13 +45,18 @@ async function main(): Promise<void> {
   const profile = createNormalProfile(startup.shield);
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
-  const shell = new BrowserShell(root, profile, startup.status, preferences);
-  const args = process.argv.slice(app.isPackaged ? 1 : 2);
-  await shell.open(args.find((arg) => !arg.startsWith('--')) ?? 'about:blank');
+  const opened = new BrowserShell(root, profile, startup.status, preferences);
+  await opened.open(target ?? 'about:blank');
+  shell = opened;
+  // Launches that arrived during startup are handled once the window exists.
+  for (const forwarded of pending.splice(0)) await opened.reveal(forwarded);
 }
 
-app.on('window-all-closed', () => app.quit());
-void main().catch((error: unknown) => {
-  console.error('[VOID HORIZON] startup failed', error);
-  app.exit(1);
-});
+if (!primary) app.quit();
+else {
+  app.on('window-all-closed', () => app.quit());
+  void main().catch((error: unknown) => {
+    console.error('[VOID HORIZON] startup failed', error);
+    app.exit(1);
+  });
+}

@@ -475,8 +475,8 @@ Saved Strict that is unavailable keeps working Balanced, is explained and stays 
 **Private isolation.** `BrowserShell` and `applyShieldPreferences` throw if given a store
 for a private profile. Private shells get no store, so their choices never reach disk.
 
-**Known limits.** No single-instance lock: two processes on one profile overwrite each
-other's saves (last write wins; each write is atomic). The provider is per window at
+**Known limits.** Phase 2b added the single-instance lock (below), so two processes no
+longer share one profile. The provider is per window at
 runtime and saved globally; production opens one window. There is no Settings page yet;
 choices are made in the existing toolbar/panel controls.
 
@@ -489,6 +489,29 @@ production `main.ts` was smoke-tested against an isolated `--user-data-dir` seed
 corrupt file. The launcher test passed, and no owner `preferences.json` was created.
 `test-results/preferences-notice.png` (UI-only capture) was inspected for legibility.
 Keyboard/screen-reader/DPI checks of the notices are NOT RUN.
+
+## Phase 2b single-instance lock (Session 6)
+
+`main.ts` calls `app.requestSingleInstanceLock()` first, before hardening, Shield,
+preferences or any session. The lock is keyed by the user-data folder, so an isolated
+`--user-data-dir` is a separate instance (used by tests). A second launch passes only
+`{target}` through `additionalData`. The typings warn that `argv` can be reordered and
+gain Chromium switches. The second process then quits. The primary validates the data in
+`launch.ts` (`parseForwardedLaunch`: exact single key, non-empty string ≤ 4096
+characters, not a switch); anything else only brings the window forward.
+`BrowserShell.reveal()` restores and focuses the window. It reuses an untouched new tab
+(`isFreshTab`) or opens a new one, then runs the existing `navigate` command, so
+`resolveAddress` and navigation policy apply unchanged. Launches during startup are
+queued (at most 8) and handled after the first window opens.
+
+Verification: unit tests for argument selection and hostile forwarded data.
+`npm run test:instance` (plain Node) launches the production app with an isolated
+`--user-data-dir` and observes requests at the fixture server. The first launch blocks
+EasyList's fixture ad request. A second launch exits with code 0, and its address opens
+protected in the running window. A launch without an address reloads nothing. A normal
+close releases the lock. Red check: with the pre-lock `main.ts`, the suite fails at the
+second launch, whose process never exits. The launcher test passes. Window focus/restore
+is not visually verified (NOT RUN).
 
 ## Test harness note (Session 6, BUG-014..016)
 

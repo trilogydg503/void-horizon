@@ -6,7 +6,7 @@ import type { PreferenceStore } from './preferences';
 import type { BrowsingProfile } from './profiles';
 import type { RequestDecisionEvent } from './shield/pipeline';
 import { siteOf } from './shield/site';
-import { TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
+import { isFreshTab, TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 
@@ -82,6 +82,18 @@ export class BrowserShell {
   async open(input = 'about:blank'): Promise<void> {
     await this.ui.webContents.loadURL(UI_URL);
     await this.command({ action: 'navigate', input });
+  }
+
+  /** Another launch: bring this window forward; open its address like the address bar would. */
+  async reveal(target?: string): Promise<void> {
+    if (this.window.isDestroyed() || this.closing) return;
+    if (this.window.isMinimized()) this.window.restore();
+    this.window.show(); this.window.focus();
+    if (target === undefined) return;
+    // Reuse an untouched new tab; never replace a page the user has open.
+    const active = this.tabs.active;
+    if (!active || !isFreshTab(active)) await this.command({ action: 'new-tab' });
+    await this.command({ action: 'navigate', input: target });
   }
 
   state(): BrowserState {

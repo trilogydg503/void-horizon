@@ -41,7 +41,7 @@ this session neither restores nor regenerates icon assets.
 - **Verification:** Automated PASS: `npm run test:downloads` and final `npm test`:
   premature disposal rejects, valid cleanup finishes, private records are gone and
   saved downloads remain. Existing private-cookie clearing spike stays PASS.
-- **Fixing commit(s):** —
+- **Fixing commit(s):** `5e13cb8`.
 
 ## BUG-012 — Late renderer events touch a destroyed window and open a fatal error dialog
 
@@ -68,7 +68,7 @@ this session neither restores nor regenerates icon assets.
 - **Verification:** Automated PASS: final `npm test` (32 unit, 87 spike, 26 shell,
   13 download checks). Earlier diagnostic runs showed the actual exception stacks;
   guarded teardown finishes with no uncaught errors, stops transfers and destroys views.
-- **Fixing commit(s):** —
+- **Fixing commit(s):** `5e13cb8`.
 
 ## BUG-001 — `make_icon.py` usage/output path does not match its location
 

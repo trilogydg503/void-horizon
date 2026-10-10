@@ -21,5 +21,5 @@ for relative in FILES:
     if old != new:
         plan.append([relative, old, new])
 target = ROOT / 'tools/patches/phase1c.json'
-target.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+target.write_bytes((json.dumps(plan, indent=2, ensure_ascii=False) + '\n').encode('utf-8'))
 print(f'Captured {len(plan)} explicit file anchors against {BASE}')

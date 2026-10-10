@@ -1,5 +1,99 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 4 (Codex): Phase 1c downloads and lifecycle guards
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `5e13cb8`
+  `feat: add managed downloads and fix window teardown races`. This handoff and
+  generated patch-plan newline correction ship in the ensuing documentation commit.
+- **Working tree at handoff:** implementation committed; documentation/patch-plan
+  correction pending this docs commit. The owner's deletions of
+  `assets/icons/make_icon.py` and `assets/icons/void-horizon-preview.png` remain
+  untouched and unstaged. After the docs commit those are the only intended changes.
+- **Identity:** `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`, configured and verified
+  repository-locally. No global identity changes.
+- **Environment:** Windows 11 Pro 10.0.26300; Node 24.19.0; npm 11.17.0;
+  Python 3.14.7; Electron 44.7.0 / Chromium 152.0.7977.130. No new dependencies
+  or dependency-lockfile changes.
+
+### Delivered and decisions
+
+- `downloads.ts` / `download-path.ts`: one session handler attached before navigation,
+  window/tab ownership, HTTP/HTTPS-only transfers through Chromium/Shield, sanitized
+  Windows names, exclusive collision-safe reservation, eight active transfers and
+  100 retained rows per window. Default destination: Windows Downloads/VOID HORIZON.
+- `browser-shell.ts`, `shared/browser.ts`, `src/ui/`: Downloads panel, toolbar button
+  and Ctrl+J, received/total bytes, redacted source and initiating origin, cancel,
+  retry and explicit Show in folder. No file auto-opens; the page is never reloaded
+  for panel/progress events. Retry is a fresh request, not a replay of POST data.
+- `profiles.ts`: manager per session; private records are separate and forgotten at
+  window close, while downloaded files stay on disk. Private UI remains planned.
+- **BUG-011:** private storage disposal rejects live profile website contents; await
+  `closeAll()`/destruction first. The early apparent storage hang overlapped BUG-012;
+  no Electron storage-engine deadlock is claimed.
+- **BUG-012:** late renderer callbacks no longer read destroyed window geometry/UI
+  state. Download owner ID is captured while the native window exists. An uncaught
+  Electron error dialog initially masked the exceptions and stalled fixtures;
+  `test/downloads/run.ts` now fails on any uncaught exception.
+- `tools/patches/phase1c.py` + `.json`: consolidated, exact-file anchors against
+  inspected base `bd87761`; atomic/idempotent helper, source newline preservation.
+  Transient diagnostic patch scripts were consolidated and removed. The capture
+  tool is preparation only; the plan-newlines script corrects CRLF in generated JSON.
+- README and ARCHITECTURE now describe actual downloads and correct stale statements
+  that site exceptions/download handling were not implemented.
+
+### Exact verification
+
+| Command/check | Result |
+| --- | --- |
+| `npm run typecheck` | automated PASS |
+| `npm run lint` | automated PASS |
+| `npm run build` | automated PASS |
+| `npm test` | final automated PASS: 32 unit, 87 spike (0 INCONCLUSIVE), 26 shell, 13 download checks |
+| `npm run test:downloads` / `npm run test:shell` after guards | automated PASS: 13/13 and 26/26 |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS: shortcut readback, overwrite refusal, actual launch and normal close/exit |
+| NTFS fixture `Zone.Identifier` readback | automated PASS: native `ZoneId=3`, unchanged by the app |
+| `python tools/patches/phase1c.py` | PASS: 0 hunks applied, all 8 files already present |
+| `test-results/download-panel.png` | UI-only render inspected; readable labels/controls, no composed native-window claim |
+| `git diff --check` / staged check after newline correction | PASS; first milestone staging exposed CRLF in the new plan, corrected in docs follow-up |
+| Manual Explorer selection, keyboard/screen reader/DPI, fullscreen/suspend, HTTPS fixtures, packaged downloads/metadata | NOT RUN |
+
+The sandbox initially blocked Node test child processes (`spawn EPERM`); reruns with
+child-process access passed. Diagnostics initially failed/hung due to the two recorded
+lifecycle defects; early apparent PASS output is not the final evidence. Final suites
+finish normally with exit 0 and no uncaught exceptions. Interrupted fixture processes
+were stopped through their own execution sessions; a final read-only inventory found
+no remaining spike/shell/download fixture Electron main processes.
+
+### Safety, bugs and remaining limits
+
+- Download fixtures use `%TEMP%/void-horizon-downloads-*`; paths and inert `.exe`/text
+  payloads are temporary. No owner's Downloads directory or clipboard was touched.
+  Fixture files/profiles remain for inspection; none are committed. Show in folder
+  was stubbed. Launcher smoke used the normal profile only with `about:blank`.
+- Open: **BUG-001**, **BUG-004**. New **BUG-011/012** Verified/Closed in `5e13cb8`.
+  Next free ID: **BUG-013**. BUG-004 was not reproduced at its beforeunload step;
+  do not close it based on the different forced-window teardown failure.
+- Download limits: fixed destination, HTTP/HTTPS only, no Save As/pause/resume,
+  restored records or direct file opening. Cancelled/failed files can leave an empty
+  reservation/partial file. Packaged metadata and other filesystem types remain unverified.
+- Shield gaps remain: no Strict/list updates/persisted exceptions/inspector,
+  no iframe cosmetics/scriptlets/extended selectors, redirect-as-block,
+  referrer-based CSP injection. HTTPS fixtures and daily-driver/release gates are pending.
+
+### Next concrete task
+
+Finish **Strict mode** with one reviewed, licensed annoyance filter list. Verify current
+upstream licence/contents, bundle provenance/hashes, then implement actual Balanced/Strict
+selection without silent Off or automatic media reload. Acceptance: deterministic
+annoyance/cosmetic/network fixtures show the extra supported filtering, site exceptions
+remain scoped, offline initialization works, audio continues, all suites pass. Clearly
+say that hiding a cookie banner does not reject consent; do not auto-click acceptance.
+Trusted local HTTPS fixtures remain a separate required verification gap before daily use.
+
+Reproduce from PowerShell: `cd "C:\Void Horizon"`, `npm run typecheck`, `npm run lint`,
+`npm test`; use `npm ci` only when reinstalling dependencies. The existing Desktop
+launcher uses this newly compiled build. Recheck Git and user edits before continuing.
+
 ## 2026-10-10 — Session 3, part 2 (Claude Code): Shield controls
 
 - **Branch:** `main`; nothing pushed. **Latest implementation commit:** `d043fa0`

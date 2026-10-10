@@ -342,9 +342,8 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
 - the Windows packager `icon` setting — planned (Phase 1),
 - the desktop shortcut — **in use now** (`scripts\create-desktop-launcher.ps1`).
 
-The generator and preview are deleted in the incoming owner working tree; those
-changes are preserved. The `.ico` is unchanged. Do not regenerate it without approval;
-BUG-001 retains the historical generator issue.
+The `.ico` is the only icon asset; its former generator script and preview image were
+removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Troubleshooting
 

@@ -8,12 +8,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-001 | Low | Open | `make_icon.py` usage/output path does not match its location |
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
-
-BUG-001's generator and preview are already deleted in the incoming working tree.
-Those owner changes are preserved, unstaged. Its historical record remains open;
-this session neither restores nor regenerates icon assets.
 
 ---
 
@@ -180,7 +175,8 @@ this session neither restores nor regenerates icon assets.
 ## BUG-001 — `make_icon.py` usage/output path does not match its location
 
 - **Severity:** Low (tooling; the shipped icon is unaffected)
-- **Status:** Open
+- **Status:** Verified/Closed (obsolete). The owner deleted the script as unneeded, and
+  the deletion is committed together with the unused preview image. Nothing is left to fix.
 - **Discovered:** 2026-10-10, Phase 0 inspection
 - **Environment/build:** Windows 11 Pro 10.0.26300, Python 3.14.7, pre-source repository
 - **Affected files:** `assets/icons/make_icon.py`
@@ -199,8 +195,9 @@ this session neither restores nor regenerates icon assets.
   Proposed: move the script to `tools\make_icon.py` (matching its docstring) or compute
   `root` as `parents[2]`. Either change needs owner sign-off because the script also needs
   `numpy` and `Pillow`, which are not project dependencies.
-- **Verification:** NOT RUN.
-- **Fixing commit(s):** —
+- **Verification:** `git ls-files assets/icons` lists only `void-horizon.ico` after the
+  closing commit. The `.ico` itself is unchanged.
+- **Fixing commit(s):** the docs commit that closes this entry (owner deletion).
 
 ## BUG-002 — Special-network URLs accepted by clear-web navigation policy
 

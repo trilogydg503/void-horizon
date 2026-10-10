@@ -3,10 +3,12 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 1a — trusted browser shell.** Tabs, address/search and navigation
-> controls now work. This is a development preview: **no real-world filter lists are
-> bundled, so Horizon Shield blocks nothing in `npm start`**. The UI says so visibly.
-> Daily-driver and Brave-replacement gates have not passed.
+> **Status: Phase 1b in progress — real Horizon Shield baseline.** Tabs, address/search
+> and navigation controls work, and `npm start` blocks ads and trackers with bundled,
+> hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. Not yet:
+> list updates, Balanced/Strict modes, per-site exceptions, the Shield panel and
+> counters. This is a development preview. Daily-driver and Brave-replacement gates
+> have not passed.
 
 ## Implemented (spike level, verified by automated tests)
 
@@ -38,11 +40,11 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Shield panel, Balanced/Strict/Off-for-this-site modes,
-a bundled licensed EasyList/EasyPrivacy baseline with updates and last-known-good
-rollback, request inspector, downloads, bookmarks/history/session restore, permission
-prompts, find/zoom and packaging. Phase 1b brings real lists and Shield controls;
-Phase 1c brings basic downloads. Phases are defined in `AGENTS.md`.
+Shield panel with per-navigation/session counters, Balanced/Strict/Off-for-this-site
+modes and scoped exceptions (rest of Phase 1b); list updates with last-known-good
+rollback (Phase 2); request inspector, downloads, bookmarks/history/session restore,
+permission prompts, find/zoom and packaging. Phase 1c brings basic downloads. Phases
+are defined in `AGENTS.md`.
 
 ## Windows prerequisites
 
@@ -123,9 +125,37 @@ Do not treat that behavior as a completed safe-download feature.
 
 ## Horizon Shield (current state)
 
-- Engine: `@ghostery/adblocker-electron` 2.20.1 (MPL-2.0)
-- Lists: **none bundled yet.** The automated spike uses a small test-only fixture list.
-- Modes, per-site exceptions, updates: not implemented
+- Engine: `@ghostery/adblocker-electron` 2.20.1 (MPL-2.0).
+- Lists: **EasyList + EasyPrivacy**, bundled unmodified in `assets\filters\`. Exact
+  versions, upstream commits and SHA-256 hashes are in `assets\filters\PROVENANCE.json`;
+  attribution and licence are in `assets\filters\NOTICE.md`. Loading is local only:
+  no network request is made at startup. Automated tests use a small test-only fixture
+  list instead.
+- Startup verifies every list's SHA-256 before use. If a list is missing, modified or
+  unparsable, VOID HORIZON shows an error with **Quit** (default) or **Browse without
+  protection**. In the second case, the toolbar shows **Horizon Shield · OFF** in red
+  for the whole session. Protection is never silently dropped.
+- Toolbar: **Horizon Shield · On · EasyList + EasyPrivacy**; the new-tab page shows the
+  list date.
+- What it does: network blocking cancels matching requests before they are sent
+  (including subframes, redirects, WebSockets and service-worker fetches). Cosmetic
+  rules hide matching elements in the top-level page with CSS. `$third-party`/`domain=`
+  rules use the requesting document's origin.
+- What it does not do (yet): `$redirect` rules block instead of substituting a
+  harmless stub (Electron refuses the stub), so a few sites may break where a stub
+  was intended. Scriptlets (`##+js`) and extended selectors (`#?#`) are not run.
+  There are no cosmetics inside iframes.
+- **Updating the lists** (maintainer step; the browser never updates them itself yet):
+
+  ```powershell
+  python tools\update_baseline.py
+  git diff --stat -- assets/filters
+  npm test
+  ```
+
+  Then commit `assets\filters\*` together. Never hand-edit a list; its hash check
+  would fail and Shield would refuse to start protected.
+- Modes, per-site exceptions, counters and scheduled updates are not implemented.
 
 ## Project icon
 
@@ -155,8 +185,10 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **18/18**, architecture spike **85/85**
-(0 INCONCLUSIVE), and shell checks **19/19** pass. Shell automation checks
+Typecheck, lint and build pass; unit tests **24/24**, architecture spike **87/87**
+(0 INCONCLUSIVE), and shell checks **20/20** pass. The production app was launched
+and its toolbar read back as "Horizon Shield · On · EasyList + EasyPrivacy" (UI ready
+in ~0.75 s, including hash checks and list parsing). Shell automation checks
 IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, per-tab
 status messages, first-request protection with test-only rules, keyboard commands,
 navigation, background audio/close and window close during last-tab close. One
@@ -177,10 +209,12 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 
 ## Licensing notes
 
-Ghostery adblocker packages are MPL-2.0 and are used unmodified from npm. Filter-list
-licensing (EasyList/EasyPrivacy: GPLv3 / CC BY-SA 3.0) must be handled before any list is
-bundled.
+Ghostery adblocker packages are MPL-2.0 and are used unmodified from npm. EasyList and
+EasyPrivacy are bundled unmodified under their dual licence (GPLv3+ or CC BY-SA 3.0+),
+attributed to "The EasyList authors (https://easylist.to/)". See
+`assets\filters\NOTICE.md`. Review the licence choice before any public release.
 Keep Electron's Chromium runtime current and review dependency advisories before
-release. Phase 1a adds no dependencies and does not change the lockfile. No telemetry,
-cloud sync, remote UI assets, filter-update traffic or paid services are required or
+release. Phase 1b's baseline adds no npm dependencies and does not change the lockfile.
+No telemetry, cloud sync, remote UI assets, filter-update traffic or paid services are
+required or
 implemented. Submitted searches and explicitly visited sites make network requests.

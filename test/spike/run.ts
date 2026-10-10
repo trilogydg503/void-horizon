@@ -170,6 +170,19 @@ async function scenarioColdLoad(ctx: Context): Promise<void> {
   await ctx.tabs.closeTab(tab.id);
 }
 
+/** `$redirect`: never sent. Electron refuses the data: surrogate, so the page sees a block. */
+async function scenarioRedirectSurrogate(ctx: Context): Promise<void> {
+  const scenario = 'redirect-surrogate';
+  const tab = ctx.tabs.createTab(ctx.normal);
+  await ctx.tabs.navigate(tab, `${ctx.server.origin('site')}/surrogate.html?t=surrogate`);
+  await waitFor(async () => (await evalIn<string>(tab.contents, 'window.__surrogate')) !== 'pending', 3000);
+  const result = await evalIn<string>(tab.contents, 'window.__surrogate');
+  const seen = ctx.server.seen('surrogate', 'cdn').map((r) => r.path);
+  check(scenario, 'redirected script never reached server', !seen.includes('/surrogate.js'), seen.join(', ') || 'none');
+  check(scenario, 'redirect rule behaves as a block for the page (script onerror; no surrogate)', result === 'error', result);
+  await ctx.tabs.closeTab(tab.id);
+}
+
 /** BUG-008: rule source is the requesting document (frame/initiator), not the referrer. */
 async function scenarioSourceContext(ctx: Context): Promise<void> {
   const scenario = 'source-context';
@@ -425,6 +438,7 @@ async function run(): Promise<number> {
   const scenarios: Array<[string, (c: Context) => Promise<void>]> = [
     ['cold-load', scenarioColdLoad],
     ['source-context', scenarioSourceContext],
+    ['redirect-surrogate', scenarioRedirectSurrogate],
     ['env', scenarioEnv],
     ['navigation-policy', scenarioNavigationPolicy],
     ['multi-tab', scenarioMultiTab],

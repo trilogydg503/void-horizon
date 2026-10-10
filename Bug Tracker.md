@@ -208,4 +208,4 @@ this session neither restores nor regenerates icon assets.
   was confirmed red against the unfixed engine first.
 - **Remaining limit:** `$csp` header injection still runs through Ghostery's
   `onHeadersReceived`, which uses the referrer. It only affects document responses.
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `182fc11`.

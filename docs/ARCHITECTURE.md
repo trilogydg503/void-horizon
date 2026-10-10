@@ -151,9 +151,17 @@ including one after a clean `npm ci`).
 - **`contextIsolation`** is set in configuration. Its effect is verified only indirectly
   (no Node/Electron globals). Electron 44 has no public API to read effective
   webPreferences.
-- **Filter lists:** no real-world lists bundled. `npm start` runs Shield with **zero
-  rules**, so it blocks nothing. Licensed EasyList/EasyPrivacy baseline, updates and
-  rollback are Phase 1/2.
+- **Filter lists:** the EasyList/EasyPrivacy baseline is bundled and verified (see
+  "Phase 1b Shield baseline" below). In-app updates and last-known-good rollback are
+  Phase 2.
+- **`$redirect` rules block, they don't substitute.** Electron 44 refuses `webRequest`
+  redirects of subresources to Ghostery's empty `data:` resource (spike
+  `redirect-surrogate`: the script fires `onerror`). Shield reports these as blocks.
+  Named surrogates (e.g. `chartbeat.js`) are not bundled. Serving stubs through a
+  restricted protocol would need its own review.
+- **Rule attribution:** Ghostery reports optimized or fused filters (for example, a
+  combined regex for several Google Analytics rules), not always the original list line.
+  A request inspector must label this honestly.
 - **Not implemented:** Balanced/Strict/Off-for-site modes, request inspector UI,
   downloads handling (Electron default behavior), third-party cookie policy,
   persistent history/bookmarks and session restore.
@@ -195,7 +203,8 @@ beforeunload; Stay keeps the view alive, Leave permits destruction. Entries are 
 only on `destroyed`, and temporary close listeners are removed. Window destruction
 disposes all website/UI contents and the UI protocol. Search-provider choice is
 session-only (DuckDuckGo/Bing); suggestions, persistence and private-window UI are pending.
-No real lists were added: the production shell explicitly reports zero lists.
+At the time, Phase 1a shipped without real lists, and the shell explicitly reported zero
+lists. Phase 1b replaced this; see below.
 
 The Windows development launcher uses WScript's shortcut API to target the local
 Electron executable, quote the repository argument, set working directory and use the
@@ -211,3 +220,43 @@ Windows launch and close/exit. Shell results and a visually
 inspected capture are in ignored `test-results/`. Beforeunload uses real renderer
 events with simulated native choices; manual prompt appearance is NOT RUN. HTTPS
 fixtures and packaged Windows verification remain pending.
+
+## Phase 1b Shield baseline (Session 3)
+
+**Data.** `assets/filters/easylist.txt` and `easyprivacy.txt` are the unmodified upstream
+files (CRLF, kept byte-exact by `.gitattributes` `-text`). `PROVENANCE.json` records each
+list's source URL, version, upstream commit, SHA-256, size, filter-line count, licence and
+attribution. Only `tools/update_baseline.py` writes them. It is a maintainer tool: HTTPS
+only, same-host HTTPS redirects only, 60 s timeout, 16 MiB cap, two attempts. It
+validates the header, title, version and a minimum filter-line count, writes nothing
+unless every list validates, and swaps files atomically.
+
+**Load.** `shield/baseline.ts` reads `PROVENANCE.json`, accepts only bare
+`[a-z0-9-].txt` file names inside `assets/filters/`, caps size, checks SHA-256 and
+strict UTF-8, and requires an Adblock Plus header. Each failure is an explicit error
+string. `shield/startup.ts` (`initializeShield`) builds the engine from the verified
+lists. If loading or parsing fails, it calls the injected `confirmUnprotected(error)`.
+`main.ts` implements that as a native dialog defaulting to **Quit**. Only an explicit
+**Browse without protection** starts a session with an empty engine, and its
+`ShieldStatus` is then `unprotected`.
+
+**Status.** `ShieldStatus` (`state`, list titles/versions, `detail`) is passed into
+`BrowserShell` and published in every `BrowserState`. The UI renders it with
+`textContent`: "Horizon Shield · On · EasyList + EasyPrivacy", or a red
+"Horizon Shield · OFF · filter lists failed to load" plus the error on the new-tab
+surface. Nothing in the UI is static protection copy.
+
+**Measured (Windows 11 Pro 10.0.26300, Node 24.19.0 / Electron 44.7.0):** parsing both
+lists takes ~290 ms in Node, with heap ~138 MB after load. The production app's UI was
+ready ~750 ms after process start, including verification and parsing. Sample
+decisions with the real lists: GA, GTM and doubleclick scripts/frames blocked;
+first-party script and image and Google Fonts CSS allowed. Single runs, not a benchmark.
+
+**Not loaded from the lists:** 284 extended selectors (`#?#`, `getExtendedRules: false`),
+28 scriptlets (`##+js`, never executed), and named redirect resources (see "Known gaps").
+
+**Verification:** unit 24/24, including real-baseline offline initialization and
+decisions, tampering, path escape, size limit, non-list, and declined/accepted failure
+paths. Spike 87/87 (`source-context`, `redirect-surrogate`). Shell 20/20 (On and OFF
+rendering). The launcher test passed. The production toolbar was read back over a
+test-only DevTools port. The failure dialog's native appearance is NOT RUN manually.

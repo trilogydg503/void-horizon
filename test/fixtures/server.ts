@@ -35,6 +35,7 @@ export const FIXTURE_FILTERS = [
   '||cdn.localhost^*/tp-ws$third-party',
   '||cdn.localhost^*/scoped-img.png$domain=site.localhost',
   '||cdn.localhost^*/scoped-frame.html$subdocument,domain=site.localhost',
+  '||cdn.localhost^*/surrogate.js$script,redirect=noopjs',
 ].join('\n');
 
 export class FixtureServer {
@@ -186,6 +187,12 @@ const PAGES: Record<string, PageBuilder> = {
 <img src="${s.origin('cdn')}/scoped-img.png?t=${t}fp">
 <script>try { new WebSocket('ws://cdn.localhost:${s.port}/tp-ws?t=${t}fp'); } catch (e) {}</script>
 </body></html>`,
+
+  'site/surrogate.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>surrogate</title>
+<script>window.__surrogate = 'pending';</script>
+<script src="${s.origin('cdn')}/surrogate.js?t=${t}" onload="window.__surrogate = 'loaded'" onerror="window.__surrogate = 'error'"></script>
+</head><body>surrogate</body></html>`,
 
   'cdn/frame.html': (s, t) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>frame</title></head><body>

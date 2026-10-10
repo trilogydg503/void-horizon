@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "fetchedAt": "2026-10-10T15:25:20Z",
+  "tool": "tools/update_baseline.py",
+  "lists": [
+    {
+      "name": "easylist",
+      "title": "EasyList",
+      "file": "easylist.txt",
+      "url": "https://easylist.to/easylist/easylist.txt",
+      "version": "202610101521",
+      "lastModified": "10 Oct 2026 15:21 UTC",
+      "upstreamCommit": "3c6ab546c9a6d03d47a4663176a8e1698bb05475",
+      "sha256": "c470be69b909008928e46a4a275cf9706430cf2f72b85d247ad2c2579f5b8bd2",
+      "bytes": 2130036,
+      "filterLines": 80909,
+      "license": "GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user's option",
+      "licenseUrl": "https://easylist.to/pages/licence.html",
+      "attribution": "The EasyList authors (https://easylist.to/)"
+    },
+    {
+      "name": "easyprivacy",
+      "title": "EasyPrivacy",
+      "file": "easyprivacy.txt",
+      "url": "https://easylist.to/easylist/easyprivacy.txt",
+      "version": "202610101521",
+      "lastModified": "10 Oct 2026 15:21 UTC",
+      "upstreamCommit": "3c6ab546c9a6d03d47a4663176a8e1698bb05475",
+      "sha256": "b8e9895a3c84d29a4a19b47689edd4185ba035fba138104cb16dd47a49221d54",
+      "bytes": 1508622,
+      "filterLines": 56300,
+      "license": "GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user's option",
+      "licenseUrl": "https://easylist.to/pages/licence.html",
+      "attribution": "The EasyList authors (https://easylist.to/)"
+    }
+  ]
+}

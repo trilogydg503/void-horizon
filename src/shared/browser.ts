@@ -11,8 +11,11 @@ export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
 }
+export interface ShieldListInfo { title: string; version: string }
+/** Actual protection state. 'unprotected' only after an explicit user choice at startup. */
+export interface ShieldStatus { state: 'active' | 'unprotected'; lists: ShieldListInfo[]; detail: string }
 export interface BrowserState {
-  tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider;
+  tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;

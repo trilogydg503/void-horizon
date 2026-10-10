@@ -45,7 +45,22 @@ function render(state: BrowserState): void {
   element('real-url').title = active?.url ?? '';
   element('message').textContent = state.message;
   element<HTMLSelectElement>('provider').value = state.provider;
+  renderShield(state.shield);
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
+}
+
+/** Shield state comes from the main process; OFF is never presented as protection. */
+function renderShield(shield: BrowserState['shield']): void {
+  const names = shield.lists.map((list) => list.title).join(' + ');
+  const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : version;
+  const dates = [...new Set(shield.lists.map((list) => dated(list.version)))].join(', ');
+  const active = shield.state === 'active';
+  const label = element('shield');
+  label.textContent = active ? `Horizon Shield · On · ${names}` : 'Horizon Shield · OFF · filter lists failed to load';
+  label.classList.toggle('off', !active);
+  element('shield-notice').textContent = active
+    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists are not updated automatically yet, and per-site exceptions are not available yet.`
+    : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
 }
 
 address.addEventListener('input', () => { editing = true; if (current?.activeId) drafts.set(current.activeId, address.value); });

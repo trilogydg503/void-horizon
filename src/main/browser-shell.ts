@@ -1,13 +1,13 @@
 import path from 'node:path';
 import { BaseWindow, WebContentsView, session, type Input } from 'electron';
-import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type SearchProvider } from '../shared/browser';
+import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
 import type { BrowsingProfile } from './profiles';
 import { TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 
-const DEFAULT_MESSAGE = 'Phase 1a development preview';
+const DEFAULT_MESSAGE = 'Development preview';
 
 export class BrowserShell {
   readonly window: BaseWindow;
@@ -18,7 +18,7 @@ export class BrowserShell {
   private closing = false;
   private readonly unregister: () => void;
 
-  constructor(root: string, private readonly profile: BrowsingProfile) {
+  constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus) {
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
     const uiSession = session.fromPartition(`horizon-ui-${this.window.id}`);
     installUiProtocol(uiSession, root);
@@ -68,7 +68,7 @@ export class BrowserShell {
         loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(),
         canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
       })),
-      activeId: this.tabs.active?.id ?? null, provider: this.provider,
+      activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.shieldStatus,
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
     };
   }

@@ -68,7 +68,9 @@ export class HorizonShield {
     const { match, redirect, filter } = this.engine.match(request);
     const rule = filter?.toString();
     if (redirect !== undefined) {
-      return { action: 'redirect', redirectURL: redirect.dataUrl, rule };
+      // Electron refuses webRequest redirects to data: URLs (spike 'redirect-surrogate'), and no
+      // named surrogates are bundled: the request fails like a block, so report it as one.
+      return { action: 'block', rule };
     }
     return match ? { action: 'block', rule } : { action: 'allow' };
   }

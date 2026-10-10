@@ -1,0 +1,2 @@
+# Bundled filter lists are verified by SHA-256 at startup; never convert line endings.
+assets/filters/*.txt -text

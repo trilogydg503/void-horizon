@@ -11,7 +11,7 @@ import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { isWebsiteTab, WEBSITE_WEB_PREFERENCES } from '../../src/main/tabs';
 import { trustedUiSender } from '../../src/main/ui-ipc';
 import { registerUiScheme, uiAsset } from '../../src/main/ui-protocol';
-import { type BrowserCommand, type BrowserState } from '../../src/shared/browser';
+import { type BrowserCommand, type BrowserState, type ShieldStatus } from '../../src/shared/browser';
 import { FixtureServer, FIXTURE_FILTERS } from '../fixtures/server';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -39,7 +39,8 @@ async function run(): Promise<void> {
   const fixture = new FixtureServer(); await fixture.start();
   installCosmeticIpc(isWebsiteTab);
   const profile = createNormalProfile(HorizonShield.fromLists([{ name: 'Test-only fixture', text: FIXTURE_FILTERS }]), 'persist:shell-fixture');
-  const shell = new BrowserShell(ROOT, profile);
+  const fixtureStatus: ShieldStatus = { state: 'active', lists: [{ title: 'Test-only fixture', version: 'test' }], detail: '' };
+  const shell = new BrowserShell(ROOT, profile, fixtureStatus);
   const ui = shell.ui.webContents;
   const command = (payload: BrowserCommand): Promise<BrowserState> => evaluate(ui, `window.horizon.command(${JSON.stringify(payload)})`);
   try {
@@ -50,8 +51,9 @@ async function run(): Promise<void> {
     pass('trusted protocol and sandboxed bridge render the shell');
     for (const url of ['void://browser/../../package.json', 'void://attacker/index.html', 'void://browser/%2e%2e/package.json', 'void://browser/index.html?x=1']) assert.equal(uiAsset(url), undefined);
     pass('asset allowlist rejects unknown paths and hosts');
-    assert.equal(await evaluate(ui, "document.querySelector('.shield').textContent"), 'Horizon Shield · No lists loaded');
-    pass('production UI reports zero bundled lists honestly');
+    assert.equal(await evaluate(ui, "document.getElementById('shield').textContent"), 'Horizon Shield · On · Test-only fixture');
+    assert.equal(await evaluate(ui, "document.getElementById('shield').classList.contains('off')"), false);
+    pass('UI shows the Shield lists reported by the main process');
 
     const first = shell.tabs.active!;
     await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=shell` });
@@ -192,8 +194,14 @@ async function run(): Promise<void> {
     } finally { dialog.showMessageBoxSync = originalDialog; }
 
     // BUG-005: a window close that starts while the last tab unloads must still close the window.
-    const raceShell = new BrowserShell(ROOT, profile);
+    // This shell also renders an unprotected status (UI rendering only; its profile is the fixture one).
+    const raceShell = new BrowserShell(ROOT, profile, { state: 'unprotected', lists: [], detail: 'Test failure.' });
     await raceShell.open();
+    const raceUi = raceShell.ui.webContents;
+    await wait(async () => evaluate<boolean>(raceUi, "document.getElementById('shield').classList.contains('off')"));
+    assert.equal(await evaluate(raceUi, "document.getElementById('shield').textContent"), 'Horizon Shield · OFF · filter lists failed to load');
+    assert.match(await evaluate<string>(raceUi, "document.getElementById('shield-notice').textContent"), /OFF for this session: Test failure\. Ads and trackers are not blocked/);
+    pass('an unprotected session is shown as Shield OFF, never as protection');
     const raceTab = raceShell.tabs.active!;
     const closingTab = raceShell.command({ action: 'close', id: raceTab.id });
     raceShell.window.close();

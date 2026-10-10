@@ -6,7 +6,7 @@
  * so the variable is removed right after the import. Import the engine from
  * this module only.
  */
-import { ElectronBlocker, fromElectronDetails } from '@ghostery/adblocker-electron';
+import { ElectronBlocker, Request } from '@ghostery/adblocker-electron';
 
 delete process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'];
 
@@ -19,4 +19,4 @@ export const COSMETIC_CHANNELS = {
   isMutationObserverEnabled: '@ghostery/adblocker/is-mutation-observer-enabled',
 } as const;
 
-export { ElectronBlocker, fromElectronDetails };
+export { ElectronBlocker, Request };

@@ -1,5 +1,6 @@
 import { parse as parseDomain } from 'tldts';
-import { ElectronBlocker, fromElectronDetails } from './ghostery';
+import { ElectronBlocker, Request } from './ghostery';
+import { requestSource } from './source-context';
 
 /** A filter list's text plus where it came from (shown in Shield diagnostics). */
 export interface FilterListSource {
@@ -49,7 +50,15 @@ export class HorizonShield {
 
   /** Network decision for one request. Top-level documents are never blocked by the engine. */
   decide(details: Electron.OnBeforeRequestListenerDetails): ShieldDecision {
-    const request = fromElectronDetails(details);
+    // Source = requesting document, not the referrer (BUG-008; see source-context.ts).
+    const request = Request.fromRawDetails({
+      _originalRequestDetails: details,
+      requestId: `${details.id}`,
+      tabId: details.webContentsId ?? 0,
+      sourceUrl: requestSource(details),
+      type: details.resourceType || 'other',
+      url: details.url,
+    });
     if (request.type === 'other') {
       request.guessTypeOfRequest();
     }

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-008**
+**Next free ID: BUG-009**
 
 ## Open bug summary
 
@@ -111,7 +111,7 @@ this session neither restores nor regenerates icon assets.
   `tools/patches/BUG-004_shell_stage_diagnostics.py`. Do not add a production close
   timeout until the stuck await is identified.
 - **Verification:** NOT RUN (no reproduction yet).
-- **Fixing commit(s):** — (diagnostics land with the BUG-005..007 fix commit)
+- **Fixing commit(s):** — (diagnostics only, in `3a92a4b`)
 
 ## BUG-005 — Window close is abandoned when the last tab is closing
 
@@ -133,7 +133,7 @@ this session neither restores nor regenerates icon assets.
 - **Fix:** Create the replacement tab only when the window is neither closing nor
   destroyed. `tools/patches/BUG-005_last_tab_close_race.py`.
 - **Verification:** Automated PASS: `npm run test:shell` (19/19, 8 consecutive runs).
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `3a92a4b`.
 
 ## BUG-006 — Escape in the address bar stops loading instead of discarding the edit
 
@@ -156,7 +156,7 @@ this session neither restores nor regenerates icon assets.
   trusted UI handles its own Escape (capture phase): discard an address edit first, else
   stop a loading tab. `tools/patches/BUG-006_escape_address_edit.py`.
 - **Verification:** Automated PASS: `npm run test:shell`.
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `3a92a4b`.
 
 ## BUG-007 — Status message from one tab is shown on every tab
 
@@ -176,4 +176,36 @@ this session neither restores nor regenerates icon assets.
 - **Fix:** Per-tab messages. Cleared on that tab's next submission/back/forward/reload,
   dropped when the tab is gone. `tools/patches/BUG-007_per_tab_status.py`.
 - **Verification:** Automated PASS: `npm run test:shell`.
+- **Fixing commit(s):** `3a92a4b`.
+
+## BUG-008 — `$third-party` / `domain=` rules miss WebSockets and no-referrer pages
+
+- **Severity:** Medium (protection gap once real lists are bundled; EasyList and
+  EasyPrivacy rely heavily on these options)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 3 (Phase 1b preparation; previously listed as a
+  "known gap" in `docs/ARCHITECTURE.md`)
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `3a92a4b`
+- **Reproduction:** Load `site/noref.html` (`<meta name="referrer" content="no-referrer">`)
+  with rules `||cdn.localhost^*/tp-script.js$third-party`, `…/tp-ws$third-party`,
+  `…/scoped-img.png$domain=site.localhost`, `…/scoped-frame.html$subdocument,domain=site.localhost`.
+- **Expected:** None of the four requests reaches the server. The same resources requested
+  by a `cdn.localhost` document (first-party control) still load.
+- **Actual:** All four reached the fixture server (`npm run test:spike`: 4 FAIL).
+- **Evidence:** Probe on Electron 44: WebSocket requests always have an empty `referrer`.
+  `details.frame.origin` is the requesting document's origin. For `subFrame` requests,
+  `details.frame` is the navigating child, so the parent holds the source. Ghostery's
+  `isThirdParty()` returns false when the source is empty.
+- **Affected files:** `src/main/shield/shield.ts`, `ghostery.ts`, new `source-context.ts`,
+  `test/spike/run.ts`, `test/fixtures/server.ts`, new `test/unit/source-context.test.ts`
+- **Root cause:** `fromElectronDetails` uses `details.referrer` as the rule source.
+- **Fix:** `requestSource()` derives the source from the requesting frame's origin (the parent
+  for subframe documents), then `initiatorOrigin`, then referrer. Opaque and non-web origins
+  are skipped. `shield.ts` builds the engine `Request` itself.
+  `tools/patches/BUG-008_source_context_regression.py`, `BUG-008_source_context.py`.
+- **Verification:** Automated PASS: spike 85/85 (new `source-context` scenario: 4 blocked,
+  3 first-party controls allowed); unit 18/18 (6 new `requestSource` tests). The regression
+  was confirmed red against the unfixed engine first.
+- **Remaining limit:** `$csp` header injection still runs through Ghostery's
+  `onHeadersReceived`, which uses the referrer. It only affects document responses.
 - **Fixing commit(s):** recorded in the following docs commit.

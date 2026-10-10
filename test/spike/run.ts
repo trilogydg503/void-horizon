@@ -170,6 +170,25 @@ async function scenarioColdLoad(ctx: Context): Promise<void> {
   await ctx.tabs.closeTab(tab.id);
 }
 
+/** BUG-008: rule source is the requesting document (frame/initiator), not the referrer. */
+async function scenarioSourceContext(ctx: Context): Promise<void> {
+  const scenario = 'source-context';
+  const tab = ctx.tabs.createTab(ctx.normal);
+  await ctx.tabs.navigate(tab, `${ctx.server.origin('site')}/noref.html?t=srcctx`);
+  await delay(1500);
+  const seen = (token: string): string[] => ctx.server.seen(token, 'cdn').map((r) => `${r.kind}:${r.path}`);
+  const third = seen('srcctx');
+  const first = seen('srcctxfp');
+  check(scenario, 'no-referrer page loaded with its first-party control frame', third.includes('http:/first-party.html'), third.join(', '));
+  for (const blocked of ['http:/tp-script.js', 'upgrade:/tp-ws', 'http:/scoped-img.png', 'http:/scoped-frame.html']) {
+    check(scenario, `third-party/domain-scoped request never reached server: ${blocked}`, !third.includes(blocked), third.join(', '));
+  }
+  for (const allowed of ['http:/tp-script.js', 'upgrade:/tp-ws', 'http:/scoped-img.png']) {
+    check(scenario, `first-party control reached server: ${allowed}`, first.includes(allowed), first.join(', ') || 'none');
+  }
+  await ctx.tabs.closeTab(tab.id);
+}
+
 async function scenarioNavigationPolicy(ctx: Context): Promise<void> {
   const scenario = 'navigation-policy';
   const tab = ctx.tabs.createTab(ctx.normal);
@@ -405,6 +424,7 @@ async function run(): Promise<number> {
 
   const scenarios: Array<[string, (c: Context) => Promise<void>]> = [
     ['cold-load', scenarioColdLoad],
+    ['source-context', scenarioSourceContext],
     ['env', scenarioEnv],
     ['navigation-policy', scenarioNavigationPolicy],
     ['multi-tab', scenarioMultiTab],

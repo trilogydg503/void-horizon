@@ -140,10 +140,13 @@ including one after a clean `npm ci`).
 - **Cosmetics in subframes:** Ghostery's preload runs only in the top frame
   (`window === window.top`), so element hiding does not apply inside iframes. Network
   blocking does.
-- **Rule source context:** Ghostery's `fromElectronDetails` uses the `referrer` as the
-  request's source URL. With `Referrer-Policy: no-referrer`, domain-scoped and
-  `$third-party` rules may misjudge. Phase 1 should derive the source from the
-  initiating frame.
+- **Rule source context: fixed in Session 3 (BUG-008).** Ghostery's `fromElectronDetails`
+  used the `referrer`, which is empty for WebSockets and for `no-referrer` pages.
+  `shield/source-context.ts` now uses the requesting frame's origin (the parent frame's
+  for subframe documents; on Electron 44 `details.frame` is the navigating child), then
+  `initiatorOrigin`, then the referrer. Verified by the `source-context` spike scenario.
+  Remaining: `$csp` injection still goes through Ghostery's referrer-based
+  `onHeadersReceived` (document responses only).
 - **Scriptlets and extended selectors:** disabled. They need a separate security review.
 - **`contextIsolation`** is set in configuration. Its effect is verified only indirectly
   (no Node/Electron globals). Electron 44 has no public API to read effective

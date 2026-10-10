@@ -29,6 +29,12 @@ export const FIXTURE_FILTERS = [
   'site.localhost###ad-banner',
   '##.sponsored',
   '##.late-ad',
+  // Source-context rules (BUG-008): judged against the requesting document, not the referrer.
+  // `^*` tolerates the fixture port between host and path.
+  '||cdn.localhost^*/tp-script.js$third-party',
+  '||cdn.localhost^*/tp-ws$third-party',
+  '||cdn.localhost^*/scoped-img.png$domain=site.localhost',
+  '||cdn.localhost^*/scoped-frame.html$subdocument,domain=site.localhost',
 ].join('\n');
 
 export class FixtureServer {
@@ -159,6 +165,26 @@ const PAGES: Record<string, PageBuilder> = {
   fetch('${s.origin('tracker')}/beacon?t=${t}', { mode: 'no-cors' }).catch(() => {});
   fetch('${s.origin('cdn')}/allowed-fetch?t=${t}', { mode: 'no-cors' }).catch(() => {});
 </script>
+</body></html>`,
+
+  // No referrer is sent, so only browser-derived frame/initiator context can match the rules.
+  'site/noref.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>noref</title>
+<script src="${s.origin('cdn')}/tp-script.js?t=${t}"></script>
+</head><body>
+<img src="${s.origin('cdn')}/scoped-img.png?t=${t}">
+<iframe src="${s.origin('cdn')}/scoped-frame.html?t=${t}"></iframe>
+<iframe src="${s.origin('cdn')}/first-party.html?t=${t}"></iframe>
+<script>try { new WebSocket('ws://cdn.localhost:${s.port}/tp-ws?t=${t}'); } catch (e) {}</script>
+</body></html>`,
+
+  // First-party control: the same resources requested by a cdn.localhost document must load.
+  'cdn/first-party.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>first party</title>
+<script src="${s.origin('cdn')}/tp-script.js?t=${t}fp"></script>
+</head><body>
+<img src="${s.origin('cdn')}/scoped-img.png?t=${t}fp">
+<script>try { new WebSocket('ws://cdn.localhost:${s.port}/tp-ws?t=${t}fp'); } catch (e) {}</script>
 </body></html>`,
 
   'cdn/frame.html': (s, t) => `<!doctype html>

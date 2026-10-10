@@ -23,7 +23,8 @@ tracker blocking (**Horizon Shield**).
 - Website tabs as sandboxed, context-isolated `WebContentsView`s with no Node access
 - Horizon Shield network blocking (Ghostery engine) attached to every session before
   its first navigation. Covers subresources, subframes, redirects, WebSockets and
-  service-worker fetches.
+  service-worker fetches. `$third-party`/`domain=` rules are judged against the
+  requesting document's origin, not the page-controlled referrer.
 - Cosmetic element hiding (CSS only, top-level frame only; no scriptlets)
 - A single policy pipeline owning all `webRequest` hooks, so diagnostics cannot replace
   blocking
@@ -154,7 +155,7 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **12/12**, architecture spike **77/77**
+Typecheck, lint and build pass; unit tests **18/18**, architecture spike **85/85**
 (0 INCONCLUSIVE), and shell checks **19/19** pass. Shell automation checks
 IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, per-tab
 status messages, first-request protection with test-only rules, keyboard commands,

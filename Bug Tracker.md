@@ -52,7 +52,7 @@ this session neither restores nor regenerates icon assets.
   screenshots captured. Before the switch: 3 of 3 full runs failed at this step.
 - **Remaining:** Whether occlusion misfires for real users while VOID HORIZON is in front
   is unknown. If a user reports a visible but unresponsive page, check this first.
-- **Fixing commit(s):** recorded in the Session 6 handoff.
+- **Fixing commit(s):** `1ee90b0`.
 
 ## BUG-015 — Download redirect check races a fixed 900 ms delay
 
@@ -75,7 +75,7 @@ this session neither restores nor regenerates icon assets.
   `tools/patches/BUG-015_download_redirect_wait.py`.
 - **Verification:** Automated PASS: `npm run test:downloads` 5/5 (13/13 each) and two full
   `npm test` runs. The check is now stronger: it requires Shield's own block decision.
-- **Fixing commit(s):** recorded in the Session 6 handoff.
+- **Fixing commit(s):** `1ee90b0`.
 
 ## BUG-014 — A refused screenshot fails a suite and hides already-proven checks
 
@@ -99,7 +99,7 @@ this session neither restores nor regenerates icon assets.
 - **Verification:** Automated PASS: new unit tests (persistent refusal returns false and
   removes a stale file; transient refusal/empty frame retries then writes). Two full
   `npm test` runs captured all three screenshots.
-- **Fixing commit(s):** recorded in the Session 6 handoff.
+- **Fixing commit(s):** `1ee90b0`.
 
 ## BUG-013 — Shield panel can extend below short Windows windows
 

@@ -1,5 +1,100 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 6 (Claude Code): Codex review, suite reliability, Phase 2a preferences
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `8508493`
+  `feat: save normal-profile preferences with safe recovery`. Session commits: `1ee90b0`
+  (BUG-014..016), `8508493` (Phase 2a), then the docs commit carrying this handoff and the
+  tracker hash records. That commit's own hash is not embedded here.
+- **Working tree:** after the docs commit, only the owner's unstaged deletions of
+  `assets/icons/make_icon.py` and `assets/icons/void-horizon-preview.png` remain, untouched.
+- **Identity/toolchain:** repository-local `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`
+  verified. Windows 11 Pro 10.0.26300; Node 24.19.0; npm 11.17.0; Python 3.14.7;
+  Electron 44.7.0 / Chromium 152.0.7977.130. No dependency or lockfile changes.
+
+### Review of Codex Sessions 4–5
+
+Read `downloads.ts`, `download-path.ts`, `profiles.ts`, the Strict changes in
+`pipeline.ts`/`startup.ts`/`baseline.ts`, UI and tests. No product defects found.
+Mode swaps change only engine references, and cosmetics read the live engine. Hooks stay
+single-owner, IPC stays validated, and exceptions stay scoped. A filename probe on this Windows 11
+build showed `CON .txt`, `nul .txt`, `CONIN$` and similar become ordinary files. There is no device
+redirect, so no entry was filed. Stale doc corrected: the ARCHITECTURE status header still said Phase 1c.
+
+### Delivered
+
+- **BUG-014/015/016 (Verified/Closed, `1ee90b0`):** the session-start baseline failed.
+  Full `npm test` failed 3 of 3 runs in this session. Root cause, from diagnostics: Chromium's
+  native window occlusion marked every view of a visible, focused suite window `hidden`.
+  Input was dropped (Strict popup click) and `capturePage` had no frame (`UnknownVizError`).
+  A separate fixed 900 ms sleep raced the download-redirect check. Fixes, all test-only:
+  `test/harness.ts` occlusion switches in all suites, `test/capture.ts` best-effort
+  screenshots, an event-driven redirect wait on Shield's own block decision, and a Strict click-delivery
+  proof with diagnostics. Production Chromium defaults are unchanged.
+- **Phase 2a saved preferences (`8508493`):** `src/main/preferences.ts` saves the provider,
+  Shield mode and site exceptions to `%APPDATA%\VOID HORIZON\preferences.json` (schema 1).
+  Startup loads and applies them before the first navigation. Writes are atomic with
+  `preferences.backup.json`. Damaged files are copied aside (newest five), then recovered from
+  the backup or to protected defaults with a notice. Newer schemas are left untouched and
+  nothing is saved. If copy-aside fails, nothing is written. Saved Strict without its list
+  keeps Balanced, is explained and stays saved. Private profiles are refused a store. The UI
+  says "Saved for this profile" only while saving works. Design table:
+  `docs/ARCHITECTURE.md` → "Phase 2a saved preferences". Patch: `tools/patches/phase2a_preferences.py`
+  (22 hunks against `1ee90b0`, rerun = 0 applied).
+
+### Exact verification
+
+| Command/check | Result |
+| --- | --- |
+| Baseline `npm test` at `5532edf` | **FAIL**: downloads `UnknownVizError` at screenshot; Strict never ran (unit 33, spike 87, shell 26 passed) |
+| `npm run test:downloads` ×3 / `npm run test:strict` ×6 standalone at baseline | PASS each; failures appeared only in full chains |
+| Full `npm test` after BUG-014 only | FAIL (BUG-015 redirect race); after BUG-015: FAIL ×3 at Strict popup click, with diagnostics showing all views `hidden` |
+| Full `npm test` ×2 after occlusion switch | automated PASS: 35 unit, 87 spike, 26 shell, 13 downloads, 12 Strict |
+| `npm run test:downloads` ×5 after BUG-015 | automated PASS 13/13 each |
+| `npm run typecheck` / `npm run lint` / `npm run build` | automated PASS |
+| Final full `npm test` with Phase 2a | automated PASS: 49 unit, 87 spike (0 INCONCLUSIVE), 26 shell, 13 downloads, 12 Strict, 5 preferences |
+| `npm run test:preferences` ×3 (after screenshot added) | automated PASS 5/5 each |
+| Production `main.ts` with isolated `--user-data-dir` + corrupt file (scratch probe) | PASS: window opened; bytes kept as `preferences.unreadable-*`; defaults written; normal close exited |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS; owner `preferences.json` still absent afterwards |
+| Each new patch script rerun | PASS, 0 hunks applied |
+| `git diff --check` / `--cached --check` | PASS |
+| `test-results/preferences-notice.png` | UI-only render inspected: notice legible under the Shield notice |
+| Keyboard/screen reader/DPI for notices, HTTPS fixtures, packaged build | NOT RUN |
+
+### Safety, bugs and limits
+
+- Preference tests use `%TEMP%\void-horizon-preferences-*`. The scratch production probe used
+  `%TEMP%\void-horizon-mainprobe-*`. The owner's `%APPDATA%\VOID HORIZON` was only read by the
+  launcher smoke (`about:blank`); no preferences file was created there. No clipboard,
+  Downloads folder, `.ico`, proxy/DNS/default-browser setting or Brave profile was touched.
+- Open: **BUG-001**, **BUG-004** (unchanged; the shell suite passed 26/26 in all 10 full runs this session, no hang).
+  New BUG-014..016 Verified/Closed. **Next free ID: BUG-017.**
+- Native occlusion is disabled only in tests. Whether it misfires for real users is unknown.
+  If someone reports a visible but unresponsive page, check this first (BUG-016 "Remaining").
+- No single-instance lock: two processes on one profile overwrite each other's saves (last
+  write wins, each write atomic) and share the Chromium partition. Not reproduced as a defect.
+- Provider is per window at runtime but saved globally; production opens one window.
+
+### Next concrete task
+
+**Phase 2b — single-instance lock, then safe in-app filter updates.**
+1. `app.requestSingleInstanceLock()` in `main.ts`. A second launch focuses the existing window
+   and opens its URL argument through the existing validated `navigate` path. Acceptance:
+   a second process exits without touching the profile; a URL argument opens in the first
+   window; tested with an isolated `--user-data-dir`.
+2. Manual "Check for list updates" in the Shield panel. Reuse `update_baseline.py`'s rules in
+   TypeScript: approved HTTPS sources only, size/time bounds, header/licence checks, a parse
+   test off the hot path, an atomic swap into a profile cache and last-known-good rollback.
+   The bundled baseline remains the floor. Acceptance: failed, oversized, malformed or
+   partial downloads keep the working engine and are shown honestly. Fixtures serve lists
+   locally; production TLS is never weakened. Engines swap via `PolicyPipeline` references
+   with no page reload.
+Keep bookmarks/history/restore as separate later slices. Trusted HTTPS fixtures remain an
+independent gate.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm run typecheck`, `npm run lint`, `npm test`.
+Electron suites open real windows. Expect about 4 minutes for the full chain.
+
 ## 2026-10-10 — Session 5 (Codex): Phase 1d Balanced/Strict Shield
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `c9f53dc`

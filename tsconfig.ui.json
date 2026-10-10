@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "types": [],
+    "outDir": "out/ui"
+  },
+  "include": ["src/ui/browser.ts"]
+}

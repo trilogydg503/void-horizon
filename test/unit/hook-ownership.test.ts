@@ -31,8 +31,8 @@ test('only the policy pipeline registers webRequest listeners', () => {
   assert.deepEqual(filesMatching(/webRequest\s*\.\s*on[A-Z]/), ['src/main/shield/pipeline.ts']);
 });
 
-test('only cosmetics.ts registers ipcMain handlers', () => {
-  assert.deepEqual(filesMatching(/ipcMain\s*\.\s*(handle|on|once)\s*\(/), ['src/main/shield/cosmetics.ts']);
+test('only cosmetics and trusted UI register ipcMain handlers', () => {
+  assert.deepEqual(filesMatching(/ipcMain\s*\.\s*(handle|on|once)\s*\(/), ['src/main/shield/cosmetics.ts', 'src/main/ui-ipc.ts']);
 });
 
 test('only profiles.ts registers preload scripts', () => {

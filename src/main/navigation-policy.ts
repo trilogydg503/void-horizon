@@ -3,6 +3,8 @@
  * they can be unit tested with `node --test`.
  */
 
+import { requiresSeparateNetwork } from './address';
+
 const WEB_SCHEMES = new Set(['http:', 'https:']);
 
 /** Schemes a subframe may load besides http(s): browser-generated local documents. */
@@ -18,7 +20,7 @@ function protocolOf(raw: string): string | undefined {
 
 export function isWebUrl(raw: string): boolean {
   const protocol = protocolOf(raw);
-  return protocol !== undefined && WEB_SCHEMES.has(protocol);
+  return protocol !== undefined && WEB_SCHEMES.has(protocol) && !requiresSeparateNetwork(new URL(raw).hostname);
 }
 
 /** Top-level tab navigations: http(s) and `about:blank` only. */
@@ -29,7 +31,7 @@ export function isAllowedTopLevelNavigation(raw: string): boolean {
 /** Subframes may also use about:, data: and blob:. Never file:, app, or internal schemes. */
 export function isAllowedSubframeNavigation(raw: string): boolean {
   const protocol = protocolOf(raw);
-  return protocol !== undefined && (WEB_SCHEMES.has(protocol) || SUBFRAME_LOCAL_SCHEMES.has(protocol));
+  return isWebUrl(raw) || (protocol !== undefined && SUBFRAME_LOCAL_SCHEMES.has(protocol));
 }
 
 /** Window-open targets that may become a new tab. */

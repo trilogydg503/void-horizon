@@ -9,12 +9,14 @@
   "scripts": {
     "setup:electron": "install-electron --no",
     "clean": "node scripts/clean.mjs",
-    "build": "npm run clean && tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run clean && tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "lint": "eslint .",
     "test:unit": "node --test \"out/test/unit/**/*.test.js\"",
     "test:spike": "electron out/test/spike/run.js",
-    "test": "npm run build && npm run test:unit && npm run test:spike",
+    "test:shell": "electron out/test/shell/run.js",
+    "launcher:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell",
     "start": "npm run build && electron ."
   },
   "dependencies": {

@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { app, dialog, WebContentsView, type WebContents } from 'electron';
+import { applyAppHardening } from '../../src/main/hardening';
+import { BrowserShell } from '../../src/main/browser-shell';
+import { createNormalProfile } from '../../src/main/profiles';
+import { HorizonShield } from '../../src/main/shield/shield';
+import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { isWebsiteTab, WEBSITE_WEB_PREFERENCES } from '../../src/main/tabs';
+import { trustedUiSender } from '../../src/main/ui-ipc';
+import { registerUiScheme, uiAsset } from '../../src/main/ui-protocol';
+import { type BrowserCommand, type BrowserState } from '../../src/shared/browser';
+import { FixtureServer, FIXTURE_FILTERS } from '../fixtures/server';
+
+const ROOT = path.join(__dirname, '../../..');
+applyAppHardening();
+registerUiScheme();
+// Keep the harness alive until asynchronous destruction checks and reporting finish.
+app.on('window-all-closed', () => undefined);
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-shell-')));
+const results: string[] = [];
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+async function wait(predicate: () => boolean | Promise<boolean>): Promise<void> {
+  const end = Date.now() + 8000;
+  while (Date.now() < end) { if (await predicate()) return; await delay(50); }
+  throw new Error('Condition timed out');
+}
+async function evaluate<T>(contents: WebContents, code: string): Promise<T> { return await contents.executeJavaScript(code) as T; }
+function pass(name: string): void { results.push(name); console.log(`PASS [shell] ${name}`); }
+
+async function run(): Promise<void> {
+  await app.whenReady();
+  const fixture = new FixtureServer(); await fixture.start();
+  installCosmeticIpc(isWebsiteTab);
+  const profile = createNormalProfile(HorizonShield.fromLists([{ name: 'Test-only fixture', text: FIXTURE_FILTERS }]), 'persist:shell-fixture');
+  const shell = new BrowserShell(ROOT, profile);
+  const ui = shell.ui.webContents;
+  const command = (payload: BrowserCommand): Promise<BrowserState> => evaluate(ui, `window.horizon.command(${JSON.stringify(payload)})`);
+  try {
+    await shell.open();
+    await wait(async () => evaluate<boolean>(ui, "document.querySelectorAll('.tab').length === 1"));
+    assert.equal(await evaluate(ui, "typeof window.horizon.command"), 'function');
+    assert.equal(await evaluate(ui, "typeof require"), 'undefined');
+    pass('trusted protocol and sandboxed bridge render the shell');
+    for (const url of ['void://browser/../../package.json', 'void://attacker/index.html', 'void://browser/%2e%2e/package.json', 'void://browser/index.html?x=1']) assert.equal(uiAsset(url), undefined);
+    pass('asset allowlist rejects unknown paths and hosts');
+    assert.equal(await evaluate(ui, "document.querySelector('.shield').textContent"), 'Horizon Shield · No lists loaded');
+    pass('production UI reports zero bundled lists honestly');
+
+    const first = shell.tabs.active!;
+    await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=shell` });
+    await wait(() => !first.contents.isLoading() && first.contents.getURL().includes('basic.html'));
+    await delay(900);
+    assert.equal(fixture.seen('shell', 'ads').length, 0);
+    assert.equal(fixture.seen('shell', 'tracker').length, 0);
+    assert.ok(fixture.seen('shell', 'cdn').length > 0);
+    assert.equal(await evaluate(first.contents, 'typeof window.horizon'), 'undefined');
+    assert.equal(await evaluate(first.contents, "getComputedStyle(document.getElementById('ad-banner')).display"), 'none');
+    pass('UI-created navigation keeps first-request blocking, cosmetics and page isolation');
+    await wait(async () => evaluate(ui, `document.getElementById('real-url').textContent === ${JSON.stringify(first.contents.getURL())}`));
+    pass('actual URL is visible independently of address editing');
+
+    await evaluate(ui, "const a = document.getElementById('address'); a.value = 'draft text'; a.dispatchEvent(new Event('input'));");
+    await first.contents.executeJavaScript("document.title = '<img src=x onerror=alert(1)>'; history.pushState({}, '', '/basic.html?t=shell#updated');");
+    await delay(150);
+    assert.equal(await evaluate(ui, "document.getElementById('address').value"), 'draft text');
+    assert.equal(await evaluate(ui, "document.querySelectorAll('#tabs img').length"), 0);
+    assert.ok((await evaluate<string>(ui, "document.getElementById('real-url').textContent")).endsWith('#updated'));
+    pass('navigation events preserve address drafts; hostile titles remain text');
+
+    await evaluate(ui, "document.getElementById('address').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));");
+    await command({ action: 'navigate', input: `${fixture.origin('site')}/popup.html?t=history` });
+    await wait(() => !first.contents.isLoading() && first.contents.getURL().includes('history'));
+    await command({ action: 'back' });
+    await wait(() => !first.contents.isLoading() && first.contents.getURL().includes('basic.html'));
+    await command({ action: 'forward' });
+    await wait(() => !first.contents.isLoading() && first.contents.getURL().includes('history'));
+    const requests = fixture.seen('history', 'site').length;
+    await command({ action: 'reload' });
+    await wait(() => !first.contents.isLoading() && fixture.seen('history', 'site').length > requests);
+    await command({ action: 'stop' });
+    pass('back, forward, reload and stop route to the active real tab');
+    await command({ action: 'back' });
+    await wait(() => !first.contents.isLoading() && first.contents.getURL().includes('basic.html'));
+
+    const blockedState = await command({ action: 'navigate', input: 'hidden.onion' });
+    assert.match(blockedState.message, /separate network/);
+    assert.ok(first.contents.getURL().includes('basic.html'));
+    pass('special-network input explains the restriction without navigation or search');
+    await command({ action: 'search-provider', provider: 'bing' });
+    assert.equal(shell.state().provider, 'bing');
+    pass('search provider changes locally without reloading pages');
+
+    await command({ action: 'new-tab' });
+    const second = shell.tabs.active!;
+    assert.notEqual(second.id, first.id);
+    await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=shell2` });
+    await wait(() => !second.contents.isLoading() && second.contents.getURL().includes('shell2'));
+    assert.equal(fixture.seen('shell2', 'ads').length, 0);
+    await command({ action: 'activate', id: first.id });
+    assert.equal(first.view.getBounds().y, 132);
+    assert.equal(second.view.getVisible(), false);
+    pass('new tabs inherit protection; activation reserves browser chrome');
+
+    await evaluate(ui, `const frame = document.createElement('iframe'); frame.id = 'csp-probe'; frame.src = ${JSON.stringify(fixture.origin('site') + '/popup.html?t=csp')}; document.body.append(frame);`);
+    await wait(() => ui.mainFrame.frames.length > 0);
+    const subframe = ui.mainFrame.frames[0]!;
+    assert.equal(trustedUiSender({ sender: ui, senderFrame: subframe }), false);
+    await delay(150);
+    assert.equal(fixture.seen('csp').length, 0);
+    assert.equal(await evaluate(ui, `fetch(${JSON.stringify(fixture.origin('site') + '/popup.html?t=connect')}).then(() => true, () => false)`), false);
+    assert.equal(fixture.seen('connect').length, 0);
+    await evaluate(ui, "document.getElementById('csp-probe').remove()");
+    pass('real UI subframe is denied; CSP blocks remote frames and connections');
+
+    const probe = new WebContentsView({ webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: profile.session, preload: path.join(ROOT, 'out/src/main/ui-preload.js') } });
+    try {
+      await probe.webContents.loadURL(`${fixture.origin('site')}/popup.html?t=ipc`);
+      assert.equal(await evaluate(probe.webContents, "window.horizon.command({action:'new-tab'}).then(() => false, () => true)"), true);
+      assert.equal(trustedUiSender({ sender: ui, senderFrame: probe.webContents.mainFrame }), false);
+      assert.equal(trustedUiSender({ sender: ui, senderFrame: null }), false);
+      assert.equal(await evaluate(ui, "window.horizon.command({action:'close',id:-1}).then(() => false, () => true)"), true);
+      assert.equal(await evaluate(ui, "window.horizon.command({action:'close',id:999999}).then(() => false, () => true)"), true);
+      assert.equal(profile.session.protocol.isProtocolHandled('void'), false);
+      pass('website IPC, non-owner frames, malformed payloads and foreign tabs are rejected');
+    } finally { probe.webContents.close(); }
+
+    // Real before-input-event paths from both trusted UI and website contents.
+    const count = shell.tabs.all.length;
+    first.contents.sendInputEvent({ type: 'keyDown', keyCode: 'T', modifiers: ['control'] });
+    first.contents.sendInputEvent({ type: 'keyUp', keyCode: 'T', modifiers: ['control'] });
+    await wait(() => shell.tabs.all.length === count + 1);
+    ui.sendInputEvent({ type: 'keyDown', keyCode: 'W', modifiers: ['control'] });
+    ui.sendInputEvent({ type: 'keyUp', keyCode: 'W', modifiers: ['control'] });
+    await wait(() => shell.tabs.all.length === count);
+    pass('Ctrl+T from website and Ctrl+W from UI use window-owned commands');
+
+    await command({ action: 'activate', id: first.id });
+    await shell.tabs.navigate(first, `${fixture.origin('site')}/media.html?t=shellmedia`);
+    await first.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await wait(() => first.contents.isCurrentlyAudible());
+    const before = await evaluate<number>(first.contents, "document.querySelector('audio').currentTime");
+    await command({ action: 'activate', id: second.id });
+    await delay(500);
+    assert.ok(await evaluate<number>(first.contents, "document.querySelector('audio').currentTime") > before);
+    await command({ action: 'close', id: first.id });
+    assert.equal(first.contents.isDestroyed(), true);
+    pass('background playback continues through switching and ends on close');
+
+    // Simulate the native prompt choice; the beforeunload is in a real renderer.
+    await command({ action: 'activate', id: second.id });
+    second.contents.sendInputEvent({ type: 'mouseDown', x: 30, y: 30, button: 'left', clickCount: 1 });
+    second.contents.sendInputEvent({ type: 'mouseUp', x: 30, y: 30, button: 'left', clickCount: 1 });
+    await second.contents.executeJavaScript("window.addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });", true);
+    const originalDialog = dialog.showMessageBoxSync.bind(dialog);
+    let prompts = 0;
+    dialog.showMessageBoxSync = () => { prompts++; return 0; };
+    try {
+      await command({ action: 'close', id: second.id });
+      assert.equal(prompts, 1);
+      assert.equal(second.contents.isDestroyed(), false);
+      assert.ok(shell.tabs.all.includes(second));
+      dialog.showMessageBoxSync = () => 1;
+      await command({ action: 'close', id: second.id });
+      assert.equal(second.contents.isDestroyed(), true);
+      pass('beforeunload Stay retains the live tab; Leave destroys it');
+    } finally { dialog.showMessageBoxSync = originalDialog; }
+
+    fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
+    await delay(200);
+    fs.writeFileSync(path.join(ROOT, 'test-results/shell-preview.png'), (await ui.capturePage()).toPNG());
+    pass('shell screenshot captured for visual inspection');
+  } finally {
+    const owned = shell.tabs.all.map((tab) => tab.contents);
+    shell.window.destroy();
+    await wait(() => ui.isDestroyed() && owned.every((contents) => contents.isDestroyed()));
+    pass('window destruction disposes every owned UI and website contents');
+    await fixture.stop();
+  }
+}
+
+const timeout = setTimeout(() => { console.error('Shell tests timed out'); app.exit(1); }, 60000);
+void run().then(() => {
+  clearTimeout(timeout);
+  fs.writeFileSync(path.join(ROOT, 'test-results/shell-results.json'), JSON.stringify({ results, passed: results.length, runtime: process.versions }, null, 2));
+  console.log(`Shell summary: ${results.length} PASS`); app.exit(0);
+}).catch((error: unknown) => { console.error(error); app.exit(1); });

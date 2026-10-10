@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 0 spike complete** (2026-10-10). This document records only what
+> Status: **Phase 1a trusted shell implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -28,7 +28,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 | Area | Responsibility | Spike module |
 | --- | --- | --- |
 | Main process | Tab/session lifecycle, navigation policy, permissions | `src/main/tabs.ts`, `profiles.ts`, `navigation-policy.ts`, `permissions.ts`, `hardening.ts` |
-| Trusted UI | Address bar, tabs, Shield panel | **Not built yet** (Phase 1) |
+| Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/`; Shield panel pending |
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
 | Profile storage | Settings/bookmarks/history | Not built yet (Phase 2) |
@@ -57,7 +57,7 @@ Reading the installed 2.20.1 source (`dist/commonjs/index.js`) showed:
   every `webRequest` hook. Shield decides; diagnostics observers only watch. If an
   observer throws, blocking is unaffected (tested). If the engine throws, the request
   fails closed for subresources. A static unit test (`test/unit/hook-ownership.test.ts`)
-  fails if any other file registers `webRequest`, `ipcMain` handlers, preloads, or
+  fails if unapproved files register `webRequest`, `ipcMain` handlers, preloads, or
   imports Ghostery directly.
 - **Cosmetics (`shield/cosmetics.ts`)** has one global handler pair for the channels
   Ghostery's preload uses. It answers only registered website tabs and only their
@@ -84,6 +84,8 @@ network-blocked by the engine.
 - **Navigation:** top-level http(s) and `about:blank` only. Subframes may also use
   `about:`, `data:`, `blob:`. `file:`, `chrome:` and other schemes are blocked for page-
   and browser-initiated navigations and for main-frame redirects.
+  Parsed `.onion`/`.i2p` hostnames are rejected for web navigation/popups; address-bar
+  submissions explain the separate-network requirement before any search dispatch.
 - **Popups:** allowed only within 5 s of real input (mouse/key/touch) that the main
   process observed on the opener (`input-event`). Each input allows one popup, and
   the target must be http(s) or `about:blank`. Allowed popups become tabs via
@@ -149,9 +151,9 @@ including one after a clean `npm ci`).
 - **Filter lists:** no real-world lists bundled. `npm start` runs Shield with **zero
   rules**, so it blocks nothing. Licensed EasyList/EasyPrivacy baseline, updates and
   rollback are Phase 1/2.
-- **Not implemented:** trusted browser UI and app protocol/CSP, Balanced/Strict/Off-for-site
-  modes, request inspector UI, downloads handling (Electron default behavior), third-party
-  cookie policy, persistent history/bookmarks, session restore, `.i2p`/`.onion` handling.
+- **Not implemented:** Balanced/Strict/Off-for-site modes, request inspector UI,
+  downloads handling (Electron default behavior), third-party cookie policy,
+  persistent history/bookmarks and session restore.
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
   covered by tests. Popups open as foreground tabs whatever the disposition.
 - **Private profile storage:** cookies verified gone. Other storage types are cleared by
@@ -159,3 +161,49 @@ including one after a clean `npm ci`).
   session object until app exit.
 - **Media:** fullscreen, suspend/resume, video, DRM: NOT RUN.
 - **Manual Windows checks:** taskbar/window icon rendering, DPI scaling: NOT RUN.
+
+## Phase 1a trusted shell
+
+The `BaseWindow` hosts a separate sandboxed UI `WebContentsView` underneath website
+views; tabs reserve 132 device-independent pixels for chrome. The empty tab shows the
+local welcome surface. Live URL, title, load, audio and navigation-history state come
+from Electron events; no polling or website DOM inspection drives browser state.
+Address drafts are held in the UI per tab; navigation events update a separate actual
+URL display without overwriting edits. Titles use `textContent`; favicons are not loaded.
+
+`void:` is registered before ready as standard/secure, without CSP bypass or service
+workers. Its handler exists only in an ephemeral UI session, serves three allowlisted
+assets, accepts GET only and supplies a restrictive CSP including `connect-src 'none'`
+and `frame-src 'none'`. There are no remote UI assets. Website sessions cannot serve
+the UI protocol, and website navigation policy denies it. Main/preloads compile as
+CommonJS; the renderer is a browser ES module in `out/ui/` with erased type imports.
+This follows [Electron protocol session scoping](https://www.electronjs.org/docs/latest/api/protocol)
+and [IPC sender validation guidance](https://www.electronjs.org/docs/latest/tutorial/security).
+
+`ui-ipc.ts` owns one command handler. It requires an explicitly registered UI contents,
+that contents' own top-level frame and the exact trusted document URL. Payloads have
+bounded fields and exact keys. Tab IDs must belong to the owning shell. The preload
+exposes only command/subscribe, never arbitrary IPC channels or filesystem access.
+The hook-ownership guard now explicitly permits this handler and the existing cosmetic
+handlers; policy pipeline ownership remains unchanged.
+
+Tab switching changes visibility/focus without reload. Tab/window closing waits for
+beforeunload; Stay keeps the view alive, Leave permits destruction. Entries are removed
+only on `destroyed`, and temporary close listeners are removed. Window destruction
+disposes all website/UI contents and the UI protocol. Search-provider choice is
+session-only (DuckDuckGo/Bing); suggestions, persistence and private-window UI are pending.
+No real lists were added: the production shell explicitly reports zero lists.
+
+The Windows development launcher uses WScript's shortcut API to target the local
+Electron executable, quote the repository argument, set working directory and use the
+supplied `.ico`. It refuses overwrites and reads back target/arguments/icon. It does not
+package the application or change the default browser. Packaging remains a later gate.
+
+Verification: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:unit`
+and `npm run test:shell` automated PASS on Windows: 12 unit tests, 77 spike checks
+(0 INCONCLUSIVE), and 17 shell checks. The launcher verification command documented in
+README also passes shortcut readback, overwrite refusal, actual
+Windows launch and close/exit. Shell results and a visually
+inspected capture are in ignored `test-results/`. Beforeunload uses real renderer
+events with simulated native choices; manual prompt appearance is NOT RUN. HTTPS
+fixtures and packaged Windows verification remain pending.

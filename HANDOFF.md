@@ -1,5 +1,102 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 2 (Codex): Phase 1a trusted shell + desktop launcher
+
+- **Branch:** `main`; nothing pushed.
+- **Latest implementation commit:** Pending milestone commit; recorded below before
+  the final documentation commit. This entry ships with the implementation.
+- **Working tree:** incoming owner deletions of `assets/icons/make_icon.py` and
+  `assets/icons/void-horizon-preview.png` are preserved, unstaged. They will remain
+  dirty after our commits. The `.ico` is unchanged. Generated builds/results ignored.
+- **Local identity:** `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`, set and verified
+  repository-locally. Sandbox `.git` writes required escalation; no global changes.
+- **Environment:** Windows 11 Pro 10.0.26300; Node 24.19.0; npm 11.17.0;
+  Electron 44.7.0 / Chromium 152.0.7977.130. No dependencies or lockfile changes.
+
+### Delivered behavior and decisions
+
+- `src/main/browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts` and
+  `src/ui/`: local VOID chrome, tab strip, address/search, back/forward/reload/stop,
+  standard shortcuts and live browser event state. Remote pages retain all isolation
+  flags and use their own protected profile. The UI session is ephemeral and separate.
+- `src/shared/browser.ts`: typed state/commands and strict payload parsing. UI IPC
+  requires the registered contents, its main frame and the exact trusted document;
+  IDs belong to that shell. Website IPC, other frames and malformed calls are rejected.
+- `src/main/address.ts`, `navigation-policy.ts`: HTTPS preference, explicit HTTP,
+  submission-only DuckDuckGo/Bing search and special-network rejection/explanation.
+  Search choice is session-only. Drafts survive page events; actual URL stays separate.
+- `tabs.ts`: optional chrome inset, live event callbacks, input shortcuts,
+  beforeunload-aware close and disposal. No reload on switch/provider change. Stay
+  preserves a tab; Leave destroys it. Destruction removes entries and closes audio.
+- `scripts/create-desktop-launcher.ps1`: no-admin development `.lnk` using the supplied
+  icon, quoted root and local Electron binary. Refuses overwrites and verifies readback.
+  **Created `VOID HORIZON.lnk` on the owner's Desktop.** This depends on the checkout;
+  packaged app/installer remains planned. Test shortcut launch/normal exit also passed.
+- Main/preloads build as CommonJS; browser renderer builds as ES module under `out/ui/`.
+  Python patch script/plan retained at `tools/patches/phase1a.py` and `.json`; final plan
+  is consolidated against `cc49408`, atomic per file and idempotent (zero-change rerun
+  verified). `capture_phase1a.py` is a preparation tool, not an app dependency.
+- Production Shield still has **zero real lists**, explicitly shown in UI and README.
+  No pretend active mode/toggle/counters, no list updates or downloads UI added here.
+
+### Exact verification and evidence
+
+| Command/check | Result |
+| --- | --- |
+| `npm run typecheck` | automated PASS, main and UI configs |
+| `npm run lint` | automated PASS |
+| `npm run build` | automated PASS |
+| `npm run test:unit` | automated PASS, 12/12 |
+| `npm run test:spike` | automated PASS, 77/77; 0 FAIL, 0 INCONCLUSIVE |
+| `npm run test:shell` | automated PASS, 17/17 |
+| `npm test` | automated PASS, build/unit/spike/shell; final extra CSP/destruction checks then passed in targeted shell rerun |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1 -Destination test-results` | automated PASS, test shortcut creation/readback |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1` | PASS, requested Desktop shortcut created/read back |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS, creation, readback, overwrite refusal, actual launch and normal close/exit |
+| `python tools/patches/phase1a.py` | PASS, consolidated plan rerun reports 0 files changed |
+| `git diff --check` | PASS |
+| `test-results/shell-preview.png` | Rendered capture inspected: readable VOID chrome and honest no-lists notice |
+| Native beforeunload dialog appearance, shortcut/taskbar icon rendering, DPI | NOT RUN manually |
+| HTTPS fixture, fullscreen/video, suspend/resume, packaged downloads/metadata | NOT RUN |
+
+The first sandboxed `npm test` was blocked by Node `spawn EPERM`; the same tests pass
+with child-process access outside that sandbox. Expected CSP/IPC rejection messages in
+shell output are negative-control evidence, not test failures. The shell harness keeps
+the app alive until asynchronous destruction assertions and JSON reporting complete.
+
+### Bugs, limits and safety
+
+- Open **BUG-001**: legacy generator path bug; generator is absent through owner
+  deletion, preserved without restoration/regeneration. No new approval gate is inferred.
+- **BUG-002** special-network navigation and **BUG-003** beforeunload/close lifecycle
+  are Verified/Closed with regressions. Next free ID: **BUG-004**.
+- Upstream gaps remain: top-frame cosmetics only, disabled scriptlets, referrer-derived
+  network source context. Fix source context in 1b; keep pipeline hook ownership intact.
+- Spike uses its existing `%TEMP%/void-horizon-spike-*` fixture profiles. Shell uses
+  fresh `%TEMP%/void-horizon-shell-*`, retained for inspection. No owner-profile wipes.
+  Launcher smoke used normal `%APPDATA%/VOID HORIZON` with `about:blank` only.
+- Real lists/modes/exceptions/updates, managed downloads, private-window controls,
+  bookmarks/history/restore and packaging are pending. No daily-driver claim.
+- Documentation discrepancy corrected: prior README advertised a generator/prerequisite
+  that is absent in the incoming tree. Historical Session 1's “clean” claim applies
+  to its session only; current owner deletions remain dirty.
+
+### Next concrete task — Phase 1b: operational Horizon Shield
+
+Bundle a licensed reviewed EasyList/EasyPrivacy baseline with provenance and offline
+initialization. Add honest Balanced/Strict/Off-for-site panel, scoped exceptions and
+defined per-navigation/session counters without replacing pipeline listeners. Derive
+request source from the initiating frame. Add trusted local HTTPS fixtures without
+weakening production TLS. Acceptance: offline cold loads block server-observed requests;
+cosmetics/exceptions are scoped; every new/private/popup tab stays protected; failed
+initialization never silently presents active protection; shell/media regressions pass.
+Keep safe scheduled/manual updates and atomic cache recovery in Phase 2 unless needed
+to make that baseline reliable. Phase 1c: basic safe downloads. Packaging/icon installer
+verification remains later; the development desktop launcher is delivered now.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm ci` when reinstalling dependencies, then
+`npm run typecheck`, `npm run lint`, `npm test`; launcher test follows a build.
+
 ## 2026-10-10 — Session 1 (Claude Code): Phase 0 foundation + architecture spike
 
 - **Branch:** `main` (no remote; nothing pushed)

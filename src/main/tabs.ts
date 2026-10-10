@@ -1,4 +1,4 @@
-import { WebContentsView, type BaseWindow, type WebContents } from 'electron';
+import { dialog, WebContentsView, type Input, type BaseWindow, type WebContents } from 'electron';
 import {
   isAllowedPopupTarget,
   isAllowedSubframeNavigation,
@@ -57,7 +57,9 @@ export class TabManager {
   private readonly popupDecisions: PopupDecision[] = [];
   private readonly onResize = (): void => this.layout();
 
-  constructor(private readonly window: BaseWindow) {
+  constructor(private readonly window: BaseWindow, private readonly options: {
+    topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean;
+  } = {}) {
     window.on('resize', this.onResize);
   }
 
@@ -102,27 +104,28 @@ export class TabManager {
     }
     this.activeId = id;
     this.layout();
+    this.active?.contents.focus();
+    this.options.onChange?.();
   }
 
-  /** Close a tab and resolve once its webContents is destroyed. */
-  closeTab(id: number): Promise<void> {
+  /** Resolve after destruction or a user choice to keep the page open. */
+  async closeTab(id: number): Promise<void> {
     const tab = this.tabs.get(id);
-    if (tab === undefined) {
-      return Promise.resolve();
-    }
-    const destroyed = new Promise<void>((resolve) => {
-      if (tab.contents.isDestroyed()) {
+    if (!tab || tab.contents.isDestroyed()) return;
+    await new Promise<void>((resolve) => {
+      const cleanup = (): void => {
+        tab.contents.off('destroyed', cleanup);
+        tab.contents.off('will-prevent-unload', onPrevented);
         resolve();
-      } else {
-        tab.contents.once('destroyed', () => resolve());
-      }
+      };
+      const onPrevented = (event: Electron.Event): void => {
+        // The earlier prompt handler prevents this event only when Leave was chosen.
+        if (!event.defaultPrevented) cleanup();
+      };
+      tab.contents.once('destroyed', cleanup);
+      tab.contents.on('will-prevent-unload', onPrevented);
+      tab.contents.close({ waitForBeforeUnload: true });
     });
-    this.window.contentView.removeChildView(tab.view);
-    this.forget(id);
-    if (!tab.contents.isDestroyed()) {
-      tab.contents.close();
-    }
-    return destroyed;
   }
 
   async closeAll(): Promise<void> {
@@ -131,6 +134,7 @@ export class TabManager {
 
   dispose(): void {
     this.window.off('resize', this.onResize);
+    for (const tab of this.all) if (!tab.contents.isDestroyed()) tab.contents.close();
   }
 
   private adopt(profile: BrowsingProfile, view: WebContentsView, openerId: number | undefined): Tab {
@@ -139,6 +143,21 @@ export class TabManager {
     websiteContents.add(contents);
     this.tabs.set(tab.id, tab);
 
+    contents.on('before-input-event', (event, input) => { if (this.options.onInput?.(input)) event.preventDefault(); });
+    const changed = (): void => this.options.onChange?.();
+    contents.on('did-start-loading', changed);
+    contents.on('did-stop-loading', changed);
+    contents.on('did-navigate', changed);
+    contents.on('did-navigate-in-page', changed);
+    contents.on('page-title-updated', changed);
+    contents.on('audio-state-changed', changed);
+    contents.on('will-prevent-unload', (event) => {
+      const leave = dialog.showMessageBoxSync(this.window, {
+        type: 'question', title: 'VOID HORIZON', message: 'Leave this page?',
+        detail: 'Changes you made may not be saved.', buttons: ['Stay', 'Leave'], defaultId: 0, cancelId: 0,
+      });
+      if (leave === 1) event.preventDefault();
+    });
     contents.setWindowOpenHandler((details) => this.handleWindowOpen(tab, details));
     contents.on('will-frame-navigate', (event) => {
       const allowed = event.isMainFrame
@@ -160,13 +179,14 @@ export class TabManager {
     });
     contents.once('destroyed', () => {
       if (this.tabs.get(tab.id) === tab) {
-        this.window.contentView.removeChildView(view);
+        if (!this.window.isDestroyed()) this.window.contentView.removeChildView(view);
         this.forget(tab.id);
       }
     });
 
     view.setVisible(false);
     this.window.contentView.addChildView(view);
+    this.options.onChange?.();
     return tab;
   }
 
@@ -220,8 +240,9 @@ export class TabManager {
     if (this.activeId === id) {
       const next = [...this.tabs.keys()].at(-1);
       this.activeId = next;
-      this.layout();
+      if (!this.window.isDestroyed()) this.layout();
     }
+    this.options.onChange?.();
   }
 
   private layout(): void {
@@ -229,7 +250,8 @@ export class TabManager {
     for (const tab of this.tabs.values()) {
       const isActive = tab.id === this.activeId;
       if (isActive) {
-        tab.view.setBounds({ x: 0, y: 0, width, height });
+        const top = this.options.topInset ?? 0;
+        tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
       }
       tab.view.setVisible(isActive);
     }

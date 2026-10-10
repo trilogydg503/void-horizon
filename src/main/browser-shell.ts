@@ -1,7 +1,9 @@
 import path from 'node:path';
 import { BaseWindow, WebContentsView, session, type Input } from 'electron';
-import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type SearchProvider, type ShieldStatus } from '../shared/browser';
+import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
+import { type BookmarkStore, libraryUrl } from './bookmarks';
+import type { HistoryStore } from './history';
 import type { PreferenceStore } from './preferences';
 import type { FilterUpdater } from './shield/filter-updates';
 import type { BrowsingProfile } from './profiles';
@@ -12,6 +14,9 @@ import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 
 const DEFAULT_MESSAGE = 'Development preview';
+type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history';
+/** Normal-profile bookmarks and history; private windows never receive them. */
+export interface Library { readonly bookmarks: BookmarkStore; readonly history: HistoryStore }
 
 export class BrowserShell {
   readonly window: BaseWindow;
@@ -27,15 +32,16 @@ export class BrowserShell {
   private readonly stopObserving: () => void;
   private readonly stopModeObserving: () => void;
   private publishTimer: NodeJS.Timeout | undefined;
-  private panelOpen = false;
-  private downloadsPanelOpen = false;
+  private panel: PanelKind | undefined;
+  private historyQuery = '';
   private readonly unregisterDownloads: () => void;
   private readonly downloadOwner: number;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
+    if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
     this.downloadOwner = this.window.id;
@@ -48,7 +54,8 @@ export class BrowserShell {
     this.window.contentView.addChildView(this.ui);
     // Transparent view so the Shield panel can float over the page while the UI is raised.
     this.ui.setBackgroundColor('#00000000');
-    this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input) });
+    this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
+      onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title) });
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
@@ -74,6 +81,7 @@ export class BrowserShell {
     });
     this.window.on('closed', () => {
       this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
+      this.library?.history.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
     });
@@ -98,6 +106,7 @@ export class BrowserShell {
   }
 
   state(): BrowserState {
+    const panel = this.openPanel();
     return {
       tabs: this.tabs.all.map((tab) => {
         const url = tab.contents.getURL();
@@ -110,8 +119,9 @@ export class BrowserShell {
         };
       }),
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.profile.pipeline.protectionStatus ?? this.shieldStatus,
-      blockedTotal: this.blockedTotal, panelOpen: this.panelIsOpen(),
-      downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: this.downloadsPanelOpen,
+      blockedTotal: this.blockedTotal, panelOpen: panel === 'shield',
+      downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: panel === 'downloads',
+      bookmarksPanelOpen: panel === 'bookmarks', historyPanelOpen: panel === 'history', library: this.libraryState(panel),
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null,
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
@@ -174,7 +184,27 @@ export class BrowserShell {
       case 'shield-lists-check': if (!this.updater) throw new Error('List updates are not available'); void this.updater.check(); break;
       case 'shield-lists-revert': if (!this.updater) throw new Error('List updates are not available'); void this.updater.revert(); break;
       case 'shield-panel': this.setPanel(command.open); break;
-      case 'downloads-panel': this.setPanel(command.open, true); break;
+      case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
+      case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;
+      case 'history-panel': this.setPanel(command.open, 'history'); break;
+      case 'bookmark-toggle': {
+        const target = this.tabs.all.find((item) => item.id === command.id);
+        if (!target) throw new Error('Tab does not belong to this window');
+        // The URL and title come from the tab itself, never from the UI.
+        this.requireLibrary().bookmarks.toggle(target.contents.getURL(), target.contents.getTitle());
+        break;
+      }
+      case 'bookmark-remove': this.requireLibrary().bookmarks.remove(command.id); break;
+      case 'history-remove': this.requireLibrary().history.remove(command.id); break;
+      case 'history-clear': this.requireLibrary().history.clear(); break;
+      case 'history-search': this.historyQuery = command.query; break;
+      case 'bookmark-open': case 'history-open': {
+        const library = this.requireLibrary();
+        const entry = command.action === 'bookmark-open' ? library.bookmarks.find(command.id) : library.history.find(command.id);
+        if (!entry) throw new Error('Unknown entry');
+        // Same path as the address bar: HTTPS preference, policy and Shield apply unchanged.
+        return this.command({ action: 'navigate', input: entry.url });
+      }
       case 'download-cancel': this.profile.downloads.cancel(this.downloadOwner, command.id); break;
       case 'download-retry':
         if (!tab) throw new Error('Retry needs a tab');
@@ -192,6 +222,7 @@ export class BrowserShell {
     if (this.window.isDestroyed()) return;
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
+    this.library?.history.retainTabs(new Set(this.tabs.all.map((tab) => tab.id)));
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
       this.ui.webContents.send(STATE_CHANNEL, this.state());
   }
@@ -219,20 +250,40 @@ export class BrowserShell {
     this.schedulePublish();
   }
 
-  private panelIsOpen(): boolean {
-    if (this.window.isDestroyed()) { this.panelOpen = false; this.downloadsPanelOpen = false; return false; }
-    // A popup or new tab view added on top hides the panel; report what is actually visible.
-    if ((this.panelOpen || this.downloadsPanelOpen) && this.window.contentView.children.at(-1) !== this.ui) { this.panelOpen = false; this.downloadsPanelOpen = false; }
-    return this.panelOpen;
+  private requireLibrary(): Library {
+    if (!this.library) throw new Error('Bookmarks and history are not available in this window');
+    return this.library;
   }
 
-  /** The panel is drawn by the trusted UI, so the UI view is raised above website views while open. */
-  private setPanel(open: boolean, downloads = false): void {
+  /** Panel lists are sent only while their panel is open; the star state always. */
+  private libraryState(panel: PanelKind | undefined): LibraryState {
+    const library = this.library;
+    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, history: [], historyQuery: '', historyTotal: 0, saved: false, notice: '' };
+    const url = this.tabs.active ? libraryUrl(this.tabs.active.contents.getURL()) : undefined;
+    return {
+      available: true, bookmarked: url !== undefined && library.bookmarks.has(url),
+      bookmarks: panel === 'bookmarks' ? library.bookmarks.list().map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.addedAt })) : [],
+      bookmarkCount: library.bookmarks.size,
+      history: panel === 'history' ? library.history.search(this.historyQuery, 200).map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.visitedAt })) : [],
+      historyQuery: this.historyQuery, historyTotal: library.history.size,
+      saved: library.bookmarks.persistent && library.history.persistent,
+      notice: [library.bookmarks.notice, library.history.notice].filter(Boolean).join(' '),
+    };
+  }
+
+  private openPanel(): PanelKind | undefined {
+    if (this.window.isDestroyed()) { this.panel = undefined; return undefined; }
+    // A popup or new tab view added on top hides the panel; report what is actually visible.
+    if (this.panel !== undefined && this.window.contentView.children.at(-1) !== this.ui) this.panel = undefined;
+    return this.panel;
+  }
+
+  /** Panels are drawn by the trusted UI, so the UI view is raised above website views while one is open. */
+  private setPanel(open: boolean, kind: PanelKind = 'shield'): void {
     if (this.window.isDestroyed()) return;
-    this.panelIsOpen();
-    if (this.panelOpen === (open && !downloads) && this.downloadsPanelOpen === (open && downloads)) return;
-    this.panelOpen = open && !downloads;
-    this.downloadsPanelOpen = open && downloads;
+    const next = open ? kind : undefined;
+    if (this.openPanel() === next) return;
+    this.panel = next;
     if (open) {
       this.window.contentView.addChildView(this.ui);
       this.ui.webContents.focus();
@@ -253,7 +304,10 @@ export class BrowserShell {
     const ctrl = input.control && !input.alt && !input.meta;
     let command: BrowserCommand | undefined;
     if (ctrl && key === 'l' || input.alt && key === 'd') { this.focusAddress(); return true; }
-    if (ctrl && key === 'j') command = { action: 'downloads-panel', open: !this.downloadsPanelOpen };
+    if (ctrl && key === 'j') command = { action: 'downloads-panel', open: this.openPanel() !== 'downloads' };
+    else if (ctrl && key === 'h') command = { action: 'history-panel', open: this.openPanel() !== 'history' };
+    else if (ctrl && input.shift && key === 'o') command = { action: 'bookmarks-panel', open: this.openPanel() !== 'bookmarks' };
+    else if (ctrl && key === 'd' && this.library && this.tabs.active) command = { action: 'bookmark-toggle', id: this.tabs.active.id };
     else if (ctrl && key === 't') command = { action: 'new-tab' };
     else if (ctrl && key === 'w' && this.tabs.active) command = { action: 'close', id: this.tabs.active.id };
     else if (key === 'f5' || ctrl && key === 'r') command = { action: 'reload' };

@@ -49,6 +49,7 @@ function render(state: BrowserState): void {
   element<HTMLSelectElement>('provider').value = state.provider;
   renderShield(state, active);
   renderDownloads(state);
+  renderLibrary(state);
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
 }
 
@@ -76,8 +77,9 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';
 
-  document.documentElement.classList.toggle('overlay', state.panelOpen || state.downloadsPanelOpen);
-  element('backdrop').hidden = !state.panelOpen && !state.downloadsPanelOpen;
+  const anyPanel = state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen;
+  document.documentElement.classList.toggle('overlay', anyPanel);
+  element('backdrop').hidden = !anyPanel;
   const panel = element('shield-panel');
   const opening = panel.hidden && state.panelOpen;
   panel.hidden = !state.panelOpen;
@@ -128,7 +130,7 @@ address.addEventListener('input', () => { editing = true; if (current?.activeId)
 // Capture phase: Escape discards an address edit first; otherwise it stops a loading page.
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (current?.panelOpen || current?.downloadsPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
+  if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
   if (event.target === address && id && (editing || drafts.has(id))) {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
@@ -203,6 +205,95 @@ function renderDownloads(state: BrowserState): void {
   }
   if (opening) element('downloads-close').focus();
 }
+
+type LibraryEntryView = BrowserState['library']['bookmarks'][number];
+let confirmingClear = false;
+let searchTimer: number | undefined;
+
+/** Bookmark and history rows: titles and URLs are hostile text, rendered with textContent only. */
+function renderEntries(listId: string, entries: readonly LibraryEntryView[], kind: 'bookmark' | 'history'): void {
+  const list = element(listId);
+  const wanted = new Set(entries.map((entry) => String(entry.id)));
+  for (const child of [...list.children]) if (!wanted.has((child as HTMLElement).dataset['id'] ?? '')) child.remove();
+  let previous: Element | null = null;
+  for (const entry of entries) {
+    let row = list.querySelector<HTMLElement>(`[data-id="${entry.id}"]`);
+    if (!row) {
+      row = document.createElement('article'); row.dataset['id'] = String(entry.id);
+      for (const name of ['name', 'url', 'time']) { const field = document.createElement('p'); field.dataset['field'] = name; row.append(field); }
+      const actions = document.createElement('div'); actions.className = 'panel-row';
+      for (const [suffix, label] of [['open', 'Open'], ['remove', 'Remove']] as const) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
+        button.dataset['action'] = `${kind}-${suffix}`;
+        button.onclick = () => { void command({ action: `${kind}-${suffix}`, id: entry.id }); };
+        actions.append(button);
+      }
+      row.append(actions);
+    }
+    // Keep server order (newest first) without rebuilding rows.
+    if (row.previousElementSibling !== previous || row.parentElement !== list) {
+      if (previous) previous.after(row); else list.prepend(row);
+    }
+    previous = row;
+    row.querySelector<HTMLElement>('[data-field="name"]')!.textContent = entry.title;
+    row.querySelector<HTMLElement>('[data-field="url"]')!.textContent = entry.url;
+    row.querySelector<HTMLElement>('[data-field="time"]')!.textContent = `${kind === 'bookmark' ? 'Added' : 'Visited'} ${new Date(entry.time).toLocaleString()}`;
+  }
+}
+
+function renderLibrary(state: BrowserState): void {
+  const library = state.library;
+  const active = state.tabs.find((tab) => tab.id === state.activeId);
+  const star = element<HTMLButtonElement>('bookmark');
+  star.hidden = !library.available;
+  star.disabled = !active || !/^https?:/.test(active.url);
+  star.textContent = library.bookmarked ? '★' : '☆';
+  star.setAttribute('aria-pressed', String(library.bookmarked));
+  star.title = library.bookmarked ? 'Remove bookmark (Ctrl+D)' : 'Bookmark this page (Ctrl+D)';
+  star.setAttribute('aria-label', star.title);
+  for (const id of ['bookmarks', 'history']) element(id).hidden = !library.available;
+  element('bookmarks').setAttribute('aria-expanded', String(state.bookmarksPanelOpen));
+  element('history').setAttribute('aria-expanded', String(state.historyPanelOpen));
+  element('library-notice').textContent = library.notice;
+  element('library-notice').hidden = library.notice === '';
+  const saving = library.saved ? 'Saved for this profile.' : 'Not saved: changes last for this run only.';
+
+  const bookmarks = element('bookmarks-panel');
+  const openingBookmarks = bookmarks.hidden && state.bookmarksPanelOpen;
+  bookmarks.hidden = !state.bookmarksPanelOpen;
+  renderEntries('bookmark-list', library.bookmarks, 'bookmark');
+  element('bookmarks-empty').hidden = library.bookmarkCount !== 0;
+  element('bookmarks-note').textContent = [saving, library.notice].filter(Boolean).join(' ');
+  if (openingBookmarks) element('bookmarks-close').focus();
+
+  const history = element('history-panel');
+  const openingHistory = history.hidden && state.historyPanelOpen;
+  history.hidden = !state.historyPanelOpen;
+  if (!state.historyPanelOpen) confirmingClear = false;
+  const search = element<HTMLInputElement>('history-search');
+  if (document.activeElement !== search) search.value = library.historyQuery;
+  renderEntries('history-list', library.history, 'history');
+  element('history-summary').textContent = library.historyTotal === 0 ? 'No history saved.'
+    : `Showing ${library.history.length} of ${library.historyTotal} visits (newest first). History keeps up to 5000 visits for 90 days.`;
+  element<HTMLButtonElement>('history-clear').hidden = confirmingClear || library.historyTotal === 0;
+  element('history-confirm').hidden = !confirmingClear;
+  element('history-note').textContent = [saving, library.notice].filter(Boolean).join(' ');
+  if (openingHistory) search.focus();
+}
+
+element('bookmark').addEventListener('click', () => { const tab = activeTab(); if (tab) void command({ action: 'bookmark-toggle', id: tab.id }); });
+element('bookmarks').addEventListener('click', () => { void command({ action: 'bookmarks-panel', open: !current?.bookmarksPanelOpen }); });
+element('history').addEventListener('click', () => { void command({ action: 'history-panel', open: !current?.historyPanelOpen }); });
+element('bookmarks-close').addEventListener('click', () => { void command({ action: 'bookmarks-panel', open: false }); });
+element('history-close').addEventListener('click', () => { void command({ action: 'history-panel', open: false }); });
+element('history-search').addEventListener('input', (event) => {
+  const query = (event.target as HTMLInputElement).value.slice(0, 200);
+  clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => { void command({ action: 'history-search', query }); }, 150);
+});
+element('history-clear').addEventListener('click', () => { confirmingClear = true; if (current) render(current); element('history-clear-confirm').focus(); });
+element('history-clear-cancel').addEventListener('click', () => { confirmingClear = false; if (current) render(current); });
+element('history-clear-confirm').addEventListener('click', () => { confirmingClear = false; void command({ action: 'history-clear' }); });
 
 horizon.subscribe(render);
 void command({ action: 'state' });

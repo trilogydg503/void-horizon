@@ -65,6 +65,7 @@ export class TabManager {
 
   constructor(private readonly window: BaseWindow, private readonly options: {
     topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean;
+    onVisit?: (tab: Tab, url: string) => void; onTitle?: (tab: Tab, title: string) => void;
   } = {}) {
     window.on('resize', this.onResize);
   }
@@ -161,6 +162,10 @@ export class TabManager {
     contents.on('did-navigate-in-page', changed);
     contents.on('page-title-updated', changed);
     contents.on('audio-state-changed', changed);
+    // Committed top-level navigations only; subframes and failed loads are not visits.
+    contents.on('did-navigate', (_event, url, code) => { if (code > 0) this.options.onVisit?.(tab, url); });
+    contents.on('did-navigate-in-page', (_event, url, isMainFrame) => { if (isMainFrame) this.options.onVisit?.(tab, url); });
+    contents.on('page-title-updated', (_event, title) => this.options.onTitle?.(tab, title));
     contents.on('will-prevent-unload', (event) => {
       const leave = dialog.showMessageBoxSync(this.window, {
         type: 'question', title: 'VOID HORIZON', message: 'Leave this page?',

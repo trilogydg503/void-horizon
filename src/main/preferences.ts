@@ -10,9 +10,9 @@
  * - Recovery never turns protection off: the defaults are Balanced with no exceptions.
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
  */
-import fs from 'node:fs';
 import path from 'node:path';
 import type { SearchProvider, ShieldMode, ShieldStatus } from '../shared/browser';
+import { errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-file';
 import type { SiteExceptions } from './shield/exceptions';
 import { siteOf } from './shield/site';
 
@@ -22,8 +22,6 @@ export const PREFERENCES_BACKUP = 'preferences.backup.json';
 export const MAX_PREFERENCES_BYTES = 256 * 1024;
 /** Matches SiteExceptions' own bound. */
 export const MAX_SAVED_EXCEPTIONS = 1000;
-const KEPT_ASIDE = 5;
-const ASIDE = /^preferences\.(?:unreadable|repaired)-\d{8}T\d{9}Z(?:-\d+)?\.json$/;
 const KEYS = ['schema', 'searchProvider', 'shieldMode', 'siteExceptions'];
 
 export interface Preferences {
@@ -55,34 +53,9 @@ type ReadResult =
   | { readonly kind: 'newer'; readonly schema: number }
   | { readonly kind: 'ok'; readonly parsed: Parsed };
 
-function errorCode(error: unknown): string {
-  const code = (error as NodeJS.ErrnoException).code;
-  return code ?? (error instanceof Error ? error.message : String(error));
-}
-
 function readPreferences(file: string): ReadResult {
-  let raw: Buffer;
-  try {
-    const stat = fs.lstatSync(file);
-    if (!stat.isFile()) return { kind: 'unreadable', reason: 'not a regular file', regular: false };
-    if (stat.size > MAX_PREFERENCES_BYTES) return { kind: 'unreadable', reason: `larger than ${MAX_PREFERENCES_BYTES / 1024} KiB`, regular: true };
-    raw = fs.readFileSync(file);
-  } catch (error: unknown) {
-    if (errorCode(error) === 'ENOENT') return { kind: 'missing' };
-    return { kind: 'unreadable', reason: `read failed: ${errorCode(error)}`, regular: true };
-  }
-  let data: unknown;
-  try {
-    data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
-  } catch {
-    return { kind: 'unreadable', reason: 'not valid UTF-8 JSON', regular: true };
-  }
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return { kind: 'unreadable', reason: 'not a settings object', regular: true };
-  const record = data as Record<string, unknown>;
-  const schema = record['schema'];
-  if (typeof schema !== 'number' || !Number.isSafeInteger(schema) || schema < 1) return { kind: 'unreadable', reason: 'missing or invalid schema version', regular: true };
-  if (schema > PREFERENCES_SCHEMA) return { kind: 'newer', schema };
-  return { kind: 'ok', parsed: parseVersion1(record) };
+  const read = readVersionedJson(file, MAX_PREFERENCES_BYTES, PREFERENCES_SCHEMA);
+  return read.kind === 'ok' ? { kind: 'ok', parsed: parseVersion1(read.record) } : read;
 }
 
 function parseVersion1(record: Record<string, unknown>): Parsed {
@@ -136,13 +109,13 @@ export class PreferenceStore {
     // written this run, so the owner's only copy is never destroyed.
     if (main.kind === 'ok') {
       if (main.parsed.problems.length === 0) return new PreferenceStore(directory, main.parsed.values, 'loaded', false, true);
-      const aside = setAside(directory, file, 'repaired', 'original');
+      const aside = setAside(directory, file, 'preferences', 'repaired', 'original');
       const store = new PreferenceStore(directory, main.parsed.values, 'repaired', !aside.ok, false);
       store.notes.push(`Some saved preferences were invalid and were ignored: ${main.parsed.problems.join('; ')}.${aside.note}`);
       store.persist();
       return store;
     }
-    const aside = main.regular ? setAside(directory, file, 'unreadable', 'unreadable') : { ok: true, note: '' };
+    const aside = main.regular ? setAside(directory, file, 'preferences', 'unreadable', 'unreadable') : { ok: true, note: '' };
     const backup = readPreferences(path.join(directory, PREFERENCES_BACKUP));
     const restored = backup.kind === 'ok';
     const store = new PreferenceStore(directory, restored ? backup.parsed.values : DEFAULT_PREFERENCES, restored ? 'restored-backup' : 'reset', !aside.ok, false);
@@ -175,55 +148,18 @@ export class PreferenceStore {
 
   private persist(): boolean {
     if (this.readOnly) return false;
-    const file = path.join(this.directory, PREFERENCES_FILE);
-    const temporary = path.join(this.directory, `${PREFERENCES_FILE}.${process.pid}.tmp`);
-    const body = `${JSON.stringify({ schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
-      shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions }, null, 2)}\n`;
     try {
-      fs.mkdirSync(this.directory, { recursive: true });
-      const handle = fs.openSync(temporary, 'w');
-      try { fs.writeFileSync(handle, body, 'utf8'); fs.fsyncSync(handle); } finally { fs.closeSync(handle); }
-      if (this.onDiskValid) {
-        // The file being replaced was valid: keep it as the last known-good copy.
-        try { fs.copyFileSync(file, path.join(this.directory, PREFERENCES_BACKUP)); }
-        catch (error: unknown) { if (errorCode(error) !== 'ENOENT') throw error; }
-      }
-      fs.renameSync(temporary, file);
+      // The file being replaced was valid: keep it as the last known-good copy.
+      writeJsonAtomic(path.join(this.directory, PREFERENCES_FILE), { schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
+        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions },
+      this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined);
       this.onDiskValid = true;
       this.writeError = '';
       return true;
     } catch (error: unknown) {
-      try { fs.rmSync(temporary, { force: true }); } catch { /* Reported below. */ }
       this.writeError = `Preferences could not be saved (${errorCode(error)}). Changes apply to this session only.`;
       return false;
     }
-  }
-}
-
-/**
- * Copy a damaged file aside before it is replaced (never overwriting another copy) and
- * keep only the newest few copies. `note` is the sentence to append to the notice.
- */
-function setAside(directory: string, file: string, kind: 'unreadable' | 'repaired', label: string): { ok: boolean; note: string } {
-  const stamp = new Date().toISOString().replace(/[-:.]/g, '');
-  const failed = (reason: string): { ok: boolean; note: string } =>
-    ({ ok: false, note: ` The ${label} file could not be copied aside (${reason}), so it was left unchanged and changes in this session are not saved.` });
-  try {
-    for (let index = 0; index < 100; index++) {
-      const name = `preferences.${kind}-${stamp}${index ? `-${index}` : ''}.json`;
-      try {
-        fs.copyFileSync(file, path.join(directory, name), fs.constants.COPYFILE_EXCL);
-      } catch (error: unknown) {
-        if (errorCode(error) === 'EEXIST') continue;
-        throw error;
-      }
-      const copies = fs.readdirSync(directory).filter((entry) => ASIDE.test(entry)).sort();
-      for (const old of copies.slice(0, Math.max(0, copies.length - KEPT_ASIDE))) fs.rmSync(path.join(directory, old), { force: true });
-      return { ok: true, note: ` The ${label} file was kept as ${name}.` };
-    }
-    return failed('too many copies');
-  } catch (error: unknown) {
-    return failed(errorCode(error));
   }
 }
 

@@ -2,7 +2,9 @@
 import path from 'node:path';
 import { app, dialog, session } from 'electron';
 import { applyAppHardening } from './hardening';
+import { BookmarkStore } from './bookmarks';
 import { BrowserShell } from './browser-shell';
+import { HistoryStore } from './history';
 import { applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { installCosmeticIpc } from './shield/cosmetics';
@@ -47,6 +49,9 @@ async function main(): Promise<void> {
   installCosmeticIpc(isWebsiteTab);
   // Normal-profile preferences load and apply before any window or navigation.
   const preferences = PreferenceStore.open(app.getPath('userData'));
+  // Bookmarks and history belong to the normal profile only.
+  const library = { bookmarks: BookmarkStore.open(app.getPath('userData')), history: HistoryStore.open(app.getPath('userData')) };
+  app.on('before-quit', () => library.history.flush());
   const profile = createNormalProfile(startup.shield);
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
@@ -57,7 +62,7 @@ async function main(): Promise<void> {
     available: startup.status.state === 'active', startupNotice: startup.cacheNotice, strictError: startup.strictError,
     apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => shell?.refresh(),
   });
-  const opened = new BrowserShell(root, profile, startup.status, preferences, updater);
+  const opened = new BrowserShell(root, profile, startup.status, preferences, updater, library);
   await opened.open(target ?? 'about:blank');
   shell = opened;
   // Launches that arrived during startup are handled once the window exists.

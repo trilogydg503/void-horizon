@@ -4,14 +4,15 @@ export const STATE_CHANNEL = 'horizon:state';
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' }
+  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' }
   | { action: 'activate' | 'close'; id: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
   | { action: 'shield-site'; id: number; enabled: boolean }
   | { action: 'shield-mode'; mode: ShieldMode }
-  | { action: 'shield-panel' | 'downloads-panel'; open: boolean }
-  | { action: 'download-cancel' | 'download-retry' | 'download-reveal'; id: number };
+  | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel'; open: boolean }
+  | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
+  | { action: 'history-search'; query: string };
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
@@ -51,11 +52,30 @@ export interface PreferencesState {
   /** Recovery or unavailability explanation; empty when there is nothing to report. */
   notice: string;
 }
+/** One bookmark or history row; `time` is when it was added or visited (ms since epoch). */
+export interface LibraryEntry { id: number; url: string; title: string; time: number }
+export interface LibraryState {
+  /** False in windows without saved bookmarks/history (private windows). */
+  available: boolean;
+  /** The active tab's page is bookmarked. */
+  bookmarked: boolean;
+  /** Filled only while the bookmarks panel is open (newest first). */
+  bookmarks: LibraryEntry[];
+  bookmarkCount: number;
+  /** Filled only while the history panel is open: newest 200 matching `historyQuery`. */
+  history: LibraryEntry[];
+  historyQuery: string;
+  historyTotal: number;
+  /** True only while both stores are written to disk. */
+  saved: boolean;
+  notice: string;
+}
 export interface BrowserState {
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
   downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
+  bookmarksPanelOpen: boolean; historyPanelOpen: boolean; library: LibraryState;
   /** Normal-profile preference persistence; private windows never save. */
   preferences: PreferencesState;
   /** Null when this window has no list updater (tests, private windows). */
@@ -71,10 +91,11 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert':
+    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':
+    case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
       break;
@@ -90,7 +111,11 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,enabled,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && typeof record['enabled'] === 'boolean')
         return { action: 'shield-site', id: record['id'] as number, enabled: record['enabled'] };
       break;
-    case 'shield-panel': case 'downloads-panel':
+    case 'history-search':
+      if (keys === 'action,query' && typeof record['query'] === 'string' && record['query'].length <= 200)
+        return { action: 'history-search', query: record['query'] };
+      break;
+    case 'shield-panel': case 'downloads-panel': case 'bookmarks-panel': case 'history-panel':
       if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: record['action'], open: record['open'] };
       break;
     case 'search-provider':

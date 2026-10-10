@@ -4,8 +4,8 @@
 <body>
   <header>
     <div class="top"><span class="brand">VOID HORIZON</span><div id="tabs" role="tablist" aria-label="Browser tabs"></div><button id="new-tab" title="New tab (Ctrl+T)" aria-label="New tab">+</button></div>
-    <form id="navigation"><button id="back" type="button" title="Back (Alt+Left)" aria-label="Back">←</button><button id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">→</button><button id="reload" type="button" title="Reload (Ctrl+R)" aria-label="Reload">↻</button><button id="stop" type="button" aria-label="Stop loading">×</button><input id="address" aria-label="Address or search" autocomplete="off" spellcheck="false" placeholder="Search or enter an HTTPS address"><button type="submit">Go</button><select id="provider" aria-label="Search provider"><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></form>
-    <div class="status"><span id="security">New tab</span><span id="real-url" aria-label="Current page URL"></span><button id="shield" class="shield" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shield-panel" title="Horizon Shield panel">Horizon Shield</button><button id="downloads" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="downloads-panel" title="Downloads (Ctrl+J)">Downloads</button><span id="message" role="status">Development preview</span></div>
+    <form id="navigation"><button id="back" type="button" title="Back (Alt+Left)" aria-label="Back">←</button><button id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">→</button><button id="reload" type="button" title="Reload (Ctrl+R)" aria-label="Reload">↻</button><button id="stop" type="button" aria-label="Stop loading">×</button><input id="address" aria-label="Address or search" autocomplete="off" spellcheck="false" placeholder="Search or enter an HTTPS address"><button type="submit">Go</button><button id="bookmark" type="button" aria-pressed="false" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page (Ctrl+D)">☆</button><select id="provider" aria-label="Search provider"><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></form>
+    <div class="status"><span id="security">New tab</span><span id="real-url" aria-label="Current page URL"></span><button id="shield" class="shield" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shield-panel" title="Horizon Shield panel">Horizon Shield</button><button id="downloads" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="downloads-panel" title="Downloads (Ctrl+J)">Downloads</button><button id="bookmarks" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="bookmarks-panel" title="Bookmarks (Ctrl+Shift+O)">Bookmarks</button><button id="history" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="history-panel" title="History (Ctrl+H)">History</button><span id="message" role="status">Development preview</span></div>
   </header>
   <div id="backdrop" hidden></div>
   <section id="shield-panel" role="dialog" aria-labelledby="panel-title" tabindex="-1" hidden>
@@ -30,6 +30,21 @@
     <p id="downloads-empty">No downloads in this window.</p>
     <div id="download-list" aria-label="Downloads in this window"></div>
   </section>
-  <main><div class="welcome"><p class="eyebrow">OWN YOUR HORIZON.</p><h1>Room to explore.</h1><p>Enter an address or search above.</p><p id="shield-notice" class="notice">Development preview.</p><p id="prefs-notice" class="notice" role="status" hidden></p></div></main>
+  <section id="bookmarks-panel" role="dialog" aria-labelledby="bookmarks-title" tabindex="-1" hidden>
+    <div class="panel-row"><h2 id="bookmarks-title">Bookmarks</h2><button id="bookmarks-close" type="button" aria-label="Close bookmarks">×</button></div>
+    <p id="bookmarks-empty" class="muted">No bookmarks yet. Use ☆ or Ctrl+D to bookmark the current page.</p>
+    <div id="bookmark-list" aria-label="Bookmarks"></div>
+    <p id="bookmarks-note" class="muted" role="status"></p>
+  </section>
+  <section id="history-panel" role="dialog" aria-labelledby="history-title" tabindex="-1" hidden>
+    <div class="panel-row"><h2 id="history-title">History</h2><button id="history-close" type="button" aria-label="Close history">×</button></div>
+    <input id="history-search" type="search" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Search history" aria-label="Search history">
+    <p id="history-summary" class="muted"></p>
+    <div id="history-list" aria-label="History"></div>
+    <div class="panel-row"><button id="history-clear" type="button">Clear history…</button></div>
+    <div id="history-confirm" class="panel-row" hidden><span>Delete all saved history from this computer?</span><button id="history-clear-confirm" type="button">Clear all history</button><button id="history-clear-cancel" type="button">Cancel</button></div>
+    <p id="history-note" class="muted" role="status"></p>
+  </section>
+  <main><div class="welcome"><p class="eyebrow">OWN YOUR HORIZON.</p><h1>Room to explore.</h1><p>Enter an address or search above.</p><p id="shield-notice" class="notice">Development preview.</p><p id="prefs-notice" class="notice" role="status" hidden></p><p id="library-notice" class="notice" role="status" hidden></p></div></main>
   <script type="module" src="browser.js"></script>
 </body></html>

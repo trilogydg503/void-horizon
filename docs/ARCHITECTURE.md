@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 2b single-instance lock and manual list updates implemented** (2026-10-10). This document records only what
+> Status: **Phase 2c bookmarks and history implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -32,7 +32,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 | Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/` (incl. Shield panel) |
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
-| Profile storage | Settings/bookmarks/history | `preferences.ts` (versioned normal-profile preferences); bookmarks/history not built yet |
+| Profile storage | Settings/bookmarks/history | `json-file.ts` (shared crash-safe versioned JSON), `preferences.ts`, `bookmarks.ts`, `history.ts`, `shield/filter-cache.ts`; session restore not built yet |
 | Diagnostics | Bounded local evidence | Pipeline observer hook only |
 
 ## Horizon Shield integration
@@ -581,6 +581,52 @@ requests blocked, cross-host redirect refused through the real transport, restar
 the first request, and panel rollback. Live check against `https://easylist.to` (scratch
 script, isolated cache): all three lists updated in 1.1 s and were used on restart. Hook
 guards were extended. Keyboard/screen reader/DPI checks of the panel are NOT RUN.
+
+## Phase 2c bookmarks and history (Session 6)
+
+**Shared storage.** `json-file.ts` now holds the file safety rules once:
+- bounded, regular-file-only, strict UTF-8, schema-checked reads (`readVersionedJson`);
+- atomic writes with an optional backup of the replaced file (`writeJsonAtomic`);
+- damaged-file copy-aside with bounded retention (`setAside`/`asideCopies`).
+`preferences.ts` was ported onto it with identical messages and behavior; its 14 unit
+tests and 5 Electron checks passed unchanged.
+
+**Bookmarks (`bookmarks.ts`).** `bookmarks.json` schema 1, flat list, at most 5000.
+Entries must be `libraryUrl` (HTTP/HTTPS, no credentials, ≤ 2048 characters) with a
+`libraryTitle` (control/format characters removed, ≤ 300). Invalid entries are dropped,
+the original is copied aside and the cleaned file is written. Writes are immediate,
+backing up the replaced valid file. An unreadable file restores the backup or starts
+empty. A newer schema is read-only.
+
+**History (`history.ts`).** `history.json` schema 1, at most 5000 visits within 90 days.
+`TabManager` reports `did-navigate` (main frame, `httpResponseCode > 0`) and
+`did-navigate-in-page` (main frame) through `onVisit`, and `page-title-updated` through
+`onTitle`. Subframes and failed loads are not visits. Per-tab bookkeeping merges a
+reload of the same URL into one entry and is trimmed to open tabs on each publish.
+Writes are coalesced (1 s) with `flush()` on window close and `before-quit`, and only
+when something changed. **No backup file**, by design: a backup would retain removed or
+cleared visits. `clear()` deletes the file and every `history.*` copy set aside.
+
+**Shell and UI.** One `panel` (`shield | downloads | bookmarks | history`) replaces the
+two booleans; the same z-order mechanism and visibility check apply. Panel lists are
+sent only while their panel is open: all bookmarks, or the newest 200 history rows
+matching `historyQuery`. The star state is always sent. Commands carry IDs only:
+`bookmark-toggle` (tab ID; URL/title read from the tab), `bookmark-open|remove`,
+`history-open|remove`, `history-clear`, `history-search` (≤ 200 characters). Opening
+an entry runs the existing `navigate` command. Rows are built with `textContent`.
+Clear needs a second, explicit confirmation click. `BrowserShell` and its library
+throw for private profiles; private windows hide the controls.
+
+**Limits.** No folders, editing, import/export or suggestions. History stores full URLs
+including query strings (it is local history; Clear deletes it). Invalid history
+entries found on load are dropped without a copy (no recovery value; privacy). The
+history panel shows at most 200 rows per query.
+
+**Verification.** Unit tests: 9 library tests plus the unchanged preferences tests.
+Electron: `test/library/run.ts`, 7 checks (see README "Current verification"). The
+UI-only screenshot `test-results/library-bookmarks.png` was inspected: a hostile title
+rendered as literal text with the direction override removed. Keyboard/screen
+reader/DPI checks of the new panels are NOT RUN.
 
 ## Test harness note (Session 6, BUG-014..016)
 

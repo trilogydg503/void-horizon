@@ -12,7 +12,8 @@ tracker blocking (**Horizon Shield**).
 > The search provider, Shield mode and site exceptions are saved for the normal profile.
 > **Check for list updates** in the Shield panel downloads newer approved lists, and
 > the previous set can be restored. Only one VOID HORIZON process runs per profile.
-> Not yet: scheduled list updates, bookmarks, history or session restore. This is a
+> Bookmarks (☆ / Ctrl+D) and history (Ctrl+H) are saved for the normal profile.
+> Not yet: session restore, scheduled list updates or folders/import. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -55,8 +56,9 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Scheduled (automatic) list updates; request inspector,
-bookmarks/history/session restore, permission prompts, find/zoom and packaging.
+Scheduled (automatic) list updates; request inspector, session restore, bookmark
+folders and import, address-bar suggestions from bookmarks/history, permission prompts,
+find/zoom and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
@@ -90,7 +92,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
 | `npm run test:instance` | Launches the production app several times with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, after a build |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + instance |
+| `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -149,6 +152,8 @@ replaces a page you already have open.
 | Alt+Left / Alt+Right | Back / forward |
 | Ctrl+R / F5 | Reload |
 | Ctrl+J | Open / close Downloads |
+| Ctrl+D | Bookmark the current page / remove its bookmark |
+| Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | Escape | In the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
@@ -163,9 +168,43 @@ Closing a playing tab stops its contents; no sleeping tabs or auto-restored medi
 `%APPDATA%\VOID HORIZON` (verified), outside the repository. The normal profile is the
 `persist:horizon` partition. Private profiles are in-memory only.
 Private windows have no user-facing command yet; private isolation is tested by the
-spike only. The only settings file is `preferences.json` (see "Saved preferences");
-there are no bookmark/history/restore files yet. Saved downloads
+spike only. Profile files: `preferences.json` (see "Saved preferences"),
+`bookmarks.json` and `history.json` (see "Bookmarks and history"), and `filters\` (see
+"List updates"). There is no session-restore file yet. Saved downloads
 would remain on disk; private mode cannot hide traffic from websites, networks or ISPs.
+
+## Bookmarks and history
+
+Normal-profile windows only. Private windows have no bookmark or history controls and
+never read or write these files.
+
+- **Bookmark the current page:** click **☆** next to **Go**, or press **Ctrl+D**. **★**
+  means the page is bookmarked; click it again to remove it. The URL and title come from
+  the tab itself. Only HTTP/HTTPS pages without credentials can be bookmarked (at most
+  5000). **Bookmarks** (Ctrl+Shift+O) lists them newest first, with **Open** and **Remove**.
+- **History** (Ctrl+H) lists visits newest first, with a search box (title or address)
+  and **Open** and **Remove** for each row. A visit is a committed top-level HTTP/HTTPS
+  page load in a normal tab, including in-page address changes. Frames inside a page,
+  failed loads, `about:` pages and addresses with credentials are not recorded. Reloading
+  the same address in the same tab updates its time instead of adding a row. History
+  keeps at most 5000 visits for 90 days.
+- **Clear history…** asks for confirmation, then deletes `history.json` and any damaged
+  copies set aside earlier. History keeps no backup copy, so removed visits do not
+  linger on disk.
+- **Open** goes through the address bar's own handling, in the current tab. Horizon
+  Shield, HTTPS preference and navigation policy apply as usual.
+- Titles and addresses are shown as plain text; page-supplied markup is never rendered.
+  Control and direction-override characters are removed from titles (at most 300
+  characters).
+- Recording and saving never reload or pause a page. History is written at most once a
+  second and when the window closes. Bookmarks are written immediately, and the previous
+  valid file is kept as `bookmarks.backup.json`.
+- **Damaged files:** an unreadable file is copied aside (`bookmarks.unreadable-<time>.json`
+  or `history.unreadable-<time>.json`). Bookmarks then restore the backup or start
+  empty; history starts empty. A notice on the new-tab page and in the panel explains
+  what happened. A file from a newer VOID HORIZON is left untouched and nothing is saved
+  in that run. If a copy cannot be made, the damaged file is left alone and nothing is saved.
+- Not yet: folders, editing titles, import/export, sync and address-bar suggestions.
 
 ## Saved preferences
 
@@ -360,10 +399,19 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **77/77**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **86/86**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
-**12/12**, preference checks **5/5**, list-update checks **5/5** and single-instance
-checks **4/4** pass (Session 6, full `npm test`). List updates: 24 unit tests cover the
+**12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
+**7/7** and single-instance checks **4/4** pass (Session 6, full `npm test`).
+Bookmark/history checks prove the following in real windows:
+- Only committed top-level visits are recorded: not the iframe, `about:blank` or a real
+  connection failure.
+- A playing page keeps playing, unreloaded, while it is bookmarked.
+- A hostile title stays text in the panel (no element injected, no script run).
+- Entries opened from History are still Shield-protected (server-observed).
+- Remove and a confirmed Clear delete from disk.
+- Bookmarks survive a restart; a damaged file is explained.
+- Private windows leave both files byte-for-byte unchanged. List updates: 24 unit tests cover the
 approved-source policy, every refusal path (size, title, version, encoding, truncation,
 downgrade, 404/5xx with bounded retries, cross-host/HTTP/looping redirects, timeout,
 failed compatibility check), all-or-nothing writes, rollback, damaged-cache fallback and

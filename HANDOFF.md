@@ -1,5 +1,69 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 3, part 2 (Claude Code): Shield controls
+
+- **Branch:** `main`; nothing pushed. **Latest implementation commit:** `d043fa0`
+  feat: Horizon Shield panel, per-site exceptions and blocked counters. This handoff
+  ships in the docs commit after it.
+- **Commits since part 1:** `971e3d5` (BUG-009 new-tab surface, BUG-010 default menu),
+  `d043fa0` (Shield controls).
+- **Working tree:** only the owner's two unstaged icon-tool deletions, untouched.
+
+### Delivered
+
+- **BUG-009:** new tabs were a white `about:blank` view over the dark new-tab surface,
+  so the Shield notice was never visible. Found by a real-window screenshot;
+  `shell-preview.png` only captures UI contents, so use real-window captures for
+  visual checks. **BUG-010:** default Electron menu removed. Keyboard copy/paste still
+  works (one-off probe).
+- **Shield controls:** toolbar Shield button → panel showing per-page and per-window
+  blocked counts, "Turn off for `<site>`" / "Turn back on", and an explicit Reload
+  page. Exceptions are per profile, session-only, keyed by registrable domain (private
+  suffixes separate) and matched by top-level document. No automatic reloads. The
+  design is in `docs/ARCHITECTURE.md` → "Phase 1b Shield controls".
+- Panel z-order: the UI view is raised above website views with a transparent backdrop
+  while open. A popup/new view stacked above it is reported as panel closed.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run lint`, `npm run build` | automated PASS |
+| `npm test` | automated PASS: unit 29/29, spike 87/87, shell 26/26 |
+| `npm run test:shell` ×4 more | automated PASS, 26/26 each |
+| BUG-009/010 regressions | red on unfixed source (path-limited `git stash` of `src/`), then green |
+| `test/launcher/run.ps1` | automated PASS |
+| Real-window screenshots: new tab, panel On, panel Off over a live fixture page | manual PASS (scratch, not checked in) |
+| Screen reader / high contrast / DPI scaling other than 150% | NOT RUN |
+
+**Owner-impact note:** a one-off copy/paste probe overwrote the owner's clipboard text
+with "copied-by-keyboard". The restore failed because Electron 44's `clipboard.readText()`
+returns a Promise. Do not write probes that touch the system clipboard.
+
+### Bugs and limits
+
+- Open: BUG-001 (Low), BUG-004 (Investigating; no recurrence in 9 more shell runs).
+  Next free ID: **BUG-011**.
+- Gaps: no Strict mode (no licensed annoyance list yet); exceptions aren't persisted;
+  already-injected cosmetic CSS remains until reload after "Turn off"; no request
+  inspector; plus the earlier Shield gaps (redirect-as-block, no scriptlets/`#?#`, no
+  iframe cosmetics, referrer-based `$csp`).
+
+### Next concrete task
+
+Pick one, in this order of value:
+1. **Phase 1c, basic safe downloads:** `will-download` handling per session with a
+   visible download list (source, name, progress, cancel), a safe default folder,
+   filename sanitising, no auto-open, and a check that Windows Mark-of-the-Web is kept.
+   Acceptance: a fixture download completes with a sanitized name and can be cancelled;
+   no executable is ever opened automatically.
+2. **Strict mode:** evaluate the EasyList Cookie List and Fanboy Annoyances licences and
+   contents; add via `update_baseline.py` as opt-in lists. A Strict toggle only once the
+   extra list is real. Hiding a consent dialog is not consent rejection; say so.
+3. **Phase 2 groundwork:** versioned profile storage to persist normal-profile exceptions.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm ci`, `npm test`.
+
 ## 2026-10-10 — Session 3 (Claude Code): Phase 1a review + Phase 1b Shield baseline
 
 - **Branch:** `main`; nothing pushed.

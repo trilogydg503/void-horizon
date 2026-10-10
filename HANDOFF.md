@@ -5,8 +5,9 @@
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `be10079`
   `feat: add owned fullscreen and media lifecycle controls`. The implementation
   tree was clean before this handoff and the fixing-hash updates. They are included
-  in the ensuing docs commit; its own hash is not embedded here. The docs commit
-  leaves the tree clean; the next agent must recheck Git.
+  in docs commit `e5c9813`. The subsequent final documentation commit also repairs
+  the docs replay and leaves the tree clean; its own hash is not embedded here.
+  The next agent must recheck Git.
 - **Incoming tree:** clean at `c68b48b`; no owner edits to preserve. Startup read
   AGENTS/README/tracker/handoff/CLAUDE/architecture, source and lockfile; baseline
   typecheck/lint/full tests passed. Local identity verified as `jass3n1337` /
@@ -51,7 +52,12 @@
   destruction, deliberate renderer crash and ten create/close cycles. Beforeunload
   Stay is a stubbed native choice; its dialog appearance is not a manual pass.
   `git diff --check` PASS. `python tools/patches/phase3b_media.py` and
-  `python tools/patches/phase3b_docs.py` no-op on the final tree. Source replay captures
+  `python tools/patches/phase3b_docs.py` no-op on the final tree. A final docs replay
+  caught a duplicate architecture section after adding verification inside its old
+  replacement text. `phase3b_replay_fix.py` preserves the reviewed section, removes
+  the exact duplicate and updates the full replacement anchor. Both repair and docs
+  scripts then ran twice with zero hunks on repeat; no product code changed.
+  Source replay captures
   nine complete-file old/new anchors against `c68b48b`, prevalidates all changes,
   preserves newlines and writes atomically; new modules/tests are checked in directly.
 - **Visual evidence/limits:** separate `test-results\media-fullscreen-strip.png`

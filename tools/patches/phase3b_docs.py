@@ -96,6 +96,13 @@ and ten tab teardown cycles. Beforeunload choice is stubbed; its native appearan
 not a manual pass. Renderer waits are bounded to 8s and predicates to 15s. DOM exit is
 awaited in the harness before clicking newly revealed page controls.
 
+Final verification on Windows 11 Pro 10.0.26300 / Electron 44.7.0: typecheck/lint/build
+and full `npm test` PASS (95 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads,
+12 Strict, 5 preferences, 5 updates, 7 library, 9 restore, 8 page tools, 13 media,
+6 production instance/restart). BUG-020 layout and BUG-022 destruction order are
+Verified/Closed with real Electron regressions. Source replay
+`python tools/patches/phase3b_media.py` no-ops on the final reviewed tree.
+
 **Known limits.** BUG-021 is an upstream pending-promise bug matching
 [Electron #37719](https://github.com/electron/electron/issues/37719). Denied requests do
 not take native fullscreen, but may leave the page waiting or stall later requests.

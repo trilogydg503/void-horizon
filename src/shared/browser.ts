@@ -16,6 +16,8 @@ export type BrowserCommand =
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
+  /** Saved metadata only: no website has been requested yet. */
+  deferred: boolean;
   /** Registrable site of the page; null for non-web pages. */
   site: string | null; shieldOff: boolean;
   /** Network requests blocked by a rule since this tab last started loading a page. */
@@ -78,6 +80,8 @@ export interface BrowserState {
   bookmarksPanelOpen: boolean; historyPanelOpen: boolean; library: LibraryState;
   /** Normal-profile preference persistence; private windows never save. */
   preferences: PreferencesState;
+  /** Normal tabs only; recovery notices also appear in the toolbar. */
+  restore: PreferencesState;
   /** Null when this window has no list updater (tests, private windows). */
   lists: ListUpdateState | null;
 }

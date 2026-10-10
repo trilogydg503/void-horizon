@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 2c bookmarks and history implemented** (2026-10-10). This document records only what
+> Status: **Phase 2d dormant normal-session restore implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -32,7 +32,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 | Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/` (incl. Shield panel) |
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
-| Profile storage | Settings/bookmarks/history | `json-file.ts` (shared crash-safe versioned JSON), `preferences.ts`, `bookmarks.ts`, `history.ts`, `shield/filter-cache.ts`; session restore not built yet |
+| Profile storage | Settings/bookmarks/history/restore | `json-file.ts` (shared crash-safe versioned JSON), `preferences.ts`, `bookmarks.ts`, `history.ts`, `session-restore.ts`, `shield/filter-cache.ts` |
 | Diagnostics | Bounded local evidence | Pipeline observer hook only |
 
 ## Horizon Shield integration
@@ -164,8 +164,9 @@ including one after a clean `npm ci`).
   combined regex for several Google Analytics rules), not always the original list line.
   A request inspector must label this honestly.
 - **Not implemented:** request inspector UI,
-  third-party cookie policy,
-  persistent history/bookmarks and session restore.
+  third-party cookie policy, scheduled list updates, permission grant controls,
+  private-window UI and packaged release verification. History/bookmarks and dormant
+  session restore are implemented (Phase 2c/2d below).
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
   covered by tests. Popups open as foreground tabs whatever the disposition.
 - **Private profile storage:** cookies verified gone. Other storage types are cleared by
@@ -635,3 +636,54 @@ owner's live desktop, Chromium's native occlusion calculation marked a visible, 
 suite window hidden. Every view reported `visibilityState: "hidden"`, input was dropped
 and `capturePage` had no frame. Production keeps the Chromium default. Screenshots go
 through `captureArtifact` and never decide a behavior result.
+
+## Phase 2d dormant normal-session restore (Codex)
+
+`session-restore.ts` stores schema 1 at `<userData>/session.json`, through `json-file.ts`.
+Shape: `tabs: [{url, title}], activeIndex`. Reads are bounded to 2 MiB, 100 tabs,
+4096-character URLs and sanitized library titles. Validation is strict and all-or-nothing;
+credentials, non-web protocols and `.onion`/`.i2p` targets cannot restore or become search.
+Duplicate URLs and blank tabs retain their positions. Writes debounce for 250 ms and
+replace atomically without a backup. Over-cap snapshots retain a contiguous group
+containing the active tab. A damaged file is copied aside before a blank-tab fallback;
+future schemas, nonregular paths or failed copy-aside are read-only for this run.
+Observers publish asynchronous write errors to the trusted UI and are disposed on close.
+
+`TabManager` creates empty sandboxed website views with saved metadata. Restore state
+is explicit (`restore`/`restorePending`), not inferred from `getURL()`. Dormant tabs are
+not fresh tabs, so forwarded launches cannot overwrite them. Startup selects the saved
+index without navigating. **Open saved tab**, tab selection, or Reload calls the same
+policy-checked `navigate()` path as normal browsing. A supplied launch address opens
+alongside all dormant tabs. Committed navigation replaces saved metadata with browser
+events; failed loads report a tab-specific error and can be retried.
+
+**BUG-017 and the deliberate opening step.** The planned automatic active-tab load was
+rejected by measured runtime behavior: `document-user-activation-required` rejects
+audio/unmuted-video `play()` but allows muted video. This matches upstream
+[Electron autoplay preferences](https://www.electronjs.org/docs/latest/api/structures/web-preferences)
+and [Chromium's autoplay policy](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/html/media/autoplay_policy.cc).
+Every restored tab therefore stays unrequested until explicit opening. Native activation
+policy remains on restored views as an audible-playback safeguard; muted video may play
+once the owner explicitly opens the website. No remote preload, media injection,
+certificate bypass, global runtime flag or permission bridge was added.
+
+`BrowserShell` snapshots on live-state changes, flushes before window `closeAll()`, and
+freezes capture during teardown so progressively destroyed tabs do not erase recovery.
+`TabManager.closeAll()` suppresses successor loading during bulk closure. An individual
+close selects its successor without opening it if dormant. If Stay retains a page,
+surviving tabs are saved after the close attempt. Forced destruction flushes the last observed state.
+Crash recovery uses the last atomic snapshot (up to 250 ms of changes can be lost),
+with the same dormant startup; no media/form/navigation-stack state is persisted.
+Private shells reject a SessionStore before creating a window; normal history Clear
+does not erase open-tab recovery. Dormant views still cost memory; these are not sleeping
+tabs. No scheduled updates, permission grant UI or private-window controls are implied
+by this milestone; those Phase 2 gates remain outstanding alongside trusted HTTPS tests.
+
+**Verification.** Six storage unit tests; `test/restore/run.ts` nine real-window checks;
+`test/instance/run.ts` six production-process checks including normal restart and forced
+process termination. Server-observed requests prove no restore navigation at startup,
+then Shield/cosmetics before explicit load. Tests prove background started audio,
+native policy limits, corrupt-file notice, asynchronous save errors, private isolation,
+Stay and teardown without waking deferred pages. WAV audio/video elements exercise
+activation, not real video codecs. Manual native dialogs/DPI, fullscreen, suspend/resume,
+trusted HTTPS fixtures and packaging are NOT RUN.

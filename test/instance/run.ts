@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { FixtureServer } from '../fixtures/server';
+import { SESSION_FILE, type SavedSession } from '../../src/main/session-restore';
 
 const ROOT = path.join(__dirname, '../../..');
 const ELECTRON = path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe');
@@ -80,11 +81,32 @@ async function run(): Promise<void> {
 
     stage = 'primary close';
     await closeNormally(first);
+    stage = 'production restore after normal exit';
+    const saved = JSON.parse(fs.readFileSync(path.join(DATA, SESSION_FILE), 'utf8')) as SavedSession;
+    assert.equal(saved.tabs.length, 2); assert.equal(saved.activeIndex, 1);
+    const restored = launch(); launched.push(restored);
+    await wait(() => fs.statSync(path.join(DATA, SESSION_FILE)).isFile());
+    await delay(2000);
+    assert.equal(restored.exited, false, restored.output);
+    assert.equal(documents('primary'), 1); assert.equal(documents('forwarded'), 1);
+    await closeNormally(restored);
+    pass('production restart restores ordered tabs without making any automatic website requests');
+
     stage = 'lock released';
     const again = launch(page('cdn', 'after')); launched.push(again);
     await wait(() => loaded('after'));
     assert.equal(again.exited, false);
-    await closeNormally(again);
+    await delay(500); // wait for the bounded tab snapshot debounce
+    const crashBytes = fs.readFileSync(path.join(DATA, SESSION_FILE));
+    spawnSync('taskkill', ['/F', '/T', '/PID', String(again.child.pid)], { stdio: 'ignore' });
+    await wait(() => again.exited);
+    const recovered = launch(); launched.push(recovered);
+    await delay(2000);
+    assert.equal(recovered.exited, false, recovered.output);
+    assert.deepEqual(fs.readFileSync(path.join(DATA, SESSION_FILE)), crashBytes);
+    assert.equal(documents('after'), 1);
+    await closeNormally(recovered);
+    pass('production recovers the last atomic snapshot after process termination without replaying websites');
     pass('closing the window releases the lock; the next launch becomes the primary');
   } finally {
     for (const item of launched) if (!item.exited) spawnSync('taskkill', ['/F', '/T', '/PID', String(item.child.pid)], { stdio: 'ignore' });

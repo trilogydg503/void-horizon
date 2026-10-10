@@ -4,6 +4,7 @@ import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type Lib
 import { resolveAddress } from './address';
 import { type BookmarkStore, libraryUrl } from './bookmarks';
 import type { HistoryStore } from './history';
+import type { SessionStore } from './session-restore';
 import type { PreferenceStore } from './preferences';
 import type { FilterUpdater } from './shield/filter-updates';
 import type { BrowsingProfile } from './profiles';
@@ -25,12 +26,14 @@ export class BrowserShell {
   private readonly messages = new Map<number, string>();
   private provider: SearchProvider = 'duckduckgo';
   private closing = false;
+  private initializing = true;
   private readonly unregister: () => void;
   private readonly blocked = new Map<number, number>();
   private blockedTotal = 0;
   private readonly counted = new Set<number>();
   private readonly stopObserving: () => void;
   private readonly stopModeObserving: () => void;
+  private readonly stopSessionObserving: (() => void) | undefined;
   private publishTimer: NodeJS.Timeout | undefined;
   private panel: PanelKind | undefined;
   private historyQuery = '';
@@ -38,10 +41,11 @@ export class BrowserShell {
   private readonly downloadOwner: number;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
+    if (savedSession !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved tabs');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
     this.downloadOwner = this.window.id;
@@ -55,10 +59,12 @@ export class BrowserShell {
     // Transparent view so the Shield panel can float over the page while the UI is raised.
     this.ui.setBackgroundColor('#00000000');
     this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
-      onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title) });
+      onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
+      onNavigationError: (tab, error) => this.navigationError(tab.id, error) });
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
+    this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
     this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish() });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
@@ -73,24 +79,35 @@ export class BrowserShell {
     this.window.on('close', (event) => {
       event.preventDefault();
       if (this.closing) return;
+      this.saveTabs(); this.savedSession?.flush();
       this.closing = true;
       void this.tabs.closeAll().then(() => {
         this.closing = false;
         if (this.tabs.all.length === 0) this.window.destroy();
+        else { this.saveTabs(); this.savedSession?.flush(); }
       });
     });
     this.window.on('closed', () => {
-      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); clearTimeout(this.publishTimer); this.tabs.dispose();
-      this.library?.history.flush();
+      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); clearTimeout(this.publishTimer); this.tabs.dispose();
+      this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
     });
-    this.tabs.createTab(profile);
+    const restored = this.savedSession?.snapshot.tabs ?? [];
+    if (restored.length) for (const restore of restored) this.tabs.createTab(profile, { activate: false, restore });
+    else this.tabs.createTab(profile);
   }
 
-  async open(input = 'about:blank'): Promise<void> {
+  async open(input?: string): Promise<void> {
     await this.ui.webContents.loadURL(UI_URL);
-    await this.command({ action: 'navigate', input });
+    const restored = this.savedSession?.snapshot;
+    if (restored?.tabs.length) {
+      // An explicit launch address opens beside saved tabs without loading them.
+      if (input !== undefined) { this.tabs.createTab(this.profile); await this.command({ action: 'navigate', input }); }
+      else this.tabs.activate(this.tabs.all[restored.activeIndex]!.id, false);
+    } else await this.command({ action: 'navigate', input: input ?? 'about:blank' });
+    this.initializing = false;
+    this.publish();
   }
 
   /** Another launch: bring this window forward; open its address like the address bar would. */
@@ -109,11 +126,11 @@ export class BrowserShell {
     const panel = this.openPanel();
     return {
       tabs: this.tabs.all.map((tab) => {
-        const url = tab.contents.getURL();
-        const site = siteOf(url) ?? null;
+        const url = tab.restore?.url ?? tab.contents.getURL();
+        const site = tab.restorePending ? null : siteOf(url) ?? null;
         return {
-          id: tab.id, title: tab.contents.getTitle().slice(0, 512), url,
-          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(),
+          id: tab.id, title: tab.restore?.title ?? tab.contents.getTitle().slice(0, 512), url,
+          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending,
           canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };
@@ -124,7 +141,8 @@ export class BrowserShell {
       bookmarksPanelOpen: panel === 'bookmarks', historyPanelOpen: panel === 'history', library: this.libraryState(panel),
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null,
-      message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
+      restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
+      message: [this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE, this.savedSession?.notice].filter(Boolean).join(' '),
     };
   }
 
@@ -156,15 +174,17 @@ export class BrowserShell {
             if (tab.contents.isDestroyed() || !this.tabs.all.includes(tab)) return;
             const code = (error as { code?: string }).code;
             if (code === 'ERR_ABORTED') return;
-            this.messages.set(tab.id, 'Page could not load. Check the address or connection; HTTPS errors require explicit action.');
-            this.publish();
+            this.navigationError(tab.id, error);
           });
           if (url !== 'about:blank') tab.contents.focus();
         } catch (error: unknown) { this.messages.set(tab.id, error instanceof Error ? error.message : 'Invalid address'); }
         break;
       case 'back': if (tab?.contents.navigationHistory.canGoBack()) tab.contents.navigationHistory.goBack(); break;
       case 'forward': if (tab?.contents.navigationHistory.canGoForward()) tab.contents.navigationHistory.goForward(); break;
-      case 'reload': tab?.contents.reload(); break;
+      case 'reload':
+        if (tab?.restore) { tab.restorePending = true; this.tabs.activate(tab.id); }
+        else tab?.contents.reload();
+        break;
       case 'stop': tab?.contents.stop(); break;
       case 'search-provider': this.provider = command.provider; this.preferences?.update({ searchProvider: command.provider }); break;
       case 'shield-site': {
@@ -220,11 +240,27 @@ export class BrowserShell {
 
   private publish(): void {
     if (this.window.isDestroyed()) return;
+    this.saveTabs();
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
     this.library?.history.retainTabs(new Set(this.tabs.all.map((tab) => tab.id)));
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
       this.ui.webContents.send(STATE_CHANNEL, this.state());
+  }
+
+  private saveTabs(): void {
+    if (!this.savedSession || this.initializing || this.closing || !this.tabs) return;
+    const all = this.tabs.all.filter((tab) => !tab.contents.isDestroyed());
+    this.savedSession.update(all.map((tab) => ({
+      url: (tab.restore?.url ?? tab.contents.getURL()) || 'about:blank',
+      title: tab.restore?.title ?? tab.contents.getTitle(),
+    })), Math.max(0, all.findIndex((tab) => tab.id === this.tabs.active?.id)));
+  }
+
+  private navigationError(id: number, error: unknown): void {
+    if (this.window.isDestroyed() || !this.tabs.has(id) || (error as { code?: string }).code === 'ERR_ABORTED') return;
+    this.messages.set(id, 'Page could not load. Check the address or connection; HTTPS errors require explicit action.');
+    this.publish();
   }
 
   private schedulePublish(): void {

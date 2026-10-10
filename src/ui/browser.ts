@@ -36,16 +36,21 @@ function render(state: BrowserState): void {
     const button = item.firstElementChild as HTMLButtonElement;
     // Chromium reports the URL as the title of untitled pages.
     const label = tab.title && tab.title !== tab.url ? tab.title : !tab.url || tab.url === 'about:blank' ? 'New tab' : tab.url;
-    button.textContent = `${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
+    button.textContent = `${tab.deferred ? 'Saved · ' : ''}${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
     button.title = tab.url;
   }
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
   element<HTMLButtonElement>('stop').disabled = !active?.loading;
-  element('security').textContent = active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS' : 'New tab';
+  element('security').textContent = active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS' : 'New tab';
+  element('open-saved').hidden = !active?.deferred;
+  element('saved-tab-note').hidden = !active?.deferred;
+  element('welcome-title').textContent = active?.deferred ? 'Your tab is ready.' : 'Room to explore.';
   element('real-url').textContent = active?.url ?? '';
   element('real-url').title = active?.url ?? '';
   element('message').textContent = state.message;
+  element('restore-notice').textContent = state.restore.notice;
+  element('restore-notice').hidden = state.restore.notice === '';
   element<HTMLSelectElement>('provider').value = state.provider;
   renderShield(state, active);
   renderDownloads(state);
@@ -161,6 +166,9 @@ element<HTMLSelectElement>('shield-mode').addEventListener('change', (event) => 
 element('panel-reload').addEventListener('click', () => { void command({ action: 'reload' }); });
 element('lists-check').addEventListener('click', () => { void command({ action: 'shield-lists-check' }); });
 element('lists-revert').addEventListener('click', () => { void command({ action: 'shield-lists-revert' }); });
+element('open-saved').addEventListener('click', () => {
+  const tab = activeTab(); if (tab) void command({ action: 'activate', id: tab.id });
+});
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
 
@@ -246,7 +254,7 @@ function renderLibrary(state: BrowserState): void {
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   const star = element<HTMLButtonElement>('bookmark');
   star.hidden = !library.available;
-  star.disabled = !active || !/^https?:/.test(active.url);
+  star.disabled = !active || active.deferred || !/^https?:/.test(active.url);
   star.textContent = library.bookmarked ? '★' : '☆';
   star.setAttribute('aria-pressed', String(library.bookmarked));
   star.title = library.bookmarked ? 'Remove bookmark (Ctrl+D)' : 'Bookmark this page (Ctrl+D)';

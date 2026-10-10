@@ -5,6 +5,7 @@ import {
   isAllowedTopLevelNavigation,
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
+import type { SavedTab } from './session-restore';
 
 /** webPreferences for every untrusted website view. Never weakened for compatibility. */
 export const WEBSITE_WEB_PREFERENCES = {
@@ -31,7 +32,7 @@ const websiteContents = new WeakSet<WebContents>();
 /** A tab nothing has been loaded into yet: its view stays hidden so the new-tab surface shows. */
 export function isFreshTab(tab: Tab): boolean {
   const url = tab.contents.getURL();
-  return tab.openerId === undefined && !tab.contents.isLoading() && (url === '' || url === 'about:blank');
+  return tab.restore === undefined && tab.openerId === undefined && !tab.contents.isLoading() && (url === '' || url === 'about:blank');
 }
 
 /** True only for website tab contents created by a TabManager. */
@@ -46,6 +47,8 @@ export interface Tab {
   readonly contents: WebContents;
   readonly openerId: number | undefined;
   lastUserActivation: number;
+  restore: SavedTab | undefined;
+  restorePending: boolean;
 }
 
 export interface PopupDecision {
@@ -60,12 +63,14 @@ export interface PopupDecision {
 export class TabManager {
   private readonly tabs = new Map<number, Tab>();
   private activeId: number | undefined;
+  private closingAll = false;
   private readonly popupDecisions: PopupDecision[] = [];
   private readonly onResize = (): void => this.layout();
 
   constructor(private readonly window: BaseWindow, private readonly options: {
     topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean;
     onVisit?: (tab: Tab, url: string) => void; onTitle?: (tab: Tab, title: string) => void;
+    onNavigationError?: (tab: Tab, error: unknown) => void;
   } = {}) {
     window.on('resize', this.onResize);
   }
@@ -87,14 +92,18 @@ export class TabManager {
   }
 
   /** Create an empty tab in a protected profile. Navigate it with `navigate`. */
-  createTab(profile: BrowsingProfile, { activate = true } = {}): Tab {
+  createTab(profile: BrowsingProfile, { activate = true, restore }: { activate?: boolean; restore?: SavedTab } = {}): Tab {
     if (!isProtectedProfile(profile)) {
       throw new Error('Tabs may only use protected profiles');
     }
     const view = new WebContentsView({
-      webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: profile.session },
+      webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: profile.session,
+        // After explicit opening, audible media needs activation (muted video is allowed).
+        ...(restore ? { autoplayPolicy: 'document-user-activation-required' as const } : {}),
+      },
     });
     const tab = this.adopt(profile, view, undefined);
+    tab.restore = restore; tab.restorePending = restore !== undefined;
     if (activate) {
       this.activate(tab.id);
     }
@@ -102,20 +111,26 @@ export class TabManager {
   }
 
   /** Browser-initiated navigation (address bar, restore). Applies the same scheme policy as page navigations. */
-  async navigate(tab: Tab, url: string): Promise<void> {
+  async navigate(tab: Tab, url: string, restoring = false): Promise<void> {
     if (!isAllowedTopLevelNavigation(url)) {
       throw new Error(`Blocked navigation to unsupported scheme: ${url}`);
     }
+    if (!restoring) { tab.restore = undefined; tab.restorePending = false; }
     await tab.contents.loadURL(url);
   }
 
-  activate(id: number): void {
+  activate(id: number, openSaved = true): void {
     if (!this.tabs.has(id)) {
       return;
     }
     this.activeId = id;
+    const tab = this.tabs.get(id)!;
+    if (openSaved && tab.restorePending && tab.restore) {
+      tab.restorePending = false;
+      void this.navigate(tab, tab.restore.url, true).catch((error: unknown) => this.options.onNavigationError?.(tab, error));
+    }
     this.layout();
-    if (this.active && !isFreshTab(this.active)) this.active.contents.focus();
+    if (this.active && !this.active.restorePending && !isFreshTab(this.active)) this.active.contents.focus();
     this.options.onChange?.();
   }
 
@@ -140,7 +155,9 @@ export class TabManager {
   }
 
   async closeAll(): Promise<void> {
-    await Promise.all([...this.tabs.keys()].map((id) => this.closeTab(id)));
+    this.closingAll = true;
+    try { await Promise.all([...this.tabs.keys()].map((id) => this.closeTab(id))); }
+    finally { this.closingAll = false; }
   }
 
   dispose(): void {
@@ -150,7 +167,7 @@ export class TabManager {
 
   private adopt(profile: BrowsingProfile, view: WebContentsView, openerId: number | undefined): Tab {
     const contents = view.webContents;
-    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0 };
+    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, restore: undefined, restorePending: false };
     websiteContents.add(contents);
     this.tabs.set(tab.id, tab);
 
@@ -158,7 +175,7 @@ export class TabManager {
     const changed = (): void => { this.layout(); this.options.onChange?.(); };
     contents.on('did-start-loading', changed);
     contents.on('did-stop-loading', changed);
-    contents.on('did-navigate', changed);
+    contents.on('did-navigate', () => { tab.restore = undefined; tab.restorePending = false; changed(); });
     contents.on('did-navigate-in-page', changed);
     contents.on('page-title-updated', changed);
     contents.on('audio-state-changed', changed);
@@ -255,7 +272,10 @@ export class TabManager {
     if (this.activeId === id) {
       const next = [...this.tabs.keys()].at(-1);
       this.activeId = next;
-      if (!this.window.isDestroyed()) this.layout();
+      if (!this.window.isDestroyed()) {
+        if (!this.closingAll && next !== undefined) this.activate(next, false);
+        else this.layout();
+      }
     }
     this.options.onChange?.();
   }
@@ -264,7 +284,7 @@ export class TabManager {
     if (this.window.isDestroyed()) return;
     const { width, height } = this.window.getContentBounds();
     for (const tab of this.tabs.values()) {
-      const isActive = tab.id === this.activeId && !isFreshTab(tab);
+      const isActive = tab.id === this.activeId && !tab.restorePending && !isFreshTab(tab);
       if (isActive) {
         const top = this.options.topInset ?? 0;
         tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });

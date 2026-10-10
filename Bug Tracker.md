@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-017**
+**Next free ID: BUG-018**
 
 ## Open bug summary
 
@@ -11,6 +11,37 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 
 ---
+
+## BUG-017 — Restoring a page with native autoplay policy still starts muted video
+
+- **Severity:** Medium (media lifecycle; automatic restart playback)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 2d restore development
+- **Environment/build:** Windows 11 Pro, Electron 44.7.0; base `3fb45a9` plus uncommitted restore implementation.
+- **Reproduction:** Restore a tab using `autoplayPolicy: 'document-user-activation-required'`;
+  create audio, unmuted video and muted video elements and call `play()` without a gesture.
+- **Expected:** Restart does not automatically start any media.
+- **Actual:** Audio and unmuted video reject with `NotAllowedError`; muted video plays.
+- **Evidence:** `npm run test:restore` failed with actual
+  `[NotAllowedError, NotAllowedError, played]` versus three expected rejections.
+  Chromium's `AutoplayPolicy::IsEligibleForAutoplayMuted` explicitly permits muted video.
+- **Affected files:** `src/main/tabs.ts`, `src/main/browser-shell.ts`, `src/ui/browser.ts`,
+  `src/ui/index.html`, `src/shared/browser.ts`, `test/restore/run.ts`.
+- **Root cause:** Native autoplay policy is an audible-playback guard, not a universal
+  prohibition of media startup. This is an upstream behavior requiring an app safeguard.
+- **Fix:** Restore tab metadata without navigation, including the selected tab. Show
+  **Open saved tab**; selecting another saved tab or clicking that button explicitly
+  opens it. Retain native activation policy for audible media. After explicit opening,
+  Chromium may permit muted playback; the UI explains that opening loads the website.
+  Closing the window never wakes dormant tabs.
+- **Verification:** Automated PASS: six restore storage tests, nine real-window restore
+  checks and six production launch/restart checks in full `npm test` (92 unit,
+  87 spike, 26 shell, 13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library).
+  Restart requests no saved websites; explicit opening loads one protected page;
+  muted native playback remains allowed only after that opening. Final review keeps
+  dormant successors unloaded when a neighboring tab is closed. UI-only ready/recovery
+  captures inspected; manual native dialogs/DPI and real video codecs are NOT RUN.
+- **Fixing commit(s):** Pending implementation commit.
 
 ## BUG-016 — Electron suites lose input and frames when Windows reports their window occluded
 

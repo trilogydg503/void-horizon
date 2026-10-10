@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 2a development preview — saved preferences.** Tabs, address/search
+> **Status: Phase 2d development preview — recoverable normal tabs.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -13,7 +13,8 @@ tracker blocking (**Horizon Shield**).
 > **Check for list updates** in the Shield panel downloads newer approved lists, and
 > the previous set can be restored. Only one VOID HORIZON process runs per profile.
 > Bookmarks (☆ / Ctrl+D) and history (Ctrl+H) are saved for the normal profile.
-> Not yet: session restore, scheduled list updates or folders/import. This is a
+> Normal tabs return after restart, unloaded until you explicitly open one.
+> Not yet: scheduled list updates, permission prompts or folders/import. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -35,6 +36,9 @@ tracker blocking (**Horizon Shield**).
   profile, preserves explicit site exceptions and never automatically reloads media.
 - Saved preferences for the normal profile: search provider, Shield mode and site
   exceptions are restored before the first page loads (see "Saved preferences")
+- Normal-profile bookmarks/history and recoverable tab order, titles and selection.
+  Saved tabs stay dormant after restart; **Open saved tab**, selecting a tab or Reload
+  opens it through the protected navigation path (see "Session restore").
 - Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
   origin, cancel, retry and explicit Show in folder; no automatic file opening
 
@@ -56,7 +60,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Scheduled (automatic) list updates; request inspector, session restore, bookmark
+Scheduled (automatic) list updates; request inspector, bookmark
 folders and import, address-bar suggestions from bookmarks/history, permission prompts,
 find/zoom and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
@@ -90,10 +94,11 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
-| `npm run test:instance` | Launches the production app several times with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, after a build |
+| `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + instance |
+| `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -160,18 +165,56 @@ Enter submits an address/search. No typed text is sent before submission; sugges
 are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
 `http://`. There is no automatic insecure fallback or certificate bypass. HTTP is
 marked “Not encrypted”. Search-provider changes and tab switching do not reload media.
-Closing a playing tab stops its contents; no sleeping tabs or auto-restored media exist.
+Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
+until you open them. Media state is never restored.
 
 ## Profile location
 
 `npm start` uses Electron's default user-data folder, named after `productName`:
 `%APPDATA%\VOID HORIZON` (verified), outside the repository. The normal profile is the
 `persist:horizon` partition. Private profiles are in-memory only.
-Private windows have no user-facing command yet; private isolation is tested by the
-spike only. Profile files: `preferences.json` (see "Saved preferences"),
+Private windows have no user-facing command yet; automated spike, download, preference,
+library and restore suites verify their isolation. Profile files: `preferences.json` (see "Saved preferences"),
 `bookmarks.json` and `history.json` (see "Bookmarks and history"), and `filters\` (see
-"List updates"). There is no session-restore file yet. Saved downloads
+"List updates"), plus `session.json` (see "Session restore"). Saved downloads
 would remain on disk; private mode cannot hide traffic from websites, networks or ISPs.
+
+## Session restore
+
+Normal-profile tabs are saved automatically in `%APPDATA%\VOID HORIZON\session.json`:
+their URLs, sanitized titles, order and selected tab. Duplicate URLs and new tabs are
+preserved. **All saved tabs stay unloaded after restart**, including the selected one.
+Click **Open saved tab**, select a saved tab, or use Reload to open it. Shield and saved
+site choices are attached before that first request. An address supplied at launch opens
+a new tab alongside the saved tabs, without loading them.
+
+- This deliberate opening step prevents restart playback. Electron's native activation
+  policy blocks audible playback but **permits muted video** (BUG-017). Once you explicitly
+  open a saved website, muted video may play; audible audio/video needs activation in
+  that page. This policy stays on restored tabs for their lifetime. Playback position,
+  forms, navigation stacks and credentials are never saved.
+- Saving is atomic and coalesced over 250 ms; normal window close flushes the pre-close
+  snapshot. Closing an individual tab updates the saved set and leaves a dormant
+  successor unloaded; closing the whole window
+  keeps that set for next time and never opens dormant tabs during shutdown. Stay on an
+  unsaved-page prompt retains the surviving tabs and their snapshot.
+- After an abrupt process termination, the last completed atomic snapshot returns.
+  The most recent 250 ms of changes may be absent. Recovery behaves the same as normal
+  exit: no automatic website requests and no separate crash prompt.
+- At most 100 tabs are saved, in a contiguous ordered group containing the selected
+  tab. URL limit: 4096 characters; file limit: 2 MiB. Only clear-web HTTP(S) without
+  credentials and `about:blank` are eligible. Ineligible live URLs become new tabs.
+- A damaged or invalid file starts with one new tab and a visible notice. The original
+  is copied aside first (`session.unreadable-<time>.json`, newest five retained). No
+  backup is used to resurrect previously closed tabs. Higher schemas, nonregular paths
+  or failed copy-aside leave the original untouched and disable saving for that run.
+  Failed saves are shown in the toolbar; the previous saved snapshot remains.
+- Private windows never receive a session store and cannot restore or save normal tabs.
+  Saved URLs may include query strings/fragments, like local history. **Clear history
+  does not clear open-tab recovery.** To remove saved tabs, close the browser, then
+  remove `session.json` and any `session.unreadable-*.json` files from this profile.
+- Dormant tabs have empty isolated WebContentsViews; this is deferred navigation,
+  not a suspended-tab system or zero-memory placeholder.
 
 ## Bookmarks and history
 
@@ -378,7 +421,7 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
 128, 256 px; verified). It is used by:
 
 - the main window icon (`src\main\browser-shell.ts`, also the spike window) — **in use now**,
-- the Windows packager `icon` setting — planned (Phase 1),
+- the Windows packager `icon` setting — planned (Phase 4),
 - the desktop shortcut — **in use now** (`scripts\create-desktop-launcher.ps1`).
 
 The `.ico` is the only icon asset; its former generator script and preview image were
@@ -399,10 +442,22 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **86/86**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **92/92**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
-**7/7** and single-instance checks **4/4** pass (Session 6, full `npm test`).
+**7/7**, restore checks **9/9** and production single-instance/restart checks **6/6**
+pass (Codex Phase 2d, full `npm test`).
+Restore checks use fresh `%TEMP%\void-horizon-restore-*` profiles and loopback servers;
+they never read or write the owner's normal session file. Results are in
+`test-results\restore-results.json`; UI-only captures are `restore-ready.png` and
+`restore-notice.png`. Checks prove dormant restart, first-request Shield/cosmetics on
+explicit opening, native audible-playback rejection and permitted muted playback,
+background user-started audio continuity, scoped private isolation, teardown without
+waking dormant tabs, corrupt recovery, asynchronous failed-save notices and Stay.
+The production instance suite also verifies normal restart and recovery after forced
+termination against its isolated `--user-data-dir` and server-observed requests.
+These tests use a WAV fixture in audio/video elements; real video codecs, DRM,
+fullscreen and suspend/resume remain NOT RUN.
 Bookmark/history checks prove the following in real windows:
 - Only committed top-level visits are recorded: not the iframe, `about:blank` or a real
   connection failure.

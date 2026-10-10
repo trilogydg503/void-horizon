@@ -1,5 +1,62 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 7 (Codex): Phase 2d dormant normal-session restore
+
+- **Branch:** `main`; nothing pushed. Incoming HEAD `3fb45a9`; implementation commit
+  will follow verification, and its hash will be recorded in the ensuing docs commit.
+- **Incoming tree:** clean; no owner edits to preserve. Dependencies, lockfile and
+  supplied `.ico` unchanged. Repository-local identity set and verified as
+  `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`; no global changes.
+- **Delivered:** `session-restore.ts` and `main.ts` normal-profile wiring; strict
+  versioned, bounded atomic snapshots of tab URL/title/order/selection. All restored
+  tabs stay unloaded until explicit opening. UI shows Saved tabs, their addresses,
+  **Open saved tab**, and recovery/save-error notices. Window close keeps the pre-close
+  snapshot; individual close keeps a dormant successor unloaded. Private shells reject
+  a SessionStore before creating a native window. No media state is persisted.
+- **Decision:** BUG-017 reproduced native activation policy allowing muted video while
+  audio/unmuted-video rejected. The earlier handoff's automatic active-tab load was
+  therefore replaced by dormant startup, including the selected tab. Native activation
+  policy remains on restored views; muted media may play after explicit website opening.
+- **Environment:** Windows 11 Pro 10.0.26300 (reported by the spike), Node 24.19.0,
+  npm 11.17.0, Python 3.14.7; Electron 44.7.0 / Chromium 152.0.7977.130.
+- **Verification:** incoming `npm run typecheck`, `npm run lint`, `npm test`
+  automated PASS (86 unit and all prior suites). Final `npm run typecheck`,
+  `npm run lint`, `npm run build` automated PASS; final full `npm test`
+  PASS (92 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict,
+  5 preferences, 5 updates, 7 library, 9 restore, 6 production instance/restart).
+  Two full implementation runs passed; the final run includes the close-successor/
+  retry review. `node --test out/test/unit/session-restore.test.js`: PASS 6/6;
+  `npm run test:restore`: standalone PASS 8/8 before the ninth failed-save check,
+  then final full chain PASS 9/9. `python tools/patches/phase2d_session_restore.py`:
+  PASS, zero changes on final source; consolidated plan against `3fb45a9` is kept
+  with its capture tool. `git diff --check`: PASS. Restore ready/recovery
+  UI-only screenshots inspected. Manual native dialogs/DPI, actual video codecs,
+  fullscreen/suspend, trusted HTTPS fixtures and packaged build are NOT RUN.
+  Desktop launcher smoke was not repeated because its existing harness uses the
+  owner profile, which now could write/restore session state. Production launch and
+  normal close were verified by the isolated instance suite instead.
+- **Bugs:** BUG-017 fixed with regressions; fixing hash pending implementation commit.
+  BUG-004 remains Investigating (did not recur). **Next free ID: BUG-018.**
+- **Safety:** tests use `%TEMP%\void-horizon-restore-*` and `void-horizon-instance-*`;
+  instance tests launch production only with an isolated `--user-data-dir` and terminate
+  their own fixture processes. No owner/Brave profile, Downloads, clipboard, settings,
+  certificate store, proxy or DNS changes. Execution sandbox blocked standalone child
+  processes/native Electron access; those commands were rerun with approved execution
+  access, without changing Electron's security preferences or Windows ACLs.
+- **Docs corrections:** README's Phase 2a status and architecture's unimplemented
+  bookmark/history statements were stale. Phase 2 is **not fully gated**: scheduled
+  updates, permission grant UI, private-window controls and trusted HTTPS coverage remain.
+- **Next concrete slice:** Phase 3 find-in-page and zoom, with trusted bounded commands,
+  standard Ctrl+F/F3/Shift+F3/Ctrl+plus/minus/0 shortcuts, text-only results and escape/focus
+  behavior. Verify real website matches, per-tab zoom bounds, hostile input and audio
+  continuity; keep all existing suites passing. Follow with the outstanding Phase 2
+  controls and HTTPS gate before any daily-driver claim.
+- **Reproduce:** `cd "C:\Void Horizon"`, `npm run typecheck`, `npm run lint`, `npm test`.
+  Targeted after build: `npm run test:restore`, `npm run test:instance`. `npm start`
+  launches this development preview; existing Desktop shortcut uses the compiled build.
+
+The rest of this file is historical; recheck Git before continuing.
+
 ## 2026-10-10 — Session 6, part 3 (Claude Code): BUG-001 closed, Phase 2c
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `38293e1`

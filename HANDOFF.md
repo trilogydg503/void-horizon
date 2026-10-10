@@ -1,5 +1,94 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 9 (Codex): Phase 3b fullscreen and media lifecycle
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `be10079`
+  `feat: add owned fullscreen and media lifecycle controls`. The implementation
+  tree was clean before this handoff and the fixing-hash updates. They are included
+  in the ensuing docs commit; its own hash is not embedded here. The docs commit
+  leaves the tree clean; the next agent must recheck Git.
+- **Incoming tree:** clean at `c68b48b`; no owner edits to preserve. Startup read
+  AGENTS/README/tracker/handoff/CLAUDE/architecture, source and lockfile; baseline
+  typecheck/lint/full tests passed. Local identity verified as `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`. Dependencies, lockfile and supplied icon unchanged.
+- **Delivered:** `src/main/fullscreen.ts` owns native F11 and top-frame page
+  fullscreen, active/visible ownership gates and disposable event handlers. F11
+  retains ordinary chrome; page fullscreen clips trusted UI to a 40px origin/Exit
+  strip with the website below. Escape/Exit restore controls and native bounds;
+  leaving page fullscreen preserves a pre-existing F11 mode. Address focus,
+  panels, tab switches/navigation/close and renderer crash exit page fullscreen
+  without reloads or playback changes. Window maximization is restored.
+- **Security:** both permission request/check handlers deny UI, unknown contents,
+  hidden/minimized/dormant tabs and embedded frames. Chromium still requires the
+  page gesture; automatic fullscreen and device/pointer/keyboard locks remain
+  denied. Embedded-origin attribution is not implemented, including same-origin
+  frame fullscreen. Exact trusted commands accept no tab/origin/code payload.
+  Exit immediately reclaims chrome, then performs one fixed unprivileged DOM exit
+  in isolated world 1004. No Node/IPC bridge, gesture, downloaded code or media DOM
+  modification. Native HTML-leave plus weak operation tokens prevent stale exits
+  from clearing a newer operation. No webRequest hooks or production throttle flags
+  changed. `disableHtmlFullscreenWindowResize` lets the controller own window size.
+- **Bugs:** BUG-020 normal toolbar inset in page fullscreen and BUG-022 direct
+  owner destruction crash reproduced failing, fixed and Verified/Closed in
+  `be10079`. Destruction removes tab ownership before fullscreen callbacks can
+  resize/publish. BUG-021 remains **Blocked**, an upstream Electron pending denied
+  fullscreen promise (issue #37719); no takeover occurs but later page requests
+  can stall. Keep denial and bounded tests; do not grant/override APIs as a workaround.
+  BUG-004 remains Investigating and did not recur. **Next free ID: BUG-023.**
+- **Environment:** Windows 11 Pro 10.0.26300; Node 24.19.0, npm 11.17.0, Python 3.14.7;
+  Electron 44.7.0 / Chromium 152.0.7977.130.
+- **Verification:** final `npm run typecheck`, `npm run lint` PASS. Final full
+  `npm test` PASS, exit 0 (includes build): **95 unit, 87 spike / 0 INCONCLUSIVE,
+  26 shell, 13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 9 restore,
+  8 page tools, 13 media and 6 production instance/restart**. Standalone
+  `npm run test:media` also passed 13 checks before the final token cleanup/full run.
+  Media tests use real click/key input and native window operations, locally
+  recorded VP8/Opus WebM plus PCM, frame/time advancement, server-observed Shield
+  blocking and document identity. Checks cover gesture denial, F11/maximized bounds,
+  origin/strip/Exit, nested F11, hostile DOM/keyboard overrides, hidden/UI/frame
+  refusal, tab switches, find/zoom/panels/Stop, native minimize/restore, explicit
+  Pause→Play, navigation, protected popup close, private cleanup, Stay, direct owner
+  destruction, deliberate renderer crash and ten create/close cycles. Beforeunload
+  Stay is a stubbed native choice; its dialog appearance is not a manual pass.
+  `git diff --check` PASS. `python tools/patches/phase3b_media.py` and
+  `python tools/patches/phase3b_docs.py` no-op on the final tree. Source replay captures
+  nine complete-file old/new anchors against `c68b48b`, prevalidates all changes,
+  preserves newlines and writes atomically; new modules/tests are checked in directly.
+- **Visual evidence/limits:** separate `test-results\media-fullscreen-strip.png`
+  and `media-fullscreen-video.png` inspected; not a composed native screenshot.
+  An earlier silent video-only fixture paused while hidden with separate audio
+  still playing; combined audible VP8/Opus passes. Do not claim all silent video
+  keeps decoding or force resume. Manual native fullscreen/dialog/DPI/high contrast/
+  screen readers, other codecs/DRM, actual OS suspend/resume, trusted HTTPS fixtures,
+  packaged Windows/metadata verification and a Brave performance comparison are
+  NOT RUN. No daily-driver recommendation. The owner-profile desktop launcher smoke
+  was not repeated; isolated production-instance checks verify launch/restart/close.
+- **Safety:** fixtures/profiles use `%TEMP%\void-horizon-media-*` and existing
+  isolated suites. Canvas and a synthetic oscillator generate the clip without
+  microphone/camera/display permissions or external media. Test-only native
+  occlusion mitigation is confined to the existing harness. One hung media fixture
+  was stopped after checking its exact command line; no unrelated process was
+  killed. No owner/Brave profile, Downloads, clipboard, ACLs, certificates, proxy,
+  DNS or OS sleep changes. Fixture leftovers remain for inspection because Electron
+  holds handles until exit. Electron/Git sandbox restrictions used approved native
+  execution and metadata access, without weakening production security.
+- **Next coherent slice — Phase 3c explicit bookmark import:** provide a user-chosen
+  local bookmark HTML import with bounded parsing, preview/counts, duplicate policy
+  and explicit confirmation before atomic persistence. Treat URLs/titles as hostile;
+  reject unsupported/private-network schemes and never turn them into clear-web search
+  requests. Test malformed/oversized files, duplicate and hostile entries, recovery,
+  profile/private isolation, Shield on opening and unchanged playing documents.
+  No password import, silent Brave profile reads or default-browser changes. Update
+  README/architecture/tracker and commit a verified milestone. Later slices still
+  need download polish, accessibility/DPI, bounded diagnostics and measured performance.
+  Phase 2 scheduled updates, grant-permission UI, private-window controls and HTTPS
+  coverage remain outstanding before daily-driver gates.
+- **Reproduce:** from `C:\Void Horizon`, run `npm run typecheck`, `npm run lint`,
+  then `npm test`; targeted path is `npm run build` then `npm run test:media`.
+  Media suite opens/resizes/minimizes native fixture windows. A development launch
+  (`npm start`) supports F11, Escape and Find / Zoom → Window fullscreen; website
+  top-frame Fullscreen API controls enter the dedicated origin/Exit layout.
+
 ## 2026-10-10 — Session 8 (Codex): Phase 3a native find and per-tab zoom
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `4c32d82`

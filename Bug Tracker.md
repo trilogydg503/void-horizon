@@ -28,7 +28,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** Fullscreen cleanup registered its destroyed listener before TabManager's ownership-removal listener; leaving native fullscreen synchronously causes resize/publication.
 - **Fix:** Register fullscreen tracking after the tab's destroyed ownership handler, while still attaching before any navigation. Removal then precedes fullscreen callbacks.
 - **Verification:** Automated PASS: real owner destruction and renderer crash restore controls/bounds without exception; ten create/close cycles leave no fullscreen handlers or owner gates. `npm run test:media` (13/13) and full `npm test` pass on Windows.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `be10079`.
 
 ## BUG-021 — Upstream: denied fullscreen promises remain pending
 
@@ -60,7 +60,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** There is no app handling for HTML fullscreen events or a fullscreen-specific view layout.
 - **Fix:** FullscreenController owns native/page state and lifecycle. Active top-frame permissions, controlled resize and a 40px trusted origin/Exit strip replace the normal 132px chrome inset during page fullscreen. Escape uses a fixed isolated-world DOM exit; browser state is reclaimed immediately.
 - **Verification:** Automated PASS: actual UI/page native bounds, origin, Exit/Escape, F11/maximized restoration, tab switch/navigation/popup close, private teardown and playing VP8/Opus/PCM. Separate strip and video captures inspected. `npm run test:media` (13/13) and full `npm test` pass; composed native appearance/DPI remain NOT RUN.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `be10079`.
 
 ## BUG-019 — Toolbar panel buttons overflow the minimum-width window
 

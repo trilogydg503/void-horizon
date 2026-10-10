@@ -1,0 +1,244 @@
+/**
+ * Deterministic multi-origin fixture server for the Shield spike.
+ *
+ * One HTTP server, routed by Host header. Chromium resolves every
+ * `*.localhost` name to loopback without DNS, so `site.localhost`,
+ * `cdn.localhost`, `ads.localhost` and `tracker.localhost` are distinct
+ * origins and hostnames without any test-only browser flags.
+ *
+ * Every request and WebSocket upgrade the server *receives* is recorded, so
+ * tests assert on real server-observed traffic, not on blocker counters.
+ */
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+export interface ObservedRequest {
+  readonly host: string;
+  readonly path: string;
+  readonly token: string | null;
+  readonly kind: 'http' | 'upgrade';
+}
+
+export const FIXTURE_HOSTS = ['site', 'cdn', 'ads', 'tracker'] as const;
+
+/** Filter rules the spike Shield runs with. */
+export const FIXTURE_FILTERS = [
+  '! VOID HORIZON spike fixture list (test-only)',
+  '||ads.localhost^',
+  '||tracker.localhost^',
+  'site.localhost###ad-banner',
+  '##.sponsored',
+  '##.late-ad',
+].join('\n');
+
+export class FixtureServer {
+  readonly observed: ObservedRequest[] = [];
+  private readonly server: http.Server;
+  private portNumber = 0;
+
+  constructor() {
+    this.server = http.createServer((req, res) => this.handle(req, res));
+    this.server.on('upgrade', (req, socket) => {
+      this.record(req, 'upgrade');
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+    });
+  }
+
+  get port(): number {
+    return this.portNumber;
+  }
+
+  origin(host: (typeof FIXTURE_HOSTS)[number]): string {
+    return `http://${host}.localhost:${this.portNumber}`;
+  }
+
+  /** Listen dual-stack: Chromium may resolve *.localhost to ::1 or 127.0.0.1. */
+  async start(): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      this.server.once('error', reject);
+      this.server.listen({ port: 0, host: '::', ipv6Only: false }, () => resolve());
+    });
+    this.portNumber = (this.server.address() as AddressInfo).port;
+  }
+
+  async stop(): Promise<void> {
+    this.server.closeAllConnections();
+    await new Promise<void>((resolve) => this.server.close(() => resolve()));
+  }
+
+  /** Requests observed for one scenario token, optionally on one host. */
+  seen(token: string, host?: string): ObservedRequest[] {
+    return this.observed.filter((r) => r.token === token && (host === undefined || r.host === host));
+  }
+
+  private record(req: http.IncomingMessage, kind: ObservedRequest['kind']): URL {
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'unknown'}`);
+    this.observed.push({
+      host: url.hostname.replace(/\.localhost$/, ''),
+      path: url.pathname,
+      token: url.searchParams.get('t'),
+      kind,
+    });
+    return url;
+  }
+
+  private handle(req: http.IncomingMessage, res: http.ServerResponse): void {
+    const url = this.record(req, 'http');
+    const host = url.hostname.replace(/\.localhost$/, '');
+    const token = url.searchParams.get('t') ?? '';
+    const route = `${host}${url.pathname}`;
+    const page = PAGES[route];
+    if (page !== undefined) {
+      const headers: http.OutgoingHttpHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
+      if (route === 'site/basic.html') {
+        headers['set-cookie'] = `vh_fixture=${encodeURIComponent(token)}; Path=/; SameSite=Lax`;
+      }
+      res.writeHead(200, headers);
+      res.end(page(this, token));
+      return;
+    }
+    switch (route) {
+      case 'site/sw.js':
+        res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+        res.end(serviceWorker(this, token));
+        return;
+      case 'cdn/redirect':
+        res.writeHead(302, { location: `${this.origin('ads')}/redirected.js?t=${token}`, 'cache-control': 'no-store' });
+        res.end();
+        return;
+      case 'cdn/tone.wav':
+        res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'no-store' });
+        res.end(toneWav());
+        return;
+      default:
+        if (url.pathname.endsWith('.js')) {
+          res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+          res.end(`/* ${route} */`);
+        } else if (url.pathname.endsWith('.png') || url.pathname.endsWith('.gif')) {
+          res.writeHead(200, { 'content-type': 'image/gif', 'cache-control': 'no-store' });
+          res.end(PIXEL_GIF);
+        } else {
+          res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
+          res.end('ok');
+        }
+    }
+  }
+}
+
+type PageBuilder = (server: FixtureServer, token: string) => string;
+
+const PAGES: Record<string, PageBuilder> = {
+  'site/basic.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>basic</title>
+<script src="${s.origin('ads')}/ad.js?t=${t}"></script>
+<script src="${s.origin('cdn')}/redirect?t=${t}"></script>
+</head><body>
+<img src="${s.origin('tracker')}/pixel.gif?t=${t}">
+<img id="ok" src="${s.origin('cdn')}/ok.png?t=${t}">
+<iframe src="${s.origin('cdn')}/frame.html?t=${t}"></iframe>
+<div id="ad-banner">ad banner</div>
+<div class="sponsored">sponsored</div>
+<div id="content">real content</div>
+<script>
+  setTimeout(() => {
+    const late = document.createElement('div');
+    late.className = 'late-ad';
+    late.textContent = 'late ad';
+    document.body.appendChild(late);
+  }, 300);
+  try { new WebSocket('ws://ads.localhost:${s.port}/ws?t=${t}'); } catch (e) {}
+  try { new WebSocket('ws://cdn.localhost:${s.port}/ws?t=${t}'); } catch (e) {}
+  fetch('${s.origin('tracker')}/beacon?t=${t}', { mode: 'no-cors' }).catch(() => {});
+  fetch('${s.origin('cdn')}/allowed-fetch?t=${t}', { mode: 'no-cors' }).catch(() => {});
+</script>
+</body></html>`,
+
+  'cdn/frame.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>frame</title></head><body>
+<script src="${s.origin('ads')}/frame-ad.js?t=${t}"></script>
+<img src="${s.origin('cdn')}/frame-ok.png?t=${t}">
+</body></html>`,
+
+  'site/popup-opener.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>opener</title>
+<style>#pop { position: fixed; left: 0; top: 0; width: 300px; height: 200px; }</style>
+</head><body>
+<button id="pop" onclick="window.open('${s.origin('site')}/popup.html?t=${t}')">open popup</button>
+<script>
+  window.addEventListener('load', () => {
+    const w = window.open('${s.origin('site')}/unsolicited.html?t=${t}');
+    window.__unsolicited = w === null ? 'null' : 'window';
+  });
+</script>
+</body></html>`,
+
+  'site/popup.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>popup</title>
+<script src="${s.origin('ads')}/popup-ad.js?t=${t}"></script>
+</head><body>
+<img src="${s.origin('cdn')}/popup-ok.png?t=${t}">
+<script>document.title = 'popup opener:' + (window.opener ? 'yes' : 'no');</script>
+</body></html>`,
+
+  'site/unsolicited.html': () => `<!doctype html><title>unsolicited</title>`,
+
+  'site/media.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>media</title></head><body>
+<audio id="a" src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>
+</body></html>`,
+
+  'site/sw-page.html': (_s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>sw</title></head><body>
+<script>
+  window.__sw = 'pending';
+  navigator.serviceWorker.register('/sw.js?t=${t}')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => { window.__sw = 'ready'; })
+    .catch((e) => { window.__sw = 'error: ' + e; });
+</script>
+</body></html>`,
+
+  'site/perm.html': () => `<!doctype html><title>perm</title><body>permissions</body>`,
+
+  'site/nav.html': () => `<!doctype html><title>nav</title><body>navigation policy</body>`,
+};
+
+function serviceWorker(s: FixtureServer, t: string): string {
+  return `
+self.addEventListener('install', (event) => {
+  event.waitUntil(Promise.allSettled([
+    fetch('${s.origin('ads')}/sw-ad.js?t=${t}', { mode: 'no-cors' }),
+    fetch('${s.origin('cdn')}/sw-ok.js?t=${t}', { mode: 'no-cors' }),
+  ]));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+`;
+}
+
+const PIXEL_GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+
+/** 2 s, 440 Hz, 16-bit mono PCM WAV at 8 kHz. */
+function toneWav(): Buffer {
+  const sampleRate = 8000;
+  const samples = sampleRate * 2;
+  const data = Buffer.alloc(samples * 2);
+  for (let i = 0; i < samples; i += 1) {
+    data.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 8000), i * 2);
+  }
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0, 'ascii');
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write('WAVE', 8, 'ascii');
+  header.write('fmt ', 12, 'ascii');
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36, 'ascii');
+  header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}

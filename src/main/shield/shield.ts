@@ -1,0 +1,101 @@
+import { parse as parseDomain } from 'tldts';
+import { ElectronBlocker, fromElectronDetails } from './ghostery';
+
+/** A filter list's text plus where it came from (shown in Shield diagnostics). */
+export interface FilterListSource {
+  readonly name: string;
+  readonly text: string;
+}
+
+export type ShieldDecision =
+  | { readonly action: 'allow' }
+  | { readonly action: 'block'; readonly rule: string | undefined }
+  | { readonly action: 'redirect'; readonly redirectURL: string; readonly rule: string | undefined };
+
+/** DOM features reported by the cosmetic preload after first paint. */
+export interface DomFeatures {
+  readonly classes: readonly string[];
+  readonly hrefs: readonly string[];
+  readonly ids: readonly string[];
+}
+
+export interface CosmeticResult {
+  readonly styles: string;
+  /** Scriptlet bodies the engine produced but VOID HORIZON refused to run. */
+  readonly droppedScripts: number;
+}
+
+/**
+ * Horizon Shield's filter engine. Wraps Ghostery's engine and exposes only
+ * decisions; it never registers Electron hooks itself (see `pipeline.ts`).
+ */
+export class HorizonShield {
+  private constructor(
+    private readonly engine: ElectronBlocker,
+    readonly lists: readonly string[],
+  ) {}
+
+  static fromLists(sources: readonly FilterListSource[]): HorizonShield {
+    const text = sources.map((source) => source.text).join('\n');
+    const engine = ElectronBlocker.parse(text, {
+      loadNetworkFilters: true,
+      loadCosmeticFilters: true,
+      loadGenericCosmeticsFilters: true,
+      enableMutationObserver: true,
+      loadCSPFilters: true,
+    });
+    return new HorizonShield(engine, sources.map((source) => source.name));
+  }
+
+  /** Network decision for one request. Top-level documents are never blocked by the engine. */
+  decide(details: Electron.OnBeforeRequestListenerDetails): ShieldDecision {
+    const request = fromElectronDetails(details);
+    if (request.type === 'other') {
+      request.guessTypeOfRequest();
+    }
+    if (request.isMainFrame()) {
+      return { action: 'allow' };
+    }
+    const { match, redirect, filter } = this.engine.match(request);
+    const rule = filter?.toString();
+    if (redirect !== undefined) {
+      return { action: 'redirect', redirectURL: redirect.dataUrl, rule };
+    }
+    return match ? { action: 'block', rule } : { action: 'allow' };
+  }
+
+  /** CSP injection for documents (engine `$csp` rules). */
+  onHeadersReceived(
+    details: Electron.OnHeadersReceivedListenerDetails,
+    callback: (response: Electron.HeadersReceivedResponse) => void,
+  ): void {
+    this.engine.onHeadersReceived(details, callback);
+  }
+
+  /**
+   * Element-hiding CSS for a top-level document. Scriptlets are deliberately
+   * not executed: no scriptlet resources are loaded, and any script the engine
+   * still returns is counted and dropped.
+   */
+  cosmeticsFor(url: string, dom: DomFeatures | undefined): CosmeticResult {
+    const parsed = parseDomain(url);
+    const firstRun = dom === undefined;
+    const { active, styles, scripts } = this.engine.getCosmeticsFilters({
+      url,
+      hostname: parsed.hostname ?? '',
+      domain: parsed.domain ?? '',
+      classes: dom ? [...dom.classes] : undefined,
+      hrefs: dom ? [...dom.hrefs] : undefined,
+      ids: dom ? [...dom.ids] : undefined,
+      getBaseRules: firstRun,
+      getInjectionRules: firstRun,
+      getExtendedRules: false,
+      getRulesFromHostname: firstRun,
+      getRulesFromDOM: !firstRun,
+    });
+    if (!active) {
+      return { styles: '', droppedScripts: 0 };
+    }
+    return { styles, droppedScripts: scripts.length };
+  }
+}

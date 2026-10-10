@@ -1,0 +1,237 @@
+import { WebContentsView, type BaseWindow, type WebContents } from 'electron';
+import {
+  isAllowedPopupTarget,
+  isAllowedSubframeNavigation,
+  isAllowedTopLevelNavigation,
+} from './navigation-policy';
+import { isProtectedProfile, type BrowsingProfile } from './profiles';
+
+/** webPreferences for every untrusted website view. Never weakened for compatibility. */
+export const WEBSITE_WEB_PREFERENCES = {
+  nodeIntegration: false,
+  nodeIntegrationInSubFrames: false,
+  nodeIntegrationInWorker: false,
+  contextIsolation: true,
+  sandbox: true,
+  webSecurity: true,
+  allowRunningInsecureContent: false,
+  experimentalFeatures: false,
+  webviewTag: false,
+  navigateOnDragDrop: false,
+  safeDialogs: true,
+} as const satisfies Electron.WebPreferences;
+
+/** How long a real input event lets the page open one popup (Chromium uses ~5 s). */
+const USER_ACTIVATION_MS = 5000;
+const ACTIVATING_INPUT = new Set<string>(['mouseDown', 'keyDown', 'rawKeyDown', 'touchStart', 'gestureTap']);
+const POPUP_LOG_LIMIT = 100;
+
+const websiteContents = new WeakSet<WebContents>();
+
+/** True only for website tab contents created by a TabManager. */
+export function isWebsiteTab(contents: WebContents): boolean {
+  return websiteContents.has(contents);
+}
+
+export interface Tab {
+  readonly id: number;
+  readonly profile: BrowsingProfile;
+  readonly view: WebContentsView;
+  readonly contents: WebContents;
+  readonly openerId: number | undefined;
+  lastUserActivation: number;
+}
+
+export interface PopupDecision {
+  readonly openerId: number;
+  readonly url: string;
+  readonly disposition: string;
+  readonly allowed: boolean;
+  readonly reason: 'user-activation' | 'no-user-activation' | 'scheme';
+  readonly time: number;
+}
+
+export class TabManager {
+  private readonly tabs = new Map<number, Tab>();
+  private activeId: number | undefined;
+  private readonly popupDecisions: PopupDecision[] = [];
+  private readonly onResize = (): void => this.layout();
+
+  constructor(private readonly window: BaseWindow) {
+    window.on('resize', this.onResize);
+  }
+
+  get all(): readonly Tab[] {
+    return [...this.tabs.values()];
+  }
+
+  get active(): Tab | undefined {
+    return this.activeId === undefined ? undefined : this.tabs.get(this.activeId);
+  }
+
+  get popupLog(): readonly PopupDecision[] {
+    return this.popupDecisions;
+  }
+
+  /** Create an empty tab in a protected profile. Navigate it with `navigate`. */
+  createTab(profile: BrowsingProfile, { activate = true } = {}): Tab {
+    if (!isProtectedProfile(profile)) {
+      throw new Error('Tabs may only use protected profiles');
+    }
+    const view = new WebContentsView({
+      webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: profile.session },
+    });
+    const tab = this.adopt(profile, view, undefined);
+    if (activate) {
+      this.activate(tab.id);
+    }
+    return tab;
+  }
+
+  /** Browser-initiated navigation (address bar, restore). Applies the same scheme policy as page navigations. */
+  async navigate(tab: Tab, url: string): Promise<void> {
+    if (!isAllowedTopLevelNavigation(url)) {
+      throw new Error(`Blocked navigation to unsupported scheme: ${url}`);
+    }
+    await tab.contents.loadURL(url);
+  }
+
+  activate(id: number): void {
+    if (!this.tabs.has(id)) {
+      return;
+    }
+    this.activeId = id;
+    this.layout();
+  }
+
+  /** Close a tab and resolve once its webContents is destroyed. */
+  closeTab(id: number): Promise<void> {
+    const tab = this.tabs.get(id);
+    if (tab === undefined) {
+      return Promise.resolve();
+    }
+    const destroyed = new Promise<void>((resolve) => {
+      if (tab.contents.isDestroyed()) {
+        resolve();
+      } else {
+        tab.contents.once('destroyed', () => resolve());
+      }
+    });
+    this.window.contentView.removeChildView(tab.view);
+    this.forget(id);
+    if (!tab.contents.isDestroyed()) {
+      tab.contents.close();
+    }
+    return destroyed;
+  }
+
+  async closeAll(): Promise<void> {
+    await Promise.all([...this.tabs.keys()].map((id) => this.closeTab(id)));
+  }
+
+  dispose(): void {
+    this.window.off('resize', this.onResize);
+  }
+
+  private adopt(profile: BrowsingProfile, view: WebContentsView, openerId: number | undefined): Tab {
+    const contents = view.webContents;
+    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0 };
+    websiteContents.add(contents);
+    this.tabs.set(tab.id, tab);
+
+    contents.setWindowOpenHandler((details) => this.handleWindowOpen(tab, details));
+    contents.on('will-frame-navigate', (event) => {
+      const allowed = event.isMainFrame
+        ? isAllowedTopLevelNavigation(event.url)
+        : isAllowedSubframeNavigation(event.url);
+      if (!allowed) {
+        event.preventDefault();
+      }
+    });
+    contents.on('will-redirect', (event) => {
+      if (event.isMainFrame && !isAllowedTopLevelNavigation(event.url)) {
+        event.preventDefault();
+      }
+    });
+    contents.on('input-event', (_event, input) => {
+      if (ACTIVATING_INPUT.has(input.type)) {
+        tab.lastUserActivation = Date.now();
+      }
+    });
+    contents.once('destroyed', () => {
+      if (this.tabs.get(tab.id) === tab) {
+        this.window.contentView.removeChildView(view);
+        this.forget(tab.id);
+      }
+    });
+
+    view.setVisible(false);
+    this.window.contentView.addChildView(view);
+    return tab;
+  }
+
+  private handleWindowOpen(opener: Tab, details: Electron.HandlerDetails): Electron.WindowOpenHandlerResponse {
+    const activated = Date.now() - opener.lastUserActivation <= USER_ACTIVATION_MS;
+    let reason: PopupDecision['reason'] = 'user-activation';
+    if (!activated) {
+      reason = 'no-user-activation';
+    } else if (!isAllowedPopupTarget(details.url)) {
+      reason = 'scheme';
+    }
+    const allowed = reason === 'user-activation';
+    this.recordPopup({
+      openerId: opener.id,
+      url: details.url,
+      disposition: details.disposition,
+      allowed,
+      reason,
+      time: Date.now(),
+    });
+    if (!allowed) {
+      return { action: 'deny' };
+    }
+    // One gesture opens at most one popup.
+    opener.lastUserActivation = 0;
+    return {
+      action: 'allow',
+      outlivesOpener: true,
+      createWindow: (options) => {
+        const guest = (options as { webContents?: WebContents }).webContents;
+        const view = new WebContentsView({
+          ...(guest !== undefined ? { webContents: guest } : {}),
+          webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session },
+        });
+        const tab = this.adopt(opener.profile, view, opener.id);
+        this.activate(tab.id);
+        return view.webContents;
+      },
+    };
+  }
+
+  private recordPopup(decision: PopupDecision): void {
+    this.popupDecisions.push(decision);
+    if (this.popupDecisions.length > POPUP_LOG_LIMIT) {
+      this.popupDecisions.shift();
+    }
+  }
+
+  private forget(id: number): void {
+    this.tabs.delete(id);
+    if (this.activeId === id) {
+      const next = [...this.tabs.keys()].at(-1);
+      this.activeId = next;
+      this.layout();
+    }
+  }
+
+  private layout(): void {
+    const { width, height } = this.window.getContentBounds();
+    for (const tab of this.tabs.values()) {
+      const isActive = tab.id === this.activeId;
+      if (isActive) {
+        tab.view.setBounds({ x: 0, y: 0, width, height });
+      }
+      tab.view.setVisible(isActive);
+    }
+  }
+}

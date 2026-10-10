@@ -1,0 +1,48 @@
+/**
+ * Static guard for Electron's single-listener webRequest semantics: a second
+ * `webRequest.onBeforeRequest(...)` anywhere would silently replace Horizon
+ * Shield. Only the owning modules may register hooks, IPC handlers, or preloads.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+const SRC = path.join(ROOT, 'src');
+
+function sourceFiles(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return sourceFiles(full);
+    }
+    return entry.name.endsWith('.ts') ? [full] : [];
+  });
+}
+
+function filesMatching(pattern: RegExp): string[] {
+  return sourceFiles(SRC)
+    .filter((file) => pattern.test(fs.readFileSync(file, 'utf8')))
+    .map((file) => path.relative(ROOT, file).split(path.sep).join('/'));
+}
+
+test('only the policy pipeline registers webRequest listeners', () => {
+  assert.deepEqual(filesMatching(/webRequest\s*\.\s*on[A-Z]/), ['src/main/shield/pipeline.ts']);
+});
+
+test('only cosmetics.ts registers ipcMain handlers', () => {
+  assert.deepEqual(filesMatching(/ipcMain\s*\.\s*(handle|on|once)\s*\(/), ['src/main/shield/cosmetics.ts']);
+});
+
+test('only profiles.ts registers preload scripts', () => {
+  assert.deepEqual(filesMatching(/registerPreloadScript\s*\(/), ['src/main/profiles.ts']);
+});
+
+test('Ghostery enableBlockingInSession is never used', () => {
+  assert.deepEqual(filesMatching(/\.\s*enableBlockingInSession\s*\(/), []);
+});
+
+test('the Ghostery package is imported only through shield/ghostery.ts', () => {
+  assert.deepEqual(filesMatching(/from '@ghostery\/adblocker-electron'/), ['src/main/shield/ghostery.ts']);
+});

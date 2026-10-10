@@ -55,6 +55,7 @@ function render(state: BrowserState): void {
   renderShield(state, active);
   renderDownloads(state);
   renderLibrary(state);
+  renderPageTools(state);
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
 }
 
@@ -73,6 +74,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   const label = element('shield');
   label.textContent = !protecting ? 'Horizon Shield · OFF · filter lists failed to load'
     : siteOff ? `Horizon Shield · Off for ${site}` : shield.mode === 'strict' ? 'Horizon Shield · Strict' : `Horizon Shield · On · ${names}`;
+  label.title = label.textContent;
   label.classList.toggle('off', !protecting);
   label.classList.toggle('site-off', siteOff);
   label.setAttribute('aria-expanded', String(state.panelOpen));
@@ -82,7 +84,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';
 
-  const anyPanel = state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen;
+  const anyPanel = state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen || state.pageToolsPanelOpen;
   document.documentElement.classList.toggle('overlay', anyPanel);
   element('backdrop').hidden = !anyPanel;
   const panel = element('shield-panel');
@@ -135,6 +137,7 @@ address.addEventListener('input', () => { editing = true; if (current?.activeId)
 // Capture phase: Escape discards an address edit first; otherwise it stops a loading page.
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
+  if (current?.pageToolsPanelOpen) { event.preventDefault(); void command({ action: 'page-tools-panel', open: false }); return; }
   if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
   if (event.target === address && id && (editing || drafts.has(id))) {
@@ -154,7 +157,7 @@ element<HTMLSelectElement>('provider').addEventListener('change', (event) => {
 });
 const activeTab = (): TabView | undefined => current?.tabs.find((tab) => tab.id === current?.activeId);
 element('shield').addEventListener('click', () => { void command({ action: 'shield-panel', open: !current?.panelOpen }); });
-element('backdrop').addEventListener('click', () => { void command({ action: 'shield-panel', open: false }); });
+element('backdrop').addEventListener('click', () => { void command({ action: current?.pageToolsPanelOpen ? 'page-tools-panel' : 'shield-panel', open: false }); });
 element('panel-toggle').addEventListener('click', () => {
   const tab = activeTab();
   if (tab) void command({ action: 'shield-site', id: tab.id, enabled: tab.shieldOff });
@@ -302,6 +305,49 @@ element('history-search').addEventListener('input', (event) => {
 element('history-clear').addEventListener('click', () => { confirmingClear = true; if (current) render(current); element('history-clear-confirm').focus(); });
 element('history-clear-cancel').addEventListener('click', () => { confirmingClear = false; if (current) render(current); });
 element('history-clear-confirm').addEventListener('click', () => { confirmingClear = false; void command({ action: 'history-clear' }); });
+
+let findTab: number | null = null;
+function renderPageTools(state: BrowserState): void {
+  const panel = element('page-tools-panel');
+  const opening = panel.hidden && state.pageToolsPanelOpen;
+  panel.hidden = !state.pageToolsPanelOpen;
+  element('page-tools').setAttribute('aria-expanded', String(state.pageToolsPanelOpen));
+  const tools = state.pageTools;
+  const field = element<HTMLInputElement>('page-find');
+  if (findTab !== state.activeId || document.activeElement !== field || field.value === tools.query) field.value = tools.query;
+  findTab = state.activeId;
+  field.disabled = !tools.available;
+  element<HTMLInputElement>('page-match-case').checked = tools.matchCase;
+  element<HTMLInputElement>('page-match-case').disabled = !tools.available;
+  element('page-results').textContent = !tools.available ? 'Open a page to find text or change its zoom.'
+    : tools.searching ? 'Searching…' : !tools.query ? 'Find text on this page.' : tools.matches === 0 ? 'No matches.' : `${tools.activeMatch} of ${tools.matches} matches`;
+  for (const id of ['page-next', 'page-previous']) element<HTMLButtonElement>(id).disabled = !tools.available || !tools.query || tools.searching || tools.matches === 0;
+  element('page-zoom-percent').textContent = `${tools.zoomPercent}%`;
+  element<HTMLButtonElement>('page-zoom-in').disabled = !tools.available || tools.zoomPercent >= 500;
+  element<HTMLButtonElement>('page-zoom-out').disabled = !tools.available || tools.zoomPercent <= 25;
+  element<HTMLButtonElement>('page-zoom-reset').disabled = !tools.available || tools.zoomPercent === 100;
+  if (opening) (tools.available ? field : element('page-tools-close')).focus();
+}
+element('page-tools').addEventListener('click', () => { void command({ action: 'page-tools-panel', open: !current?.pageToolsPanelOpen }); });
+element('page-tools-close').addEventListener('click', () => { void command({ action: 'page-tools-panel', open: false }); });
+const submitFind = (): void => {
+  const tab = activeTab();
+  if (tab) void command({ action: 'page-find', id: tab.id, query: element<HTMLInputElement>('page-find').value, matchCase: element<HTMLInputElement>('page-match-case').checked });
+};
+element('page-find').addEventListener('input', submitFind);
+element('page-match-case').addEventListener('change', submitFind);
+const nextMatch = (forward: boolean): void => {
+  const tab = activeTab();
+  if (tab) void command({ action: 'page-find-next', id: tab.id, forward });
+};
+element('page-find').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); nextMatch(!event.shiftKey); }
+});
+element('page-next').addEventListener('click', () => nextMatch(true));
+element('page-previous').addEventListener('click', () => nextMatch(false));
+for (const direction of ['in', 'out', 'reset'] as const) element(`page-zoom-${direction}`).addEventListener('click', () => {
+  const tab = activeTab(); if (tab) void command({ action: 'page-zoom', id: tab.id, direction });
+});
 
 horizon.subscribe(render);
 void command({ action: 'state' });

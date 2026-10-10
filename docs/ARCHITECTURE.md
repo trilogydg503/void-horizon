@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 2d dormant normal-session restore implemented** (2026-10-10). This document records only what
+> Status: **Phase 3a native find and per-tab zoom implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -636,6 +636,43 @@ owner's live desktop, Chromium's native occlusion calculation marked a visible, 
 suite window hidden. Every view reported `visibilityState: "hidden"`, input was dropped
 and `capturePage` had no frame. Production keeps the Chromium default. Screenshots go
 through `captureArtifact` and never decide a behavior result.
+
+## Phase 3a native page tools (Codex)
+
+`page-tools.ts` owns bounded in-memory per-tab find state and native event listeners.
+The trusted panel sends exact payloads: a positive tab ID, query ≤512 characters and
+case option, next direction, or a fixed zoom action. Main requires the active owned
+tab; the existing sender/main-frame checks apply. Dormant/fresh views remain unloaded.
+There is no remote preload, page script injection or downloaded search code.
+
+Chromium's `found-in-page` supplies real match ordinals/counts. Only the latest request
+ID can update state; cancelled or superseded events are ignored. Initial calls use
+`findNext: true`, subsequent matches `false`, per the
+[Electron WebContents API](https://www.electronjs.org/docs/latest/api/web-contents).
+Close/switch/clear uses `stopFindInPage('clearSelection')`, never activateSelection.
+Real main-frame navigation and renderer crash reset queries; fragment navigation does
+not. A bounded query survives panel close/tab switching in memory only. Closing tabs
+and shells disposes listeners and drops state; nothing is written to normal/private
+profiles or sent to search providers.
+
+Website preferences use Electron 44's `zoomMode: 'isolated'` from creation, including
+popup views, avoiding the default per-origin zoom shared by tabs. Native factors are
+read back, stepped/clamped to 25–500% and reset to 100%. The mode keeps zoom across
+navigation, but no app zoom persistence is implemented. New tabs/popup/private views
+start at 100%; the trusted UI stays at 100%. Ctrl+F/F3/Shift+F3/Ctrl+G and standard zoom
+shortcuts route through the shell from UI and website contents. All operations preserve
+the live document and playing media. The panel raises the transparent trusted view,
+uses text/value properties for hostile text, retains readable focus outlines and scrolls
+at minimum size. Compact labels keep all toolbar panel controls reachable.
+
+Verification: one exact/bounded IPC unit test and eight real Electron checks cover
+native frame-inclusive matches, case/no-result/literal queries, wrapping, input events,
+refocus/escape, late events, tab ownership, dormant views, same-origin/popup/private
+zoom, bounds/navigation, Shield/media continuity and twelve create/close cycles.
+BUG-018 (refocus advances match) and BUG-019 (minimum-width overflow) reproduced red
+and now pass. A UI-only minimum-window screenshot was inspected, not used as proof of
+composed native rendering. Native document viewers/canvas, full screen, DPI, screen
+readers, high contrast, real video/DRM and suspend/resume remain unverified.
 
 ## Phase 2d dormant normal-session restore (Codex)
 

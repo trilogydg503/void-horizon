@@ -143,6 +143,13 @@ export class FixtureServer {
 type PageBuilder = (server: FixtureServer, token: string) => string;
 
 const PAGES: Record<string, PageBuilder> = {
+  'site/page-tools.html': (s, t) => `<!doctype html><meta charset="utf-8"><title>Page tools fixture</title>
+<p>horizon Horizon HORIZON</p><p>&lt;img src=x onerror=alert(1)&gt;</p>
+<iframe src="${s.origin('cdn')}/page-tools-frame.html?t=${t}"></iframe>
+<div id="ad-banner">ad banner</div><script src="${s.origin('ads')}/ad.js?t=${t}"></script>
+<audio id="a" src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>
+<script>window.pageMarker = Math.random();</script>`,
+  'cdn/page-tools-frame.html': () => '<!doctype html><p>horizon</p>',
   'site/annoyance.html': (s, t) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>annoyance fixture</title>
 <script src="${s.origin('cdn')}/newsletterpopup.js?t=${t}"></script>

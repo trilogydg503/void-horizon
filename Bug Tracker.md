@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-018**
+**Next free ID: BUG-020**
 
 ## Open bug summary
 
@@ -10,7 +10,40 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 
+
 ---
+
+## BUG-019 — Toolbar panel buttons overflow the minimum-width window
+
+- **Severity:** Medium (controls become unreachable)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3a minimum-window check
+- **Environment/build:** Windows 11 Pro, Electron 44.7.0; base `d450e0d` plus page tools.
+- **Reproduction:** Use normal-profile bookmarks/history, Balanced EasyList + EasyPrivacy labels and a live HTTP page; resize to 640px content width.
+- **Expected:** Shield, Downloads, Bookmarks, History and Find / Zoom buttons stay visible and reachable.
+- **Actual:** The row extends beyond the right edge; the new panel button is unreachable.
+- **Evidence:** Real Electron element bounds assertion failed; UI-only minimum-window capture inspected.
+- **Affected files:** `src/ui/browser.css`, `src/ui/browser.ts`, `test/page-tools/run.ts`.
+- **Root cause:** Long security/Shield labels and nonshrinking buttons exceed the available row width.
+- **Fix:** Bound and truncate labels below 800px, keep full Shield text in its tooltip/accessibility text, flex the real URL and keep buttons reachable. Remove the hidden welcome layout while a panel overlays a page to avoid needless document scrolling.
+- **Verification:** Automated PASS: all five toolbar panel buttons fit inside 640px; panel fits 640×400 and focus scrolls Reset into view. UI-only capture inspected; eight page-tools checks and full suite pass. Manual DPI remains NOT RUN.
+- **Fixing commit(s):** Pending the Phase 3a implementation commit.
+
+## BUG-018 — Repeated Ctrl+F unexpectedly advances the current match
+
+- **Severity:** Low
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3a development
+- **Environment/build:** Windows 11 Pro, Electron 44.7.0; base `d450e0d` plus uncommitted page tools.
+- **Reproduction:** Find `horizon` in the page-tools fixture, move to match 4 of 4, press Ctrl+F again.
+- **Expected:** Focus/select the query and retain the current match.
+- **Actual:** The match advances to 1 of 4.
+- **Evidence:** Real Electron regression failed `1 !== 4` in `npm run test:page-tools`.
+- **Affected files:** `src/main/browser-shell.ts`, `test/page-tools/run.ts`.
+- **Root cause:** Every open-panel command called next-match, even if the panel was already open.
+- **Fix:** Resume the remembered query only when opening a closed panel. Repeated Ctrl+F only focuses/selects the field.
+- **Verification:** Automated PASS: real Ctrl+F regression retains match 4 of 4; eight page-tools checks and full `npm test` pass (93 unit plus all existing suites).
+- **Fixing commit(s):** Pending the Phase 3a implementation commit.
 
 ## BUG-017 — Restoring a page with native autoplay policy still starts muted video
 

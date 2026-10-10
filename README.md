@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 2d development preview — recoverable normal tabs.** Tabs, address/search
+> **Status: Phase 3a development preview — find-in-page and per-tab zoom.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -14,6 +14,8 @@ tracker blocking (**Horizon Shield**).
 > the previous set can be restored. Only one VOID HORIZON process runs per profile.
 > Bookmarks (☆ / Ctrl+D) and history (Ctrl+H) are saved for the normal profile.
 > Normal tabs return after restart, unloaded until you explicitly open one.
+> Find / Zoom adds native text matches, next/previous and case sensitivity, plus
+> isolated 25–500% tab zoom without reloading pages or interrupting started audio.
 > Not yet: scheduled list updates, permission prompts or folders/import. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -39,6 +41,8 @@ tracker blocking (**Horizon Shield**).
 - Normal-profile bookmarks/history and recoverable tab order, titles and selection.
   Saved tabs stay dormant after restart; **Open saved tab**, selecting a tab or Reload
   opens it through the protected navigation path (see "Session restore").
+- Find / Zoom panel (Ctrl+F): native page/frame matches, case sensitivity, next/previous,
+  clear and close; per-tab zoom persists across navigation for this run only.
 - Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
   origin, cancel, retry and explicit Show in folder; no automatic file opening
 
@@ -62,7 +66,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Scheduled (automatic) list updates; request inspector, bookmark
 folders and import, address-bar suggestions from bookmarks/history, permission prompts,
-find/zoom and packaging.
+media/fullscreen verification, accessibility/DPI, measured performance and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
@@ -98,7 +102,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + instance |
+| `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -159,7 +164,10 @@ replaces a page you already have open.
 | Ctrl+J | Open / close Downloads |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
-| Escape | In the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
+| Ctrl+F | Open Find / Zoom and focus/select the query |
+| F3 / Ctrl+G, Shift+F3 / Ctrl+Shift+G | Next / previous match; reopen the remembered query |
+| Ctrl+plus (or Ctrl+=) / Ctrl+minus / Ctrl+0 | Zoom in / out / reset the active page |
+| Escape | Close Find / Zoom and clear highlights; in the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
 are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
@@ -167,6 +175,29 @@ are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typ
 marked “Not encrypted”. Search-provider changes and tab switching do not reload media.
 Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
 until you open them. Media state is never restored.
+
+## Find and zoom
+
+Use **Find / Zoom** in the toolbar or **Ctrl+F**. Type up to 512 characters to search
+the active loaded page using Chromium's native find. **Match case**, **Next** and
+**Previous** operate on actual matches, including searchable cross-origin frames in
+the fixture. **Enter / Shift+Enter** in the query field selects the next/previous match.
+The panel shows the current ordinal and total, or No matches. Native search may not
+find text drawn into images/canvas, media or a page's custom document viewer.
+
+Clearing the query or closing the panel clears selection without clicking/activating
+page content. Escape returns focus to the page. Each tab remembers its query in memory;
+tab switches close the panel and clear highlights, and real navigation clears the query.
+F3 resumes a remembered query. Repeated Ctrl+F retains the current match. Queries are
+never sent to a search engine or saved to the profile, in normal or private sessions.
+Tools are disabled on new and dormant saved tabs; opening the panel never loads them.
+
+Zoom uses bounded steps from **25% to 500%**, independently for each tab. It persists
+across navigation within that tab; a new tab/popup starts at 100%. Browser controls
+stay at 100%. Zoom is not saved on restart. Neither search nor zoom reloads the page.
+The panel scrolls at the 640×400 minimum content size, and toolbar labels shorten
+below 800px while all panel buttons stay reachable; hover Shield for its full state.
+Manual Windows DPI, screen-reader and high-contrast checks remain outstanding.
 
 ## Profile location
 
@@ -442,11 +473,20 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **92/92**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **93/93**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
-**7/7**, restore checks **9/9** and production single-instance/restart checks **6/6**
-pass (Codex Phase 2d, full `npm test`).
+**7/7**, restore checks **9/9**, page-tools checks **8/8** and production
+single-instance/restart checks **6/6** pass (Codex Phase 3a, full `npm test`).
+Page-tools tests use fresh `%TEMP%\void-horizon-page-tools-*` profiles and local
+fixture requests, leaving only fixture files for inspection. They never touch owner
+profiles/Downloads/clipboard. `test-results\page-tools-minimum.png` is a UI-only
+capture inspected at the minimum content size. Native matches include a cross-origin
+frame; tests exercise query input, shortcuts, refocus, wrap/case/no-result/literal
+text, stale events, per-tab ownership, dormant views, independent same-origin/popup/
+private zoom, navigation, bounds, media/Shield continuity and listener disposal.
+BUG-018/019 reproduced failing and now pass. Manual screen readers, Windows DPI/high
+contrast, composed fullscreen rendering, real video/DRM and suspend/resume are NOT RUN.
 Restore checks use fresh `%TEMP%\void-horizon-restore-*` profiles and loopback servers;
 they never read or write the owner's normal session file. Results are in
 `test-results\restore-results.json`; UI-only captures are `restore-ready.png` and

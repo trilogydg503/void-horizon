@@ -10,9 +10,12 @@ export type BrowserCommand =
   | { action: 'search-provider'; provider: SearchProvider }
   | { action: 'shield-site'; id: number; enabled: boolean }
   | { action: 'shield-mode'; mode: ShieldMode }
-  | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel'; open: boolean }
+  | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
   | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
-  | { action: 'history-search'; query: string };
+  | { action: 'history-search'; query: string }
+  | { action: 'page-find'; id: number; query: string; matchCase: boolean }
+  | { action: 'page-find-next'; id: number; forward: boolean }
+  | { action: 'page-zoom'; id: number; direction: 'in' | 'out' | 'reset' };
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
@@ -72,7 +75,12 @@ export interface LibraryState {
   saved: boolean;
   notice: string;
 }
+export interface PageToolsState {
+  available: boolean; query: string; matchCase: boolean; matches: number; activeMatch: number;
+  searching: boolean; zoomPercent: number;
+}
 export interface BrowserState {
+  pageTools: PageToolsState; pageToolsPanelOpen: boolean;
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
@@ -115,11 +123,25 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,enabled,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && typeof record['enabled'] === 'boolean')
         return { action: 'shield-site', id: record['id'] as number, enabled: record['enabled'] };
       break;
+    case 'page-find':
+      if (keys === 'action,id,matchCase,query' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 &&
+        typeof record['query'] === 'string' && record['query'].length <= 512 && typeof record['matchCase'] === 'boolean')
+        return { action: 'page-find', id: record['id'] as number, query: record['query'], matchCase: record['matchCase'] };
+      break;
+    case 'page-find-next':
+      if (keys === 'action,forward,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && typeof record['forward'] === 'boolean')
+        return { action: 'page-find-next', id: record['id'] as number, forward: record['forward'] };
+      break;
+    case 'page-zoom':
+      if (keys === 'action,direction,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 &&
+        (record['direction'] === 'in' || record['direction'] === 'out' || record['direction'] === 'reset'))
+        return { action: 'page-zoom', id: record['id'] as number, direction: record['direction'] };
+      break;
     case 'history-search':
       if (keys === 'action,query' && typeof record['query'] === 'string' && record['query'].length <= 200)
         return { action: 'history-search', query: record['query'] };
       break;
-    case 'shield-panel': case 'downloads-panel': case 'bookmarks-panel': case 'history-panel':
+    case 'shield-panel': case 'downloads-panel': case 'bookmarks-panel': case 'history-panel': case 'page-tools-panel':
       if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: record['action'], open: record['open'] };
       break;
     case 'search-provider':

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { BaseWindow, WebContentsView, session, type Input } from 'electron';
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
+import { PageTools } from './page-tools';
 import { type BookmarkStore, libraryUrl } from './bookmarks';
 import type { HistoryStore } from './history';
 import type { SessionStore } from './session-restore';
@@ -15,7 +16,7 @@ import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 
 const DEFAULT_MESSAGE = 'Development preview';
-type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history';
+type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools';
 /** Normal-profile bookmarks and history; private windows never receive them. */
 export interface Library { readonly bookmarks: BookmarkStore; readonly history: HistoryStore }
 
@@ -37,6 +38,7 @@ export class BrowserShell {
   private publishTimer: NodeJS.Timeout | undefined;
   private panel: PanelKind | undefined;
   private historyQuery = '';
+  private readonly pageTools = new PageTools(() => this.publish());
   private readonly unregisterDownloads: () => void;
   private readonly downloadOwner: number;
 
@@ -88,7 +90,7 @@ export class BrowserShell {
       });
     });
     this.window.on('closed', () => {
-      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); clearTimeout(this.publishTimer); this.tabs.dispose();
+      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
       this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
@@ -125,6 +127,7 @@ export class BrowserShell {
   state(): BrowserState {
     const panel = this.openPanel();
     return {
+      pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
       tabs: this.tabs.all.map((tab) => {
         const url = tab.restore?.url ?? tab.contents.getURL();
         const site = tab.restorePending ? null : siteOf(url) ?? null;
@@ -153,6 +156,23 @@ export class BrowserShell {
     if (command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
     switch (command.action) {
       case 'state': break;
+      case 'page-tools-panel': {
+        const opening = command.open && this.openPanel() !== 'page-tools';
+        this.setPanel(command.open, 'page-tools');
+        if (opening && this.pageTools.available(tab)) this.pageTools.next(tab, true);
+        if (!command.open) {
+          if (this.pageTools.available(tab)) tab.contents.focus(); else this.focusAddress();
+        }
+        break;
+      }
+      case 'page-find': case 'page-find-next': case 'page-zoom':
+        if (!tab || tab.id !== command.id || !this.tabs.has(command.id)) throw new Error('Page tools require the active owned tab');
+        if (!this.pageTools.available(tab)) break;
+        if (command.action !== 'page-zoom' && this.openPanel() !== 'page-tools') throw new Error('Find panel is closed');
+        if (command.action === 'page-find') this.pageTools.find(tab, command.query, command.matchCase);
+        else if (command.action === 'page-find-next') this.pageTools.next(tab, command.forward);
+        else this.pageTools.zoom(tab, command.direction);
+        break;
       case 'new-tab': this.tabs.createTab(this.profile); this.focusAddress(); break;
       case 'activate': case 'close': {
         if (!this.tabs.all.some((item) => item.id === command.id)) throw new Error('Tab does not belong to this window');
@@ -240,6 +260,7 @@ export class BrowserShell {
 
   private publish(): void {
     if (this.window.isDestroyed()) return;
+    this.pageTools.sync(this.tabs.all, this.tabs.active?.id);
     this.saveTabs();
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
@@ -319,6 +340,7 @@ export class BrowserShell {
     if (this.window.isDestroyed()) return;
     const next = open ? kind : undefined;
     if (this.openPanel() === next) return;
+    if (this.panel === 'page-tools') this.pageTools.cancel();
     this.panel = next;
     if (open) {
       this.window.contentView.addChildView(this.ui);
@@ -339,6 +361,25 @@ export class BrowserShell {
     const key = input.key.toLowerCase();
     const ctrl = input.control && !input.alt && !input.meta;
     let command: BrowserCommand | undefined;
+    if (ctrl && key === 'f') {
+      void this.command({ action: 'page-tools-panel', open: true }).then(() => {
+        void this.ui.webContents.executeJavaScript("document.getElementById('page-find').focus(); document.getElementById('page-find').select();").catch(() => undefined);
+      }); return true;
+    }
+    if (key === 'f3' || ctrl && key === 'g') {
+      const wasOpen = this.openPanel() === 'page-tools';
+      this.setPanel(true, 'page-tools');
+      const tab = this.tabs.active;
+      if (this.pageTools.available(tab)) this.pageTools.next(tab, !input.shift);
+      this.publish();
+      if (!wasOpen) this.ui.webContents.focus();
+      return true;
+    }
+    if (ctrl && ['+', '=', '-', '0', 'add', 'subtract'].includes(key)) {
+      const tab = this.tabs.active;
+      if (this.pageTools.available(tab)) this.pageTools.zoom(tab, key === '0' ? 'reset' : key === '-' || key === 'subtract' ? 'out' : 'in');
+      this.publish(); return true;
+    }
     if (ctrl && key === 'l' || input.alt && key === 'd') { this.focusAddress(); return true; }
     if (ctrl && key === 'j') command = { action: 'downloads-panel', open: this.openPanel() !== 'downloads' };
     else if (ctrl && key === 'h') command = { action: 'history-panel', open: this.openPanel() !== 'history' };

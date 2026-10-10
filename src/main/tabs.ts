@@ -20,6 +20,8 @@ export const WEBSITE_WEB_PREFERENCES = {
   webviewTag: false,
   navigateOnDragDrop: false,
   safeDialogs: true,
+  // Electron 44: avoid the default per-origin zoom shared by other tabs.
+  zoomMode: 'isolated',
 } as const satisfies Electron.WebPreferences;
 
 /** How long a real input event lets the page open one popup (Chromium uses ~5 s). */

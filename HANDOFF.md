@@ -1,5 +1,90 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 6, part 2 (Claude Code): Phase 2b
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `1758f30`
+  `feat: manual Horizon Shield list updates with rollback`. Part 2 commits: `ada63ff`
+  (single-instance lock), `1758f30` (list updates), then the docs commit carrying this
+  handoff (its own hash not embedded).
+- **Working tree:** after the docs commit, only the owner's unstaged deletions of
+  `assets/icons/make_icon.py` and `assets/icons/void-horizon-preview.png`, untouched.
+- **Identity/toolchain:** unchanged and verified (see part 1 below). **Dependency
+  change:** `@ghostery/adblocker` 2.20.1 (MPL-2.0) is declared as an exact direct
+  dependency. It was already installed transitively with the same integrity
+  (`sha512-1ghCr…`). `npm view` confirmed 2.20.1 is current. The lockfile diff is one line.
+
+### Delivered
+
+- **Single-instance lock (`ada63ff`):** `main.ts` takes `requestSingleInstanceLock` before
+  hardening, Shield, preferences or any session. A second launch forwards only `{target}`
+  through `additionalData` and quits. The primary validates it in `launch.ts`, focuses
+  its window and opens the target through the existing `navigate` command, reusing an
+  untouched new tab. Launches during startup are queued (max 8).
+- **Manual list updates (`1758f30`):** a Shield panel button (**Check for list updates**)
+  and **Use previous lists**. The policy in `filter-updates.ts` allows approved
+  `https://easylist.to` sources only. Redirects are validated hop by hop. Limits: 16 MiB,
+  60 s per attempt, 2 attempts. Validation covers UTF-8, header, title, version (never
+  older) and ≥ 10k lines. The set is all-or-nothing. Engines are parsed in a worker
+  thread and run through compatibility probes. Files and the manifest are written
+  atomically (`<userData>/filters/`) before `PolicyPipeline.replaceEngines` swaps
+  references. There is no reload, and mode and exceptions are kept. Startup re-verifies
+  downloads and falls back to the previous set, then to bundled, with a notice. The
+  transport is `net.request` in an in-memory, cookie-less session.
+- **Decisions backed by probes this session:**
+  - Electron 44 `session.fetch` with `redirect: 'manual'` throws, and `'follow'` hides
+    the final URL, so `net.request` is the transport.
+  - Core `FiltersEngine` serialization is byte-identical to `ElectronBlocker`'s.
+    Deserialize takes ~10 ms, against a ~550 ms main-thread parse for both engines.
+- **UX fix found by the live check (before commit):** same-day list updates looked
+  unchanged ("2026-10-10" → "2026-10-10"). The panel and messages now show the UTC
+  version time.
+
+### Exact verification
+
+| Command/check | Result |
+| --- | --- |
+| `npm run typecheck` / `npm run lint` / `npm run build` | automated PASS |
+| Final full `npm test` | automated PASS: 77 unit, 87 spike (0 INCONCLUSIVE), 26 shell, 13 downloads, 12 Strict, 5 preferences, 5 updates, 4 instance |
+| Earlier full runs this part | PASS twice more. One run failed on a stale date regex in my own new unit test after the UTC-time change (fixed; not a product defect) |
+| `npm run test:instance` red check (pre-lock `main.ts` via path-limited stash) | FAIL as expected at the second launch, whose process never exits; restored and green |
+| `npm run test:updates` main-thread stall | 12 ms, 35 ms, 12 ms longest pause in three runs (asserted < 250 ms) |
+| Live check, production policy + `electronTransport` → `https://easylist.to` (scratch script, isolated temp cache, no window) | PASS: EasyList/EasyPrivacy 202610102026 and Fanboy 202610102022 downloaded, verified and applied in 1.1 s; restart used them with no notice |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS; owner profile has no `filters` folder and no `preferences.json` afterwards |
+| `test-results/updates-panel.png` | UI-only render inspected: list origins, buttons, status and disclosure legible; panel scrolls |
+| `python tools/patches/phase2b_list_updates.py` rerun | PASS, 0 applied |
+| `python tools/patches/phase2b_single_instance.py` rerun | ABORT, nothing written. Expected: `1758f30` changed a line in its new text. Scripts are idempotent against their stated base, not later commits (also true of `phase2a_preferences.py`) |
+| Window focus/restore on second launch (visual), keyboard/screen reader/DPI of new panel controls, HTTPS fixtures, packaged build | NOT RUN |
+
+### Safety, bugs and limits
+
+- Suites use `%TEMP%\void-horizon-{instance,updates,lists,live-*}-*`. The instance suite
+  launches the production app only with an isolated `--user-data-dir`. The only real
+  network traffic was the one live check, three GETs to `easylist.to` (the approved source).
+  No owner profile data, clipboard, Downloads folder, `.ico`, proxy/DNS/default-browser
+  setting or Brave profile was touched.
+- Open: **BUG-001**, **BUG-004** (shell 26/26 in every run this part). No new bugs.
+  **Next free ID: BUG-017.**
+- Limits: manual updates only (no schedule, no ETag/conditional requests, ~5 MiB per
+  check). Updates are unavailable while Shield is unprotected. If the bundled Fanboy
+  list fails its hash, it is not updatable that run. Per-list `fetchedAt` is approximate
+  for carried-over lists. Scriptlets, `#?#`, iframe cosmetics, redirect-as-block and
+  referrer-based `$csp` gaps are unchanged.
+
+### Next concrete task
+
+**Phase 2c — bookmarks and history for the normal profile** (the remaining Phase 2 items),
+reusing the `PreferenceStore` patterns: versioned JSON or a bounded store under
+`userData`, atomic writes, damaged-file copy-aside, private profiles excluded. Acceptance:
+bookmark add/remove from the toolbar persists across restart. History records only
+committed top-level navigations of the normal profile, capped and clearable. Titles and
+URLs are rendered as text. No private-window entries ever reach disk. Recording never
+reloads or interrupts media. Then session restore (no private tabs, no auto-playing
+media). Optional follow-up: scheduled list checks using the existing updater, with an
+explicit off switch and the same disclosure.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm ci`, `npm run typecheck`, `npm run lint`,
+`npm test` (about 5 minutes; Electron suites open real windows).
+
 ## 2026-10-10 — Session 6 (Claude Code): Codex review, suite reliability, Phase 2a preferences
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `8508493`

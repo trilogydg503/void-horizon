@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { app, dialog, Menu, session, WebContentsView, type WebContents } from 'electron';
 import { applyAppHardening } from '../../src/main/hardening';
+import { disableNativeOcclusionForTests } from '../harness';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { HorizonShield } from '../../src/main/shield/shield';
@@ -13,8 +14,10 @@ import { trustedUiSender } from '../../src/main/ui-ipc';
 import { registerUiScheme, uiAsset } from '../../src/main/ui-protocol';
 import { type BrowserCommand, type BrowserState, type ShieldStatus } from '../../src/shared/browser';
 import { FixtureServer, FIXTURE_FILTERS } from '../fixtures/server';
+import { captureArtifact } from '../capture';
 
 const ROOT = path.join(__dirname, '../../..');
+disableNativeOcclusionForTests();
 applyAppHardening();
 registerUiScheme();
 // Keep the harness alive until asynchronous destruction checks and reporting finish.
@@ -298,10 +301,8 @@ async function run(): Promise<void> {
     assert.equal(raceTab.contents.isDestroyed(), true);
     pass('closing the window while its last tab closes does not reopen a tab');
 
-    fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
     await delay(200);
-    fs.writeFileSync(path.join(ROOT, 'test-results/shell-preview.png'), (await ui.capturePage()).toPNG());
-    pass('shell screenshot captured for visual inspection');
+    if (await captureArtifact(ui, path.join(ROOT, 'test-results/shell-preview.png'))) pass('shell screenshot captured for visual inspection');
   } finally {
     const owned = shell.tabs.all.map((tab) => tab.contents);
     shell.window.destroy();

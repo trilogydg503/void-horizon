@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-014**
+**Next free ID: BUG-017**
 
 ## Open bug summary
 
@@ -16,6 +16,90 @@ Those owner changes are preserved, unstaged. Its historical record remains open;
 this session neither restores nor regenerates icon assets.
 
 ---
+
+## BUG-016 — Electron suites lose input and frames when Windows reports their window occluded
+
+- **Severity:** Medium (test reliability; failed `npm test` 3 of 3 full runs in Session 6)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 6 (Claude Code) baseline, Strict suite
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `5532edf`;
+  suites run unattended on the owner's live desktop.
+- **Reproduction:** `npm test` (full chain). Strict failed with `Timed out: load new-strict`.
+  Standalone `npm run test:strict` passed 6/6, and downloads→Strict passed once.
+- **Expected:** The synthetic click on the fixture's popup button opens a protected popup tab.
+- **Actual:** The click never reached the page. Three sends all lost. The timeout was
+  mislabelled: `stage` still named the previous load step.
+- **Evidence:** Diagnostics added by the fix: page `visibilityState: "hidden"` with
+  `hasFocus: true`, button hit-testable, window visible/focused/not minimized, tab view
+  visible and topmost. The UI view and every other tab were also `hidden`. Hiding and
+  re-showing the view did not help, and the state persisted for 2 s. No session lock
+  (no LogonUI), display timeout 30 min, last real input about 2 min earlier, no leftover
+  Electron processes. The whole native window was treated as occluded.
+- **Affected files:** `test/strict/run.ts`, `test/spike/run.ts`, `test/shell/run.ts`,
+  `test/downloads/run.ts`, new `test/harness.ts`.
+- **Root cause:** Chromium's native window occlusion calculation hides every view of a
+  window it computes as covered on the desktop. Hidden pages drop input and produce no
+  frames (also the cause of BUG-014). Product view-visibility logic is not implicated:
+  the window-level state affected the UI view too, and per-view re-toggling had no effect.
+- **Fix:** Test-only `disableNativeOcclusionForTests()` (`disable-features=CalculateNativeWinOcclusion`,
+  `disable-backgrounding-occluded-windows`) in all four Electron suites. The Strict popup
+  step now waits for a visible, hit-testable button, proves click delivery, resends only
+  if the page recorded no click (so a second popup cannot open) and prints window/page
+  diagnostics on failure. Production keeps Chromium's default; no sandbox, isolation,
+  web-security or TLS setting changes. `tools/patches/BUG-016_strict_popup_click.py`.
+- **Verification:** Automated PASS: two consecutive full `npm test` runs (35 unit, 87 spike,
+  26 shell, 13 downloads, 12 Strict each), click delivered on the first send, all
+  screenshots captured. Before the switch: 3 of 3 full runs failed at this step.
+- **Remaining:** Whether occlusion misfires for real users while VOID HORIZON is in front
+  is unknown. If a user reports a visible but unresponsive page, check this first.
+- **Fixing commit(s):** recorded in the Session 6 handoff.
+
+## BUG-015 — Download redirect check races a fixed 900 ms delay
+
+- **Severity:** Low (test reliability; protection held)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 6, full `npm test` after the BUG-014 change
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `5532edf`
+- **Reproduction:** Full `npm test`. Downloads failed after 8 PASS with
+  `ok(seen.some((request) => request.endsWith('/redirect')))`.
+- **Expected:** The check observes the first hop at the server and Shield blocking the
+  `ads.localhost` redirect target.
+- **Actual:** After `delay(900)` the server had not yet seen `/redirect`. The negative check
+  (no `ads.localhost` request) still held. The failure was reported as `Failure during startup`
+  because the stage label was never advanced.
+- **Affected files:** `test/downloads/run.ts`
+- **Root cause:** Fixed sleep instead of waiting for an event; slower under full-suite load.
+- **Fix:** A pipeline observer waits for Shield's actual `block` decision on the redirect
+  target and the server-observed first hop (bounded by the suite's 10 s wait), then checks
+  that no `ads.localhost` request arrived. Stage label `download redirect`.
+  `tools/patches/BUG-015_download_redirect_wait.py`.
+- **Verification:** Automated PASS: `npm run test:downloads` 5/5 (13/13 each) and two full
+  `npm test` runs. The check is now stronger: it requires Shield's own block decision.
+- **Fixing commit(s):** recorded in the Session 6 handoff.
+
+## BUG-014 — A refused screenshot fails a suite and hides already-proven checks
+
+- **Severity:** Low (test reliability)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 6 baseline `npm test`
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `5532edf`
+- **Reproduction:** Full `npm test`; observed in 1 of 4 downloads runs.
+- **Expected:** A screenshot artifact never decides whether behavior passed.
+- **Actual:** `ui.capturePage()` rejected with `UnknownVizError`. The suite failed, Strict
+  never ran, and the audio/page-state check was not reported, although its assertions
+  had already passed (the PASS line came after the capture).
+- **Affected files:** `test/downloads/run.ts`, `test/shell/run.ts`, `test/strict/run.ts`,
+  new `test/capture.ts`, new `test/unit/capture.test.ts`
+- **Root cause:** Captures were unguarded. No compositor frame existed because the window
+  was treated as occluded (see BUG-016).
+- **Fix:** `captureArtifact()` retries with a repaint, rejects empty images, and on persistent
+  failure deletes any stale image and prints `NOT CAPTURED`. A shell screenshot is reported
+  as PASS only when it was written. Functional PASS lines are reported before capture.
+  `tools/patches/BUG-014_capture_artifacts.py`.
+- **Verification:** Automated PASS: new unit tests (persistent refusal returns false and
+  removes a stale file; transient refusal/empty frame retries then writes). Two full
+  `npm test` runs captured all three screenshots.
+- **Fixing commit(s):** recorded in the Session 6 handoff.
 
 ## BUG-013 — Shield panel can extend below short Windows windows
 

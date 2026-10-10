@@ -6,6 +6,7 @@ import path from 'node:path';
 import { app, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
+import { disableNativeOcclusionForTests } from '../harness';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { initializeShield } from '../../src/main/shield/startup';
@@ -13,9 +14,10 @@ import { isWebsiteTab, type Tab } from '../../src/main/tabs';
 import { registerUiScheme } from '../../src/main/ui-protocol';
 import type { BrowserCommand, BrowserState } from '../../src/shared/browser';
 import { FixtureServer } from '../fixtures/server';
+import { captureArtifact } from '../capture';
 
 const ROOT = path.join(__dirname, '../../..');
-applyAppHardening(); registerUiScheme();
+disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme();
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-strict-')));
 app.on('window-all-closed', () => undefined);
 const results: string[] = [];
@@ -124,8 +126,34 @@ async function run(): Promise<void> {
     await command({ action: 'new-tab' });
     const fresh = await load(shell, 'new-strict'); assert.equal(sent('new-strict', 'newsletterpopup.js'), false);
     const beforePopup = shell.tabs.all.length;
-    fresh.contents.sendInputEvent({ type: 'mouseDown', x: 60, y: 185, button: 'left', clickCount: 1 });
-    fresh.contents.sendInputEvent({ type: 'mouseUp', x: 60, y: 185, button: 'left', clickCount: 1 });
+    stage = 'new-strict popup button ready';
+    // Synthetic input is dropped if sent before the view is shown and hit-testable (BUG-016).
+    await wait(async () => fresh.view.getVisible() && await evaluate<boolean>(fresh.contents, "document.elementFromPoint(60, 185)?.id === 'pop'"));
+    await evaluate(fresh.contents, "window.popClicks = 0; document.getElementById('pop').addEventListener('click', () => { window.popClicks++; }); true");
+    stage = 'new-strict popup click delivery';
+    for (let attempt = 1; ; attempt++) {
+      fresh.contents.sendInputEvent({ type: 'mouseDown', x: 60, y: 185, button: 'left', clickCount: 1 });
+      fresh.contents.sendInputEvent({ type: 'mouseUp', x: 60, y: 185, button: 'left', clickCount: 1 });
+      const end = Date.now() + 2000;
+      while (Date.now() < end && await evaluate<number>(fresh.contents, 'window.popClicks') === 0) await delay(50);
+      // Resend only when the page never saw a click, so a second popup cannot open.
+      if (await evaluate<number>(fresh.contents, 'window.popClicks') > 0) break;
+      if (attempt === 3) {
+        const page = await evaluate<string>(fresh.contents, 'JSON.stringify({ visibility: document.visibilityState, focus: document.hasFocus(), hit: document.elementFromPoint(60, 185)?.id })');
+        const top = shell.window.contentView.children.at(-1);
+        const ui = await evaluate<string>(shell.ui.webContents, 'document.visibilityState');
+        const others = await Promise.all(shell.tabs.all.filter((item) => item !== fresh).map((item) => evaluate<string>(item.contents, 'document.visibilityState')));
+        await delay(2000);
+        const later = await evaluate<string>(fresh.contents, 'document.visibilityState');
+        fresh.view.setVisible(false); await delay(100); fresh.view.setVisible(true); await delay(500);
+        const retoggled = await evaluate<string>(fresh.contents, 'document.visibilityState');
+        console.log(`[strict] diagnostics: ui=${ui} otherTabs=${others.join(',')} after2s=${later} afterViewToggle=${retoggled}`);
+        throw new Error(`Popup click was never delivered to the page: ${page}; window visible=${shell.window.isVisible()} focused=${shell.window.isFocused()} minimized=${shell.window.isMinimized()}; view visible=${fresh.view.getVisible()} bounds=${JSON.stringify(fresh.view.getBounds())} top=${top === fresh.view ? 'tab' : top === shell.ui ? 'ui' : 'other'}`);
+      }
+      console.log(`[strict] popup click not delivered; resending (attempt ${attempt + 1})`);
+    }
+    assert.equal(await evaluate<number>(fresh.contents, 'window.popClicks'), 1);
+    stage = 'new-strict popup opened';
     await wait(() => shell.tabs.all.length > beforePopup);
     await wait(() => !shell.tabs.active!.contents.isLoading() && shell.tabs.active!.contents.getURL().includes('-popup'));
     await delay(400); assert.equal(sent('new-strict-popup', 'newsletterpopup.js'), false);
@@ -166,8 +194,7 @@ async function run(): Promise<void> {
     assert.ok(await evaluate<number>(shell.ui.webContents, "document.getElementById('shield-panel').scrollTop") > 0);
     pass('BUG-013 Shield panel remains within the minimum window viewport and scrolls to lower content');
     shell.window.setContentSize(1280, 800); await delay(100);
-    fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, 'test-results/strict-panel.png'), (await shell.ui.webContents.capturePage()).toPNG());
+    await captureArtifact(shell.ui.webContents, path.join(ROOT, 'test-results/strict-panel.png'));
     console.log(`Both engines initialization: ${parseMs.toFixed(1)} ms; heap ${(process.memoryUsage().heapUsed / 1048576).toFixed(1)} MiB (single fixture run)`);
   } finally {
     for (const owner of [shell, peer, privateShell]) {

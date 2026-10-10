@@ -7,12 +7,14 @@ import type { AddressInfo } from 'node:net';
 import { app, shell as electronShell, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
+import { disableNativeOcclusionForTests } from '../harness';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { registerUiScheme } from '../../src/main/ui-protocol';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { isWebsiteTab } from '../../src/main/tabs';
 import { FixtureServer } from '../fixtures/server';
+import { captureArtifact } from '../capture';
 import type { BrowserCommand, BrowserState, DownloadState, ShieldStatus } from '../../src/shared/browser';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -20,7 +22,7 @@ const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-downloads-
 app.setPath('userData', path.join(temporary, 'profile'));
 fs.mkdirSync(path.join(temporary, 'files'));
 app.setPath('downloads', path.join(temporary, 'files'));
-applyAppHardening(); registerUiScheme();
+disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme();
 app.on('window-all-closed', () => undefined);
 let uncaught = false;
 process.on('uncaughtException', (error) => { uncaught = true; console.error('UNCAUGHT:', error); app.exit(1); });
@@ -132,11 +134,19 @@ async function run(): Promise<void> {
     await wait(() => latest().status === 'cancelled');
     pass('Retry makes a new Chromium request with a new collision-safe destination');
 
-    tab.contents.downloadURL(origin + '/redirect');
-    await delay(900);
+    stage = 'download redirect';
+    // Wait for Shield's own decision on the redirect target, not a fixed delay (BUG-015).
+    let redirectBlocked = false;
+    const stopWatching = profile.pipeline.addObserver((event) => {
+      if (event.url.startsWith('http://ads.localhost:') && event.decision.action === 'block') redirectBlocked = true;
+    });
+    try {
+      tab.contents.downloadURL(origin + '/redirect');
+      await wait(() => redirectBlocked && seen.some((request) => request.endsWith('/redirect')));
+    } finally { stopWatching(); }
+    await delay(200);
     assert.equal(seen.some((request) => request.includes('ads.localhost')), false);
     assert.ok(downloads().length === 4 || latest().status === 'interrupted');
-    assert.ok(seen.some((request) => request.endsWith('/redirect')));
     const countAfterRedirect = downloads().length;
     pass('download redirects cannot bypass the existing Shield network pipeline');
 
@@ -189,9 +199,8 @@ async function run(): Promise<void> {
     await delay(400);
     assert.equal(await evaluate(tab.contents, 'window.__downloadMarker'), 'kept');
     assert.ok(await evaluate<number>(audio.contents, "document.querySelector('audio').currentTime") > audioBefore);
-    fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, 'test-results/download-panel.png'), (await ui.capturePage()).toPNG());
     pass('opening the download panel and transferring a file preserve page state and background audio');
+    await captureArtifact(ui, path.join(ROOT, 'test-results/download-panel.png'));
     const owner = browser.window.id;
     const beforeClose = slowClosed;
     stage = 'normal window destroy';

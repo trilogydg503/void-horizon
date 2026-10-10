@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { app, BaseWindow, WebContentsView, session, webContents, type WebContents } from 'electron';
 import { applyAppHardening } from '../../src/main/hardening';
+import { disableNativeOcclusionForTests } from '../harness';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile, type BrowsingProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import type { RequestDecisionEvent } from '../../src/main/shield/pipeline';
@@ -29,6 +30,7 @@ interface Check {
 const ROOT = path.join(__dirname, '..', '..', '..');
 const OVERALL_TIMEOUT_MS = 180_000;
 
+disableNativeOcclusionForTests();
 applyAppHardening();
 // Windows keeps the profile locked until exit, so earlier runs' temp profiles are removed here.
 for (const entry of fs.readdirSync(os.tmpdir())) {

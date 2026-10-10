@@ -98,6 +98,13 @@ they leave only fixture files there, never use the owner's Downloads folder or c
 and stub Show in folder to avoid opening Explorer. Unit filename tests use their own
 `%TEMP%\void-horizon-download-path-*` folders. Results: `test-results\download-results.json`.
 
+Electron suites open real windows and may run while other windows cover them. They turn
+off Chromium's native window-occlusion calculation (test-only switches in
+`test\harness.ts`), so a covered window is not treated as hidden. Production keeps
+Chromium's default. Screenshots in `test-results\` are inspection artifacts. A refused
+capture prints `NOT CAPTURED` and removes any stale image. It never fails or passes a
+behavior check.
+
 Strict tests use `%TEMP%\void-horizon-strict-*` profiles and actual bundled lists with
 HTTP loopback fixtures. No owner profile, Downloads folder or clipboard is used.
 Results: `test-results\strict-results.json`; `strict-panel.png` captures only the UI,

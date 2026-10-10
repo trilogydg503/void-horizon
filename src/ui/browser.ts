@@ -34,7 +34,9 @@ function render(state: BrowserState): void {
     }
     item.setAttribute('aria-selected', String(tab.id === state.activeId));
     const button = item.firstElementChild as HTMLButtonElement;
-    button.textContent = `${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${tab.title || 'New tab'}`;
+    // Chromium reports the URL as the title of untitled pages.
+    const label = tab.title && tab.title !== tab.url ? tab.title : !tab.url || tab.url === 'about:blank' ? 'New tab' : tab.url;
+    button.textContent = `${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
     button.title = tab.url;
   }
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;

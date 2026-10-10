@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, dialog, WebContentsView, type WebContents } from 'electron';
+import { app, dialog, Menu, WebContentsView, type WebContents } from 'electron';
 import { applyAppHardening } from '../../src/main/hardening';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { createNormalProfile } from '../../src/main/profiles';
@@ -55,6 +55,15 @@ async function run(): Promise<void> {
     assert.equal(await evaluate(ui, "document.getElementById('shield').classList.contains('off')"), false);
     pass('UI shows the Shield lists reported by the main process');
 
+    // BUG-009: a fresh tab shows the trusted new-tab surface, not a white page.
+    const fresh = shell.tabs.active!;
+    await wait(() => !fresh.contents.isLoading());
+    assert.equal(fresh.view.getVisible(), false);
+    assert.equal(await evaluate(ui, "document.querySelector('.tab button').textContent"), 'New tab');
+    // BUG-010: no default application menu.
+    assert.equal(Menu.getApplicationMenu(), null);
+    pass('fresh tabs show the VOID new-tab surface; no default application menu');
+
     const first = shell.tabs.active!;
     await command({ action: 'navigate', input: `${fixture.origin('site')}/basic.html?t=shell` });
     await wait(() => !first.contents.isLoading() && first.contents.getURL().includes('basic.html'));
@@ -62,6 +71,7 @@ async function run(): Promise<void> {
     assert.equal(fixture.seen('shell', 'ads').length, 0);
     assert.equal(fixture.seen('shell', 'tracker').length, 0);
     assert.ok(fixture.seen('shell', 'cdn').length > 0);
+    assert.equal(first.view.getVisible(), true);
     assert.equal(await evaluate(first.contents, 'typeof window.horizon'), 'undefined');
     assert.equal(await evaluate(first.contents, "getComputedStyle(document.getElementById('ad-banner')).display"), 'none');
     pass('UI-created navigation keeps first-request blocking, cosmetics and page isolation');

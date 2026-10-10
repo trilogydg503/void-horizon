@@ -28,6 +28,12 @@ const POPUP_LOG_LIMIT = 100;
 
 const websiteContents = new WeakSet<WebContents>();
 
+/** A tab nothing has been loaded into yet: its view stays hidden so the new-tab surface shows. */
+export function isFreshTab(tab: Tab): boolean {
+  const url = tab.contents.getURL();
+  return tab.openerId === undefined && !tab.contents.isLoading() && (url === '' || url === 'about:blank');
+}
+
 /** True only for website tab contents created by a TabManager. */
 export function isWebsiteTab(contents: WebContents): boolean {
   return websiteContents.has(contents);
@@ -104,7 +110,7 @@ export class TabManager {
     }
     this.activeId = id;
     this.layout();
-    this.active?.contents.focus();
+    if (this.active && !isFreshTab(this.active)) this.active.contents.focus();
     this.options.onChange?.();
   }
 
@@ -144,7 +150,7 @@ export class TabManager {
     this.tabs.set(tab.id, tab);
 
     contents.on('before-input-event', (event, input) => { if (this.options.onInput?.(input)) event.preventDefault(); });
-    const changed = (): void => this.options.onChange?.();
+    const changed = (): void => { this.layout(); this.options.onChange?.(); };
     contents.on('did-start-loading', changed);
     contents.on('did-stop-loading', changed);
     contents.on('did-navigate', changed);
@@ -248,7 +254,7 @@ export class TabManager {
   private layout(): void {
     const { width, height } = this.window.getContentBounds();
     for (const tab of this.tabs.values()) {
-      const isActive = tab.id === this.activeId;
+      const isActive = tab.id === this.activeId && !isFreshTab(tab);
       if (isActive) {
         const top = this.options.topInset ?? 0;
         tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });

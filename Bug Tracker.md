@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-009**
+**Next free ID: BUG-011**
 
 ## Open bug summary
 
@@ -209,3 +209,42 @@ this session neither restores nor regenerates icon assets.
 - **Remaining limit:** `$csp` header injection still runs through Ghostery's
   `onHeadersReceived`, which uses the referrer. It only affects document responses.
 - **Fixing commit(s):** `182fc11`.
+
+## BUG-009 — New tabs show a white about:blank page over the VOID new-tab surface
+
+- **Severity:** Medium (the visible Shield notice and dark identity never appeared; white flash)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 3, real-window screenshot before the Shield panel work
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `1e29732`
+- **Reproduction:** `npm start` (or Ctrl+T). Look at the area below the toolbar.
+- **Expected:** The trusted UI's dark new-tab surface with the Shield notice; tab labelled "New tab".
+- **Actual:** A white page (the `about:blank` website view is stacked above the UI view);
+  tab labelled "about:blank". Earlier evidence missed it because `shell-preview.png`
+  captures only the UI contents, not the composed window.
+- **Evidence:** Desktop screenshot of the real window (before/after).
+- **Affected files:** `src/main/tabs.ts`, `browser-shell.ts`, `src/ui/browser.ts`, `test/shell/run.ts`
+- **Root cause:** Every active tab view was shown, including idle never-navigated ones.
+- **Fix:** `isFreshTab()` (not a popup, idle, `about:blank`) keeps the view hidden and
+  unfocused; load events re-run layout. The UI labels untitled pages "New tab" or their URL.
+  Website page backgrounds are unchanged. `tools/patches/BUG-009-010_new_tab_surface_and_menu.py`.
+- **Verification:** Automated PASS (shell 21/21; regression red on unfixed source).
+  Real-window screenshot shows the dark surface and the notice.
+- **Fixing commit(s):** recorded in the following docs commit.
+
+## BUG-010 — Electron's default application menu is shown
+
+- **Severity:** Low
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Session 3, same screenshot
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `1e29732`
+- **Reproduction:** `npm start`. File/Edit/View/Window menu bar is shown.
+- **Expected:** No generic menu; browser shortcuts come from the shell.
+- **Actual:** Default menu, whose DevTools/reload accelerators target whichever contents
+  has focus, including the trusted UI.
+- **Affected files:** `src/main/hardening.ts`, `test/shell/run.ts`
+- **Fix:** `Menu.setApplicationMenu(null)` in `applyAppHardening()`.
+- **Verification:** Automated PASS (`Menu.getApplicationMenu() === null`). Keyboard
+  copy/paste in the address bar still works without the menu (one-off real-app probe:
+  Ctrl+A, Ctrl+C, Ctrl+V round-trip). That probe used the real system clipboard and
+  overwrote the owner's clipboard text. It is not repeated in the automated suite.
+- **Fixing commit(s):** recorded in the following docs commit.

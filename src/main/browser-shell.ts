@@ -102,7 +102,7 @@ export class BrowserShell {
             this.messages.set(tab.id, 'Page could not load. Check the address or connection; HTTPS errors require explicit action.');
             this.publish();
           });
-          tab.contents.focus();
+          if (url !== 'about:blank') tab.contents.focus();
         } catch (error: unknown) { this.messages.set(tab.id, error instanceof Error ? error.message : 'Invalid address'); }
         break;
       case 'back': if (tab?.contents.navigationHistory.canGoBack()) tab.contents.navigationHistory.goBack(); break;

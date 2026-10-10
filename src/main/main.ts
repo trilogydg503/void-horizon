@@ -3,6 +3,7 @@ import path from 'node:path';
 import { app, dialog } from 'electron';
 import { applyAppHardening } from './hardening';
 import { BrowserShell } from './browser-shell';
+import { applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { installCosmeticIpc } from './shield/cosmetics';
 import { initializeShield } from './shield/startup';
@@ -23,9 +24,12 @@ async function main(): Promise<void> {
   }) === 1);
   if (!startup) { app.quit(); return; }
   installCosmeticIpc(isWebsiteTab);
+  // Normal-profile preferences load and apply before any window or navigation.
+  const preferences = PreferenceStore.open(app.getPath('userData'));
   const profile = createNormalProfile(startup.shield);
   profile.pipeline.configureModes(startup.status, startup.strict);
-  const shell = new BrowserShell(root, profile, startup.status);
+  applyShieldPreferences(profile, preferences);
+  const shell = new BrowserShell(root, profile, startup.status, preferences);
   const args = process.argv.slice(app.isPackaged ? 1 : 2);
   await shell.open(args.find((arg) => !arg.startsWith('--')) ?? 'about:blank');
 }

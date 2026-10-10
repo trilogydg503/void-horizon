@@ -5,8 +5,8 @@ const MAX_SITES = 1000;
  *
  * An exception covers network rules, `$csp` injection and cosmetic hiding for
  * requests belonging to that site's top-level pages; every other site stays
- * protected. Session-only for now: normal-profile persistence arrives with
- * profile storage (Phase 2), and private profiles never persist.
+ * protected. The normal profile saves them through `PreferenceStore`
+ * (`preferences.ts`); private profiles never persist.
  */
 export class SiteExceptions {
   private readonly sites = new Set<string>();
@@ -27,5 +27,10 @@ export class SiteExceptions {
 
   get size(): number {
     return this.sites.size;
+  }
+
+  /** Sorted snapshot, for saving the normal profile's choices. */
+  list(): string[] {
+    return [...this.sites].sort();
   }
 }

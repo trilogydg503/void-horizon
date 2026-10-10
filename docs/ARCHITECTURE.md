@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 1c managed downloads implemented** (2026-10-10). This document records only what
+> Status: **Phase 2a saved normal-profile preferences implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -31,7 +31,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 | Trusted UI | Address/search bar, tabs, navigation/shortcuts | `browser-shell.ts`, `ui-protocol.ts`, `ui-ipc.ts`, `ui-preload.ts`, `src/ui/` (incl. Shield panel) |
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
-| Profile storage | Settings/bookmarks/history | Not built yet (Phase 2) |
+| Profile storage | Settings/bookmarks/history | `preferences.ts` (versioned normal-profile preferences); bookmarks/history not built yet |
 | Diagnostics | Bounded local evidence | Pipeline observer hook only |
 
 ## Horizon Shield integration
@@ -423,3 +423,77 @@ mode rejection retaining baseline protection. Unit tamper/missing-optional tests
 existing IPC/hook/isolation suites remain green. Short-window geometry and scrolling
 pass; the UI-only screenshot was inspected. Manual native composition, keyboard/screen
 reader/DPI, HTTPS fixtures and packaged Windows verification remain NOT RUN.
+
+## Phase 2a saved preferences (Session 6)
+
+**Scope.** `preferences.ts` stores three explicit normal-profile choices: search provider,
+Shield mode and site exceptions. It is plain Node with no Electron import, so it is
+unit-tested directly. The file is `<userData>/preferences.json`
+(`%APPDATA%\VOID HORIZON` in production), `{"schema": 1, ...}`, at most 256 KiB.
+Bookmarks, history, session restore and filter-update state are separate later slices.
+
+**Startup ordering (`main.ts`).** Shield initializes. Then `PreferenceStore.open()` loads
+the file, the normal profile is created (pipeline and hooks attached), `configureModes`
+installs the engines, and `applyShieldPreferences` sets saved exceptions and Strict.
+Only then is the first window created and navigated, so restored choices cover the first
+request. Applying them changes engine references and the exception set only. It never
+touches hooks, tabs or media. While Shield is unprotected, saved Shield choices are kept
+but not applied.
+
+**Validation.** Exact key set. Provider and mode come from closed enumerations; an
+invalid mode falls back to Balanced. Each site must equal `siteOf()` of itself
+(`isSiteKey`; IPv6 is bracketed for the check). Look-alikes such as
+`example.com.attacker.test`, ports, paths, user info, uppercase and non-punycode text are
+dropped, duplicates removed, at most 1000 kept (the `SiteExceptions` bound). UTF-8 is
+strict (`TextDecoder` fatal). The UI never supplies a site string: `shield-site` still
+derives it in the main process from the tab's real URL.
+
+**Writes and recovery.** Each change is written to a per-process temp file, fsynced and
+renamed over the file. If the replaced file was valid, it is first copied to
+`preferences.backup.json`. Outcomes on open:
+
+| On disk | Outcome | Values | Writes |
+| --- | --- | --- | --- |
+| Missing | `defaults` | Defaults | None until a choice is made |
+| Valid v1 | `loaded` | As saved | On change |
+| v1 with invalid fields | `repaired` | Valid fields; others default | Original copied aside, clean file written |
+| Unreadable, valid backup | `restored-backup` | Backup | Damaged file copied aside, backup values written |
+| Unreadable, no usable backup | `reset` | Balanced, no exceptions, DuckDuckGo | Damaged file copied aside, defaults written |
+| Newer schema | `newer` | Defaults | None this run; file untouched |
+
+A damaged file is replaced only after a copy exists
+(`preferences.{unreadable,repaired}-<UTC time>.json`, newest five kept). If copying fails,
+nothing is written in that run. Recovery never yields an unprotected state. A failed
+write keeps the in-memory choice and reports it.
+
+**Truthful UI.** `BrowserState.preferences` = `{saved, notice}`. `saved` is true only while
+a store exists and writes succeed. The Shield panel then says "Saved for this profile" or
+"Applies to this profile for this run; not saved" (private windows, newer schema, write
+failure). Notices appear on the new-tab surface and in the panel, rendered as text.
+Saved Strict that is unavailable keeps working Balanced, is explained and stays saved.
+
+**Private isolation.** `BrowserShell` and `applyShieldPreferences` throw if given a store
+for a private profile. Private shells get no store, so their choices never reach disk.
+
+**Known limits.** No single-instance lock: two processes on one profile overwrite each
+other's saves (last write wins; each write is atomic). The provider is per window at
+runtime and saved globally; production opens one window. There is no Settings page yet;
+choices are made in the existing toolbar/panel controls.
+
+**Verification (Windows 11 Pro 10.0.26300, Electron 44.7.0).** Typecheck, lint, build and
+`npm test`: 49 unit (14 preferences), 87 spike, 26 shell, 13 downloads, 12 Strict,
+5 preferences. The preferences suite uses real windows, fixture engines and
+server-observed requests (restart restore before the first request, audio continuity,
+unavailable Strict, corrupt recovery, private isolation; 3 standalone runs). The
+production `main.ts` was smoke-tested against an isolated `--user-data-dir` seeded with a
+corrupt file. The launcher test passed, and no owner `preferences.json` was created.
+`test-results/preferences-notice.png` (UI-only capture) was inspected for legibility.
+Keyboard/screen-reader/DPI checks of the notices are NOT RUN.
+
+## Test harness note (Session 6, BUG-014..016)
+
+Electron suites call `disableNativeOcclusionForTests()` (`test/harness.ts`). On the
+owner's live desktop, Chromium's native occlusion calculation marked a visible, focused
+suite window hidden. Every view reported `visibilityState: "hidden"`, input was dropped
+and `capturePage` had no frame. Production keeps the Chromium default. Screenshots go
+through `captureArtifact` and never decide a behavior result.

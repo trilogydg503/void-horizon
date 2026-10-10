@@ -2,6 +2,7 @@ import path from 'node:path';
 import { BaseWindow, WebContentsView, session, type Input } from 'electron';
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
+import type { PreferenceStore } from './preferences';
 import type { BrowsingProfile } from './profiles';
 import type { RequestDecisionEvent } from './shield/pipeline';
 import { siteOf } from './shield/site';
@@ -30,7 +31,11 @@ export class BrowserShell {
   private readonly unregisterDownloads: () => void;
   private readonly downloadOwner: number;
 
-  constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus) {
+  constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
+    private readonly preferences?: PreferenceStore) {
+    // Saved preferences belong to the normal profile only; private windows never read or write them.
+    if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
+    this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
     this.downloadOwner = this.window.id;
     const uiSession = session.fromPartition(`horizon-ui-${this.window.id}`);
@@ -94,6 +99,7 @@ export class BrowserShell {
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.profile.pipeline.protectionStatus ?? this.shieldStatus,
       blockedTotal: this.blockedTotal, panelOpen: this.panelIsOpen(),
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: this.downloadsPanelOpen,
+      preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
     };
   }
@@ -136,7 +142,7 @@ export class BrowserShell {
       case 'forward': if (tab?.contents.navigationHistory.canGoForward()) tab.contents.navigationHistory.goForward(); break;
       case 'reload': tab?.contents.reload(); break;
       case 'stop': tab?.contents.stop(); break;
-      case 'search-provider': this.provider = command.provider; break;
+      case 'search-provider': this.provider = command.provider; this.preferences?.update({ searchProvider: command.provider }); break;
       case 'shield-site': {
         const target = this.tabs.all.find((item) => item.id === command.id);
         if (!target) throw new Error('Tab does not belong to this window');
@@ -146,9 +152,10 @@ export class BrowserShell {
         if (site === undefined) throw new Error('This tab has no website');
         // Applies to new requests; never reloads a page on its own (Audio is King).
         this.profile.pipeline.exceptions.set(site, !command.enabled);
+        this.preferences?.update({ siteExceptions: this.profile.pipeline.exceptions.list() });
         break;
       }
-      case 'shield-mode': this.profile.pipeline.setMode(command.mode); break;
+      case 'shield-mode': this.profile.pipeline.setMode(command.mode); this.preferences?.update({ shieldMode: command.mode }); break;
       case 'shield-panel': this.setPanel(command.open); break;
       case 'downloads-panel': this.setPanel(command.open, true); break;
       case 'download-cancel': this.profile.downloads.cancel(this.downloadOwner, command.id); break;

@@ -3,14 +3,15 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 1d development preview — Balanced/Strict Shield.** Tabs, address/search
+> **Status: Phase 2a development preview — saved preferences.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
 > Downloads show progress, cancellation, retry and Show in folder, with safe filenames.
 > Strict adds the bundled Fanboy annoyance list; mode changes preserve playing pages.
-> Not yet: in-app list updates or saved modes/exceptions. This is a development
-> preview. Daily-driver and Brave-replacement gates have not passed.
+> The search provider, Shield mode and site exceptions are saved for the normal profile.
+> Not yet: in-app list updates, bookmarks, history or session restore. This is a
+> development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
 
@@ -19,7 +20,7 @@ tracker blocking (**Horizon Shield**).
 - Tab strip, new/close/switch tabs, live titles/loading/audio state; hostile titles
   rendered as text, with the actual URL displayed separately from editable input
 - HTTPS-preferred address parsing, explicit HTTP, submission-only search using
-  DuckDuckGo or Bing (selectable; resets to DuckDuckGo on restart)
+  DuckDuckGo or Bing (selectable; saved for the normal profile)
 - `.onion`/`.i2p` address explanation; never submitted to clear-web search
 - Back, forward, reload, stop and keyboard shortcuts; unsaved-page Stay/Leave prompt
 - Icon-backed development desktop launcher, without an installer or admin rights
@@ -27,8 +28,10 @@ tracker blocking (**Horizon Shield**).
 - Horizon Shield panel (toolbar button): per-page and per-window blocked counts and
   "Turn off for <site>" / "Turn back on", with an explicit Reload button
 - Balanced/Strict selection in the Shield panel: default Balanced uses EasyList +
-  EasyPrivacy; Strict adds Fanboy's Annoyance List. It applies to this profile for
-  this run, preserves explicit site exceptions and never automatically reloads media.
+  EasyPrivacy; Strict adds Fanboy's Annoyance List. It applies to every window of the
+  profile, preserves explicit site exceptions and never automatically reloads media.
+- Saved preferences for the normal profile: search provider, Shield mode and site
+  exceptions are restored before the first page loads (see "Saved preferences")
 - Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
   origin, cancel, retry and explicit Show in folder; no automatic file opening
 
@@ -50,7 +53,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Saved modes/exceptions and list updates with last-known-good rollback (Phase 2); request inspector,
+List updates with last-known-good rollback (Phase 2); request inspector,
 bookmarks/history/session restore, permission prompts, find/zoom and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
@@ -82,7 +85,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:shell` | Real Electron shell regressions against local fixtures, after a build |
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict |
+| `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -104,6 +108,10 @@ off Chromium's native window-occlusion calculation (test-only switches in
 Chromium's default. Screenshots in `test-results\` are inspection artifacts. A refused
 capture prints `NOT CAPTURED` and removes any stale image. It never fails or passes a
 behavior check.
+
+Preference tests use fresh `%TEMP%\void-horizon-preferences-*` folders for both the
+profile and the preferences file; they never read or write `%APPDATA%\VOID HORIZON`.
+Results: `test-results\preferences-results.json`.
 
 Strict tests use `%TEMP%\void-horizon-strict-*` profiles and actual bundled lists with
 HTTP loopback fixtures. No owner profile, Downloads folder or clipboard is used.
@@ -143,8 +151,40 @@ Closing a playing tab stops its contents; no sleeping tabs or auto-restored medi
 `%APPDATA%\VOID HORIZON` (verified), outside the repository. The normal profile is the
 `persist:horizon` partition. Private profiles are in-memory only.
 Private windows have no user-facing command yet; private isolation is tested by the
-spike only. There are no bookmark/history/restore/settings files yet. Saved downloads
+spike only. The only settings file is `preferences.json` (see "Saved preferences");
+there are no bookmark/history/restore files yet. Saved downloads
 would remain on disk; private mode cannot hide traffic from websites, networks or ISPs.
+
+## Saved preferences
+
+The normal profile saves three explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+the search provider, the Shield mode (Balanced or Strict) and the sites you turned Shield
+off for. Nothing is written until you change one of them. They are loaded and applied at
+startup **before the first page loads**, so a restored site exception or Strict mode
+covers the very first request. Changing a choice never reloads a page.
+
+- The file is versioned (`"schema": 1`), at most 256 KiB and validated field by field.
+  Site entries must be exact registrable-domain keys, such as `bbc.co.uk`; look-alikes,
+  paths and other text are dropped. At most 1000 site exceptions are kept.
+- Writes are atomic (temporary file, flush, rename). The previous valid file is kept as
+  `preferences.backup.json`.
+- If the file is damaged, it is first copied aside as `preferences.unreadable-<time>.json`
+  or `preferences.repaired-<time>.json` (newest five kept). VOID HORIZON then restores the
+  backup, or falls back to defaults: **Balanced protection, no site exceptions,
+  DuckDuckGo**. Recovery never turns protection off. A notice on the new-tab page and
+  in the Shield panel explains what happened. If the damaged file cannot be copied aside,
+  it is left unchanged and nothing is saved in that run.
+- A file written by a newer VOID HORIZON (higher schema) is left untouched. Defaults are
+  used and nothing is saved in that run; the notice says so.
+- If saved Strict is unavailable (for example, the optional list failed its hash check),
+  working Balanced protection is used and explained. Your saved Strict choice is kept for
+  when the list is available again.
+- If a save fails, the change still applies for this run and the panel says it was not saved.
+- Private windows never read or write this file. Their panel says choices are not saved.
+- To reset everything, close VOID HORIZON and delete `preferences.json` and
+  `preferences.backup.json`. The defaults return on the next start.
+- Only one VOID HORIZON process should use the profile at a time. There is no
+  single-instance lock yet; with two processes, the last save wins.
 Permissions remain default-deny except gesture-gated fullscreen/sanitized clipboard
 write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
 blocking is unsupported/unverified; no working switch is advertised.
@@ -205,7 +245,8 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
     hiding does **not** reject consent; no consent buttons are clicked. Strict can
     hide useful widgets or break a site; use Balanced or the explicit site exception.
     Mode applies to all windows of the same profile; private profiles are independent.
-    It resets to Balanced after restart. There is no global Off mode selector.
+    The normal profile saves it (see "Saved preferences"); the panel says
+    **Saved for this profile** only while saving works. There is no global Off mode selector.
   - **Blocked on this page:** network requests stopped by a filter rule since this tab
     last started loading a page, each request counted once. **Blocked in this window:**
     the same, for all of this window's tabs since launch. Hidden page elements and bytes
@@ -220,8 +261,9 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
     the change to what the page already loaded.
     Existing injected CSS stays until reload; switching to Balanced does not unhide
     already hidden content by itself. Mode changes also leave playing pages running.
-  - Exceptions last for this run of the browser only (saving them is Phase 2). Private
-    profiles have their own, empty exception set.
+  - The normal profile saves exceptions and restores them before the first request
+    after a restart. Private profiles have their own, empty exception set that is
+    never saved.
 - The new-tab page shows the list date.
 - What it does: network blocking cancels matching requests before they are sent
   (including subframes, redirects, WebSockets and service-worker fetches). Cosmetic
@@ -246,8 +288,7 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
   `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
   hashes and upstream commits are recorded. No subscriptions from list metadata
   are fetched. The browser itself performs no list-update requests yet.
-- Not implemented: saved modes/exceptions, scheduled/in-app list updates, a
-  request inspector.
+- Not implemented: scheduled/in-app list updates, a request inspector.
 
 ## Project icon
 
@@ -277,9 +318,18 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **33/33**, architecture spike **87/87**
-(0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, and Strict checks
-**12/12** pass. Strict checks use the production offline lists: server-observed extra
+Typecheck, lint and build pass; unit tests **49/49**, architecture spike **87/87**
+(0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
+**12/12** and preference checks **5/5** pass (Session 6, full `npm test`).
+Preference checks use real windows and server-observed requests. Choices made in the
+trusted UI are saved without reloading a playing page. After a restart, the provider,
+Strict and the site exception apply before the first request. Saved Strict without its
+optional list keeps working Balanced. Corrupt files recover to protected defaults with a
+visible notice. Private windows never touch the file. The production entry point was also
+started against an isolated `--user-data-dir` with a corrupt file: it kept the bytes aside
+and wrote defaults. Unit tests cover hostile entries, caps, backup restore, newer schemas,
+failed writes and a damaged file that cannot be copied aside (never replaced).
+Strict checks use the production offline lists: server-observed extra
 blocking, actual cookie/notification element hiding, no consent clicks, current mode
 in new/private/popup tabs, scoped exceptions, same-profile UI updates and uninterrupted
 audio/page state. Corrupt optional-list tests retain Balanced. BUG-013 is verified by
@@ -323,6 +373,6 @@ EasyPrivacy and Fanboy's Annoyance List are bundled unmodified under their dual 
 attributed to "The EasyList authors (https://easylist.to/)". See
 `assets\filters\NOTICE.md`. Review the licence choice before any public release.
 Keep Electron's Chromium runtime current and review dependency advisories before
-release. Phase 1d adds no npm dependencies and does not change the lockfile.
+release. Phases 1d and 2a add no npm dependencies and do not change the lockfile.
 No telemetry, cloud sync, remote UI assets, filter-update traffic or paid services are
 required or implemented. Submitted searches, visited sites and downloads make network requests.

@@ -32,11 +32,19 @@ export interface DownloadState {
   status: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
   path: string; detail: string; retryPending: boolean; active?: boolean;
 }
+export interface PreferencesState {
+  /** True only while choices are actually written to the normal profile's file. */
+  saved: boolean;
+  /** Recovery or unavailability explanation; empty when there is nothing to report. */
+  notice: string;
+}
 export interface BrowserState {
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
   downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
+  /** Normal-profile preference persistence; private windows never save. */
+  preferences: PreferencesState;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;

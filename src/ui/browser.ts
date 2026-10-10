@@ -72,6 +72,8 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('shield-notice').textContent = protecting
     ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists are not updated automatically yet. Use the Horizon Shield button to turn it off for one site.`
     : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
+  element('prefs-notice').textContent = state.preferences.notice;
+  element('prefs-notice').hidden = state.preferences.notice === '';
 
   document.documentElement.classList.toggle('overlay', state.panelOpen || state.downloadsPanelOpen);
   element('backdrop').hidden = !state.panelOpen && !state.downloadsPanelOpen;
@@ -82,23 +84,25 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('panel-state').textContent = !protecting ? `Off for this session: ${shield.detail}`
     : site === null ? 'On. This tab has no website.'
     : siteOff ? `Off for ${site}. You turned it off; other sites stay protected.` : `On for ${site}.`;
+  const saving = state.preferences.saved ? 'Saved for this profile.' : 'Applies to this profile for this run; not saved.';
   const mode = element<HTMLSelectElement>('shield-mode');
   mode.value = shield.mode ?? 'balanced';
   mode.disabled = !protecting || shield.mode === undefined;
   (mode.querySelector('[value="strict"]') as HTMLOptionElement).disabled = !shield.strictAvailable;
   element('mode-note').textContent = shield.strictAvailable
-    ? 'Balanced blocks ads and trackers. Strict adds social widgets, popups and cookie-banner hiding. Hiding is not consent rejection; no consent buttons are clicked. Mode applies to this profile for this run.'
+    ? `Balanced blocks ads and trackers. Strict adds social widgets, popups and cookie-banner hiding. Hiding is not consent rejection; no consent buttons are clicked. ${saving}`
     : `Strict unavailable: ${shield.strictError || 'annoyance filters are not loaded'}.`;
   const toggle = element<HTMLButtonElement>('panel-toggle');
   toggle.hidden = !protecting || site === null;
   toggle.textContent = siteOff ? `Turn back on for ${site}` : `Turn off for ${site ?? ''}`;
   element<HTMLButtonElement>('panel-reload').hidden = site === null;
-  element('panel-note').textContent = site === null ? '' : 'Changes apply to new requests right away. Reload to apply them to what this page already loaded.';
+  element('panel-note').textContent = site === null ? '' : `Changes apply to new requests right away. Reload to apply them to what this page already loaded. ${state.preferences.saved ? 'Site choices are saved for this profile.' : 'Site choices last for this run only.'}`;
   element('count-page').textContent = String(active?.blocked ?? 0);
   element('count-total').textContent = String(state.blockedTotal);
   element('panel-lists').textContent = protecting
     ? `Lists: ${shield.lists.map((list) => `${list.title} ${dated(list.version)}`).join(', ')} · bundled, not updated automatically`
     : 'No filter lists loaded.';
+  element('prefs-note').textContent = state.preferences.notice;
   if (opening) {
     const rect = label.getBoundingClientRect();
     panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - panel.offsetWidth - 8))}px`;

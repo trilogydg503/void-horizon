@@ -2,8 +2,11 @@
 
 ## 2026-10-10 — Session 7 (Codex): Phase 2d dormant normal-session restore
 
-- **Branch:** `main`; nothing pushed. Incoming HEAD `3fb45a9`; implementation commit
-  will follow verification, and its hash will be recorded in the ensuing docs commit.
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `1a3adbb`
+  `feat: restore normal tabs without automatic playback`. This handoff and BUG-017's
+  fixing hash are included in the ensuing documentation commit (its own hash is not
+  embedded here). The implementation tree was clean before these two doc updates;
+  the ensuing commit leaves it clean. The next agent must recheck Git.
 - **Incoming tree:** clean; no owner edits to preserve. Dependencies, lockfile and
   supplied `.ico` unchanged. Repository-local identity set and verified as
   `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`; no global changes.
@@ -35,7 +38,7 @@
   Desktop launcher smoke was not repeated because its existing harness uses the
   owner profile, which now could write/restore session state. Production launch and
   normal close were verified by the isolated instance suite instead.
-- **Bugs:** BUG-017 fixed with regressions; fixing hash pending implementation commit.
+- **Bugs:** BUG-017 Verified/Closed, fixed in `1a3adbb` with regressions.
   BUG-004 remains Investigating (did not recur). **Next free ID: BUG-018.**
 - **Safety:** tests use `%TEMP%\void-horizon-restore-*` and `void-horizon-instance-*`;
   instance tests launch production only with an isolated `--user-data-dir` and terminate

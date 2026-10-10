@@ -41,7 +41,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   muted native playback remains allowed only after that opening. Final review keeps
   dormant successors unloaded when a neighboring tab is closed. UI-only ready/recovery
   captures inspected; manual native dialogs/DPI and real video codecs are NOT RUN.
-- **Fixing commit(s):** Pending implementation commit.
+- **Fixing commit(s):** `1a3adbb`.
 
 ## BUG-016 — Electron suites lose input and frames when Windows reports their window occluded
 

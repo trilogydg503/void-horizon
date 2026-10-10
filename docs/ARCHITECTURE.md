@@ -224,7 +224,8 @@ fixtures and packaged Windows verification remain pending.
 ## Phase 1b Shield baseline (Session 3)
 
 **Data.** `assets/filters/easylist.txt` and `easyprivacy.txt` are the unmodified upstream
-files (CRLF, kept byte-exact by `.gitattributes` `-text`). `PROVENANCE.json` records each
+files (LF line endings; `.gitattributes` `-text` keeps them byte-exact even in clones
+with `core.autocrlf=true`). `PROVENANCE.json` records each
 list's source URL, version, upstream commit, SHA-256, size, filter-line count, licence and
 attribution. Only `tools/update_baseline.py` writes them. It is a maintainer tool: HTTPS
 only, same-host HTTPS redirects only, 60 s timeout, 16 MiB cap, two attempts. It

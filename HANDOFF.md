@@ -1,5 +1,102 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 3 (Claude Code): Phase 1a review + Phase 1b Shield baseline
+
+- **Branch:** `main`; nothing pushed.
+- **Latest implementation commit:** `7556f0b` feat: bundle verified EasyList/EasyPrivacy
+  Shield baseline. This handoff ships in the docs commit after it.
+- **Session commits:** `3a92a4b` (BUG-005..007 fixes, BUG-004 diagnostics), `182fc11`
+  (BUG-008 source context), `7556f0b` (baseline), then this docs commit.
+- **Working tree:** the owner's deletions of `assets/icons/make_icon.py` and
+  `assets/icons/void-horizon-preview.png` are still preserved, unstaged and untouched.
+  Nothing else is dirty. The `.ico` is unchanged.
+- **Local identity:** `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`, verified. No global changes.
+- **Environment:** Windows 11 Pro 10.0.26300; Node 24.19.0; npm 11.17.0; Python 3.14.7;
+  Electron 44.7.0 / Chromium 152.0.7977.130. No npm dependency or lockfile changes.
+
+### Phase 1a review findings (all with red→green regressions)
+
+- **BUG-004 (Investigating):** the shell suite hung once in ~17 runs at the beforeunload
+  close step. It hasn't reproduced since, including 8 consecutive runs after the fixes.
+  The timeout now prints the pending stage and live tab state. No production change.
+  Next time it hangs, read `Shell tests timed out during: …`.
+- **BUG-005:** closing the window while the last tab is closing reopened a tab or threw.
+  Fixed.
+- **BUG-006:** Escape in the address bar during a load stopped the page instead of
+  discarding the edit. Fixed.
+- **BUG-007:** status messages were window-global. They are now per tab.
+- **BUG-008:** `$third-party`/`domain=` rules used the referrer, so on `no-referrer` pages
+  and for all WebSockets those rules never matched. Shield now uses the requesting frame
+  origin, or the parent frame's origin for subframe documents (probed: on Electron 44,
+  `details.frame` is the navigating child). Then `initiatorOrigin`, then the referrer.
+- Patch method: `tools/patches/patchlib.py` (anchor counts, idempotent, atomic) and one
+  script per bug/milestone. Every script reruns as a no-op.
+
+### Phase 1b delivered so far — real baseline
+
+- `assets/filters/`: unmodified EasyList + EasyPrivacy `202610101521`, `PROVENANCE.json`
+  and `NOTICE.md` (dual GPLv3+/CC BY-SA 3.0+, attribution). Refresh only with
+  `python tools\update_baseline.py`; never hand-edit a list.
+- `shield/baseline.ts` verifies hash, path, size, UTF-8 and header. `shield/startup.ts`
+  plus `main.ts`: a failure shows a dialog defaulting to Quit. Only an explicit opt-in
+  starts unprotected, and the UI then shows red "Shield · OFF".
+- `ShieldStatus` lives in `BrowserState`; the toolbar shows "Horizon Shield · On ·
+  EasyList + EasyPrivacy" and the new-tab surface shows the list date.
+- `$redirect` matches are reported as **blocks**: the spike proved Electron refuses
+  `data:` redirect stubs.
+
+### Exact verification (this session, Windows, real windows)
+
+| Command/check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run lint`, `npm run build` | automated PASS |
+| `npm run test:unit` | automated PASS, 24/24 |
+| `npm run test:spike` | automated PASS, 87/87, 0 INCONCLUSIVE |
+| `npm run test:shell` | automated PASS, 20/20 (19/19 ×8 before the baseline) |
+| `npm test` | automated PASS (exit 0) |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | automated PASS |
+| Production app, toolbar read over test-only DevTools port (scratch probe, not checked in) | PASS: "Horizon Shield · On · EasyList + EasyPrivacy", UI ready ~750 ms |
+| Each `tools/patches/*.py` from this session rerun | PASS, 0 hunks applied |
+| `git diff --check` | PASS |
+| Committed list blobs vs `PROVENANCE.json` SHA-256 | PASS |
+| Failure dialog native appearance; HTTPS fixtures; DPI; packaged build | NOT RUN |
+
+The production probe and launcher smoke used the normal `%APPDATA%\VOID HORIZON`
+profile with `about:blank` only. Unit tests create `%TEMP%\void-horizon-baseline-*`
+fixture roots.
+
+### Bugs and limits
+
+- Open: **BUG-001** (Low, owner tooling), **BUG-004** (Investigating). Next free ID: **BUG-009**.
+- Gaps: no list updates or rollback (Phase 2); `$redirect` acts as a block; scriptlets and
+  `#?#` are not run; no cosmetics in iframes; `$csp` still goes through Ghostery's
+  referrer-based `onHeadersReceived`; rule attribution may show fused filters; no HTTPS
+  fixtures yet.
+
+### Next concrete task — rest of Phase 1b: Shield controls
+
+1. **Counters** from `PolicyPipeline` observers, keyed by tab and reset per top-level
+   navigation, plus a session total. Count `block` decisions only, once per request ID.
+   Never count bytes.
+2. **Per-site exceptions** ("Off for this site") keyed by tldts registrable domain of the
+   top-level document, applied in `HorizonShield.decide` and `cosmeticsFor`. Exceptions
+   cover network and cosmetic rules; the default stays protected. Session-only until
+   Phase 2 adds profile storage. Show the exception visibly and offer a one-click restore.
+   Changing an exception must **not** reload a playing tab (Audio is King); apply it to
+   the next navigation and say so.
+3. **Balanced/Strict:** Strict needs an annoyance list (licence check, e.g. EasyList
+   Cookie/Fanboy Annoyances via `update_baseline.py`). Do not ship a Strict toggle
+   without a real extra list.
+4. **Shield panel** in the trusted UI (toolbar button). Show actual state, lists and dates,
+   this tab's blocked count, the session total and the site exception toggle.
+   Typed/validated IPC commands only.
+
+Acceptance: spike/shell prove that an exception allows the fixture ad on that site only,
+another site stays blocked, cosmetics stay scoped, counters match server-observed blocks,
+Strict never acts as Off, and media keeps playing through exception changes.
+
+Reproduce: `cd "C:\Void Horizon"`, `npm ci`, `npm test`.
+
 ## 2026-10-10 — Session 2 (Codex): Phase 1a trusted shell + desktop launcher
 
 - **Branch:** `main`; nothing pushed.

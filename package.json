@@ -19,11 +19,13 @@
     "test:strict": "electron out/test/strict/run.js",
     "test:preferences": "electron out/test/preferences/run.js",
     "test:instance": "node out/test/instance/run.js",
+    "test:updates": "electron out/test/updates/run.js",
     "launcher:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:instance",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:instance",
     "start": "npm run build && electron ."
   },
   "dependencies": {
+    "@ghostery/adblocker": "2.20.1",
     "@ghostery/adblocker-electron": "2.20.1",
     "@ghostery/adblocker-electron-preload": "2.20.1",
     "tldts": "7.4.18"

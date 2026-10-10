@@ -4,7 +4,7 @@ export const STATE_CHANNEL = 'horizon:state';
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' }
+  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' }
   | { action: 'activate' | 'close'; id: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
@@ -20,7 +20,20 @@ export interface TabState {
   /** Network requests blocked by a rule since this tab last started loading a page. */
   blocked: number;
 }
-export interface ShieldListInfo { title: string; version: string }
+export interface ShieldListInfo { title: string; version: string; origin?: 'bundled' | 'downloaded' }
+/** Manual list updates (Shield panel). */
+export interface ListUpdateState {
+  status: 'idle' | 'checking' | 'updated' | 'current' | 'failed' | 'reverted';
+  /** A complete sentence for the Shield panel; never claims more than happened. */
+  detail: string;
+  /** ISO time of the last finished check, or ''. */
+  checkedAt: string;
+  /** ISO time the downloaded set in use was saved, or '' for bundled lists. */
+  updatedAt: string;
+  canRevert: boolean;
+  /** False while Shield is unprotected for this session. */
+  available: boolean;
+}
 /** Actual protection state. 'unprotected' only after an explicit user choice at startup. */
 export interface ShieldStatus {
   state: 'active' | 'unprotected'; lists: ShieldListInfo[]; detail: string;
@@ -45,6 +58,8 @@ export interface BrowserState {
   downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
   /** Normal-profile preference persistence; private windows never save. */
   preferences: PreferencesState;
+  /** Null when this window has no list updater (tests, private windows). */
+  lists: ListUpdateState | null;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;
@@ -56,7 +71,7 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop':
+    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':

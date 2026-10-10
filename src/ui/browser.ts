@@ -54,6 +54,7 @@ function render(state: BrowserState): void {
 
 type TabView = BrowserState['tabs'][number];
 const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : version;
+const stamped = (version: string): string => /^\d{12}$/.test(version) ? `${dated(version)} ${version.slice(8, 10)}:${version.slice(10, 12)} UTC` : dated(version);
 
 /** Shield state comes from the main process; OFF is never presented as protection. */
 function renderShield(state: BrowserState, active: TabView | undefined): void {
@@ -70,7 +71,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   label.classList.toggle('site-off', siteOff);
   label.setAttribute('aria-expanded', String(state.panelOpen));
   element('shield-notice').textContent = protecting
-    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists are not updated automatically yet. Use the Horizon Shield button to turn it off for one site.`
+    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists change only when you choose Check for list updates in the Shield panel. Use the Horizon Shield button to turn it off for one site.`
     : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';
@@ -100,9 +101,22 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('count-page').textContent = String(active?.blocked ?? 0);
   element('count-total').textContent = String(state.blockedTotal);
   element('panel-lists').textContent = protecting
-    ? `Lists: ${shield.lists.map((list) => `${list.title} ${dated(list.version)}`).join(', ')} · bundled, not updated automatically`
+    ? `Lists: ${shield.lists.map((list) => `${list.title} ${stamped(list.version)} (${list.origin === 'downloaded' ? 'downloaded' : 'bundled'})`).join(', ')}`
     : 'No filter lists loaded.';
   element('prefs-note').textContent = state.preferences.notice;
+  const lists = state.lists;
+  const checking = lists?.status === 'checking';
+  const check = element<HTMLButtonElement>('lists-check');
+  check.hidden = lists === null;
+  check.disabled = !lists?.available || checking;
+  check.textContent = checking ? 'Checking…' : 'Check for list updates';
+  const revert = element<HTMLButtonElement>('lists-revert');
+  revert.hidden = !lists?.canRevert;
+  revert.disabled = checking;
+  element('lists-status').textContent = lists === null ? '' : [lists.detail,
+    lists.checkedAt ? `Last checked ${new Date(lists.checkedAt).toLocaleString()}.` : '',
+    'Checking downloads the approved lists from easylist.to over HTTPS. No browsing data is sent; the server sees an ordinary download request.',
+  ].filter(Boolean).join(' ');
   if (opening) {
     const rect = label.getBoundingClientRect();
     panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - panel.offsetWidth - 8))}px`;
@@ -143,6 +157,8 @@ element<HTMLSelectElement>('shield-mode').addEventListener('change', (event) => 
   if (mode === 'balanced' || mode === 'strict') void command({ action: 'shield-mode', mode });
 });
 element('panel-reload').addEventListener('click', () => { void command({ action: 'reload' }); });
+element('lists-check').addEventListener('click', () => { void command({ action: 'shield-lists-check' }); });
+element('lists-revert').addEventListener('click', () => { void command({ action: 'shield-lists-revert' }); });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
 

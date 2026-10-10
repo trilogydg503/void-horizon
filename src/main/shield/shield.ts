@@ -1,4 +1,5 @@
 import { parse as parseDomain } from 'tldts';
+import { ENGINE_OPTIONS } from './engine-options';
 import { ElectronBlocker, Request } from './ghostery';
 import { requestSource } from './source-context';
 
@@ -38,14 +39,13 @@ export class HorizonShield {
 
   static fromLists(sources: readonly FilterListSource[]): HorizonShield {
     const text = sources.map((source) => source.text).join('\n');
-    const engine = ElectronBlocker.parse(text, {
-      loadNetworkFilters: true,
-      loadCosmeticFilters: true,
-      loadGenericCosmeticsFilters: true,
-      enableMutationObserver: true,
-      loadCSPFilters: true,
-    });
+    const engine = ElectronBlocker.parse(text, ENGINE_OPTIONS);
     return new HorizonShield(engine, sources.map((source) => source.name));
+  }
+
+  /** An engine parsed by the update worker with the same ENGINE_OPTIONS (byte-identical). */
+  static fromSerialized(bytes: Uint8Array, lists: readonly string[]): HorizonShield {
+    return new HorizonShield(ElectronBlocker.deserialize(bytes), [...lists]);
   }
 
   /** Network decision for one request. Top-level documents are never blocked by the engine. */

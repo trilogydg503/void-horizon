@@ -4,7 +4,9 @@
  * without protection (default: quit), and the UI then shows Shield as OFF.
  */
 import type { ShieldStatus } from '../../shared/browser';
-import { loadBaseline } from './baseline';
+import { type BaselineResult, loadBaseline } from './baseline';
+import { FilterCache, type ListRecord } from './filter-cache';
+import { enginesFromRecords } from './filter-updates';
 import { HorizonShield } from './shield';
 
 export interface ShieldStartup {
@@ -12,34 +14,55 @@ export interface ShieldStartup {
   readonly status: ShieldStatus;
   readonly strict?: { readonly shield: HorizonShield; readonly status: ShieldStatus };
   readonly strictError?: string;
+  /** Active lists (bundled or verified downloads); empty when unprotected. */
+  readonly records: readonly ListRecord[];
+  /** The bundled baseline: the floor for rollback. */
+  readonly bundled: readonly ListRecord[];
+  /** When the downloaded set in use was saved; '' for bundled lists. */
+  readonly updatedAt: string;
+  /** Why downloaded lists were not used, if they could not be. */
+  readonly cacheNotice: string;
 }
 
-/** Returns undefined when the user declines to browse unprotected. */
+function records(result: Extract<BaselineResult, { ok: true }>): ListRecord[] {
+  return result.lists.map((list, index) => ({
+    name: list.name, title: list.title, url: list.url, strictOnly: list.strictOnly, version: list.version,
+    sha256: list.sha256, origin: 'bundled', text: result.sources[index]!.text,
+  }));
+}
+
+/**
+ * Returns undefined when the user declines to browse unprotected. With `cacheDir`,
+ * verified downloaded lists newer than the bundled ones are used; any cache problem
+ * falls back to the previous downloaded set or the bundled lists, with a notice.
+ */
 export async function initializeShield(
   root: string,
   confirmUnprotected: (error: string) => boolean,
+  { cacheDir }: { cacheDir?: string } = {},
 ): Promise<ShieldStartup | undefined> {
   const baseline = await loadBaseline(root);
   let error: string;
   if (baseline.ok) {
     try {
-      const shield = HorizonShield.fromLists(baseline.sources);
-      const lists = baseline.lists.map((list) => ({ title: list.title, version: list.version }));
       // Optional Strict failure never drops the working Balanced baseline. Both engines
       // are built before browsing; selection only swaps an already-validated reference.
       const strictBaseline = await loadBaseline(root, { mode: 'strict' });
-      let strict: ShieldStartup['strict'];
-      let strictError = '';
-      if (strictBaseline.ok) {
-        try {
-          strict = { shield: HorizonShield.fromLists(strictBaseline.sources), status: {
-            state: 'active', mode: 'strict', strictAvailable: true, detail: '',
-            lists: strictBaseline.lists.map((list) => ({ title: list.title, version: list.version })),
-          } };
-        } catch (failure: unknown) { strictError = `Strict filters could not be parsed: ${String(failure)}`; }
-      } else strictError = strictBaseline.error;
-      return { shield, strict, strictError, status: { state: 'active', mode: 'balanced',
-        strictAvailable: strict !== undefined, strictError, lists, detail: '' } };
+      const strictError = strictBaseline.ok ? '' : strictBaseline.error;
+      const bundled = records(strictBaseline.ok ? strictBaseline : baseline);
+      const cached = cacheDir === undefined ? { records: bundled, notice: '', updatedAt: '' } : new FilterCache(cacheDir).load(bundled);
+      let selected = cached;
+      let set;
+      try {
+        set = enginesFromRecords(selected.records, strictError);
+      } catch (cacheError: unknown) {
+        if (selected.records.every((record) => record.origin === 'bundled')) throw cacheError;
+        selected = { records: bundled, updatedAt: '',
+          notice: `Downloaded lists could not be parsed (${cacheError instanceof Error ? cacheError.message : String(cacheError)}). The bundled lists are in use.` };
+        set = enginesFromRecords(bundled, strictError);
+      }
+      return { shield: set.balanced.shield, status: set.balanced.status, strict: set.strict, strictError: set.balanced.status.strictError ?? '',
+        records: selected.records, bundled, updatedAt: selected.updatedAt, cacheNotice: selected.notice };
     } catch (engineError: unknown) {
       error = `The filter engine could not load the bundled lists (${engineError instanceof Error ? engineError.message : String(engineError)})`;
     }
@@ -47,5 +70,6 @@ export async function initializeShield(
     error = baseline.error;
   }
   if (!confirmUnprotected(error)) return undefined;
-  return { shield: HorizonShield.fromLists([]), status: { state: 'unprotected', lists: [], detail: error } };
+  return { shield: HorizonShield.fromLists([]), status: { state: 'unprotected', lists: [], detail: error },
+    records: [], bundled: [], updatedAt: '', cacheNotice: '' };
 }

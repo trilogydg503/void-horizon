@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 2a saved normal-profile preferences implemented** (2026-10-10). This document records only what
+> Status: **Phase 2b single-instance lock and manual list updates implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -11,6 +11,7 @@
 | electron | 44.7.0 | Runtime: Chromium 152.0.7977.130, Node 24.21.0 |
 | @ghostery/adblocker-electron | 2.20.1 | Filter engine (MPL-2.0) |
 | @ghostery/adblocker-electron-preload | 2.20.1 | Cosmetic-filter preload (MPL-2.0) |
+| @ghostery/adblocker | 2.20.1 | Core engine, used only by the off-thread list-update parser (MPL-2.0) |
 | tldts | 7.4.18 | Public-suffix-aware hostname/domain parsing |
 | typescript | 6.0.3 | Typecheck/build (see TS 7 note below) |
 | eslint / typescript-eslint | 10.12.0 / 8.71.1 | Lint |
@@ -152,8 +153,8 @@ including one after a clean `npm ci`).
   (no Node/Electron globals). Electron 44 has no public API to read effective
   webPreferences.
 - **Filter lists:** the EasyList/EasyPrivacy baseline is bundled and verified (see
-  "Phase 1b Shield baseline" below). In-app updates and last-known-good rollback are
-  Phase 2.
+  "Phase 1b Shield baseline" below). Manual in-app updates with last-known-good
+  rollback arrived in Phase 2b (below); scheduled updates are not implemented.
 - **`$redirect` rules block, they don't substitute.** Electron 44 refuses `webRequest`
   redirects of subresources to Ghostery's empty `data:` resource (spike
   `redirect-surrogate`: the script fires `onerror`). Shield reports these as blocks.
@@ -512,6 +513,74 @@ protected in the running window. A launch without an address reloads nothing. A 
 close releases the lock. Red check: with the pre-lock `main.ts`, the suite fails at the
 second launch, whose process never exits. The launcher test passes. Window focus/restore
 is not visually verified (NOT RUN).
+
+## Phase 2b manual list updates (Session 6)
+
+**Modules.** `filter-updates.ts` holds the policy and `FilterUpdater`. `filter-cache.ts`
+holds storage and startup selection. `update-transport.ts` is the production transport.
+`parse-worker.ts` and `parse-off-thread.ts` parse off the main thread. `engine-options.ts`
+is the configuration shared by both engines. `startup.ts` now loads through the cache;
+`PolicyPipeline.replaceEngines` swaps engines.
+
+**Policy (one place, transport-independent).** Sources are only the approved lists in the
+bundled `PROVENANCE.json`, and every URL must be `https://easylist.to` on the default port
+with no credentials (`approvedListUrl`). The transport performs one hop and reports
+redirects. The policy follows at most 3, each re-checked as an approved URL, so
+cross-host and HTTP targets are refused. Bodies are streamed and cancelled past
+16 MiB. Each attempt has a 60 s timeout; 2 attempts with backoff, for network errors and
+5xx only. Validation: strict UTF-8, `[Adblock Plus` header, exact `! Title:`, 12-digit
+`! Version:` (UTC minute stamp) not older than the list in use, ≥ 10,000 filter lines,
+the same rules as `tools/update_baseline.py`. The set is all-or-nothing. Lists are parsed
+as filters only; scriptlets stay disabled and no list content runs.
+
+**Off the main thread.** Electron's `webRequest` callbacks run on the main thread, so a
+~550 ms parse there would stall every request. The worker parses with Ghostery's core
+`FiltersEngine` and `ENGINE_OPTIONS` and transfers `serialize()` bytes. The main thread
+calls `ElectronBlocker.deserialize` (~10 ms). Core and Electron serializations were
+measured byte-identical, and a unit test asserts this. The Electron suite measured a
+12–35 ms longest main-thread stall during a real three-list update. Before applying,
+`compatibilityProblem` requires each new engine to block a known ad script
+(`securepubads.g.doubleclick.net/tag/js/gpt.js`) and allow first-party content.
+
+**Storage and rollback.** `<userData>/filters/<sha256>.txt` (immutable), `manifest.json`
+(downloaded entries only; others are bundled) and `manifest.previous.json`. Order: list
+files written atomically, then previous manifest, then manifest (temp, fsync, rename),
+then engines applied, then files referenced by neither manifest are removed. Rollback
+is a commit of the previous manifest, so the two swap. Startup (`FilterCache.load`)
+re-verifies hash, size, regular file, UTF-8, title and version against bundled metadata
+and accepts only list names from `PROVENANCE.json`. A downloaded list older than the
+bundled one is ignored. A damaged current set falls back to the previous one, then to
+bundled, with a notice. A parse failure of downloaded lists falls back to bundled.
+Bundled base-list failure keeps the existing explicit Quit/Browse-unprotected dialog.
+
+**Transport.** `net.request` in the in-memory `horizon-list-updates` session with
+`redirect: 'manual'`, `credentials: 'omit'`, `useSessionCookies: false`, `cache: 'no-store'`,
+`referrerPolicy: 'no-referrer'`. It uses Chromium's network stack (Windows certificate
+store and proxy). Probed on Electron 44: `session.fetch` with `redirect: 'manual'`
+throws, and `'follow'` hides the final URL, so fetch cannot validate redirects. The
+static guard allows `net.request`/`net.fetch` only in `update-transport.ts`, and
+Ghostery's core package only in the worker.
+
+**Applying.** `replaceEngines` swaps the balanced/strict references and status. The
+selected mode is kept if still offered. Registered `webRequest` listeners, sessions,
+exceptions and pages are untouched; nothing reloads, and existing injected CSS stays.
+Status lists carry `origin` (`bundled`/`downloaded`), and the panel shows UTC version
+times. Commands `shield-lists-check`/`shield-lists-revert` start the work and return at
+once; progress is published through `BrowserShell.refresh()`.
+
+**Limits.** Manual only; no scheduled checks. Updates are unavailable when Shield is
+unprotected. If the bundled Strict list fails its hash, Fanboy is not updatable that run.
+Per-list `fetchedAt` is approximate for lists carried over from an earlier set. No
+conditional requests (ETag), so each check downloads the full lists (~5 MiB).
+
+**Verification.** 24 unit tests (`test/unit/filter-updates.test.ts`) use the real bundled
+lists, the real worker and a loopback list server behind a test-only transport; the policy
+is unchanged. 5 Electron checks (`test/updates/run.ts`) use the real `electronTransport`
+over loopback: panel button update, no reload and audio continuing, Strict kept, new
+requests blocked, cross-host redirect refused through the real transport, restart before
+the first request, and panel rollback. Live check against `https://easylist.to` (scratch
+script, isolated cache): all three lists updated in 1.1 s and were used on restart. Hook
+guards were extended. Keyboard/screen reader/DPI checks of the panel are NOT RUN.
 
 ## Test harness note (Session 6, BUG-014..016)
 

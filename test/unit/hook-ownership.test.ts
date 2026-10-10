@@ -46,3 +46,11 @@ test('Ghostery enableBlockingInSession is never used', () => {
 test('the Ghostery package is imported only through shield/ghostery.ts', () => {
   assert.deepEqual(filesMatching(/from '@ghostery\/adblocker-electron'/), ['src/main/shield/ghostery.ts']);
 });
+
+test('the core engine is used only by the off-thread list parser', () => {
+  assert.deepEqual(filesMatching(/from '@ghostery\/adblocker'/), ['src/main/shield/parse-worker.ts']);
+});
+
+test('list updates use only the update transport for network access', () => {
+  assert.deepEqual(filesMatching(/\bnet\s*\.\s*(request|fetch)\s*\(/), ['src/main/shield/update-transport.ts']);
+});

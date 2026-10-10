@@ -3,6 +3,7 @@ import { BaseWindow, WebContentsView, session, type Input } from 'electron';
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
 import type { PreferenceStore } from './preferences';
+import type { FilterUpdater } from './shield/filter-updates';
 import type { BrowsingProfile } from './profiles';
 import type { RequestDecisionEvent } from './shield/pipeline';
 import { siteOf } from './shield/site';
@@ -32,7 +33,7 @@ export class BrowserShell {
   private readonly downloadOwner: number;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
@@ -112,6 +113,7 @@ export class BrowserShell {
       blockedTotal: this.blockedTotal, panelOpen: this.panelIsOpen(),
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: this.downloadsPanelOpen,
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
+      lists: this.updater?.state ?? null,
       message: this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE,
     };
   }
@@ -168,6 +170,9 @@ export class BrowserShell {
         break;
       }
       case 'shield-mode': this.profile.pipeline.setMode(command.mode); this.preferences?.update({ shieldMode: command.mode }); break;
+      // Downloads take seconds: start them and publish progress, never hold the IPC call open.
+      case 'shield-lists-check': if (!this.updater) throw new Error('List updates are not available'); void this.updater.check(); break;
+      case 'shield-lists-revert': if (!this.updater) throw new Error('List updates are not available'); void this.updater.revert(); break;
       case 'shield-panel': this.setPanel(command.open); break;
       case 'downloads-panel': this.setPanel(command.open, true); break;
       case 'download-cancel': this.profile.downloads.cancel(this.downloadOwner, command.id); break;
@@ -179,6 +184,9 @@ export class BrowserShell {
     this.publish();
     return this.state();
   }
+
+  /** Re-send state after a change outside this window (list updates). */
+  refresh(): void { this.publish(); }
 
   private publish(): void {
     if (this.window.isDestroyed()) return;

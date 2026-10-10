@@ -89,6 +89,22 @@ export class PolicyPipeline {
     for (const observer of this.modeObservers) { try { observer(); } catch { /* UI cannot affect protection. */ } }
   }
 
+  /**
+   * Replace the engines after a list update or rollback. Only references change: the
+   * registered webRequest listeners, sessions, exceptions and pages are untouched, and
+   * nothing reloads. The selected mode is kept when the new set still offers it.
+   */
+  replaceEngines(balanced: { shield: HorizonShield; status: ShieldStatus }, strict?: { shield: HorizonShield; status: ShieldStatus }): void {
+    if (this.currentStatus?.state !== 'active' || this.catalog === undefined) throw new Error('Horizon Shield is not active');
+    const mode: ShieldMode = this.currentStatus.mode === 'strict' && strict !== undefined ? 'strict' : 'balanced';
+    const strictAvailable = strict !== undefined;
+    this.catalog = { balanced: { shield: balanced.shield, status: { ...balanced.status, mode: 'balanced', strictAvailable } }, strict };
+    const selected = mode === 'strict' && strict !== undefined ? strict : this.catalog.balanced;
+    this.shield = selected.shield;
+    this.currentStatus = { ...selected.status, mode, strictAvailable };
+    for (const observer of this.modeObservers) { try { observer(); } catch { /* UI cannot affect protection. */ } }
+  }
+
   /** Mode state is shared by windows of this profile, separate from private profiles. */
   addModeObserver(observer: () => void): () => void {
     this.modeObservers.add(observer);

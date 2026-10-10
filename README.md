@@ -10,7 +10,9 @@ tracker blocking (**Horizon Shield**).
 > Downloads show progress, cancellation, retry and Show in folder, with safe filenames.
 > Strict adds the bundled Fanboy annoyance list; mode changes preserve playing pages.
 > The search provider, Shield mode and site exceptions are saved for the normal profile.
-> Not yet: in-app list updates, bookmarks, history or session restore. This is a
+> **Check for list updates** in the Shield panel downloads newer approved lists, and
+> the previous set can be restored. Only one VOID HORIZON process runs per profile.
+> Not yet: scheduled list updates, bookmarks, history or session restore. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -53,7 +55,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-List updates with last-known-good rollback (Phase 2); request inspector,
+Scheduled (automatic) list updates; request inspector,
 bookmarks/history/session restore, permission prompts, find/zoom and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
@@ -87,7 +89,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
 | `npm run test:instance` | Launches the production app several times with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + instance |
+| `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -237,7 +240,9 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
   Fanboy's Annoyance List**, bundled unmodified in `assets\filters\`. Exact
   versions, upstream commits and SHA-256 hashes are in `assets\filters\PROVENANCE.json`;
   attribution and licence are in `assets\filters\NOTICE.md`. Loading is local only:
-  no network request is made at startup. Automated tests use a small test-only fixture
+  no network request is made at startup. Lists you downloaded with **Check for list
+  updates** are used instead of a bundled list only when they are newer and pass
+  verification (see "List updates"). Automated tests use a small test-only fixture
   list in spike/shell/download tests; the Strict suite uses the actual bundled lists.
 - Startup verifies each enabled list's SHA-256 before use and prebuilds both engines.
   If the optional annoyance list fails, Balanced remains active and the panel disables
@@ -281,7 +286,37 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
   harmless stub (Electron refuses the stub), so a few sites may break where a stub
   was intended. Scriptlets (`##+js`) and extended selectors (`#?#`) are not run.
   There are no cosmetics inside iframes.
-- **Updating the lists** (maintainer step; the browser never updates them itself yet):
+- **List updates** (in the browser, only when you ask): open the Shield panel and
+  click **Check for list updates**.
+  - The browser downloads the approved lists named in `assets\filters\PROVENANCE.json`
+    (EasyList, EasyPrivacy, Fanboy's Annoyance List) from `https://easylist.to`. It uses
+    Windows' certificates and proxy settings in a separate in-memory session with no
+    cookies. No browsing data is sent; the server sees an ordinary download from your
+    IP address. Nothing is fetched at startup or in the background.
+  - Each list must be valid UTF-8 and at most 16 MiB. It needs the Adblock Plus header,
+    the expected title and a version no older than the one in use, plus at least 10,000
+    filter lines. Redirects are allowed only to HTTPS on `easylist.to`. Each try times out
+    after 60 s, with one retry for network errors and server errors. Subscriptions
+    named inside a list are never followed, and list content is never run as code.
+  - All lists must pass, or nothing changes. New engines are built in a background
+    thread (a measured 12–35 ms longest pause on the main thread, against about 550 ms
+    for a foreground parse). They must still block a known ad script and allow ordinary
+    content before they replace anything.
+  - The lists are then saved to `%APPDATA%\VOID HORIZON\filters\`
+    (`manifest.json` plus hash-named files) and take effect for new requests at once.
+    Open pages are **not reloaded**, so playing audio/video continues. Your mode and
+    site exceptions stay as they were.
+  - The panel shows each list's version time (UTC) and whether it is **bundled** or
+    **downloaded**, the result of the last check, and when it ran.
+  - **Use previous lists** restores the set that was active before the last change
+    (the first time, that is the bundled lists). Click it again to switch back.
+  - At startup, downloaded lists are verified again (hash, size, header). If they are
+    damaged, the previous set is used, otherwise the bundled lists, and the panel
+    explains why. A failed check keeps the current lists. Protection never turns off
+    because of an update. A bundled list newer than a downloaded one wins.
+  - To discard downloaded lists, close VOID HORIZON and delete the `filters` folder.
+  - Updates are unavailable while Shield is off for the session (failed bundled lists).
+- **Updating the bundled baseline** (maintainer step, for the repository):
 
   ```powershell
   python tools\update_baseline.py
@@ -295,8 +330,8 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
   only the optional list while preserving the others byte-for-byte, use
   `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
   hashes and upstream commits are recorded. No subscriptions from list metadata
-  are fetched. The browser itself performs no list-update requests yet.
-- Not implemented: scheduled/in-app list updates, a request inspector.
+  are fetched.
+- Not implemented: scheduled/automatic list updates, a request inspector.
 
 ## Project icon
 
@@ -326,9 +361,16 @@ BUG-001 retains the historical generator issue.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **49/49**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **77/77**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
-**12/12** and preference checks **5/5** pass (Session 6, full `npm test`).
+**12/12**, preference checks **5/5**, list-update checks **5/5** and single-instance
+checks **4/4** pass (Session 6, full `npm test`). List updates: 24 unit tests cover the
+approved-source policy, every refusal path (size, title, version, encoding, truncation,
+downgrade, 404/5xx with bounded retries, cross-host/HTTP/looping redirects, timeout,
+failed compatibility check), all-or-nothing writes, rollback, damaged-cache fallback and
+byte-identical worker parsing. One live check of the production policy and transport
+against the real `https://easylist.to` (isolated temporary folder, no window) downloaded,
+verified and applied all three newer lists in 1.1 s; a restart used them.
 Preference checks use real windows and server-observed requests. Choices made in the
 trusted UI are saved without reloading a playing page. After a restart, the provider,
 Strict and the site exception apply before the first request. Saved Strict without its
@@ -381,6 +423,9 @@ EasyPrivacy and Fanboy's Annoyance List are bundled unmodified under their dual 
 attributed to "The EasyList authors (https://easylist.to/)". See
 `assets\filters\NOTICE.md`. Review the licence choice before any public release.
 Keep Electron's Chromium runtime current and review dependency advisories before
-release. Phases 1d and 2a add no npm dependencies and do not change the lockfile.
-No telemetry, cloud sync, remote UI assets, filter-update traffic or paid services are
-required or implemented. Submitted searches, visited sites and downloads make network requests.
+release. Phase 2b declares Ghostery's core engine, `@ghostery/adblocker` 2.20.1
+(MPL-2.0), as a direct dependency. It was already installed as a dependency of the
+Electron package, at the same version and integrity. The off-thread list parser needs it.
+No telemetry, cloud sync, remote UI assets, background filter-update traffic or paid
+services are required or implemented. Submitted searches, visited sites, downloads and
+an explicit **Check for list updates** make network requests.

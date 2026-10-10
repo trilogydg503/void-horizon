@@ -1,12 +1,15 @@
 /** VOID HORIZON — trusted browser shell with the bundled Horizon Shield baseline. */
 import path from 'node:path';
-import { app, dialog } from 'electron';
+import { app, dialog, session } from 'electron';
 import { applyAppHardening } from './hardening';
 import { BrowserShell } from './browser-shell';
 import { applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { installCosmeticIpc } from './shield/cosmetics';
+import { FilterCache } from './shield/filter-cache';
+import { FilterUpdater } from './shield/filter-updates';
 import { initializeShield } from './shield/startup';
+import { electronTransport } from './shield/update-transport';
 import { forwardedLaunch, launchTarget, parseForwardedLaunch } from './launch';
 import { isWebsiteTab } from './tabs';
 import { registerUiScheme } from './ui-protocol';
@@ -32,12 +35,14 @@ if (primary) {
 async function main(): Promise<void> {
   await app.whenReady();
   const root = path.join(__dirname, '..', '..', '..');
-  // Bundled, hash-verified lists; no network. A failure needs an explicit choice (default: quit).
+  // Bundled or previously downloaded, hash-verified lists; no network at startup.
+  // A failure needs an explicit choice (default: quit).
+  const cacheDir = path.join(app.getPath('userData'), 'filters');
   const startup = await initializeShield(root, (error) => dialog.showMessageBoxSync({
     type: 'error', title: 'VOID HORIZON', message: 'Horizon Shield could not load its filter lists.',
     detail: `${error}\n\nIf you continue, ads and trackers will not be blocked in this session.`,
     buttons: ['Quit', 'Browse without protection'], defaultId: 0, cancelId: 0, noLink: true,
-  }) === 1);
+  }) === 1, { cacheDir });
   if (!startup) { app.quit(); return; }
   installCosmeticIpc(isWebsiteTab);
   // Normal-profile preferences load and apply before any window or navigation.
@@ -45,7 +50,14 @@ async function main(): Promise<void> {
   const profile = createNormalProfile(startup.shield);
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
-  const opened = new BrowserShell(root, profile, startup.status, preferences);
+  // Manual list updates only: approved HTTPS sources, in a dedicated in-memory session.
+  const updater = new FilterUpdater({
+    cache: new FilterCache(cacheDir), transport: electronTransport(session.fromPartition('horizon-list-updates')),
+    records: startup.records, bundled: startup.bundled, updatedAt: startup.updatedAt,
+    available: startup.status.state === 'active', startupNotice: startup.cacheNotice, strictError: startup.strictError,
+    apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => shell?.refresh(),
+  });
+  const opened = new BrowserShell(root, profile, startup.status, preferences, updater);
   await opened.open(target ?? 'about:blank');
   shell = opened;
   // Launches that arrived during startup are handled once the window exists.

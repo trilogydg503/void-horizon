@@ -1,5 +1,88 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: full audit, BUG-048–051 and remaining release work
+
+- Branch `main`, incoming `4601e9c`, clean tree. Latest audit/evidence commit
+  **`08292f9`** (`docs: audit browser and track BUG-048 through BUG-051`). Product
+  implementation remains `6be07c2`; existing package/companion are unchanged.
+  Tree clean immediately after the audit commit. This handoff is included in the
+  ensuing docs commit; its own hash is deliberately not embedded here. At this
+  edit only HANDOFF is dirty. Next agent rechecks Git. Nothing pushed.
+- Scope was catch-up/full audit/track defects, not implementation of fixes. Reviewed
+  source/security/storage/lifecycle/Shield/packaging paths and current owner/manual
+  evidence. Added `docs/AUDIT-2026-10-11.md` with prioritized remaining work and
+  `tools/audit-2026-10-11.mjs` with isolated production-method reproductions.
+  Updated README/tracker/ARCHITECTURE/RELEASE/RC truthfulness and acceptance state.
+- **New Open bugs:**
+  - **BUG-048 High:** native Save As selects a nonexistent fullwidth filename;
+    sanitization changes it to an existing ASCII file. Actual `DownloadManager.decide`
+    infers `replace: true`, and placement overwrites the different file. Reproduced
+    on fixture bytes; native dialog UI NOT RUN. Consent must bind to the exact final path.
+  - **BUG-049 Medium:** startup prunes expired/excess valid history only in memory;
+    an idle close leaves those records on disk. Reproduced one visible / two disk entries
+    after `flush()`, including a 91-day-old visit.
+  - **BUG-050 High:** ordinary bookmark/history writes have no serialized-size check.
+    Valid long URLs/titles under the count cap yield 1730 bookmarks / 4,197,019 bytes
+    and 3455 visits / 8,388,777 bytes. Both report saved, then reopen empty. Two bookmark
+    toggles also oversize its backup. Originals are set aside; do not delete them.
+  - **BUG-051 Medium, test safety:** launcher regression's `.lnk` has no profile override,
+    so it opens the owner profile. Static call-path evidence; deliberately NOT RUN.
+- Prior **BUG-041** remains Investigating; no recurrence in this full run's 80/80
+  accessibility checks. **BUG-021** remains upstream/Blocked. Upstream issue #37719
+  is closed for inactivity/not planned, not an actively tracked fix; local runtime
+  evidence establishes the current limitation. BUG-046/047 stay Verified/Closed.
+  **Next free ID BUG-052. No new bug is fixed by this audit.**
+- Exact verification:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: automated PASS. Initial
+    probe lint needed explicit Buffer/console imports; corrected and final lint passed.
+  - `npm test *> test-results/audit-2026-10-11-full-unsandboxed.log`: automated PASS,
+    exit 0, **527/527** (149 unit, 87 spike / 0 inconclusive, 291 other native checks).
+    Every suite ran, including lists/cookies and all five accessibility scales.
+  - `npm run test:packaged *> test-results/audit-2026-10-11-packaged.log`: automated
+    PASS, exit 0, **26/26** on existing production and companion outputs. Archive/fuse/
+    source-module comparisons, actual production launches and all five private backends.
+  - `node tools/audit-2026-10-11.mjs`: twice exits 0 with **REPRODUCED** BUG-048/049
+    and both BUG-050 stores. This is evidence of defects, not acceptance PASS.
+    Output `test-results/audit-2026-10-11-findings.json`; unique fixture folders retained.
+  - `npm audit --json` outside command sandbox: online PASS, zero advisories in
+    157 packages (prod/dev). Live `npm view` returns pinned Electron 44.7.0,
+    Ghostery 2.20.1, tldts 7.4.18, htmlparser2 12.0.0. `npm ls --all --depth=0` PASS.
+  - `git diff --check` and staged check PASS. Required repository-local identity
+    set/verified, no global config changes.
+  - First sandboxed full/package attempts hit `spawn EPERM`; unchanged commands
+    outside command sandbox pass. Logs retained as `audit-2026-10-11-full.log` and
+    `audit-2026-10-11-packaged-sandbox.log`. No application sandbox/TLS/ACL changes.
+    Version queries initially hit offline-only npm cache; live retry succeeded.
+  - Clean install, package rebuild, performance remeasurement, Brave comparison and
+    additional manual checks NOT RUN. Dependencies/product unchanged and same-day
+    prior clean-install evidence exists. Legacy launcher NOT RUN because BUG-051.
+- Safety: no owner profile read/write, owner Downloads/clipboard, certificate store,
+  proxy/DNS/display change, remote Git operation, package move/delete or process
+  termination outside isolated harness processes. Audit fixtures live only under
+  ignored fresh `test-results/audit-2026-10-11-*`; native suites use disposable
+  `%TEMP%/void-horizon-*` profiles/local servers. No owner edits were present or touched.
+- **Next concrete task:** fix BUG-048 and BUG-050 before expanding features. Start
+  with failing desired-behavior regressions using the audit cases, then preserve exact
+  overwrite consent and writer/reader round-trip compatibility (UTF-8/JSON byte bounds,
+  backup integrity, recoverable existing oversized files). Fix BUG-049 disk pruning in
+  the persistence slice; isolate launcher test for BUG-051. Source changes use reviewed
+  idempotent Python patch scripts per companion habits, without heredocs.
+- Acceptance: typecheck/lint/build, new regressions and full source chain PASS; preserve
+  earlier package outputs, rebuild production/companion, packaged regressions PASS for
+  replacement/metadata and saved-library restart/recovery. No silent file loss,
+  owner-profile fixture access, playback reload or weakened isolation. Existing audit
+  script asserts the broken behavior, so after a fix it should fail until deliberately
+  migrated to fixed-behavior regression evidence; do not label that expected failure
+  a new product defect.
+- After fixes, complete remaining RC owner checks on the rebuilt candidate. Earlier
+  M3/M8 evidence is dated `b4ee3bf`; other manual results are partial and current Ask-on
+  ChatGPT download is confirmed. Remaining items include exact-target overwrite/Ask off,
+  media mode-change/close, origin strip/F11, Windows scaling/Narrator, private history
+  exclusion and backed-up ordinary-profile continuity. Broader codecs/DRM, real embedded
+  login/payment paths, public TLS, cross-drive/non-NTFS and long-session performance are
+  still unverified. Licensing/signing/installer/binary-update choices remain public-
+  release work. The audit report lists optional features separately; no daily-driver sign-off.
+
 ## 2026-10-11 — Codex: packaged private-storage backend verification
 
 - Branch `main`, incoming `a7285e9` (owner closure docs), clean before this slice.

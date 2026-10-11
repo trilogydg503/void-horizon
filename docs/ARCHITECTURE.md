@@ -15,6 +15,10 @@ a fixed unprivileged CSSOM operation, with real frame/top URLs and top-site exce
 No changed preload, IPC, isolation flag or network-hook ownership. Frame author-origin
 styles may be overridden by pages; generic frame DOM discovery remains unavailable.
 Full in-player prevention and real-site manual media acceptance remain open.
+Implementation `2a12004`: typecheck/lint/build PASS, full source 564/564,
+rebuilt Windows package 30/30. Signed-out structural probes were INCONCLUSIVE
+for real player-ad prevention. The final probe loaded a paused readyState 4 video;
+neither probe started playback or establishes manual sound/picture acceptance.
 
 ## Phase 4a packaging
 

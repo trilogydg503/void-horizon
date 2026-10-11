@@ -53,7 +53,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `youtube-rule-audit*.json`. Live signed-out structural probe loaded a player with
   paused/unready video and no sampled ad elements: INCONCLUSIVE. Signed-in/out
   owner-observed sound/picture and pre/mid-roll acceptance NOT RUN.
-- **Fixing commit(s):** Pending first-slice commit; no claim of a complete player fix.
+- **Fixing commit(s):** First-slice implementation `2a12004`; BUG-053 remains
+  Investigating, with no claim of a complete player fix.
+
+## Earlier verification records
 
 Latest 2026-10-11 (Claude Code): **BUG-052 Verified/Closed** as a test-harness defect.
 Focus-ring assertions depended on the suite window being OS-active; Chromium hides

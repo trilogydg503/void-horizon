@@ -4,9 +4,11 @@
 
 - Branch `main`, incoming `e70d73b`. Initial owner work: untracked
   `docs/PHASE-YOUTUBE-ADS.md`, preserved byte-for-byte and included as the requested
-  phase contract. No other incoming edits. Local Git identity verified. This
-  implementation and its hash record are committed separately from the final
-  evidence handoff; the next entry records implementation HEAD. Nothing pushed.
+  phase contract. No other incoming edits. Local Git identity verified.
+  Implementation HEAD **`2a12004`** (`feat: add validated frame cosmetics and
+  YouTube rule evidence`). Working tree was clean after that commit; only these
+  final evidence/hash docs are dirty now. This handoff is included in the ensuing
+  docs commit; its own hash is omitted. Nothing pushed. Next agent rechecks Git.
 - Added `src/main/shield/frame-cosmetics.ts` and one adoption hook in `tabs.ts`.
   Owned HTTP(S) frames get bounded hostname/base CSS after load through fixed
   unprivileged CSSOM code. Actual frame/top URLs, top-site exception and a document
@@ -43,7 +45,11 @@
     Final full successful build/suite supersedes these; no product bug closure inferred.
 - Live signed-out structural probe at 22:04 UTC: reached real HTTPS YouTube/player,
   video paused/readyState 0, no sampled ad elements. **INCONCLUSIVE** for pre/mid-roll
-  blocking. No user-started playback, sign-in or payload capture. The committed probe
+  blocking. Final standard-public-video probe at 22:07 UTC also reached the player;
+  video paused with readyState 4 and no sampled ad elements, still INCONCLUSIVE.
+  Both exited 0 and cleared their private sessions. Logs `youtube-live.log` and
+  `youtube-live-standard.log`; the latest structural JSON is the latter result.
+  No user-started playback, sign-in or payload capture. The committed probe
   defaults to a standard public video; optionally pass `--video-id=<11-character ID>`.
   Signed-in/out owner-observed sound/picture and pre/mid-roll acceptance NOT RUN.
 - Bugs: **BUG-053 Investigating** (owner screenshot shows Strict/current lists plus

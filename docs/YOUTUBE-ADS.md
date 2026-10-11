@@ -121,10 +121,10 @@ Fixtures do not prove real pre-roll/mid-roll prevention. Popup lifecycle coverag
 also remains in the existing full suites; no popup behavior changed.
 
 An optional structural probe is available after build:
-`node node_modules/electron/cli.js out/test/youtube/live.js`. It opens a fresh private
-session on a standard public fixture video; `--video-id=<11-character ID>` selects
-another public video without saving its URL in the report. It uses a
-signed-out session with audible-autoplay restrictions, samples only bounded known
+`node node_modules/electron/cli.js out/test/youtube/live.js`. It opens a fresh private,
+signed-out session on a standard public fixture video with audible-autoplay restrictions;
+`--video-id=<11-character ID>` selects another public video without saving its URL
+in the report. It samples only bounded known
 ad-element tags/style state and video ready/paused state, then closes and clears it.
 It never logs headers, network bodies, player payloads, account text or token URLs.
 It does not start playback or establish owner-observed sound/picture.
@@ -137,6 +137,8 @@ native ASAR frame CSS/CSP/exception/network/isolation and current production-mod
 readback. The signed-out structural probe at 22:04 UTC loaded
 a real player but observed a paused video with readyState 0 and no sampled ad elements;
 pre/mid-roll prevention is **INCONCLUSIVE**, not a successful blocking claim.
+The final standard-public-video probe at 22:07 UTC observed a readyState 4 video
+that remained paused, with no sampled ad elements; that is also INCONCLUSIVE.
 Real signed-in/out sound/picture, pre-roll/mid-roll opportunities, external codecs/DRM,
 physical suspend/wake and a same-account/video/network/time Brave comparison remain
 manual acceptance work. Absence of a nondeterministic ad is INCONCLUSIVE.

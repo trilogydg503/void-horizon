@@ -11,6 +11,7 @@
  */
 import http from 'node:http';
 import { mediaLifecyclePage } from './media-page';
+import { perfFrame, perfPage } from './perf-page';
 import type { AddressInfo } from 'node:net';
 
 export interface ObservedRequest {
@@ -18,6 +19,8 @@ export interface ObservedRequest {
   readonly path: string;
   readonly token: string | null;
   readonly kind: 'http' | 'upgrade';
+  /** `performance.now()` in the server's process when the request arrived (benchmarks). */
+  readonly time: number;
 }
 
 export const FIXTURE_HOSTS = ['site', 'cdn', 'ads', 'tracker'] as const;
@@ -86,6 +89,7 @@ export class FixtureServer {
       path: url.pathname,
       token: url.searchParams.get('t'),
       kind,
+      time: performance.now(),
     });
     return url;
   }
@@ -145,6 +149,8 @@ type PageBuilder = (server: FixtureServer, token: string) => string;
 
 const PAGES: Record<string, PageBuilder> = {
   'site/media-lifecycle.html': (s, t) => mediaLifecyclePage(s.origin('cdn'), s.origin('ads'), s.origin('site'), t),
+  'site/perf.html': (s, t) => perfPage(s.origin('cdn'), s.origin('site'), t),
+  'cdn/perf-frame.html': (s, t) => perfFrame(s.origin('cdn'), t),
   'site/media-embed.html': (s, t) => `<!doctype html><iframe allowfullscreen src="${s.origin('cdn')}/media-frame.html?t=${t}"></iframe>`,
   'cdn/media-frame.html': () => '<!doctype html><button id="full" onclick="document.body.requestFullscreen().then(()=>window.result=true).catch(()=>window.result=false)">Fullscreen frame</button>',
   'site/page-tools.html': (s, t) => `<!doctype html><meta charset="utf-8"><title>Page tools fixture</title>

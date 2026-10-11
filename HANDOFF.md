@@ -1,5 +1,101 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 13 (Codex): Phase 3f bounded request inspector
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `b493678`
+  `feat: add bounded Horizon Shield request inspector`. Tree clean after that commit.
+  This handoff is included in the ensuing docs commit; its own hash is not embedded.
+  Recheck Git next session. Incoming tree was clean at `8816ab5`; no owner edits.
+- **Inspection:** reviewed shared instructions/docs, architecture, relevant source,
+  lockfile, recent commits and nested-instruction inventory (root AGENTS only).
+  Repository-local identity configured/verified from `.git/config` as `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`; no global identity change. Node 24.19.0, npm 11.17.0,
+  Python 3.14.7, Git 2.55.0.windows.3; Windows 11 environment reports NT 10.0.26300.0.
+  CIM edition query was denied; normal OS-version API worked. Electron 44.7.0 /
+  Chromium 152.0.7977.130 / embedded Node 24.21.0 unchanged.
+- **Delivered:** Horizon Shield → Open request inspector starts opt-in capture of
+  subsequent decisions in this window's owned tabs, including background tabs.
+  Newest 200 retained, with exact older-record eviction count; Pause/Resume and Clear.
+  Opening/capture/settings never reload, play, pause or seek. Explicit Reload remains
+  the owner's way to inspect initial-load requests. Capture is independent of actual
+  once-per-request page/window blocked counters. Allowed means permitted by Shield,
+  not delivered; exceptions/error actions are labeled as observed policy decisions.
+- **Privacy/lifecycle:** main stores only scheme + registrable site, tab ID, time,
+  enumerated action/type and safe bounded hostname rules. Full paths/queries/fragments,
+  userinfo, extra subdomains and ports are omitted before buffering/IPC; IPs/local names
+  get generic labels. Missing rules are unavailable; other representations withheld.
+  Optimized engine rules are not original list lines; matching-list attribution is
+  explicitly unavailable. No body/headers/referrer/page title/redirect target, disk,
+  clipboard, export, service or saved setting. Private windows have separate labeled
+  buffers. Close/panel/tab change, a popup hiding Shield and window destruction purge
+  capture; closed tabs are pruned. Reopen is empty and unpaused.
+- **Integration:** `src/main/shield/inspector.ts`, `src/shared/inspector.ts`, new local
+  `src/ui/inspector.ts`/`.css`, shell/types/UI/protocol integration. Uses the shell's
+  existing `PolicyPipeline.addObserver` subscription and 200 ms publication batching:
+  no new observer, webRequest listener, timer or engine option. Sole hook ownership
+  remains enforced. Trusted protocol allows seven exact assets with unchanged CSP;
+  three exact IPC controls use existing sender/main-frame guards, no owner ID or path.
+  Website privileges, dependencies/lockfile/filter assets/icon/storage schemas unchanged.
+- **Verification — automated PASS:** `npm run typecheck`, `npm run lint`, `npm run build`,
+  final full `npm test`, exit 0: **113 unit, 87 spike / 0 INCONCLUSIVE, 26 shell,
+  13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 9 restore,
+  8 page tools, 13 media, 15 import, 15 Save As, 70 accessibility, 10 inspector,
+  6 instance — 414 total**. Final full run rebuilt after every source/test change.
+  Standalone `npm run test:inspector` PASS 10. Extra native 100% run:
+  `& ".\node_modules\.bin\electron.cmd" "out/test/inspector/run.js" --force-device-scale-factor=1`
+  PASS 10, verifies actual devicePixelRatio; full inspector run uses actual 200% scale.
+  Both exercise native Space/Enter/Tab/Shift+Tab/Escape and 640×400 content geometry.
+  `git diff --check` / staged checks PASS. No clean install repeated: dependencies unchanged.
+- **Evidence:** real allowed/blocked fixture traffic, throwing observer cannot disable
+  protection, 215 server-received requests with exactly 15 evictions, pause/clear with
+  counters/protection intact, window/private separation, private destruction before
+  session disposal, site exception restoration, popup purge and repeated window teardown
+  without observer accumulation. Explicit second-window reload captures document/frame/
+  image/script/WebSocket decisions and blocked redirect targets. Started first-window
+  PCM audio/document marker remains unchanged through the controls and request bursts.
+- **Development/baseline:** initial typecheck/lint/build and original unit/spike/shell
+  checks passed before implementation. Initial existing 398-check command completed
+  exit 0, but source HTML was edited late while its original compiled tests were still
+  running; use the final rebuilt 414-check run as authoritative milestone evidence.
+  First implementation typecheck caught an impossible narrowed-union comparison; fixed
+  before native checks. No product defect found; no bug ID allocated. BUG-004 remains
+  Investigating and did not recur; BUG-021 remains Blocked/upstream. **Next ID BUG-030.**
+- **Safety/artifacts:** only fresh `%TEMP%\void-horizon-inspector-*` profiles and
+  loopback fixtures; no owner/Brave profiles, Downloads, clipboard or OS settings touched.
+  Scale flag/occlusion changes are test-process-only. Ignored artifacts:
+  `test-results\inspector-results.json`, `inspector-<scale>-entries.png`,
+  `inspector-<scale>-minimum.png`. Minimum captures at 100%/200% were visually inspected;
+  captures are UI-only and black outside a panel is transparent native-view area.
+  They are not composed-page or server-delivery proof. Initial older unsuffixed
+  `inspector-minimum.png` remains an ignored development artifact.
+- **Patch replay:** `python tools/patches/phase3f_inspector.py` reports
+  `0 hunk(s) applied, 23 already present`; replay validates integration anchors before
+  atomic writes and preserves UTF-8/newlines. New modules/tests are committed directly.
+  README/ARCHITECTURE now describe actual capture, controls, commands and limitations;
+  historical five-asset protocol wording is annotated (current count seven).
+- **Limits/NOT RUN:** no inspector export or per-request list attribution; requests
+  without owned webContents IDs, cosmetics and response-level details are not captured.
+  Private-window launch controls, scheduled updates, permission grants, third-party
+  cookie controls, trusted HTTPS fixtures, screen readers/real OS DPI/contrast changes,
+  physical suspend, external media/DRM, packaging and Brave comparison remain outstanding.
+  No daily-driver recommendation. User edits left untouched: none in the incoming tree.
+- **Next coherent slice — measured performance:** create a repeatable isolated local
+  benchmark for startup-to-usable UI, aggregate browser-process memory, tab activation/
+  navigation responsiveness and request-decision overhead for Balanced/Strict and
+  inspector closed/capturing/paused. Record hardware, OS/runtime/build, fixture/list
+  versions, cold versus warm methodology, multiple samples and distributions. Keep
+  blocking server assertions and started audio checks alongside measurements; no fake
+  savings or single-run Brave claim. Any Brave comparison needs named version/settings
+  and an explicitly separate test profile. Acceptance: reproducible PowerShell command,
+  bounded nonpersonal result artifact, baseline distributions and explained limits,
+  meaningful regressions/full tests, docs/local commit/handoff. HTTPS/permission/private
+  launch/packaging gates remain separate; do not imply performance clears them.
+- **Reproduce:** from `C:\Void Horizon`, `npm run typecheck`, `npm run lint`, `npm test`.
+  Targeted: `npm run build`, `npm run test:inspector`. Owner manual follow-up:
+  `npm start`, open Shield → inspector, explicitly Reload a test page, Pause/Clear/Close
+  while audio plays; review native scrolling and keyboard focus. Core capture needs no
+  API key/account/network service beyond the page's own requests.
+
 ## 2026-10-10 — Session 12 (Codex): Phase 3e accessibility and display scaling
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `03d892c`

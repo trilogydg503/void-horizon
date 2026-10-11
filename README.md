@@ -38,6 +38,11 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
+2026-10-11 fix verification: typecheck/lint/build PASS, **533/533 source checks**
+and **28/28 rebuilt Windows package checks** PASS. BUG-048/050 are Verified/Closed.
+Launch the rebuilt [VOID HORIZON executable](release/0.0.1/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+after closing any older build; keep its whole folder. Manual release gates remain open.
+
 Audit of `4601e9c` (2026-10-11) found three product defects despite passing tests.
 The follow-up fixes preserve files when Save As sanitization changes the selected
 name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-050**).
@@ -705,7 +710,7 @@ and its dialog keeps the file out of Windows' recent documents.
   application previously could replace a different existing target. The source fix
   now preserves that target and saves a numbered copy. Unchanged names retain native
   replacement confirmation; files appearing later during transfer are also numbered.
-  Automated Save As checks pass 17/17; rebuilt-package verification is pending.
+  Automated Save As checks pass 17/17; rebuilt-package verification also passes.
 - The answer is checked again in the main process. Network shares (`\\server\…`), device
   paths, folders, links, missing folders and another download's reserved file are refused.
   A failed dialog is also handled. In these cases the file is saved in the default folder,

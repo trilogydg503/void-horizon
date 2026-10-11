@@ -12,7 +12,9 @@ BUG-050 aligns bookmark/history readers and writers at 32 MiB. This covers the
 5000-entry contract even at maximum URL/title lengths; the writer measures actual
 serialized UTF-8 before modifying files/backups. Valid files over the former caps
 now load, without interpreting arbitrary set-aside files as automatic imports.
-Source regressions pass; full/new-package verification is in progress. BUG-049
+Full source 533/533 and rebuilt-package 28/28 PASS, including Unicode library
+restart and actual normalized download collisions. Production modules byte-match
+compiled source. Picker answers are stubbed; native presentation NOT RUN. BUG-049
 startup disk retention and BUG-051 launcher-test isolation still require fixes.
 
 2026-10-11 full audit of incoming `4601e9c`: current source suite 527/527 and

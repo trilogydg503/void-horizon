@@ -10,9 +10,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-048 | High | Fixed — awaiting verification | Save As sanitization can overwrite a different existing file without its replacement prompt |
 | BUG-049 | Medium | Open | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
-| BUG-050 | High | Fixed — awaiting verification | Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart |
 | BUG-051 | Medium | Open | Launcher regression uses the owner's normal profile instead of a disposable fixture |
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
@@ -22,6 +20,11 @@ three defects; the probe now reports explicit PASS for repaired BUG-048/050 and
 REPRODUCED for outstanding BUG-049. Evidence: `test-results/audit-2026-10-11-findings.json`.
 Follow-up fixes are below; no owner-profile access. Release acceptance still needs
 BUG-049, safe launcher verification and the remaining manual gates.
+
+2026-10-11 follow-up: **BUG-048/050 Verified/Closed**. Typecheck/lint/build,
+533/533 source checks and 28/28 rebuilt-package checks PASS. No new defect IDs.
+Production ASAR modules byte-match both implementation commits; automated picker
+answers are stubbed, so real native-dialog appearance remains a manual release gate.
 
 Additional verification defect BUG-051 established by launcher/main source review;
 the launcher regression was deliberately NOT RUN because it opens the owner profile.
@@ -58,7 +61,7 @@ call-path evidence and has no claimed live owner-profile run.
 ## BUG-048 — Save As sanitization can overwrite a different existing file without its replacement prompt
 
 - **Severity:** High (unconfirmed replacement of an unrelated existing file).
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, full source audit.
 - **Environment/build:** Windows 11, Node 24.19.0, compiled incoming `4601e9c`;
   product modules unchanged from `6be07c2`.
@@ -85,7 +88,10 @@ call-path evidence and has no claimed live owner-profile run.
   overwritten). After fix: Save As 17/17, download units 7/7, typecheck/lint/build PASS.
   Covers exact-name replacement, normalized collision, late placement collision,
   cancellation, NTFS zone marking and advancing audio. Native picker answers stubbed;
-  rebuilt-package verification pending. Logs: `test-results/bug048-red.log`, `bug048-green.log`.
+  rebuilt packages also PASS, including transformed collision, unchanged replacement
+  and `ZoneId=3`. Full source 533/533 and packaged 28/28 PASS. Logs:
+  `test-results/bug048-red.log`, `bug048-green.log`, `bug048-050-full.log`,
+  `bug048-050-packaged.log`. Native-dialog appearance remains NOT RUN.
 - **Fixing commit(s):** `784f8e2`.
 
 ## BUG-049 — History expiry prunes the panel but leaves expired visits on disk after an idle restart
@@ -117,7 +123,7 @@ call-path evidence and has no claimed live owner-profile run.
 
 - **Severity:** High (valid saved data becomes unavailable; bookmark backup can also
   become unreadable). Original bytes are set aside, so manual recovery remains possible.
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, full source audit.
 - **Environment/build:** Windows 11 / Node 24.19.0, compiled incoming `4601e9c`.
 - **Reproduction:** Use valid 2048-character distinct HTTPS URLs and 300-character
@@ -145,8 +151,10 @@ call-path evidence and has no claimed live owner-profile run.
   regressions now PASS: 5000 bookmarks, toggle/remove, backup recovery, import/count
   refusal, 5000 history visits/title updates/flush/restart and Unicode/JSON expansion.
   Existing library units also PASS. Logs: `test-results/bug050-red.log` and
-  `bug048-050-probe.log`. Full suite/rebuilt-package evidence pending.
-- **Fixing commit(s):** None.
+  `bug048-050-probe.log`. Full source 533/533 and rebuilt-package 28/28 PASS;
+  ASAR runs 5000-entry Unicode bookmark/history restart checks and production modules
+  byte-match compiled source. Logs: `bug048-050-full.log`, `bug048-050-packaged.log`.
+- **Fixing commit(s):** `da26a3c`.
 
 Owner confirmation (2026-10-11, screenshot 11:50): "confirmed working". Rebuilt
 browser completes ChatGPT's generated `AGENTS.md`, 29,993/29,993 bytes, with Ask

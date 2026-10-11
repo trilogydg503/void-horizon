@@ -8,25 +8,23 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
 ## Current candidate
 
-**Acceptance blocked by the 2026-10-11 audit.** Existing source 527/527 and packaged
-26/26 gates pass again on the current product, but new isolated probes reproduce
-BUG-048 (unconfirmed Save As replacement), BUG-049 (disk history retention) and
-BUG-050 (oversized saved libraries reopen empty). Fix/rebuild and extend the gates
-before acceptance. BUG-051 separately affects launcher-test profile isolation.
-See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md). No newer package was built in the audit.
+**Acceptance remains blocked.** BUG-048/050 are now Verified/Closed after source
+533/533 and rebuilt-package 28/28 PASS. BUG-049 (disk history retention), BUG-051
+(launcher-test isolation) and remaining manual gates still require work.
+See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md). Native picker answers remain stubbed.
 
 | Field | Value |
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
-| Product source fix | `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`) |
+| Product source fixes | `784f8e2` (BUG-048 sanitized Save As consent), `da26a3c` (BUG-050 saved library capacity); retains BUG-046/047 |
 | Download verification commit | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); same production modules |
-| Latest privacy verification commit | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); production app unchanged, expanded companion |
+| Privacy verification milestone | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); retained and rerun in current companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
 | Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |
 | Package | `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder) |
 | Previous candidates | `release\rc-b4ee3bf\` (owner run found BUG-046/047), `release\rc-6100a81\` (BUG-044/045), `release\phase4a-final-d191e37\`; preserved |
 
-Download fix package rebuilt and verified by Codex on 2026-10-11. Launch the
+Download/library fix package rebuilt and verified by Codex on 2026-10-11. Launch the
 production executable above, after closing the previous browser. Folders named
 `fixture` or ending in `-fixture` are automated test companions. Download page-generated
 files again from the ChatGPT/claude.ai page; their old blob rows cannot be retried.
@@ -49,15 +47,15 @@ npm audit
 npm view electron version
 ```
 
-| Gate | Result for the rebuilt BUG-046/047 candidate |
+| Gate | Result for the rebuilt BUG-048/050 candidate |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Full `npm test` | PASS, exit 0, 527 checks (149 unit, 87 spike / 0 inconclusive, 291 native); log `test-results/codex-download-package-full.log` |
+| Full `npm test` | PASS, exit 0, 533 checks (154 unit, 87 spike / 0 inconclusive, 292 native); log `test-results/bug048-050-full.log` |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
-| `node scripts/package-windows.mjs`, `node scripts/package-windows.mjs --fixture`, final `npm run package:fixture` | PASS (after `npm run build`; fresh outputs, older outputs preserved) |
-| `npm run test:packaged` | PASS 26/26 (previous gates plus actual private-backend population/isolation/retired-session inspection, retained downloads and normal audio/data) |
+| `node scripts/package-windows.mjs`, `node scripts/package-windows.mjs --fixture` | PASS after the full-suite build; fresh outputs, older outputs preserved; log `test-results/bug048-050-package-build.log` |
+| `npm run test:packaged` | PASS 28/28 (adds normalized collision/unchanged replacement and 5000-entry Unicode library restarts); log `test-results/bug048-050-packaged.log` |
 | `npm run test:private` | PASS 12/12 for the packaged-privacy follow-up |
-| Fixes inside `resources\app.asar` | BUG-043/044/045 retained; production download/profile/pipeline modules byte-match compiled source |
+| Fixes inside `resources\app.asar` | Nine production download/UI/profile/pipeline/library/atomic-write modules byte-match compiled source; BUG-043–047 retained |
 | `npm audit` (online, includes dev dependencies) | Prior same-day PASS, 0 advisories in 157 packages; not repeated, dependencies/lockfile unchanged |
 | Pinned versions vs `npm view` | Prior same-day check: electron 44.7.0, Ghostery 2.20.1, tldts 7.4.18, htmlparser2 12.0.0, packager 20.3.0; no upgrade in this slice |
 

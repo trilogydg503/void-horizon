@@ -1,5 +1,80 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: BUG-048/050 verified in source and rebuilt Windows packages
+
+- Branch `main`, incoming `4600a04`, clean tree; no unrelated owner edits. Focused
+  implementation commits: **`784f8e2`** (BUG-048 Save As filename consent) and
+  **`da26a3c`** (BUG-050 saved library capacity). Implementation HEAD is `da26a3c`.
+  This final handoff/evidence is included in the ensuing docs commit; its own hash
+  is deliberately omitted. At this edit only intended docs are dirty; next agent
+  rechecks Git. Nothing pushed.
+- BUG-048: the manager disables replacement when sanitization changes the selected
+  filename; placement independently checks unchanged names. Normalized collisions
+  preserve the existing file and save a numbered copy. Exact-name replacement,
+  late placement collisions, cancellation, staging cleanup, NTFS Internet-zone
+  marking and advancing background audio all passed.
+- BUG-050: bookmark/history reader and writer cap is now 32 MiB, sufficient for
+  5000 entries at maximum supported URL/title lengths, including JSON/UTF-8
+  expansion. Atomic writes check bytes before changing the file or backup. Valid
+  files above the old caps now reopen; imports use the same bound. README describes
+  explicit recovery from previously set-aside originals without a silent merge.
+- Key files: `src/main/downloads.ts`, `download-path.ts`, `bookmarks.ts`, `history.ts`,
+  `json-file.ts`; new consent/capacity unit tests; `test/save-as/run.ts`; expanded
+  `test/packaged/native.ts` and production ASAR module comparisons. Python anchor
+  patch scripts committed and rerun idempotently. Dependencies/lockfile unchanged.
+- Exact automated verification:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS.
+  - `node --test --test-isolation=none out/test/unit/library-capacity.test.js`: 4/4
+    PASS. Three capacity tests were red before fix; import/backup/count refusal,
+    real history writer/title update/restart and atomic byte rejection covered.
+  - `node --test --test-isolation=none out/test/unit/download-path.test.js out/test/unit/download-consent.test.js`:
+    7/7 PASS. `npm run test:save-as`: 17/17 PASS, including new real-transfer
+    regression proven red first. Logs `test-results/bug048-red.log`, `bug048-green.log`,
+    `bug050-red.log`. Picker answers stubbed; no claim of native presentation PASS.
+  - `npm test *> test-results/bug048-050-full.log`: PASS, exit 0, **533/533**:
+    154 unit, 87 spike / 0 fail/inconclusive, 292 native. Accessibility 80/80 at
+    scales 1/1.25/1.5/1.75/2; BUG-041 did not recur. All suites ran sequentially.
+  - `node scripts/package-windows.mjs` then `node scripts/package-windows.mjs --fixture`:
+    PASS using that full-suite build, log `test-results/bug048-050-package-build.log`.
+    New production and companion outputs contain current compiled modules.
+  - `npm run test:packaged *> test-results/bug048-050-packaged.log`: PASS, exit 0,
+    **28/28**: 5 archive/cookie checks, 6 actual-production instance checks, 17
+    native ASAR checks. Nine production modules byte-match source output; both new
+    regressions pass inside ASAR, and all prior storage/audio/download gates remain.
+  - `node tools/audit-2026-10-11.mjs *> test-results/bug048-050-probe.log`: PASS
+    for BUG-048 and both BUG-050 stores; explicitly REPRODUCED for BUG-049.
+    Script outcome labels are authoritative; exit 0 alone does not close BUG-049.
+  - `git diff --check`: PASS. Final docs-only commit follows this entry.
+- First unit-run attempt in command sandbox hit spawn EPERM; isolation-none unit
+  mode works. Native/full/package checks ran outside that command sandbox with
+  fresh fixture profiles, without weakening Chromium security or TLS. The first
+  full attempt stopped at the obsolete 4 MiB import expectation; that test now
+  matches the new capacity contract and the complete final run passed.
+- Previous production/companion folders preserved at
+  `release\before-bug048-050-0.0.1` and `release\before-bug048-050-fixture`, after
+  verifying absolute targets stayed under release and no processes used them.
+  Current app: `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  Keep its whole folder; close older browser instances before owner launch.
+  Hashes recorded in ignored `test-results/bug048-050-package-hashes.json`.
+- **BUG-048/050 Verified/Closed.** Open BUG-049 (disk history expiry), BUG-051
+  (unsafe legacy launcher test). BUG-041 Investigating, BUG-021 upstream/Blocked.
+  **Next free ID BUG-052. No additional defect discovered in this implementation.**
+- NOT RUN: new manual native-dialog/SmartScreen/icon/device/suspend-wake/real-site
+  checks, performance remeasurement, repeated clean install or online dependency
+  review (prior same-day evidence remains, dependencies unchanged). Legacy launcher
+  regression deliberately NOT RUN. No daily-driver recommendation.
+- Safety: no owner profile, real desktop shortcut, downloaded files or clipboard
+  accessed/changed. Native fixtures use TEMP profiles/downloads and local origins;
+  synthetic audit fixtures stay under ignored `test-results`. Generated packages
+  and logs are ignored; none committed. No Windows proxy/DNS/certificate/DPI changes.
+- **Next concrete slice: BUG-049 and BUG-051.** Seed 91-day-old and excess valid
+  history, open and flush without browsing, then assert disk pruning as well as
+  visible pruning; verify failed writes/newer schemas stay safe. Give only the
+  test shortcut a fresh explicit profile, assert its arguments before launch,
+  then verify launch/normal close and overwrite refusal without touching the real
+  desktop shortcut. Keep audio/private/persistence gates passing; rebuild if
+  product code changes. Manual RC gates remain separately tracked.
+
 ## 2026-10-11 — Codex: BUG-050 source fix milestone
 
 - Branch main, incoming BUG-048 fix **`784f8e2`**. Library readers and writers now

@@ -3,13 +3,14 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-2026-10-11 audit of `4601e9c`: current source 527/527 and existing packaged 26/26
-checks pass again, but **acceptance is blocked** by newly reproduced BUG-048
-(unconfirmed sanitized Save As replacement), BUG-049 (expired history retained on
-disk) and BUG-050 (oversized valid libraries reopen empty). BUG-051 separately
-tracks owner-profile exposure in the legacy launcher regression. No production
-package was changed during this audit. See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md)
-for evidence and the required fix/rebuild/verification sequence.
+2026-10-11 audit follow-up: BUG-048 (`784f8e2`) and BUG-050 (`da26a3c`) are
+Verified/Closed. Typecheck/lint/build, source **533/533** and rebuilt production/
+companion **28/28** PASS. Previous packages are preserved in
+`release\before-bug048-050-0.0.1` and `release\before-bug048-050-fixture`.
+**Acceptance remains blocked** by BUG-049 (expired history retained on disk), safe
+launcher verification (BUG-051), and remaining manual gates. Picker answers are
+stubbed in automated checks. See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md) and
+[`RC-CHECKLIST.md`](RC-CHECKLIST.md) for evidence and remaining work.
 
 ## Build and launch
 
@@ -28,7 +29,8 @@ The package runs without Node, npm or this repository installed on the destinati
 computer. Keep the entire `VOID HORIZON-win32-x64` folder together, including its
 `resources`, DLLs, locales and license files. Launching normally uses
 `%APPDATA%\VOID HORIZON`, the same normal profile as development launches. Tests
-always override it; they never open the owner's profile. Only one process owns a
+in the npm/native suites override it; the unsafe legacy launcher test (BUG-051)
+is deliberately not run. Only one process owns a
 profile at a time. There is no portable-profile mode, installer, default-browser
 registration, signing or automatic binary updater in this slice.
 

@@ -4,9 +4,11 @@
 
 - Branch `main`; incoming tree clean at `9d36676`; no owner edits or remote Git actions.
   Repository-local identity was set and its effective values verified.
-- Latest committed implementation at this milestone: `5ff376a` (BUG-042).
-  Phase 4a implementation is in the ensuing feature commit; the final docs handoff
-  will record that implementation HEAD, without self-referential hash churn.
+- **Latest implementation HEAD:** `83d052f`
+  `feat: start Phase 4 with verified unsigned Windows packaging`.
+  BUG-042 is separately committed as `5ff376a`. The tree was clean after `83d052f`;
+  this final handoff record is included in the ensuing docs commit, whose own hash
+  is deliberately not embedded. Recheck Git on the next session; nothing was pushed.
 - Delivered `scripts/package-windows.mjs`: pinned Packager 20.3.0 / ASAR 4.3.1 /
   fuses 2.1.3, explicit staging allowlist, no output overwrites, supplied icon and
   `asInvoker`, offline bundled filters, full dependency/runtime/filter notices.

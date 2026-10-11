@@ -8,9 +8,10 @@ installer, daily-driver recommendation or Brave security equivalence claim.
 Typecheck/lint/build, full source **545/545** and rebuilt production/companion
 **29/29** PASS. Previous packages are preserved in
 `release\before-bug049-051-0.0.1` and `release\before-bug049-051-fixture` (older archives remain).
-**Acceptance remains blocked** by incomplete manual gates and unresolved focus
-investigations BUG-041/052. The first full run failed BUG-052; the repeat with
-diagnostics passed, without establishing a product fix. Picker answers are
+**Acceptance remains blocked** by incomplete manual gates. BUG-052 is closed as a
+test-harness defect (focus rings measured while the suite window lost OS activation);
+full source 550/550 PASS after the test-only fix. BUG-041 shares that mechanism and
+is Fixed — awaiting verification. Picker answers are
 stubbed in automated checks. See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md) and
 [`RC-CHECKLIST.md`](RC-CHECKLIST.md) for evidence and remaining work.
 

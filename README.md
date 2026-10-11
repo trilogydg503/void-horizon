@@ -38,7 +38,7 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
-2026-10-11 latest verification: typecheck/lint/build PASS, **545/545 source checks**
+2026-10-11 latest verification: typecheck/lint/build PASS, **550/550 source checks**
 and **29/29 rebuilt Windows package checks** PASS. BUG-048/049/050/051 are Verified/Closed.
 Launch the rebuilt [VOID HORIZON executable](release/0.0.1/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
@@ -49,11 +49,13 @@ name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-05
 The BUG-049 fix now saves startup history pruning and retries failed writes.
 BUG-051 is fixed: launcher verification uses a guarded disposable profile and no
 longer opens the owner's profile; it is included in the full test chain.
-The first follow-up full run failed Site permissions focus visibility at 100% scale
-(new **BUG-052**). Three isolated runs pass, but its cause is still Investigating;
-diagnostics preserve the same acceptance check. The full repeat passed all 80
-accessibility checks; this does not establish its cause or fix. BUG-041 also remains
-Investigating. BUG-021 is the remaining upstream fullscreen limitation.
+**BUG-052** (a Site permissions focus-visibility failure at 100% scale) is closed as a
+test-harness defect: the check needed the suite window to be the OS-active window, and
+Chromium hides focus rings in an inactive window. The accessibility suite now uses
+test-only focus emulation, with a red/green regression; full `npm test` PASS
+**550/550** (accessibility 85/85). No product code changed. BUG-041 shares that
+mechanism and is Fixed — awaiting verification. BUG-021 is the remaining upstream
+fullscreen limitation.
 Release acceptance also requires the remaining manual gates. Evidence is in
 [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
 [`Bug Tracker.md`](Bug%20Tracker.md).
@@ -213,8 +215,10 @@ Results: `test-results\save-as-results.json`; UI-only capture `save-as-panel.png
 
 Electron suites open real windows and may run while other windows cover them. They turn
 off Chromium's native window-occlusion calculation (test-only switches in
-`test\harness.ts`), so a covered window is not treated as hidden. Production keeps
-Chromium's default. Screenshots in `test-results\` are inspection artifacts. A refused
+`test\harness.ts`), so a covered window is not treated as hidden. The accessibility
+suite also enables test-only DevTools focus emulation on the browser UI, so a focus
+ring check is not hidden when Windows activates another window mid-run (BUG-052).
+Production keeps Chromium's default. Screenshots in `test-results\` are inspection artifacts. A refused
 capture prints `NOT CAPTURED` and removes any stale image. It never fails or passes a
 behavior check.
 
@@ -395,7 +399,10 @@ disabled controls and panel borders. Website styling and page zoom are independe
 and loopback fixtures. Each of five isolated Electron processes sets a **test-only**
 100/125/150/175/200% device scale, verifies `devicePixelRatio` and tests 640×400 content
 and 640×400 outer-window sizes. Renderer-only DevTools emulates forced colors/reduced
-motion and inspects Chromium's accessibility tree. This does not change Windows display
+motion and inspects Chromium's accessibility tree. DevTools focus emulation keeps the
+browser UI reporting focus if another window takes activation, and each ring check also
+asserts the website view never took focus. Like any Chromium window, the real browser
+hides focus rings while it is inactive and restores them on return. This does not change Windows display
 or contrast settings and does not prove screen-reader behavior or mixed-DPI monitor
 transitions. Those manual checks remain **NOT RUN**. Results and UI-only captures:
 `test-results\accessibility-<scale>.json`, `accessibility-<scale>.png` and
@@ -989,6 +996,12 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+BUG-052 harness fix (Claude Code, 2026-10-11): typecheck/lint/build PASS; full
+`npm test` PASS, exit 0, **550/550** (159 unit, 87 spike / 0 inconclusive, 304 native,
+accessibility 85/85, launcher 6/6). New regression red 16/1 before the fix, then 17/17.
+Test files only changed; the packaged build and its 29/29 evidence are unchanged and
+were not rerun. Log `test-results\bug052-full.log`.
 
 Full audit (Codex, 2026-10-11, incoming `4601e9c`): typecheck/lint/build PASS;
 full `npm test` PASS **527/527**, including accessibility **80/80** and no BUG-041

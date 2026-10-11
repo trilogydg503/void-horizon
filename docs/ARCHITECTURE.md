@@ -14,9 +14,10 @@ passes preflight and real launch/normal close; no production launcher change. Ex
 shortcut metadata/arguments are guarded before launch, and a test-only PID-bound
 probe supports hidden window verification (`bbb1c64`). Full repeat **545/545** and
 rebuilt-package **29/29** PASS, including actual production ASAR idle history pruning.
-First full attempt failed Site permissions focus visibility at 100%; new BUG-052
-remains Investigating. Diagnostics (`bce1d61`) keep the assertion unchanged. Three
-isolated 100% runs and all 80 full-repeat scale checks pass, without proving a fix.
+First full attempt failed Site permissions focus visibility at 100% (BUG-052). Cause
+proven as a harness dependency on OS window activation (see "Test harness note");
+fixed with test-only CDP focus emulation and a red/green regression. Full `npm test`
+550/550 PASS. No product module changed.
 
 Audit follow-up: BUG-048 source fix (`784f8e2`) binds replacement to unchanged
 selected filenames; transformed collisions use exclusive numbered placement.
@@ -1289,6 +1290,14 @@ owner's live desktop, Chromium's native occlusion calculation marked a visible, 
 suite window hidden. Every view reported `visibilityState: "hidden"`, input was dropped
 and `capturePage` had no frame. Production keeps the Chromium default. Screenshots go
 through `captureArtifact` and never decide a behavior result.
+
+BUG-052 (2026-10-11): Chromium matches `:focus`/`:focus-visible` only while the window is
+OS-active, so the accessibility suite's ring assertions failed whenever Windows activated
+another window mid-run. The suite now calls `emulateFocusedPageForTests(ui)` (CDP
+`Emulation.setFocusEmulationEnabled`) and keeps that one DevTools session attached; the
+forced-colors check reuses it. To keep website-view focus theft detectable despite
+emulation, ring checks also assert `tab.contents.isFocused() === false`. A regression
+activates a second window and requires the panel ring to remain measurable.
 
 ## Phase 3d download Save As (Claude Code, Session 11)
 

@@ -9,8 +9,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-052 | Low | Investigating | Site permissions keyboard Block intermittently fails visible-focus geometry at 100% scale |
+| BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
+
+Latest 2026-10-11 (Claude Code): **BUG-052 Verified/Closed** as a test-harness defect.
+Focus-ring assertions depended on the suite window being OS-active; Chromium hides
+`:focus-visible` in an inactive window. Red/green regression, CDP focus emulation
+for the accessibility UI, OS-independent website-focus assertions. Full `npm test`
+**550/550** PASS. No product code changed; packaged evidence (29/29) unchanged and not
+rerun. BUG-041 shares the mechanism and is now Fixed — awaiting verification.
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
 compiled production methods with isolated synthetic files. Reproduction command:
@@ -38,8 +44,8 @@ call-path evidence and has no claimed live owner-profile run.
 
 ## BUG-052 — Site permissions keyboard Block intermittently fails visible-focus geometry at 100% scale
 
-- **Severity:** Low pending attribution (keyboard focus visibility or verification timing).
-- **Status:** Investigating
+- **Severity:** Low (verification-harness defect; no shipped product behavior affected).
+- **Status:** Verified/Closed (test harness; product focus handling unchanged)
 - **Discovered:** 2026-10-11, BUG-049/051 full-chain verification.
 - **Environment/build:** Windows 11 Pro 10.0.26300, Electron 44.7.0, source history
   fix `d6c19b2` / launcher verification `bbb1c64`, scale 1 (100%).
@@ -53,21 +59,43 @@ call-path evidence and has no claimed live owner-profile run.
   scales/inspector/HTTPS/instance/launcher. Original log:
   `test-results/bug049-051-full.log`; `accessibility-1.json` records this case.
   History unit/native and isolated launcher checks passed separately.
-- **Affected files:** `test/accessibility/run.ts`, permission rendering/focus helpers
-  in `src/ui/permissions.ts` / `accessibility.ts` pending exact attribution.
-- **Root cause:** Unknown. This is a different failing case from BUG-041; do not
-  merge them without evidence. The failing assertion captured no element/rectangle.
-- **Fix:** No product fix. Added diagnostics identifying the focused control,
-  rectangle, outline, connection state, panel bounds/scroll and viewport without
-  relaxing the visibility assertion. Do not close from passing isolated runs.
-- **Verification:** First full-chain failure preserved, including original JSON as
-  `test-results/bug052-first-accessibility-1.json`. Three serial isolated CLI-wrapped
-  100% runs pass 16/16 each (48 checks); logs `bug052-isolated-1.log` through `-3.log`.
-  Initial direct GUI invocations returned before completion; their copied artifacts
-  were discarded and are not counted. Full-chain repeat with diagnostics PASS,
-  exit 0, 545/545 including all 80 accessibility checks; no recurrence in that repeat.
-  Log `test-results/bug049-051-full-final.log`. Cause remains unknown; not closed.
-- **Fixing commit(s):** No product fix. Diagnostics only: `bce1d61`.
+- **Affected files:** `test/accessibility/run.ts`, `test/harness.ts`. Product files
+  `src/ui/permissions.ts` / `accessibility.ts` / `src/main/*` are unchanged and cleared.
+- **Root cause:** The ring assertion depended on the suite window being the OS-active
+  window. When Windows activates any other window, Chromium correctly stops matching
+  `:focus`/`:focus-visible` in the inactive window while `document.activeElement` is
+  unchanged. Outlines here come only from `:focus-visible`, so `outlineStyle` becomes
+  `none`: exactly the "focus contained but not visible" signature. A 2026-10-11 Claude
+  probe with the same shell/fixture showed it deterministically: active window, focus
+  after keyboard Block lands on `inspector-toggle` (top 669, bottom 700, viewport 729,
+  outline solid); activating a second window leaves that focus and geometry unchanged
+  but `:focus` false, `hasFocus()` false and outline `none`; re-activation restores the
+  ring (`test-results/bug052-activation-probe.json`, scratch probe not checked in).
+  The product's own replacement-focus path is deterministic, and no main-process code
+  focuses the website view during permission revoke (only navigate/activate/
+  fullscreen-exit commands do). The window that took activation in the original run
+  was not identified; that run captured no activation state.
+- **Fix:** Test harness only. `emulateFocusedPageForTests()` (`test/harness.ts`)
+  enables CDP `Emulation.setFocusEmulationEnabled` on the trusted UI for the whole
+  accessibility run; the forced-colors check reuses that DevTools session instead of
+  attaching/detaching its own. Blink still decides the focused control and whether it
+  is focus-visible; acceptance of every ring/geometry assertion is unchanged.
+  Because emulation would hide the website view stealing focus, the BUG-041 loop and
+  this check now also assert `tab.contents.isFocused() === false` (OS-independent),
+  and diagnostics add `focusVisible`, `hasFocus`, window/UI/website focus state.
+  Patches: `tools/patches/BUG-052_activation_regression.py`, `BUG-052_focus_emulation.py`.
+- **Verification:** New regression "BUG-052: panel focus rings stay measurable while
+  another window is active" activates a second window and asserts the panel ring.
+  Red before the harness fix: 100% run 16 PASS / 1 FAIL, `{"ok":false,"id":"panel-toggle",
+  "outline":"none","hasFocus":false}` (`test-results/bug052-red.log`); all new
+  website-focus assertions passed. Green after: 17/17 (`bug052-green.log`).
+  Full `npm test` PASS, exit 0, **550/550** (159 unit, 87 spike / 0 inconclusive,
+  304 native), accessibility **85/85** (17 at each of five scales), launcher 6/6;
+  log `test-results/bug052-full.log`. Typecheck/lint/build PASS; patches rerun idempotently.
+  Earlier evidence retained: first failure `bug049-051-full.log` /
+  `bug052-first-accessibility-1.json`, three isolated 16/16 runs, full repeat 545/545.
+- **Fixing commit(s):** Diagnostics `bce1d61`; harness fix and regression in the
+  `test: BUG-052` commit recorded in the following docs commit.
 
 ## BUG-051 — Launcher regression uses the owner's normal profile instead of a disposable fixture
 
@@ -486,7 +514,15 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 ## BUG-041 — Intermittent Shield-panel focus geometry failure in the full suite at 100%
 
 - **Severity:** Low until attributed (keyboard focus visibility; may be a test-timing flake)
-- **Status:** Investigating
+- **Status:** Fixed — awaiting verification (probable harness cause shared with BUG-052)
+- **2026-10-11 BUG-052 follow-up:** BUG-052 proved that OS window deactivation alone
+  turns this same compound ring/geometry assertion false (outline `none`, focus and
+  geometry unchanged). This record's failure captured no outline or activation state,
+  so the link is by mechanism, not by evidence. The BUG-052 harness fix (CDP focus
+  emulation for the accessibility UI) removes that dependency for this check too, and
+  the loop now also records `focusVisible`/`hasFocus`/window, UI and website focus and
+  asserts the website view never holds focus. Close when the owner accepts the
+  attribution; a recurrence would now name its control and rule activation out.
 - **Discovered:** 2026-10-11, Claude Code session 20, second full `npm test` with Phase 3l
 - **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; `f09d054` plus
   uncommitted Phase 3l list controls

@@ -10,7 +10,8 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
 **Acceptance remains blocked.** BUG-048/049/050/051 are Verified/Closed; latest full
 source repeat **545/545** and rebuilt-package **29/29** PASS. First full attempt
-failed a new focus assertion (BUG-052); it remains Investigating alongside BUG-041.
+failed a new focus assertion (BUG-052), since closed as a test-harness defect (OS window
+activation) with full source **550/550** PASS; BUG-041 is Fixed — awaiting verification.
 Remaining manual gates still require evidence.
 See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md). Native picker answers remain stubbed.
 
@@ -52,7 +53,7 @@ npm view electron version
 | Gate | Result for the rebuilt BUG-049/051 candidate |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Full `npm test` | Final repeat PASS, exit 0, 545 checks (159 unit, 87 spike / 0 inconclusive, 299 native including launcher 6); log `test-results/bug049-051-full-final.log`. First run FAIL on BUG-052, log `bug049-051-full.log`; cause remains unknown |
+| Full `npm test` | Latest PASS, exit 0, 550 checks (159 unit, 87 spike / 0 inconclusive, 304 native including accessibility 85 and launcher 6) after the BUG-052 harness fix; log `test-results/bug052-full.log`. Earlier: 545 PASS (`bug049-051-full-final.log`) after a first run FAIL on BUG-052 (`bug049-051-full.log`) |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
 | `node scripts/package-windows.mjs`, `node scripts/package-windows.mjs --fixture` | PASS after build; fresh outputs, older outputs preserved; log `test-results/bug049-051-package-build.log` |
 | `npm run test:packaged` | PASS 29/29 (adds actual production idle history deletion, retains prior download/library/private/audio gates); log `test-results/bug049-051-packaged.log` |

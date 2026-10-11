@@ -10,8 +10,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-046 | Medium | Investigating | Page-generated `blob:`/`data:` downloads (e.g. claude.ai files) are refused |
-| BUG-047 | Low | Investigating | Retry is offered for downloads that can never be retried, then fails generically |
+| BUG-046 | Medium | Fixed — awaiting verification | Page-generated `blob:`/`data:` downloads (e.g. claude.ai files) are refused |
+| BUG-047 | Low | Fixed — awaiting verification | Retry is offered for downloads that can never be retried, then fails generically |
 
 Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline full
 `npm test` PASS 517/517. BUG-043 found by code review and probe; fixed in `6100a81`,
@@ -44,7 +44,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 ## BUG-047 — Retry is offered for downloads that can never be retried, then fails generically
 
 - **Severity:** Low (misleading control; no data loss)
-- **Status:** Investigating
+- **Status:** Fixed — awaiting verification
 - **Discovered:** 2026-10-11, owner RC run on packaged `b4ee3bf` ("Retry does not work")
 - **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, normal profile
 - **Reproduction:** Trigger a refused download (BUG-046), open Downloads, click **Retry**.
@@ -61,13 +61,14 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   the same instead of suggesting Retry. Patch `tools/patches/BUG-046-047_page_downloads.py`.
 - **Verification:** `npm run test:downloads` new check: a page-generated download is
   `retryable: false`, a web download stays `true`, and `download-retry` is refused with the
-  explanation. Downloads 15/15, including the existing real Retry check.
-- **Fixing commit(s):** Pending.
+  explanation. Downloads 15/15, including the existing real Retry check. Full `npm test`
+  PASS 527/527 on `6be07c2`.
+- **Fixing commit(s):** `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`).
 
 ## BUG-046 — Page-generated `blob:`/`data:` downloads (e.g. claude.ai files) are refused
 
 - **Severity:** Medium (downloads fail on common sites: claude.ai files, exports, editors)
-- **Status:** Investigating
+- **Status:** Fixed — awaiting verification
 - **Discovered:** 2026-10-11, owner RC run on packaged `b4ee3bf` (M5)
 - **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, normal profile,
   Ask where to save on
@@ -93,8 +94,10 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   15/15 (real link-click `blob:` and `data:` files saved with exact contents, page labels,
   initiator and **`ZoneId=3`**); `npm run test:save-as` 16/16 (Ask mode: owner-bound dialog
   suggests `build_icon.py`, file placed in the chosen folder with `ZoneId=3`, no staging
-  left). Owner re-check on claude.ai pending a rebuilt package.
-- **Fixing commit(s):** Pending.
+  left). Full `npm test` PASS, exit 0, 527/527 (149 unit, 87 spike / 0 inconclusive,
+  291 native) on `6be07c2`; log `test-results/claude-s21-bug046-047-full.log`. Owner
+  re-check on claude.ai pending a rebuilt package.
+- **Fixing commit(s):** `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`).
 
 ## BUG-045 — Narrow windows truncate the Shield button to "Horizon Shield · O…", hiding On/OFF
 

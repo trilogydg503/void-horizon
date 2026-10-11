@@ -1,5 +1,65 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: ChatGPT download report and rebuilt BUG-046/047 package
+
+- Branch `main`; incoming HEAD `7649dfe`, clean tree. No owner edits, profile reads,
+  owner-download writes, remote Git actions or runtime/dependency changes.
+- Owner screenshot 11:32 reproduces BUG-046/047 on ChatGPT: web-origin blob attachment
+  refused by the old HTTP(S)-only manager; unusable Retry shown. These are already
+  tracked, not new IDs. Product source fix remains `6be07c2`. Next free ID BUG-048.
+- Added packaged regressions in `test/packaged/native.ts` for blob/data exact bytes,
+  initiator/source labels and NTFS `ZoneId=3`, page-file Save As/cancel (answer stubbed),
+  hidden/refused Retry for cancelled page files, and a cancelled HTTP transfer that
+  completes after a trusted Retry click and a second server-observed request.
+  `test/packaged/run.ts` byte-compares production download modules to compiled source,
+  guarding against a fixed companion accompanying a stale production package.
+  Patch `tools/patches/download_package_verification.py`: replay 0 applied / 5 present.
+- Required local identity set/verified: `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`.
+  Sandbox `.git` writes needed escalation; no global identity changes.
+- New Windows production and companion outputs built with `node scripts/package-windows.mjs`
+  and `node scripts/package-windows.mjs --fixture` after a successful build. Existing
+  `release\0.0.1` had already been archived to `rc-b4ee3bf` before this session.
+  We preserved the old companion as `release\rc-b4ee3bf-fixture`, after checking its
+  resolved paths stayed under the release directory. No binary overwrite or deletion.
+- Read-only process check later found an old `rc-6100a81-fixture` executable running
+  without fixture arguments; it was left untouched. Owner was told to use production
+  `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe`, never a fixture folder.
+  Close an old normal browser before relaunching so the profile lock cannot forward
+  to an old running process. README/RELEASE explain this distinction.
+- Verification (automated PASS unless explicitly noted):
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS, repeated after the final
+    fixture correction. No production code changed during this session.
+  - `npm run test:downloads`: 15/15; `npm run test:save-as`: 16/16.
+  - `npm test *> test-results/codex-download-package-full.log`: PASS, exit 0, 527/527
+    (149 unit, 87 spike / 0 INCONCLUSIVE, 291 other native checks). BUG-041 did not recur.
+  - `node scripts/package-windows.mjs`, `node scripts/package-windows.mjs --fixture`:
+    PASS for fresh production/first companion. Corrected companion rebuilt with
+    `npm run package:fixture`; first companion retained as `codex-downloads-first-fixture`.
+  - `npm run test:packaged`: final PASS, exit 0, 22/22 (5 archive/cookie, 6 production
+    instance, 11 native companion). `test-results/packaged-results.json` names the
+    successful disposable directory and both executable paths.
+  - `python tools/patches/download_package_verification.py`: 0 applied / 5 already present.
+    `git diff --check`: PASS.
+  - Clean dependency install/audit NOT repeated: lockfile/dependencies unchanged;
+    same-day previous `npm ci` and online audit evidence is in the prior handoff.
+  - Real ChatGPT/claude.ai download and native Save As appearance NOT RUN by this agent.
+  Sandboxed native launches hit a Windows AppContainer install-directory ACL restriction;
+  rerun outside the command sandbox passed, without ACL or application sandbox changes.
+  One initial new-test compile failed on the overloaded Save As stub signature; corrected
+  before packaging. The first archive check used forward slashes rather than Windows ASAR
+  paths and failed; corrected. The first HTTP fixture assumed a broken socket finalized
+  the DownloadItem; it timed out. Final fixture explicitly cancels a partial transfer,
+  then clicks Retry. Both were harness corrections, with no attributed product defect.
+  The full source suite preceded these packaged-only corrections; final typecheck/lint/
+  build and packaged checks ran afterwards. No additional full source rerun was needed.
+- Open: BUG-046/047 Fixed — awaiting owner recheck; BUG-021 upstream/Blocked;
+  BUG-041 Investigating. No new product defect found in the download paths.
+- Next concrete owner check: close the old browser, launch production `release\0.0.1`,
+  download the ChatGPT `AGENTS.md` attachment again from the page with Ask on, then off;
+  also retry a claude.ai generated file. Expect completed nonempty files and no page-file
+  Retry. HTTP Retry must still create a fresh request. Do not retry an old blob row.
+  Native dialog appearance and real-site success still need owner evidence.
+
 ## 2026-10-11 — Session 21, part 5 (Claude Code): owner M5/M7–M11, BUG-046/047
 
 - **State:** `main`, nothing pushed. **Latest implementation HEAD:** `6be07c2`

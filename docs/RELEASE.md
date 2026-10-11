@@ -27,6 +27,10 @@ registration, signing or automatic binary updater in this slice.
 The builder refuses an existing output. Preserve the prior folder under a distinct
 name before rebuilding; it never overwrites an earlier build. Old generated outputs
 are ignored by Git. Do not commit them, test profiles or download files.
+Only launch the production executable under `release\0.0.1`; `release\fixture`
+and archived `*-fixture` folders are automated test companions. Close the old
+browser before starting a new build, since the profile lock otherwise forwards
+the launch to that running process.
 
 ## What the builder includes
 
@@ -93,8 +97,12 @@ blocking, forwarding, dormant restore, crash recovery and saved cookie-off/on
 checks. Server-observed requests are the evidence. Separately, the native fixture
 checks bundled offline initialization, both workers, cosmetic hiding, page
 isolation, started audio through mode/tab/worker changes, real NTFS downloads with
-`ZoneId=3`, and private cookie blocking/cleanup. The bookmark picker answer is
-stubbed; all parsing/saving and downloads are real. Private cookies are inspected
+`ZoneId=3`, and private cookie blocking/cleanup. Download checks now include page
+`blob:`/`data:` links, page-file Save As/cancellation with no misleading Retry,
+and a cancelled HTTP transfer followed by an actual Retry button click and a
+second server-observed request. Production download modules must byte-match the
+compiled files used by the companion, so a stale production ASAR fails the gate.
+The bookmark picker and Save As answers are stubbed; all parsing/saving and downloads are real. Private cookies are inspected
 after destruction/disposal; this slice does not independently inspect every
 private storage backend.
 
@@ -104,6 +112,13 @@ The fixture checks the default app-data path without reading it, then overrides
 it before app ready. Results are ignored under `test-results\packaged-*.json`.
 Source regression tests remain separate: packaging does not stand in for their
 broader HTTPS, permission, lifecycle or accessibility coverage.
+
+Latest download-fix candidate (2026-10-11): full source suite PASS **527/527**;
+packaged checks PASS **22/22**, including BUG-046/047. Production product code is
+from fix `6be07c2`; current candidate/test commit is recorded in `RC-CHECKLIST.md`.
+ChatGPT and claude.ai generated downloads still await the owner's M5 recheck.
+Dependencies and runtime did not change; the clean-install/audit evidence below
+is historical, not a claim that those commands ran again for this rebuild.
 
 Automated evidence (2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0,
 Electron 44.7.0 / Chromium 152.0.7977.130): clean install, typecheck/lint/build,

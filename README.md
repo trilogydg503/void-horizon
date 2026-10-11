@@ -227,6 +227,11 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
+The browser to launch is under `release\0.0.1\VOID HORIZON-win32-x64`.
+Folders named `fixture` or ending in `-fixture` contain test companions, not the
+browser. After replacing a build, close existing VOID HORIZON windows before
+launching the new executable; otherwise the per-profile lock forwards to the old
+running process. Download fixes BUG-046/047 require the rebuilt candidate linked below.
 [`docs/RC-CHECKLIST.md`](docs/RC-CHECKLIST.md) lists the release-candidate gates and
 the owner's manual checks (icon, SmartScreen, Save As, media, sleep/wake, DPI,
 Narrator, ordinary profile). Manual checks use a throwaway `--user-data-dir`

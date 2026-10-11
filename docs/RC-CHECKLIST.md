@@ -11,11 +11,16 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 | Field | Value |
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
-| Commit | `b4ee3bf` (`fix: BUG-044/045 blank restored tabs and readable Shield state`) |
+| Product source fix | `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`) |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
 | Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |
 | Package | `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder) |
-| Previous candidates | `release\rc-6100a81\` (owner run found BUG-044/045), `release\phase4a-final-d191e37\`; moved aside, not deleted |
+| Previous candidates | `release\rc-b4ee3bf\` (owner run found BUG-046/047), `release\rc-6100a81\` (BUG-044/045), `release\phase4a-final-d191e37\`; preserved |
+
+Download fix package rebuilt and verified by Codex on 2026-10-11. Launch the
+production executable above, after closing the previous browser. Folders named
+`fixture` or ending in `-fixture` are automated test companions. Download page-generated
+files again from the ChatGPT/claude.ai page; their old blob rows cannot be retried.
 
 ## A. Automated gates
 
@@ -35,18 +40,25 @@ npm audit
 npm view electron version
 ```
 
-| Gate | Result for `b4ee3bf` |
+| Gate | Result for the rebuilt BUG-046/047 candidate |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Full `npm test` | PASS, exit 0, 523 checks (148 unit, 87 spike / 0 inconclusive, 288 native) |
+| Full `npm test` | PASS, exit 0, 527 checks (149 unit, 87 spike / 0 inconclusive, 291 native); log `test-results/codex-download-package-full.log` |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
 | `npm run package:windows` and `npm run package:fixture` | PASS (fresh outputs) |
-| `npm run test:packaged` | PASS 19/19 (archive, fuses, notices, instance, saved cookie choice, native fixture) |
-| Fixes inside `resources\app.asar` | BUG-043, BUG-044 and BUG-045 code present |
-| `npm audit` (online, includes dev dependencies) | PASS, 0 advisories in 157 packages |
-| Pinned versions vs `npm view` | Current: electron 44.7.0, Ghostery 2.20.1, tldts 7.4.18, htmlparser2 12.0.0, packager 20.3.0 |
+| `npm run test:packaged` | PASS 22/22 (archive/fuses/notices, instance/cookies, native fixture including blob/data, Save As/cancel and real HTTP Retry) |
+| Fixes inside `resources\app.asar` | BUG-043/044/045 retained; BUG-046/047 production download modules byte-match compiled source |
+| `npm audit` (online, includes dev dependencies) | Prior same-day PASS, 0 advisories in 157 packages; not repeated, dependencies/lockfile unchanged |
+| Pinned versions vs `npm view` | Prior same-day check: electron 44.7.0, Ghostery 2.20.1, tldts 7.4.18, htmlparser2 12.0.0, packager 20.3.0; no upgrade in this slice |
 
 ## B. Manual checks (owner, at the Windows machine)
+
+Prior candidate `b4ee3bf` owner evidence remains in HANDOFF: M3 and M8 PASS;
+M1/M4/M6/M7/M9/M11/M12 partial PASS; M2/M10 NOT RUN; M5 FAIL (BUG-046/047).
+The 11:32 ChatGPT screenshot adds the same M5 failure to the claude.ai reproduction.
+The new candidate needs a real-site M5 recheck with Ask on and off. Results in the
+table below describe the current rebuilt candidate; prior evidence is not silently
+promoted to a new manual PASS.
 
 Agents cannot see the taskbar, SmartScreen, native dialogs, real devices or sleep
 and wake, so these stay **NOT RUN** until you record them. Unless a check says
@@ -73,7 +85,7 @@ Remove-Item -LiteralPath (Join-Path $env:TEMP "void-horizon-rc-manual") -Recurse
 | M2 | SmartScreen / unsigned launch | Launch the local build. Optionally, also copy the folder from a zip downloaded through a browser. | A local build starts without a prompt. A downloaded copy may show "Windows protected your PC"; record exactly what appears. Do not turn SmartScreen off. | NOT RUN |
 | M3 | Shield on real sites | Open two ad-supported news sites, then the Shield panel. Also narrow the window to about half the screen. | Shield shows On with the bundled lists; the page count is above zero; pages remain usable. In a narrow window the button still reads `Horizon Shield · On` in full (BUG-045). Note any breakage and site. | NOT RUN |
 | M4 | Address bar (BUG-043) | Type `3.14`, `node.js`, `example.com`, `router.lan/`. | The first two search; `example.com` opens over HTTPS; `router.lan/` tries that host. | NOT RUN |
-| M5 | Save As dialog | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. | Native dialog; Windows asks before replacing; the panel names the final path. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | NOT RUN |
+| M5 | Save As and page-generated files (BUG-046/047) | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. Download the ChatGPT/claude.ai generated attachment again from its page with Ask on, then off. | Native dialog; Windows asks before replacing; panel names a completed nonempty file and final path. Page-generated files have no Retry; request them again from the page. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | NOT RUN on rebuilt candidate (FAIL on `b4ee3bf`) |
 | M6 | Media and tabs | Play audio/video on a real site, switch tabs, open the Shield panel, change Balanced↔Strict. | Playback continues; nothing reloads; closing the tab stops the sound (no ghost audio). | NOT RUN |
 | M7 | Fullscreen | Make a video fullscreen, then press Esc. Also try F11. | The origin strip stays visible in page fullscreen; Esc returns to the window; playback continues. | NOT RUN |
 | M8 | Sleep and wake | With media paused in a tab, Start → Power → Sleep, then wake the PC. | The window and tabs are intact; nothing auto-plays or reloads; media resumes when you press play. | NOT RUN |

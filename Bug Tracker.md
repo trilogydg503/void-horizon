@@ -8,15 +8,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: Phase 3h trusted HTTPS fixtures (Codex, 2026-10-11). BUG-030 repairs the
-incoming benchmark lint failure; the original full suite passed 418 checks. New targeted
-HTTPS suite passes 14 checks; final full suite rerun PASS, exit 0, 433 checks.
-BUG-004 recurred on the second
-beforeunload close in the first post-change full run and remains Investigating;
-BUG-021 remains upstream/Blocked. The prior single 2,077 ms benchmark
+Last review: BUG-004 close sequencing (Codex, 2026-10-11). The original implementation
+and a defer-only experiment reproduce the lost second close. The native fix passes
+5 targeted checks and ten consecutive stress launches (240 rapid Stay→Leave cycles).
+Typecheck/lint/build and full `npm test` PASS, exit 0, 438 checks; BUG-004 is
+Verified/Closed. BUG-021 remains upstream/Blocked. The prior single 2,077 ms benchmark
 observation remains documented in `docs/PERFORMANCE.md`; no recurrence observed.
 Next free ID BUG-031.
 
@@ -495,8 +493,8 @@ Next free ID BUG-031.
 
 ## BUG-004 — Intermittent shell-suite hang at the beforeunload close step
 
-- **Severity:** Medium (test reliability; may hide a real tab-close lifecycle hang)
-- **Status:** Investigating
+- **Severity:** Medium (real tab-close lifecycle hang, exposed by the shell suite)
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-10, Session 3 baseline (Claude Code)
 - **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; HEAD `7808d12`
 - **Reproduction:** `npm run test:spike` then `npm run test:shell`. Observed once in 17 runs
@@ -516,16 +514,38 @@ Next free ID BUG-031.
   The diagnostic's `prompts=1` counts only Stay: the Leave stub does not increment it,
   so it does not establish whether the second prompt fired. Do not infer a root cause
   from that count or bypass unsaved-page handling to obtain a green test.
-- **Affected files:** `test/shell/run.ts`; possibly `src/main/tabs.ts` `closeTab()`
-- **Root cause:** Unknown. `closeTab()` resolves only on `destroyed` or on a
-  non-prevented `will-prevent-unload`. If Chromium neither shows the beforeunload prompt
-  nor closes the contents, that promise never settles. Unconfirmed hypothesis.
-- **Fix:** Diagnostics only so far. The suite timeout now names the pending stage plus
-  live state (prompt count, destroyed flag, tab count):
-  `tools/patches/BUG-004_shell_stage_diagnostics.py`. Do not add a production close
-  timeout until the stuck await is identified.
-- **Verification:** NOT RUN (no reproduction yet).
-- **Fixing commit(s):** — (diagnostics only, in `3a92a4b`)
+- **2026-10-11 deterministic reproduction:** New native fixture immediately awaits
+  `closeTab()` with Stay, then closes again with Leave, without an intervening renderer
+  round trip. Original code fails on cycle 0: `prompt 1 choice=0` →
+  `will-prevent-unload prevented=false` → `close resolved` → second `close called` →
+  `native completion false`; no second prompt/destruction until timeout teardown.
+  A defer-only `setImmediate` experiment fails the same way on cycle 2.
+- **Affected files:** `src/main/tabs.ts`, `test/shell/run.ts`,
+  `test/beforeunload/run.ts`, `package.json`, `tools/patches/BUG-004_close_ordering.py`.
+- **Root cause:** Stay resolved the app promise inside `will-prevent-unload`, before
+  Chromium received/completed the dialog response. A new close dispatched during that
+  pending beforeunload joined the old cancellation and lost its own completion path.
+  Concurrent tab/window closes could also dispatch duplicate native close requests.
+  [Pinned Electron source](https://github.com/electron/electron/blob/v44.7.0/shell/browser/api/electron_api_web_contents.cc)
+  confirms dialog emission precedes its callback and `-before-unload-fired` marks
+  Chromium's completed response; it does not fire for navigation.
+- **Fix:** Share one pending close per tab. Resolve Stay only after the native
+  completion marker and a yield out of its callback stack. Leave waits for actual
+  destruction. Remove transient listeners/map entries on completion, destruction or
+  synchronous close failure. No timeout, forced close, reload or media action.
+  The internal Electron event is isolated in `closeTab()` and must be reverified on
+  runtime upgrades; no supported public cancellation-complete event exists in the
+  reviewed API. Shell diagnostics now count and assert both prompt choices.
+- **Verification:** Original and defer-only native reproduction FAIL as above.
+  Final typecheck/lint/build PASS. `npm run test:beforeunload` PASS 5/5; ten fresh-profile
+  stress runs PASS, exit 0 (240 immediate Stay→Leave cycles plus the other four checks
+  per launch). Full `npm test` PASS, exit 0: 118 unit, 87 spike / 0 INCONCLUSIVE,
+  26 shell, 5 beforeunload and every previous suite, 438 total. Stay preserves forms,
+  document identity and advancing PCM audio; Leave destroys contents; overlapping
+  tab/window choices and owner teardown finish without retained close listeners.
+  Patch replay 0 applied / 6 present; `git diff --check` PASS. Native prompt choices
+  are stubbed; manual dialog appearance, packaged app and suspend/resume NOT RUN.
+- **Fixing commit(s):** Pending (earlier stage diagnostics in `3a92a4b`).
 
 ## BUG-005 — Window close is abandoned when the last tab is closing
 

@@ -4,6 +4,43 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## BUG-004 tab-close completion (Codex, 2026-10-11)
+
+`TabManager.closeTab()` now shares one in-flight promise per tab, including overlapping
+tab/window requests. The previous promise resolved inside `will-prevent-unload` on Stay,
+while the renderer's dialog reply was still pending. An immediate new close joined that
+pending cancellation and received no second prompt/destruction. Native fixture traces
+reproduce this on cycle 0 with the original implementation; deferring that public event
+one `setImmediate` still fails on cycle 2. A delay is not a completion signal.
+
+The pinned [Electron C++ implementation](https://github.com/electron/electron/blob/v44.7.0/shell/browser/api/electron_api_web_contents.cc)
+emits `will-prevent-unload` before running the dialog callback. Its
+`BeforeUnloadFired` delegate emits internal `-before-unload-fired` after Chromium has
+the response, only for closes (not navigations). Electron's
+[JavaScript listener](https://github.com/electron/electron/blob/v44.7.0/lib/browser/api/web-contents.ts)
+uses that event's `proceed` boolean to veto cancelled unloads for interactive contents.
+The app observes only strict `false`, then yields out of the native callback stack
+before settling Stay. Leave still settles only on `destroyed`. Cleanup removes both
+transient listeners, the pending entry and any queued immediate, including owner
+destruction and synchronous native-close failure. No page script, IPC privilege,
+network hook, reload, play/pause/seek, production close timeout or forced close is added.
+
+**Runtime integration limit:** the reviewed public API has no cancellation-complete
+event. This internal marker is deliberately confined to `closeTab()`; it is not a
+supported Electron API guarantee. Every Electron upgrade must review both upstream
+sites and run `npm run test:beforeunload`, shell/media/restore and the full suite before
+acceptance. There is no fallback that discards unsaved data if the marker changes.
+
+`test/beforeunload/run.ts` exercises production tabs and trusted IPC with disposable
+profiles, real loopback documents and started PCM audio. It covers 24 immediate
+Stay→Leave cycles (half main, half IPC), shared concurrent closes, repeated Stay with
+unchanged form/document and advancing audio, overlapping tab/window Stay and Leave,
+owner destruction during close and transient listener removal. Native prompt choices
+are stubbed; manual prompt appearance, packaged Windows and suspend/resume remain
+NOT RUN. Typecheck/lint/build PASS; targeted suite 5/5 and ten fresh-profile stress
+runs PASS (240 rapid cycles). Full `npm test` PASS, exit 0, 438 checks with zero
+spike INCONCLUSIVE. BUG-004 is Verified/Closed. Exact commands are in HANDOFF.
+
 ## Phase 3h trusted HTTPS fixtures (Codex)
 
 `test/fixtures/server.ts` accepts optional TLS material, using Node HTTPS only for
@@ -43,7 +80,8 @@ opening. HTTPS page/frame sandbox metrics and missing Node/UI globals are verifi
 Targeted `npm run test:https`: 14 PASS; typecheck/lint/build PASS. Final full `npm test`
 rerun PASS, exit 0, 433 checks (118 unit plus 14 HTTPS and all previous suites).
 The first post-change full run recurred at BUG-004's second beforeunload close,
-before reaching HTTPS; it remains Investigating and is not repaired by this milestone.
+before reaching HTTPS; that historical milestone did not repair it. The subsequent
+dedicated BUG-004 fix is documented above.
 Dependencies, lockfile, production
 source, runtime security preferences, engine/filter assets and request-hook ownership
 are unchanged. HTTPS performance, HTTP/2/3, real-world certificate chains/revocation,

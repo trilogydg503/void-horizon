@@ -68,6 +68,7 @@ export interface PopupDecision {
 export class TabManager {
   readonly fullscreen: FullscreenController;
   private readonly tabs = new Map<number, Tab>();
+  private readonly pendingCloses = new Map<number, Promise<void>>();
   private activeId: number | undefined;
   private closingAll = false;
   private readonly popupDecisions: PopupDecision[] = [];
@@ -142,25 +143,40 @@ export class TabManager {
     this.options.onChange?.();
   }
 
-  /** Resolve after destruction or a user choice to keep the page open. */
-  async closeTab(id: number): Promise<void> {
+  /** Resolve after destruction or Chromium has completed the user's Stay response. */
+  closeTab(id: number): Promise<void> {
+    const pending = this.pendingCloses.get(id);
+    if (pending) return pending;
     const tab = this.tabs.get(id);
-    if (!tab || tab.contents.isDestroyed()) return;
+    if (!tab || tab.contents.isDestroyed()) return Promise.resolve();
     this.fullscreen.exitFor(id);
-    await new Promise<void>((resolve) => {
-      const cleanup = (): void => {
-        tab.contents.off('destroyed', cleanup);
-        tab.contents.off('will-prevent-unload', onPrevented);
-        resolve();
-      };
-      const onPrevented = (event: Electron.Event): void => {
-        // The earlier prompt handler prevents this event only when Leave was chosen.
-        if (!event.defaultPrevented) cleanup();
-      };
-      tab.contents.once('destroyed', cleanup);
-      tab.contents.on('will-prevent-unload', onPrevented);
-      tab.contents.close({ waitForBeforeUnload: true });
-    });
+    // will-prevent-unload runs BEFORE the renderer replies to the dialog. Resolving
+    // there lets a second close join the first cancellation and never finish.
+    // Electron 44.7.0 emits this internal marker after Chromium's response. It is
+    // intentionally isolated here and must be reverified on every runtime upgrade.
+    const lifecycle: NodeJS.EventEmitter = tab.contents;
+    let stayCompletion: NodeJS.Immediate | undefined;
+    let resolveClose!: () => void;
+    let rejectClose!: (error: unknown) => void;
+    const completion = new Promise<void>((resolve, reject) => { resolveClose = resolve; rejectClose = reject; });
+    const detach = (): void => {
+      clearImmediate(stayCompletion);
+      lifecycle.off('destroyed', finish);
+      lifecycle.off('-before-unload-fired', onBeforeUnload);
+      this.pendingCloses.delete(id);
+    };
+    const finish = (): void => { detach(); resolveClose(); };
+    const onBeforeUnload = (_event: Electron.Event, proceed: boolean): void => {
+      // Leave still waits for actual destruction. Stay yields out of Chromium's
+      // callback stack before another close can dispatch; no timeout/forced close.
+      if (proceed === false && !stayCompletion) stayCompletion = setImmediate(finish);
+    };
+    this.pendingCloses.set(id, completion);
+    lifecycle.once('destroyed', finish);
+    lifecycle.on('-before-unload-fired', onBeforeUnload);
+    try { tab.contents.close({ waitForBeforeUnload: true }); }
+    catch (error: unknown) { detach(); rejectClose(error); }
+    return completion;
   }
 
   async closeAll(): Promise<void> {

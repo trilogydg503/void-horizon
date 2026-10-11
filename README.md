@@ -114,6 +114,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:unit` | Address/command/navigation policy and hook-ownership tests, after a build |
 | `npm run test:spike` | Electron end-to-end spike against the local fixture server, after a build. Opens a window for about a minute. |
 | `npm run test:shell` | Real Electron shell regressions against local fixtures, after a build |
+| `npm run test:beforeunload` | Native rapid Stay→Leave via main/IPC, concurrent closes, unsaved form/audio continuity, window-close races and listener disposal, after a build |
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
@@ -128,7 +129,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
+| `npm test` | Build + unit + spike + shell + beforeunload + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
@@ -219,6 +220,14 @@ are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typ
 marked “Not encrypted”. Search-provider changes and tab switching do not reload media.
 Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
 until you open them. Media state is never restored.
+
+When a page asks about unsaved changes, **Stay** retains its form, document and started
+audio. A subsequent close can ask again; **Leave** waits for the contents to be destroyed.
+Overlapping tab/window closes share the pending choice. BUG-004's rapid second-close
+hang is addressed by waiting for Chromium's completed cancellation instead of the
+initial prompt event. This uses Electron 44.7.0's internal `-before-unload-fired` marker,
+isolated in `TabManager.closeTab`; rerun the native regression and review upstream source
+on every runtime upgrade. No automatic timeout, forced close or reload handles a stalled page.
 
 ## Fullscreen and media
 
@@ -682,6 +691,20 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
+BUG-004 (Codex, 2026-10-11): original close sequencing reproduced a lost second
+close on cycle 0; yielding the prompt event alone still failed on cycle 2. The fix
+waits for Chromium's completed cancellation and shares in-flight closes. Typecheck,
+lint and build PASS; native `npm run test:beforeunload` PASS 5/5, then ten consecutive
+fresh-profile runs PASS (240 immediate Stay→Leave cycles, plus forms/audio, concurrent
+closes, window races and disposal). Full `npm test` PASS, exit 0, **438 checks**:
+118 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 5 beforeunload, 13 downloads,
+12 Strict, 5 preferences, 5 updates, 7 library, 9 restore, 8 page tools, 13 media,
+15 import, 15 Save As, 70 accessibility, 10 inspector, 14 HTTPS and 6 instance.
+BUG-004 is Verified/Closed; the next agent's handoff records the exact commands.
+Prompt responses are stubbed; manual dialog appearance and packaged Windows remain
+NOT RUN. Profiles stay under `%TEMP%\void-horizon-beforeunload-*`; ignored results
+are in `test-results\beforeunload-results.json`. No owner profile is used.
+
 Phase 3h (Codex, 2026-10-11): typecheck/lint/build and targeted HTTPS checks PASS
 **14/14**. Final full `npm test` rerun PASS, exit 0, **433 checks**: 118 unit,
 87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict, 5 preferences,
@@ -699,8 +722,8 @@ behavior remain NOT RUN. Earlier session records below retain their historical N
 notes; the current local HTTPS evidence supersedes that particular fixture gap.
 The first post-change full run stopped at the known BUG-004 second beforeunload close
 after 118 unit and 87 spike checks passed. It did not reach HTTPS. The recorded prompt
-count covers only Stay; it cannot show whether Leave's prompt fired. BUG-004 remains
-Investigating; a successful rerun does not close this intermittent lifecycle issue.
+count covered only Stay; it could not show whether Leave's prompt fired. The dedicated
+BUG-004 milestone above supersedes that investigation; the shell now counts both choices.
 
 2026-10-11 baseline correction (BUG-030): the incoming Phase 3g tree passed all
 418 checks, but `npm run lint` found unsafe raw-sample rounding in the benchmark.
@@ -839,8 +862,8 @@ full UI startup benchmark. The updated production launcher opens/closes normally
 Shell automation checks
 IPC rejection, tab ownership, hostile titles, address drafts, Escape handling, per-tab
 status messages, first-request protection with test-only rules, keyboard commands,
-navigation, background audio/close and window close during last-tab close. One
-intermittent shell hang is under investigation (BUG-004). Native
+navigation, background audio/close and window close during last-tab close. The subsequent
+BUG-004 milestone above resolves the intermittent shell close hang. Native
 unsaved-page dialog appearance, desktop/taskbar icon appearance, DPI, composed native
 fullscreen appearance, suspend/resume, HTTPS fixtures and packaged download security
 metadata remain NOT RUN.

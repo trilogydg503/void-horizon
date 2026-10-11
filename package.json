@@ -15,6 +15,7 @@
     "test:unit": "node --test \"out/test/unit/**/*.test.js\"",
     "test:spike": "electron out/test/spike/run.js",
     "test:shell": "electron out/test/shell/run.js",
+    "test:beforeunload": "electron out/test/beforeunload/run.js",
     "test:downloads": "electron out/test/downloads/run.js",
     "test:strict": "electron out/test/strict/run.js",
     "test:preferences": "electron out/test/preferences/run.js",
@@ -33,7 +34,7 @@
     "bench:startup": "node out/test/perf/startup.js",
     "bench": "npm run build && npm run bench:runtime && npm run bench:startup",
     "launcher:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:import && npm run test:save-as && npm run test:accessibility && npm run test:inspector && npm run test:https && npm run test:instance",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:beforeunload && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:import && npm run test:save-as && npm run test:accessibility && npm run test:inspector && npm run test:https && npm run test:instance",
     "start": "npm run build && electron ."
   },
   "dependencies": {

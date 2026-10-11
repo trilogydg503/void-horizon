@@ -277,9 +277,10 @@ async function run(): Promise<void> {
       assert.equal(prompts, 1);
       assert.equal(second.contents.isDestroyed(), false);
       assert.ok(shell.tabs.all.includes(second));
-      dialog.showMessageBoxSync = () => 1;
+      dialog.showMessageBoxSync = () => { prompts++; return 1; };
       enter('beforeunload: close, Leave', closeDetail);
       await command({ action: 'close', id: second.id });
+      assert.equal(prompts, 2);
       assert.equal(second.contents.isDestroyed(), true);
       pass('beforeunload Stay retains the live tab; Leave destroys it');
     } finally { dialog.showMessageBoxSync = originalDialog; }

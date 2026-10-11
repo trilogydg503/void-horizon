@@ -38,7 +38,7 @@ BUG-004/031/032 remain closed; BUG-021 remains upstream/Blocked. Next free ID BU
   Targeted unit suite 23/23, native scheduled suite 7/7, typecheck/lint/build PASS;
   full `npm test` PASS, exit 0, 466 checks. Power events are simulated; physical
   suspend/resume and packaged verification NOT RUN.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `cba0e93` (`feat: add opt-in scheduled Shield updates`).
 
 ## BUG-032 — Tab close resolves before overlapping window Stay completes
 

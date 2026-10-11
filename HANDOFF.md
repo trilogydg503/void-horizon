@@ -3,8 +3,11 @@
 ## 2026-10-11 — Session 18 (Codex): Phase 3j scheduled Shield updates
 
 - **Branch / incoming state:** `main`, clean at `1d878af`; no owner edits. Nothing
-  pushed. Implementation hash will be recorded in the ensuing docs/handoff commit after
-  this milestone commits; final full-suite verification is complete.
+  pushed. **Latest implementation HEAD:** `cba0e93` `feat: add opt-in scheduled Shield updates`.
+  Tree clean after that implementation commit; this handoff/hash record is included in
+  the ensuing docs commit, whose own hash is not embedded. Recheck Git at next startup.
+  Final full-suite verification is complete; repository-local identity verified as
+  `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`.
   Shared AGENTS/README/tracker/handoff/CLAUDE, relevant architecture/source and lockfile
   reviewed; root AGENTS only. Windows 11 Pro 10.0.26300, Node 24.19.0/npm 11.17.0,
   Python 3.14.7, Electron 44.7.0 / Chromium 152.0.7977.130 / embedded Node 24.21.0.

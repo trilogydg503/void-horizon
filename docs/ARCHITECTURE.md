@@ -1,8 +1,66 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3d download Save As implemented** (2026-10-10). This document records only what
+> Status: **Phase 3e accessibility/display-scaling implementation** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3e keyboard accessibility and display scaling (Codex)
+
+`src/ui/accessibility.ts` owns the trusted renderer's panel focus lifecycle, manual tab
+arrow keys and Shield positioning. `PanelFocus.capture()` records focus and ancestry
+**before** a snapshot render removes/hides rows. Its update moves focus into the newly
+opened panel, recovers an available control after row removal or import/history changes,
+and returns to the panel's toolbar button on closure. Tab/Shift+Tab wrap over enabled,
+visible controls; Escape closes through the existing exact command. Shield gains a
+named close button. Main F6/Ctrl+L/Alt+D close the panel before selecting the address.
+Find closure now uses the same toolbar focus return instead of focusing remote content.
+Tab changes/fullscreen keep their own focus rather than having panel return steal it.
+
+The dialogs remain **nonmodal**: toolbar pointer controls remain usable, and F6/Escape
+provide explicit exits from the panel's tab sequence. They are not labeled `aria-modal`.
+Focus placement/return and visible close controls were reviewed against the
+[WAI dialog guidance](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), without
+claiming the app implements a modal dialog. Focusable tab buttons carry `role=tab`,
+selected state and roving tabindex; wrappers are presentational and close names include
+the plain-text title. Left/Right/Home/End only move focus; Enter/Space explicitly select.
+This manual activation follows the
+[WAI tab keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) and avoids
+opening saved websites merely while exploring the strip. Native website views are
+outside the trusted renderer DOM; screen-reader integration across views is not certified.
+
+`accessibility.css` adds inset tab focus rings, panel wrapping/scroll padding and readable
+system-color foreground/background pairs in `forced-colors`, with explicit borders and
+disabled colors. Reduced-motion rules remove transitions/animations and smooth scrolling.
+Forced-color behavior was reviewed against the
+[CSS Color Adjustment specification](https://www.w3.org/TR/css-color-adjust-1/).
+Visual QA caught selected button text backing mismatch (BUG-029); the foreground and
+background now change together. Selected tab buttons alone preserve that explicit
+system-color pair with `forced-color-adjust: none`, avoiding Chromium's conflicting
+native text backing; all other UI retains automatic forced-color adjustment. Actual
+rendered pixels supplement computed-style checks. `positionShield()` reclamps an already-open panel after
+resize (BUG-028). No UI preference, website preload, filter hook or lifecycle timer is added.
+The UI protocol allows exactly five assets, including the new local JS/CSS; its session,
+GET-only bounds and CSP are unchanged. No dependencies/lockfile/runtime/icon changes.
+
+The new `test/accessibility/run.ts` and `scripts/test-accessibility.mjs` run isolated
+native windows at test-only device scales 1/1.25/1.5/1.75/2. Assertions check the actual
+`devicePixelRatio`, complete native focus order/boundaries/rings/scrolling, Escape/close/
+F6/address operations, checkbox toggles, tab keys, import/cancel/removal/history recovery,
+640×400 content **and outer** bounds, and live large-to-small Shield resize. Test-only
+renderer [DevTools commands](https://www.electronjs.org/docs/latest/api/debugger)
+emulate forced colors/reduced motion and inspect actual accessibility-tree tab/dialog
+names. Captures are UI-only, never evidence of composed native views. Real loopback
+requests and started PCM audio/document identity verify Shield and media continuity.
+Native bookmark-picker answers are stubbed; all files/profiles are under
+`%TEMP%\void-horizon-accessibility-*`, outside owner data. Results/captures are ignored.
+
+BUG-026 panel focus, BUG-027 tab semantics and BUG-028 resize reproduced failing on
+`b5bbbfa` before fixes. Final typecheck/lint/build and full `npm test` PASS: 398 checks,
+including 70 accessibility checks (14 at each scale), 107 unit and all existing browser
+suites. BUG-029 has actual rendered-pixel checks and inspected 100%/200% captures.
+Exact verification is recorded in HANDOFF. Manual Windows contrast themes, screen readers,
+actual OS DPI changes/mixed-monitor transitions and native dialog appearance remain
+**NOT RUN**; emulation and geometry do not replace those gates. No daily-driver claim.
 
 ## Stack (pinned in `package-lock.json`)
 
@@ -190,7 +248,7 @@ Address drafts are held in the UI per tab; navigation events update a separate a
 URL display without overwriting edits. Titles use `textContent`; favicons are not loaded.
 
 `void:` is registered before ready as standard/secure, without CSP bypass or service
-workers. Its handler exists only in an ephemeral UI session, serves three allowlisted
+workers. Its handler exists only in an ephemeral UI session, serves five allowlisted
 assets, accepts GET only and supplies a restrictive CSP including `connect-src 'none'`
 and `frame-src 'none'`. There are no remote UI assets. Website sessions cannot serve
 the UI protocol, and website navigation policy denies it. Main/preloads compile as

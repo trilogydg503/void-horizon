@@ -1,0 +1,36 @@
+/* Focus and layout are local to browser controls; website zoom/styles are untouched. */
+#tabs { min-width: 0; padding: 3px; }
+.tab { flex-shrink: 0; }
+.tab button:focus-visible { outline-offset: -2px; }
+#shield-panel .panel-row h2 { flex: 1; margin: 0; align-self: center; }
+#shield-panel, #downloads-panel, #bookmarks-panel, #history-panel, #page-tools-panel {
+  overflow-wrap: anywhere;
+  scroll-padding: 6px;
+}
+[role="dialog"]:focus-visible { outline: 2px solid #67e9d2; outline-offset: -3px; }
+.panel-row > *, .counts > div { min-width: 0; }
+.case-option { flex-wrap: nowrap; }
+.case-option input { width: 16px; height: 16px; }
+main { height: calc(100vh - 132px); overflow: auto; }
+.welcome { padding: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  :root { color-scheme: light dark; background: Canvas; color: CanvasText; }
+  header, [role="dialog"], #fullscreen-strip { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+  button, select { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  input { background: Field; color: FieldText; border-color: FieldText; }
+  button:hover, .tab[aria-selected="true"] { background: Highlight; color: HighlightText; }
+  /* Native button backplates can otherwise repaint HighlightText onto ButtonFace.
+     Keep the user's system palette, but preserve this explicit selected pair. */
+  .tab[aria-selected="true"] button { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .tab { border: 1px solid ButtonText; }
+  .status .shield, .status .shield.site-off, .status .shield.off { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  button:disabled, input:disabled, select:disabled { opacity: 1; color: GrayText; }
+  .muted, .status, .welcome p, .counts dt { color: CanvasText; }
+  .brand, .eyebrow, h2, #bookmark[aria-pressed="true"] { color: CanvasText; }
+  .counts div, #bookmark-import-preview { background: Canvas; border: 1px solid CanvasText; }
+  button:focus-visible, input:focus-visible, select:focus-visible, [role="dialog"]:focus-visible { outline-color: Highlight; }
+  progress { accent-color: auto; }
+}

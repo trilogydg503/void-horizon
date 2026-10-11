@@ -1,3 +1,5 @@
+import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
+
 type BrowserCommand = import('../shared/browser').BrowserCommand;
 type BrowserState = import('../shared/browser').BrowserState;
 const horizon = (window as unknown as Window & { horizon: import('../shared/browser').BrowserBridge }).horizon;
@@ -9,6 +11,8 @@ let current: BrowserState | undefined;
 let editing = false;
 let editTab: number | null = null;
 const drafts = new Map<number, string>();
+const panelFocus = new PanelFocus(() => { void command({ action: 'shield-panel', open: false }); });
+installTabKeys();
 
 async function command(value: BrowserCommand): Promise<void> {
   try { render(await horizon.command(value)); }
@@ -17,6 +21,8 @@ async function command(value: BrowserCommand): Promise<void> {
 
 function render(state: BrowserState): void {
   if (current && state.revision < current.revision) return;
+  const before = panelFocus.capture();
+  const tabChanged = current !== undefined && current.activeId !== state.activeId;
   current = state;
   document.documentElement.classList.toggle('page-fullscreen', state.fullscreen.pageId !== null);
   element('fullscreen-origin').textContent = `${state.fullscreen.origin} · Fullscreen · Esc to exit`;
@@ -32,7 +38,7 @@ function render(state: BrowserState): void {
   for (const tab of state.tabs) {
     let item = strip.querySelector<HTMLElement>(`[data-id="${tab.id}"]`);
     if (!item) {
-      item = document.createElement('div'); item.className = 'tab'; item.dataset['id'] = String(tab.id); item.setAttribute('role', 'tab');
+      item = document.createElement('div'); item.className = 'tab'; item.dataset['id'] = String(tab.id); item.setAttribute('role', 'presentation');
       const activate = document.createElement('button'); activate.onclick = () => { void command({ action: 'activate', id: tab.id }); };
       const close = document.createElement('button'); close.textContent = '×'; close.setAttribute('aria-label', 'Close tab'); close.onclick = () => { void command({ action: 'close', id: tab.id }); };
       item.append(activate, close); strip.append(item);
@@ -43,6 +49,12 @@ function render(state: BrowserState): void {
     const label = tab.title && tab.title !== tab.url ? tab.title : !tab.url || tab.url === 'about:blank' ? 'New tab' : tab.url;
     button.textContent = `${tab.deferred ? 'Saved · ' : ''}${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
     button.title = tab.url;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(tab.id === state.activeId));
+    button.tabIndex = document.activeElement === button || tab.id === state.activeId && !strip.querySelector('[role=tab]:focus') ? 0 : -1;
+    const close = item.lastElementChild as HTMLButtonElement;
+    close.setAttribute('aria-label', `Close tab: ${label}`);
+    close.tabIndex = tab.id === state.activeId ? 0 : -1;
   }
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
@@ -61,6 +73,10 @@ function render(state: BrowserState): void {
   renderDownloads(state);
   renderLibrary(state);
   renderPageTools(state);
+  const panel = state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : undefined;
+  const initial = panel === 'shield' ? 'shield-close' : panel === 'history' ? 'history-search' : panel === 'page-tools' && state.pageTools.available ? 'page-find' : panel ? `${panel}-close` : undefined;
+  panelFocus.update(panel, initial, before, tabChanged || state.fullscreen.pageId !== null);
+  if (!panel && before.inTabs && before.element && !before.element.isConnected) strip.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]')?.focus();
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
 }
 
@@ -131,11 +147,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
     lists.checkedAt ? `Last checked ${new Date(lists.checkedAt).toLocaleString()}.` : '',
     'Checking downloads the approved lists from easylist.to over HTTPS. No browsing data is sent; the server sees an ordinary download request.',
   ].filter(Boolean).join(' ');
-  if (opening) {
-    const rect = label.getBoundingClientRect();
-    panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - panel.offsetWidth - 8))}px`;
-    (toggle.hidden ? panel : toggle).focus();
-  }
+  if (opening) positionShield();
 }
 
 address.addEventListener('input', () => { editing = true; if (current?.activeId) drafts.set(current.activeId, address.value); });
@@ -179,6 +191,7 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
+element('shield-close').addEventListener('click', () => { void command({ action: 'shield-panel', open: false }); });
 element<HTMLInputElement>('download-ask').addEventListener('change', (event) => {
   void command({ action: 'download-ask', enabled: (event.target as HTMLInputElement).checked });
 });
@@ -188,7 +201,6 @@ function renderDownloads(state: BrowserState): void {
   const running = state.downloads.filter((download) => download.active).length;
   element('downloads').textContent = running ? `Downloads · ${running}` : 'Downloads';
   const panel = element('downloads-panel');
-  const opening = panel.hidden && state.downloadsPanelOpen;
   panel.hidden = !state.downloadsPanelOpen;
   element('download-folder').textContent = `${state.downloadAsk ? 'Default folder' : 'Saved to'}: ${state.downloadFolder}`;
   element<HTMLInputElement>('download-ask').checked = state.downloadAsk;
@@ -226,7 +238,7 @@ function renderDownloads(state: BrowserState): void {
     retry.hidden = !!download.active || download.status === 'completed'; retry.disabled = download.retryPending;
     row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!.hidden = download.status !== 'completed' || download.choosing || !download.path;
   }
-  if (opening) element('downloads-close').focus();
+
 }
 
 type LibraryEntryView = BrowserState['library']['bookmarks'][number];
@@ -282,16 +294,14 @@ function renderLibrary(state: BrowserState): void {
   const saving = (saved: boolean): string => saved ? 'Saved for this profile.' : 'Not saved: changes last for this run only.';
 
   const bookmarks = element('bookmarks-panel');
-  const openingBookmarks = bookmarks.hidden && state.bookmarksPanelOpen;
   bookmarks.hidden = !state.bookmarksPanelOpen;
   renderEntries('bookmark-list', library.bookmarks, 'bookmark');
   element('bookmarks-empty').hidden = library.bookmarkCount !== 0;
   element('bookmarks-note').textContent = [saving(library.bookmarksSaved), library.notice].filter(Boolean).join(' ');
   renderBookmarkImport(state);
-  if (openingBookmarks) element('bookmarks-close').focus();
+
 
   const history = element('history-panel');
-  const openingHistory = history.hidden && state.historyPanelOpen;
   history.hidden = !state.historyPanelOpen;
   if (!state.historyPanelOpen) confirmingClear = false;
   const search = element<HTMLInputElement>('history-search');
@@ -302,7 +312,7 @@ function renderLibrary(state: BrowserState): void {
   element<HTMLButtonElement>('history-clear').hidden = confirmingClear || library.historyTotal === 0;
   element('history-confirm').hidden = !confirmingClear;
   element('history-note').textContent = [saving(library.historySaved), library.notice].filter(Boolean).join(' ');
-  if (openingHistory) search.focus();
+
 }
 
 function renderBookmarkImport(state: BrowserState): void {
@@ -353,7 +363,6 @@ element('history-clear-confirm').addEventListener('click', () => { confirmingCle
 let findTab: number | null = null;
 function renderPageTools(state: BrowserState): void {
   const panel = element('page-tools-panel');
-  const opening = panel.hidden && state.pageToolsPanelOpen;
   panel.hidden = !state.pageToolsPanelOpen;
   element('page-tools').setAttribute('aria-expanded', String(state.pageToolsPanelOpen));
   const tools = state.pageTools;
@@ -370,7 +379,7 @@ function renderPageTools(state: BrowserState): void {
   element<HTMLButtonElement>('page-zoom-in').disabled = !tools.available || tools.zoomPercent >= 500;
   element<HTMLButtonElement>('page-zoom-out').disabled = !tools.available || tools.zoomPercent <= 25;
   element<HTMLButtonElement>('page-zoom-reset').disabled = !tools.available || tools.zoomPercent === 100;
-  if (opening) (tools.available ? field : element('page-tools-close')).focus();
+
 }
 element('page-tools').addEventListener('click', () => { void command({ action: 'page-tools-panel', open: !current?.pageToolsPanelOpen }); });
 element('fullscreen-toggle').addEventListener('click', () => { void command({ action: 'fullscreen-toggle' }); });

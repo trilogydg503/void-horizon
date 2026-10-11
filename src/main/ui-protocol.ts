@@ -7,7 +7,9 @@ export const UI_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; 
 const ASSETS: Record<string, [string, string]> = {
   '/index.html': ['src/ui/index.html', 'text/html'],
   '/browser.css': ['src/ui/browser.css', 'text/css'],
+  '/accessibility.css': ['src/ui/accessibility.css', 'text/css'],
   '/browser.js': ['out/ui/src/ui/browser.js', 'text/javascript'],
+  '/accessibility.js': ['out/ui/src/ui/accessibility.js', 'text/javascript'],
 };
 
 export function registerUiScheme(): void {

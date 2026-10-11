@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3d development preview — download Save As.** Tabs, address/search
+> **Status: Phase 3e development preview — keyboard accessibility and display scaling.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -20,6 +20,7 @@ tracker blocking (**Horizon Shield**).
 > behavior, with a trusted origin strip during page fullscreen.
 > Bookmark HTML import now previews a selected local export before merging and saving.
 > Downloads can optionally ask where to save each file (native Windows Save As).
+> Panels now keep keyboard focus reachable, with contrast-theme and reduced-motion styles.
 > Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -76,7 +77,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Scheduled (automatic) list updates; request inspector, bookmark
 folders and export, address-bar suggestions from bookmarks/history, permission prompts,
-further media/DRM/suspend verification, accessibility/DPI, measured performance and packaging.
+further media/DRM/suspend verification, manual screen-reader/DPI checks, measured performance and packaging.
 Changing the default download folder, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
@@ -116,7 +117,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + instance |
+| `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -172,7 +174,7 @@ replaces a page you already have open.
 
 | Shortcut | Control |
 | --- | --- |
-| Ctrl+L / Alt+D | Focus and select address |
+| Ctrl+L / Alt+D / F6 | Close any panel, focus and select address |
 | Ctrl+T / Ctrl+W | New / close current tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+1…8 / Ctrl+9 | Numbered tab / last tab |
@@ -185,7 +187,7 @@ replaces a page you already have open.
 | Ctrl+F | Open Find / Zoom and focus/select the query |
 | F3 / Ctrl+G, Shift+F3 / Ctrl+Shift+G | Next / previous match; reopen the remembered query |
 | Ctrl+plus (or Ctrl+=) / Ctrl+minus / Ctrl+0 | Zoom in / out / reset the active page |
-| Escape | Exit page fullscreen first, or native window fullscreen; otherwise close Find / Zoom and clear highlights; in the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
+| Escape | Exit page fullscreen first, or native window fullscreen; otherwise close an open panel and return to its toolbar button (Find also clears highlights); in the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
 are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
@@ -239,7 +241,7 @@ The panel shows the current ordinal and total, or No matches. Native search may 
 find text drawn into images/canvas, media or a page's custom document viewer.
 
 Clearing the query or closing the panel clears selection without clicking/activating
-page content. Escape returns focus to the page. Each tab remembers its query in memory;
+page content. Escape returns focus to the Find / Zoom toolbar button. Each tab remembers its query in memory;
 tab switches close the panel and clear highlights, and real navigation clears the query.
 F3 resumes a remembered query. Repeated Ctrl+F retains the current match. Queries are
 never sent to a search engine or saved to the profile, in normal or private sessions.
@@ -251,6 +253,39 @@ stay at 100%. Zoom is not saved on restart. Neither search nor zoom reloads the 
 The panel scrolls at the 640×400 minimum content size, and toolbar labels shorten
 below 800px while all panel buttons stay reachable; hover Shield for its full state.
 Manual Windows DPI, screen-reader and high-contrast checks remain outstanding.
+
+## Keyboard accessibility and display scaling
+
+Open Shield, Downloads, Bookmarks, History or Find / Zoom from the toolbar or their
+shortcuts. **Tab / Shift+Tab** follow the enabled, visible controls in that panel and
+wrap at its ends. **Escape**, its close button, or a click outside closes it and
+returns focus to its toolbar button. **F6 / Ctrl+L / Alt+D** close it and select the
+address bar. Toolbar buttons remain usable by pointer; these are nonmodal dialogs,
+with no `aria-modal` claim. Tab switching, page navigation and fullscreen retain their
+own focus behavior. History cancellation, import completion/cancellation and removing
+a focused bookmark row recover focus to an available control.
+
+In the browser tab strip, **Left / Right / Home / End** move keyboard focus.
+**Enter / Space** explicitly select that tab; arrow focus alone never loads a saved
+website. The selected tab's close button has a descriptive name. Standard Ctrl+Tab,
+Ctrl+1…9 and Ctrl+W shortcuts remain available.
+
+Focus rings remain visible, overflowing panels scroll to focused controls, and an
+already-open Shield panel follows window resizing. Local browser styles respect
+`prefers-reduced-motion` and Windows `forced-colors` palettes, including selected tabs,
+disabled controls and panel borders. Website styling and page zoom are independent.
+
+`npm run test:accessibility` uses fresh `%TEMP%\void-horizon-accessibility-*` profiles
+and loopback fixtures. Each of five isolated Electron processes sets a **test-only**
+100/125/150/175/200% device scale, verifies `devicePixelRatio` and tests 640×400 content
+and 640×400 outer-window sizes. Renderer-only DevTools emulates forced colors/reduced
+motion and inspects Chromium's accessibility tree. This does not change Windows display
+or contrast settings and does not prove screen-reader behavior or mixed-DPI monitor
+transitions. Those manual checks remain **NOT RUN**. Results and UI-only captures:
+`test-results\accessibility-<scale>.json`, `accessibility-<scale>.png` and
+`accessibility-<scale>-<panel>-contrast.png`. A native import picker response is stubbed;
+only test-generated bookmarks are used. Started audio/document identity and server-observed
+first-request blocking are checked throughout.
 
 ## Profile location
 
@@ -589,8 +624,16 @@ Typecheck, lint and build pass; unit tests **107/107**, architecture spike **87/
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
 **7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13**,
-import checks **15/15**, Save As checks **15/15** and production single-instance/restart
-checks **6/6** pass (Claude Code Phase 3d, full `npm test`).
+import checks **15/15**, Save As checks **15/15**, accessibility checks **70/70**
+(14 at each of five device scales), and production single-instance/restart checks
+**6/6** pass (Codex Phase 3e, final full `npm test`: **398 automated checks**, exit 0).
+The final accessibility checks include actual selected-tab painted-background pixels,
+not only computed colors; 100% and 200% contrast captures were visually inspected.
+Native keyboard checks cover all five panels, checkbox operation, import/history/row
+focus recovery and manual tab activation. Shield stays active and started audio/document
+identity survives every scale/contrast run. Screen readers, real Windows contrast-theme
+and DPI/mixed-monitor transitions remain NOT RUN. No clean install was needed in this
+session because dependencies and the lockfile are unchanged.
 Save As checks drive the real checkbox, Chromium transfers from a loopback server and
 real NTFS files; only the dialog's answer is stubbed. Each placed file came from exactly
 one server request and keeps `ZoneId=3`. Cancel closes the server transfer and leaves no

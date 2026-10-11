@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-026**
+**Next free ID: BUG-030**
 
 ## Open bug summary
 
@@ -11,13 +11,76 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: Phase 3d download Save As (Claude Code, 2026-10-10, `ecdc275`). No new product
-defects were found. One intermittent failure during development was an inverted condition
-in the new test's own wait expression, diagnosed from recorded main/renderer evidence and
-fixed in the test before commit; it is not an app bug. BUG-004 did not recur.
+Last review: Phase 3e accessibility/display scaling (Codex, 2026-10-10). BUG-026 through
+BUG-029 reproduced and are Verified/Closed after native keyboard/geometry, rendered-pixel
+and full-suite verification. BUG-004 did not recur; BUG-021 remains upstream/Blocked.
 
 
 ---
+
+## BUG-029 — Forced-colors selected tab text becomes unreadable
+
+- **Severity:** Medium (visible active-tab identity).
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3e visual QA of the new forced-colors stylesheet.
+- **Environment/build:** Windows 11 Pro / Electron 44.7.0; `b5bbbfa` plus Phase 3e styles; Chromium emulated forced colors.
+- **Reproduction:** Activate forced colors in the isolated accessibility renderer and inspect the selected tab.
+- **Expected:** Selected tab label contrasts with its own background.
+- **Actual:** HighlightText paints over the button's forced ButtonFace backing, creating unreadable white bars on the selected tab.
+- **Evidence:** UI-only `test-results/accessibility-1-shield-contrast.png` was visually inspected; automated panel contrast alone missed the tab backing.
+- **Affected files:** new `src/ui/accessibility.css`, `test/accessibility/run.ts`.
+- **Root cause:** Chromium's forced-color native-button text backing paints ButtonFace underneath HighlightText. Computed foreground/background can differ even while the label paints unreadably.
+- **Fix:** Explicit Highlight/HighlightText pair and narrowly scoped `forced-color-adjust: none` on selected tab buttons, preserving the user's system colors while suppressing the conflicting backing.
+- **Verification:** Automated PASS: actual selected-control painted-background pixel coverage and computed contrast at all five device scales; 100% and 200% contrast captures visually inspected and labels legible. Typecheck/lint/build and final full `npm test` PASS (398 checks). Actual Windows contrast-theme manual test remains NOT RUN.
+- **Fixing commit(s):** Pending.
+
+## BUG-028 — Open Shield panel stays offscreen after narrowing window
+
+- **Severity:** Medium (controls inaccessible).
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3e native resize regression.
+- **Environment/build:** Windows 11 Pro / Electron 44.7.0; base `b5bbbfa`.
+- **Reproduction:** Open Shield at 1280×700 content size; resize the still-open window to 640×400.
+- **Expected:** Panel remains horizontally and vertically reachable.
+- **Actual:** Its saved left position extends the panel beyond the right edge.
+- **Evidence:** Native `test/accessibility/run.ts` probe fails the existing-open-panel bounds assertion on unmodified source.
+- **Affected files:** `src/ui/browser.ts`, new `src/ui/accessibility.ts`, accessibility suite.
+- **Root cause:** Panel position is computed only on opening; resize does not clamp it again.
+- **Fix:** Recompute and clamp from the trigger on UI resize.
+- **Verification:** Automated PASS: large-to-small already-open resize at all five device scales; all panels fit both 640×400 content and outer-window sizes, and last controls scroll into view. Final full `npm test` PASS (398 checks).
+- **Fixing commit(s):** Pending.
+
+## BUG-027 — Browser tab roles and arrow-key focus are missing
+
+- **Severity:** Medium (keyboard/assistive-technology navigation).
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3e native keyboard probe.
+- **Environment/build:** Windows 11 Pro / Electron 44.7.0; base `b5bbbfa`.
+- **Reproduction:** Inspect browser tabs, focus a tab, and press Left/Right/Home/End.
+- **Expected:** The focusable activation button carries the tab role/selected state; keys move focus without loading another website.
+- **Actual:** Role/selected state is on a nonfocusable div containing two buttons; no arrow handler exists.
+- **Evidence:** Native accessibility regression expects `BUTTON` for `[role=tab]`, observes `DIV`; static inspection confirms absent keys.
+- **Affected files:** `src/ui/browser.ts`, new `src/ui/accessibility.ts`, accessibility suite.
+- **Root cause:** Roles were assigned to presentation wrappers and ordinary tabbing substituted for tab-list keyboard navigation.
+- **Fix:** Focusable tab buttons, roving tabindex, manual arrow/Home/End focus and descriptive close names.
+- **Verification:** Automated PASS: native arrow/Home/End focus does not activate, Enter/Space do; selected state/close names and Chromium accessibility-tree tab roles verified at five scales. Final full `npm test` PASS (398 checks). Screen-reader/native-view integration remains manual NOT RUN.
+- **Fixing commit(s):** Pending.
+
+## BUG-026 — Panels lose keyboard focus containment and return
+
+- **Severity:** Medium (keyboard accessibility).
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3e native keyboard regression.
+- **Environment/build:** Windows 11 Pro / Electron 44.7.0; base `b5bbbfa`.
+- **Reproduction:** Open each of Shield/Downloads/Bookmarks/History/Find; focus the last enabled visible control and press Tab; close a panel while focused inside it.
+- **Expected:** Tab/Shift+Tab stay in the panel, with Escape/close returning to a visible browser control.
+- **Actual:** Tab exits every panel. Closed/removed controls have no general focus-return or recovery mechanism; Find separately focuses the page.
+- **Evidence:** All five native containment regressions fail on unmodified source. Renderer only handles focus on opening, with no general close/removed-row recovery.
+- **Affected files:** `src/ui/browser.ts`, `index.html`, new `src/ui/accessibility.ts`, `src/main/browser-shell.ts`, accessibility suite.
+- **Root cause:** Independent opening-only focus handlers; no shared panel focus lifecycle.
+- **Fix:** Shared focus handling captures ancestry before rows disappear, adds explicit Shield close, Escape/Tab/Shift+Tab, visible-control recovery and F6/address escape route. Find now returns to its toolbar control consistently with other panels.
+- **Verification:** Automated PASS: complete native keyboard order, forward/reverse wrapping, visible focus rings/scroll, Escape and every close button return, Ask checkbox, import confirmation/cancel/removal and history cancellation recovery, F6/Ctrl+L at five scales. Final full `npm test` PASS (398 checks); started audio/document and Shield unchanged. Screen-reader manual verification remains NOT RUN.
+- **Fixing commit(s):** Pending.
 
 ## BUG-025 — Late command responses overwrite newer browser UI state
 

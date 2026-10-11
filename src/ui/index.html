@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"><link rel="stylesheet" href="accessibility.css"></head>
 <body>
   <div id="fullscreen-strip"><span id="fullscreen-origin" role="status"></span><button id="fullscreen-exit" type="button">Exit fullscreen</button></div>
   <header>
@@ -10,7 +10,7 @@
   </header>
   <div id="backdrop" hidden></div>
   <section id="shield-panel" role="dialog" aria-labelledby="panel-title" tabindex="-1" hidden>
-    <h2 id="panel-title">Horizon Shield</h2>
+    <div class="panel-row"><h2 id="panel-title">Horizon Shield</h2><button id="shield-close" type="button" aria-label="Close Horizon Shield">×</button></div>
     <p id="panel-state"></p>
     <label for="shield-mode">Mode for this profile</label>
     <select id="shield-mode"><option value="balanced">Balanced · ads and trackers</option><option value="strict">Strict · adds annoyances</option></select>
@@ -55,7 +55,7 @@
     <div id="history-confirm" class="panel-row" hidden><span>Delete all saved history from this computer?</span><button id="history-clear-confirm" type="button">Clear all history</button><button id="history-clear-cancel" type="button">Cancel</button></div>
     <p id="history-note" class="muted" role="status"></p>
   </section>
-  <section id="page-tools-panel" role="dialog" aria-labelledby="page-tools-title" hidden>
+  <section id="page-tools-panel" role="dialog" aria-labelledby="page-tools-title" tabindex="-1" hidden>
     <div class="panel-row"><h2 id="page-tools-title">Find / Zoom</h2><button id="page-tools-close" type="button" aria-label="Close find and zoom">×</button></div>
     <label for="page-find">Find on this page</label>
     <input id="page-find" type="search" maxlength="512" autocomplete="off" spellcheck="false">

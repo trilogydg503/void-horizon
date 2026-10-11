@@ -169,9 +169,6 @@ export class BrowserShell {
         const opening = command.open && this.openPanel() !== 'page-tools';
         this.setPanel(command.open, 'page-tools');
         if (opening && this.pageTools.available(tab)) this.pageTools.next(tab, true);
-        if (!command.open) {
-          if (this.pageTools.available(tab)) tab.contents.focus(); else this.focusAddress();
-        }
         break;
       }
       case 'page-find': case 'page-find-next': case 'page-zoom':
@@ -416,7 +413,7 @@ export class BrowserShell {
       if (this.pageTools.available(tab)) this.pageTools.zoom(tab, key === '0' ? 'reset' : key === '-' || key === 'subtract' ? 'out' : 'in');
       this.publish(); return true;
     }
-    if (ctrl && key === 'l' || input.alt && key === 'd') { this.focusAddress(); return true; }
+    if (key === 'f6' && !input.control && !input.alt && !input.meta || ctrl && key === 'l' || input.alt && key === 'd') { this.setPanel(false); this.publish(); this.focusAddress(); return true; }
     if (ctrl && key === 'j') command = { action: 'downloads-panel', open: this.openPanel() !== 'downloads' };
     else if (ctrl && key === 'h') command = { action: 'history-panel', open: this.openPanel() !== 'history' };
     else if (ctrl && input.shift && key === 'o') command = { action: 'bookmarks-panel', open: this.openPanel() !== 'bookmarks' };

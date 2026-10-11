@@ -38,14 +38,14 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
-Audit of `4601e9c` (2026-10-11) found three new product defects despite a passing
-527-check source suite and 26-check packaged suite. **BUG-048:** changing a Save As
-filename through sanitization can overwrite a different existing file without its
-replacement prompt. **BUG-050:** ordinary bookmark/history saves can exceed their
-reader limits and reopen empty. **BUG-049:** expired history can remain on disk after
-an otherwise idle restart. These are open and block acceptance; details and
-reproductions are in [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
-[`Bug Tracker.md`](Bug%20Tracker.md). The audit changed no production behavior.
+Audit of `4601e9c` (2026-10-11) found three product defects despite passing tests.
+The follow-up fixes preserve files when Save As sanitization changes the selected
+name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-050**).
+**BUG-049** remains open: expired history can stay on disk after an idle restart.
+**BUG-051** still blocks the old launcher regression because it uses the owner profile.
+Release acceptance also requires the remaining manual gates. Evidence is in
+[`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
+[`Bug Tracker.md`](Bug%20Tracker.md).
 
 - Separate trusted local UI with a restricted `void://browser/` protocol, CSP,
   sandboxed preload and sender/frame/payload/ownership-validated IPC
@@ -492,11 +492,17 @@ never read or write these files.
 - Recording and saving never reload or pause a page. History is written at most once a
   second and when the window closes. Bookmarks are written immediately, and the previous
   valid file is kept as `bookmarks.backup.json`.
-- **BUG-050:** ordinary saves currently check count/field bounds but not serialized
-  size. Large valid libraries can exceed the 4 MiB bookmark / 8 MiB history reader
-  caps and reopen empty, even when shown as saved. Bookmark import alone enforces
-  its write-size cap. Recovery keeps original oversized bytes aside; this defect
-  needs a fix before relying on large saved libraries.
+- Bookmark/history reads and writes share a **32 MiB** serialized-file limit,
+  sufficient for all 5,000 supported entries at maximum URL/title lengths, including
+  Unicode and JSON escaping. Every write checks actual UTF-8 bytes before touching
+  the saved file or backup. Valid files above the former 4/8 MiB limits now reopen
+  intact; imports use the same saved-library limit (BUG-050).
+- If an older build already reset an oversized library, close every browser window
+  and copy the entire profile folder somewhere safe first. To recover, explicitly
+  copy the relevant `bookmarks.unreadable-<time>.json` or `history.unreadable-<time>.json`
+  back to `bookmarks.json` or `history.json`, then launch this build. This replaces
+  the current library rather than merging it. Originals are preserved; there is no
+  silent import of files set aside earlier. History still applies its retention limits.
 - **Damaged files:** an unreadable file is copied aside (`bookmarks.unreadable-<time>.json`
   or `history.unreadable-<time>.json`). Bookmarks then restore the backup or start
   empty; history starts empty. A notice on the new-tab page and in the panel explains
@@ -515,7 +521,7 @@ never read or write these files.
   discards the pending preview. Private windows have no import capability.
 - **Import limits:** UTF-8 (optional BOM), at most 2 MiB and 10,000 bookmark links,
   no more than 5000 valid unique entries in the export or 5000 total saved bookmarks.
-  At most 4 MiB of serialized bookmark data is saved. Read/parsing happens in a bounded
+  At most 32 MiB of serialized bookmark data is saved. Read/parsing happens in a bounded
   worker with a 10s timeout; directories, symbolic links, UNC paths and other extensions
   are refused. HTTP/HTTPS URLs without credentials are accepted; malformed/control-
   bearing URLs, other schemes and `.onion`/`.i2p` destinations are skipped and never

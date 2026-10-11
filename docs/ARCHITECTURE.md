@@ -6,6 +6,15 @@
 
 ## Phase 4a packaging
 
+Audit follow-up: BUG-048 source fix (`784f8e2`) binds replacement to unchanged
+selected filenames; transformed collisions use exclusive numbered placement.
+BUG-050 aligns bookmark/history readers and writers at 32 MiB. This covers the
+5000-entry contract even at maximum URL/title lengths; the writer measures actual
+serialized UTF-8 before modifying files/backups. Valid files over the former caps
+now load, without interpreting arbitrary set-aside files as automatic imports.
+Source regressions pass; full/new-package verification is in progress. BUG-049
+startup disk retention and BUG-051 launcher-test isolation still require fixes.
+
 2026-10-11 full audit of incoming `4601e9c`: current source suite 527/527 and
 packaged suite 26/26 PASS again; production code/runtime unchanged. Newly reproduced
 BUG-048/049/050 invalidate the earlier universal Save As consent, disk-retention and
@@ -1374,7 +1383,7 @@ cannot undo a newer cancelled/ready state (BUG-025). Equal revisions still permi
 local redraws such as the history Clear confirmation; no counter is persisted.
 
 `BookmarkStore.importEntries` builds a prospective list and IDs, validates it against
-5000 bookmarks and the 4 MiB serialized-file cap, then uses existing backup/fsync/atomic
+5000 bookmarks and the 32 MiB serialized-file cap (raised by BUG-050), then uses existing backup/fsync/atomic
 rename handling. Only successful writes publish the new memory list and IDs. A failed
 save/import leaves the old disk/live list intact, reports the failure and consumes
 the preview. Nothing changes tab/view/session/Shield lifecycle or user playback.

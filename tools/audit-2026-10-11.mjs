@@ -97,9 +97,9 @@ function seed(directory, fileName, key, limit, timestampKey) {
   const bytes = fs.statSync(file).size;
   assert.ok(bytes > 4 * 1024 * 1024);
   const recovered = BookmarkStore.open(directory);
-  assert.equal(recovered.size, 0);
-  results.push({ bug: 'BUG-050', area: 'bookmarks', outcome: 'REPRODUCED',
-    savedEntries: count + 2, writtenBytes: bytes, readerLimit: 4 * 1024 * 1024,
+  assert.equal(recovered.size, count + 2);
+  results.push({ bug: 'BUG-050', area: 'bookmarks', outcome: 'PASS',
+    savedEntries: count + 2, writtenBytes: bytes, formerReaderLimit: 4 * 1024 * 1024,
     reportedSaved: store.persistent, restoredEntries: recovered.size, notice: recovered.notice });
 }
 {
@@ -112,9 +112,9 @@ function seed(directory, fileName, key, limit, timestampKey) {
   const bytes = fs.statSync(file).size;
   assert.ok(bytes > 8 * 1024 * 1024);
   const recovered = HistoryStore.open(directory, () => now);
-  assert.equal(recovered.size, 0);
-  results.push({ bug: 'BUG-050', area: 'history', outcome: 'REPRODUCED',
-    savedEntries: count + 1, writtenBytes: bytes, readerLimit: 8 * 1024 * 1024,
+  assert.equal(recovered.size, count + 1);
+  results.push({ bug: 'BUG-050', area: 'history', outcome: 'PASS',
+    savedEntries: count + 1, writtenBytes: bytes, formerReaderLimit: 8 * 1024 * 1024,
     reportedSaved: store.persistent, restoredEntries: recovered.size, notice: recovered.notice });
 }
 const report = { baselineHead: '4601e9c', checked: 'current compiled source', fixture, results };

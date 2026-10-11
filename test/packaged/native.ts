@@ -7,6 +7,7 @@ import path from 'node:path';
 import { app, dialog, type SaveDialogOptions, type WebContents } from 'electron';
 import { BookmarkImporter } from '../../src/main/bookmark-import';
 import { BookmarkStore } from '../../src/main/bookmarks';
+import { HistoryStore } from '../../src/main/history';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyThirdPartyCookiePolicy } from '../../src/main/cookie-policy';
 import { applyAppHardening } from '../../src/main/hardening';
@@ -107,6 +108,20 @@ async function run(): Promise<void> {
       importer.confirm(importer.state().token!); assert.equal(importer.state().phase, 'done');
     } finally { importer.dispose(); dialog.showOpenDialog = original; }
     pass('production bookmark worker previews and atomically saves from ASAR (picker answer stubbed)');
+    stage = 'BUG-050 packaged library capacity';
+    const capacity = path.join(DATA, 'capacity');
+    const longUrl = (index: number): string => `https://capacity.example/${index}?q=${'x'.repeat(1980)}`;
+    const longTitle = '\ud800😀"\\'.repeat(75);
+    const largeBookmarks = BookmarkStore.open(capacity);
+    assert.equal(largeBookmarks.importEntries(Array.from({ length: 5000 }, (_, index) => ({ url: longUrl(index), title: longTitle }))), 5000);
+    assert.ok(fs.statSync(path.join(capacity, 'bookmarks.json')).size > 4 * 1024 * 1024);
+    assert.equal(BookmarkStore.open(capacity).size, 5000);
+    const largeHistory = HistoryStore.open(capacity);
+    for (let index = 0; index < 5000; index++) largeHistory.record(index, longUrl(index), longTitle);
+    largeHistory.flush();
+    assert.ok(fs.statSync(path.join(capacity, 'history.json')).size > 8 * 1024 * 1024);
+    assert.equal(HistoryStore.open(capacity).size, 5000);
+    pass('BUG-050 packaged 5000-entry Unicode libraries reopen intact above the old byte limits');
     stage = 'packaged download';
     const address = server.address(); assert.ok(address && typeof address !== 'string');
     tab.contents.downloadURL(`http://127.0.0.1:${address.port}/file`);
@@ -159,6 +174,30 @@ async function run(): Promise<void> {
       assert.equal(fs.readdirSync(profile.downloads.folder).some((name) => name.endsWith('.vhpart')), false);
     } finally { dialog.showSaveDialog = originalSave; profile.downloads.setAskWhereToSave(false); }
     pass('BUG-046/047 packaged page Save As saves or cancels safely; cancelled page files hide Retry and explain re-download (dialog answers stubbed)');
+
+    stage = 'BUG-048 packaged sanitized collision';
+    const protectedFile = path.join(chosen, 'report.txt');
+    fs.writeFileSync(protectedFile, 'existing fixture must survive');
+    const saveBeforeCollision = dialog.showSaveDialog.bind(dialog);
+    let selectedName = 'ｒｅｐｏｒｔ.txt';
+    dialog.showSaveDialog = (...args: unknown[]) => {
+      assert.equal(args[0], shell.window);
+      return Promise.resolve({ canceled: false, filePath: path.join(chosen, selectedName) });
+    };
+    try {
+      profile.downloads.setAskWhereToSave(true);
+      for (const transformed of [true, false]) {
+        selectedName = transformed ? 'ｒｅｐｏｒｔ.txt' : 'report.txt';
+        const before = downloadRows().length;
+        tab.contents.downloadURL(`http://127.0.0.1:${address.port}/file`);
+        await wait(() => downloadRows().length > before && latest().status === 'completed' && !latest().choosing);
+        assert.equal(path.basename(latest().path), transformed ? 'report (1).txt' : 'report.txt');
+        assert.equal(fs.readFileSync(protectedFile, 'utf8'), transformed ? 'existing fixture must survive' : 'VOID HORIZON packaged download fixture');
+        assert.equal(fs.readFileSync(latest().path, 'utf8'), 'VOID HORIZON packaged download fixture');
+        assert.match(fs.readFileSync(`${latest().path}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+      }
+    } finally { dialog.showSaveDialog = saveBeforeCollision; profile.downloads.setAskWhereToSave(false); }
+    pass('BUG-048 packaged normalized collision preserves the original; unchanged replacement and zone marking work (picker stubbed)');
 
     stage = 'packaged web Retry';
     tab.contents.downloadURL(`http://127.0.0.1:${address.port}/retry`);

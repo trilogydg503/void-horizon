@@ -51,12 +51,14 @@ export function readVersionedJson(file: string, maxBytes: number, schema: number
 }
 
 /** Atomically replace `file` with `value` as JSON. With `backup`, the replaced file is copied there first. */
-export function writeJsonAtomic(file: string, value: unknown, backup?: string): void {
+export function writeJsonAtomic(file: string, value: unknown, backup?: string, maxBytes = Infinity): void {
+  const serialized = `${JSON.stringify(value, null, 2)}\n`;
+  if (Buffer.byteLength(serialized, 'utf8') > maxBytes) throw new RangeError('Saved JSON exceeds its reader size limit');
   const temporary = `${file}.${process.pid}.tmp`;
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const handle = fs.openSync(temporary, 'w');
-    try { fs.writeFileSync(handle, `${JSON.stringify(value, null, 2)}\n`, 'utf8'); fs.fsyncSync(handle); } finally { fs.closeSync(handle); }
+    try { fs.writeFileSync(handle, serialized, 'utf8'); fs.fsyncSync(handle); } finally { fs.closeSync(handle); }
     if (backup !== undefined) {
       try { fs.copyFileSync(file, backup); }
       catch (error: unknown) { if (errorCode(error) !== 'ENOENT') throw error; }

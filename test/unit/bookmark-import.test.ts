@@ -64,7 +64,7 @@ test('atomic bookmark merge preserves existing titles, skips duplicates and surv
   assert.deepEqual(fs.readFileSync(path.join(directory, BOOKMARKS_FILE)), saved);
 });
 
-test('invalid, oversized and capacity-exceeding batches leave memory, disk and IDs unchanged', () => {
+test('invalid and capacity-exceeding batches leave memory, disk and IDs unchanged', () => {
   const directory = folder(); const store = BookmarkStore.open(directory);
   store.toggle('https://existing.test/', 'Keep', 1); const before = fs.readFileSync(path.join(directory, BOOKMARKS_FILE));
   const valid = { url: 'https://valid.test/', title: 'Valid' };
@@ -73,7 +73,7 @@ test('invalid, oversized and capacity-exceeding batches leave memory, disk and I
     assert.equal(store.size, 1); assert.deepEqual(fs.readFileSync(path.join(directory, BOOKMARKS_FILE)), before);
   }
   assert.throws(() => store.importEntries(Array.from({ length: MAX_BOOKMARKS }, (_, i) => ({ url: `https://s${i}.test/`, title: 'Test' }))), /5000/);
-  assert.throws(() => store.importEntries(Array.from({ length: 2500 }, (_, i) => ({ url: `https://s${i}.test/${'a'.repeat(1900)}`, title: 'Test' }))), /size limit/);
+  // Valid long batches are covered by library-capacity.test.ts (BUG-050).
   assert.equal(store.size, 1); assert.deepEqual(fs.readFileSync(path.join(directory, BOOKMARKS_FILE)), before);
   store.importEntries([valid], 2); assert.equal(store.find(2)!.url, valid.url);
 });

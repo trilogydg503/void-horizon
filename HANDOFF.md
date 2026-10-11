@@ -1,5 +1,25 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: BUG-050 source fix milestone
+
+- Branch main, incoming BUG-048 fix **`784f8e2`**. Library readers and writers now
+  share a 32 MiB bound covering 5000 supported records. The atomic writer measures
+  serialized UTF-8 before touching files/backups; import uses the same capacity.
+- Four capacity regressions PASS, including ordinary bookmark saves, full import,
+  oversized valid backup recovery, history visits/title updates/flush/restart and
+  rejected-byte-limit preservation. Three regressions failed on the old product.
+  Typecheck/lint/build PASS; full suite and new packaged gates are in progress.
+- Existing import test expected refusal at the obsolete 4 MiB cap; updated to the
+  new contract. First full attempt stopped at this assertion, not a runtime defect.
+- Added companion ASAR tests for both bugs and byte comparisons for the production
+  bookmark/history/atomic-write modules. Package rebuild/verification pending.
+  README explains explicit recovery of previously set-aside oversized originals;
+  no automatic merge or owner-profile reads. Dependencies/lockfile unchanged.
+- BUG-048/050 Fixed — awaiting verification. BUG-049/051 Open, BUG-041 Investigating,
+  BUG-021 upstream/Blocked. Next BUG-052. No unrelated incoming edits existed.
+  This entry accompanies the ensuing library milestone; final verification will
+  record its implementation HEAD in a separate docs commit.
+
 ## 2026-10-11 — Codex: BUG-048 source fix milestone
 
 - Branch main, incoming `4600a04`, initially clean. First implementation milestone

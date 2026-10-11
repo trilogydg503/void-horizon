@@ -16,7 +16,11 @@ import { readVersionedJson, setAside, writeJsonAtomic, errorCode } from './json-
 export const BOOKMARKS_FILE = 'bookmarks.json';
 export const BOOKMARKS_BACKUP = 'bookmarks.backup.json';
 const SCHEMA = 1;
-const MAX_BYTES = 4 * 1024 * 1024;
+// 5000 entries fit even with 2048-character canonical URLs (ASCII, <=2 JSON bytes
+// per character), 300-code-point titles (<=6 JSON/UTF-8 bytes per code point),
+// timestamps and formatting. Keep reads bounded and enforce this cap before writes.
+export const LIBRARY_MAX_BYTES = 32 * 1024 * 1024;
+const MAX_BYTES = LIBRARY_MAX_BYTES;
 export const MAX_BOOKMARKS = 5000;
 export const MAX_URL = 2048;
 export const MAX_TITLE = 300;
@@ -148,7 +152,7 @@ export class BookmarkStore {
       throw new Error('Import exceeds the saved bookmark file size limit. Nothing was imported.');
     try {
       writeJsonAtomic(path.join(this.directory, BOOKMARKS_FILE), data,
-        this.onDiskValid ? path.join(this.directory, BOOKMARKS_BACKUP) : undefined);
+        this.onDiskValid ? path.join(this.directory, BOOKMARKS_BACKUP) : undefined, MAX_BYTES);
     } catch (error: unknown) { throw new Error(`Bookmarks could not be imported (${errorCode(error)}). Nothing was imported.`, { cause: error }); }
     this.items.splice(0, this.items.length, ...next); this.nextId = nextId; this.onDiskValid = true;
     return added;
@@ -159,7 +163,7 @@ export class BookmarkStore {
     try {
       writeJsonAtomic(path.join(this.directory, BOOKMARKS_FILE),
         { schema: SCHEMA, bookmarks: this.items.map(({ url, title, addedAt }) => ({ url, title, addedAt })) },
-        this.onDiskValid ? path.join(this.directory, BOOKMARKS_BACKUP) : undefined);
+        this.onDiskValid ? path.join(this.directory, BOOKMARKS_BACKUP) : undefined, MAX_BYTES);
       this.onDiskValid = true;
       this.writeError = '';
       return true;

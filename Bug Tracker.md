@@ -12,16 +12,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-048 | High | Fixed — awaiting verification | Save As sanitization can overwrite a different existing file without its replacement prompt |
 | BUG-049 | Medium | Open | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
-| BUG-050 | High | Open | Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart |
+| BUG-050 | High | Fixed — awaiting verification | Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart |
 | BUG-051 | Medium | Open | Launcher regression uses the owner's normal profile instead of a disposable fixture |
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
 compiled production methods with isolated synthetic files. Reproduction command:
-`node tools/audit-2026-10-11.mjs` after a build. Exit 0 means **REPRODUCED**, not
-fixed or an acceptance PASS. Evidence: `test-results/audit-2026-10-11-findings.json`.
-No production changes or owner-profile access. Current release acceptance is blocked
-by BUG-048/050 as well as the remaining manual gates. Historical results below remain
-dated evidence, not closure of these new findings.
+`node tools/audit-2026-10-11.mjs` after a build. The original run reproduced all
+three defects; the probe now reports explicit PASS for repaired BUG-048/050 and
+REPRODUCED for outstanding BUG-049. Evidence: `test-results/audit-2026-10-11-findings.json`.
+Follow-up fixes are below; no owner-profile access. Release acceptance still needs
+BUG-049, safe launcher verification and the remaining manual gates.
 
 Additional verification defect BUG-051 established by launcher/main source review;
 the launcher regression was deliberately NOT RUN because it opens the owner profile.
@@ -86,7 +86,7 @@ call-path evidence and has no claimed live owner-profile run.
   Covers exact-name replacement, normalized collision, late placement collision,
   cancellation, NTFS zone marking and advancing audio. Native picker answers stubbed;
   rebuilt-package verification pending. Logs: `test-results/bug048-red.log`, `bug048-green.log`.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `784f8e2`.
 
 ## BUG-049 — History expiry prunes the panel but leaves expired visits on disk after an idle restart
 
@@ -117,7 +117,7 @@ call-path evidence and has no claimed live owner-profile run.
 
 - **Severity:** High (valid saved data becomes unavailable; bookmark backup can also
   become unreadable). Original bytes are set aside, so manual recovery remains possible.
-- **Status:** Open
+- **Status:** Fixed — awaiting verification
 - **Discovered:** 2026-10-11, full source audit.
 - **Environment/build:** Windows 11 / Node 24.19.0, compiled incoming `4601e9c`.
 - **Reproduction:** Use valid 2048-character distinct HTTPS URLs and 300-character
@@ -137,10 +137,15 @@ call-path evidence and has no claimed live owner-profile run.
 - **Root cause:** Readers enforce byte caps but ordinary bookmark/history writers
   enforce only entry counts/field lengths. Import alone checks bookmark serialization
   size. Maximum valid field lengths exceed these disk caps well before 5000 entries.
-- **Fix:** Not implemented. Align writer/reader bounds without silent loss, preserve
-  known-good backups, and provide a recoverable route for already oversized stores.
-- **Verification:** REPRODUCED for both stores by the audit probe. Add boundary tests
-  for toggle/title changes/history visits, import, UTF-8 expansion, restart and recovery.
+- **Fix:** Shared 32 MiB reader/writer cap supports all 5000 bounded entries. Atomic
+  writes reject excessive serialized UTF-8 before modifying the file or backup.
+  Previously oversized valid primary/backup files now read normally; README describes
+  explicit recovery from originals an older build had already set aside.
+- **Verification:** Three new regressions failed before fix. Four capacity/atomic-write
+  regressions now PASS: 5000 bookmarks, toggle/remove, backup recovery, import/count
+  refusal, 5000 history visits/title updates/flush/restart and Unicode/JSON expansion.
+  Existing library units also PASS. Logs: `test-results/bug050-red.log` and
+  `bug048-050-probe.log`. Full suite/rebuilt-package evidence pending.
 - **Fixing commit(s):** None.
 
 Owner confirmation (2026-10-11, screenshot 11:50): "confirmed working". Rebuilt

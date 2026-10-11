@@ -13,12 +13,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { libraryTitle, libraryUrl } from './bookmarks';
+import { LIBRARY_MAX_BYTES, libraryTitle, libraryUrl } from './bookmarks';
 import { asideCopies, errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-file';
 
 export const HISTORY_FILE = 'history.json';
 const SCHEMA = 1;
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = LIBRARY_MAX_BYTES;
 export const MAX_HISTORY = 5000;
 export const HISTORY_DAYS = 90;
 const DAY = 24 * 60 * 60 * 1000;
@@ -176,7 +176,7 @@ export class HistoryStore {
     if (this.readOnly) return;
     try {
       writeJsonAtomic(path.join(this.directory, HISTORY_FILE),
-        { schema: SCHEMA, entries: this.entries.map(({ url, title, visitedAt }) => ({ url, title, visitedAt })) });
+        { schema: SCHEMA, entries: this.entries.map(({ url, title, visitedAt }) => ({ url, title, visitedAt })) }, undefined, MAX_BYTES);
       this.dirty = false;
       this.writeError = '';
     } catch (error: unknown) {

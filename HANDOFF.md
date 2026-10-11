@@ -1,5 +1,97 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 15 (Codex): Phase 3h trusted HTTPS verification
+
+- **Branch:** `main`; nothing pushed. **Latest implementation HEAD:** `3439ba6`
+  `test: verify HTTPS Shield and certificate isolation`. Earlier focused commit:
+  `d663cab` `fix: BUG-030 preserve numeric benchmark sample types`. Tree clean after
+  the implementation commit; this handoff is included in the ensuing docs commit,
+  whose own hash is not embedded. Recheck Git at the next session.
+- **Incoming state:** clean at `7e994dc`; no owner edits. Shared instructions/docs,
+  architecture, current source, lockfile, nested-instruction inventory (root only),
+  branch/history and toolchain reviewed. Repository-local identity configured/verified:
+  `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`; no global change. Windows 11 Pro
+  10.0.26300, Node 24.19.0, npm 11.17.0, Git 2.55.0.windows.3, Python 3.14.7;
+  Electron 44.7.0 / Chromium 152.0.7977.130 / embedded Node 24.21.0.
+- **Delivered:** `test/fixtures/server.ts` can serve the existing multi-origin pages
+  over HTTPS, with URLs derived as HTTPS/WSS and an IPv4-loopback TLS listener.
+  The original HTTP suites retain their behavior. `test/fixtures/tls.ts` generates
+  a fresh two-day RSA/SHA-256 CA/leaf with OpenSSL supplied by Git for Windows (or PATH).
+  Test-only website sessions accept only the pinned leaf, correct issuer/signatures,
+  exact four fixture hostnames and valid dates. Other certificates use Chromium's
+  normal verification. No OS trust-store write, global certificate override, production
+  TLS change or production import. Verification caching makes the disposable process/
+  session lifetime the boundary; resetting the callback alone is not claimed to clear it.
+- **Evidence:** `test/https/run.ts` has 14 real-Electron scenarios: ordinary-session
+  refusal; cold/new/dormant/persisted/private/popup first-request protection; cross-origin
+  frames/redirects/WSS; HTTPS no-referrer source context; service-worker install/fetch;
+  page/frame isolation; scoped exceptions/cosmetics; wrong leaf/hostname refusal and
+  existing visible generic load-error UX; HTTPS-preferred submission and explicit HTTP
+  labeling. Server-observed traffic establishes blocking and allowed delivery. Actual
+  bundled Balanced/Strict lists block ad/annoyance paths, hide prompts without consent
+  clicks and preserve started PCM audio/document identity across mode/tab changes.
+  Private cookies stay isolated and are gone after destruction/disposal. The unit
+  test also refuses wrong issuer/root, malformed PEM, deceptive hostnames and invalid dates.
+- **Integration:** `npm run test:https` after a build; included in `npm test`.
+  README prerequisites/commands/evidence and ARCHITECTURE's active HTTPS gap updated.
+  No dependency/lockfile, production source, runtime preference, filter asset, icon,
+  IPC/schema or request-hook ownership change. No clean install repeated because
+  dependencies are unchanged. The historical performance baseline remains unchanged.
+- **Exact verification — automated PASS:** `npm run typecheck`, `npm run lint`,
+  `npm run build`; targeted `npm run test:https` 14/14; final full `npm test` rerun,
+  exit 0: **118 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict,
+  5 preferences, 5 updates, 7 library, 9 restore, 8 page tools, 13 media, 15 import,
+  15 Save As, 70 accessibility, 10 inspector, 14 HTTPS, 6 instance — 433 total**.
+  Expected IPC/CSP/certificate refusal logs are negative controls. `git diff --check`
+  and staged check PASS. `python tools/patches/phase3h_https.py` replays with 0 applied /
+  12 present; `python tools/patches/BUG-030_perf_sample_types.py` with 0 applied / 1 present.
+- **Baseline correction:** incoming typecheck PASS, full `npm test` PASS 418, but lint
+  FAIL with two unsafe-value errors in raw benchmark rounding. BUG-030 now uses typed
+  numeric field names. Fixed-source typecheck/lint/build PASS; reduced
+  `npm run bench:runtime -- --rounds=2 --decision-passes=20 --init-samples=1` PASS:
+  protected loads, preserved audio/document and four rounded raw fields per sample.
+  This short run is verification, not a replacement performance baseline. Sandboxed
+  native launch hit the runtime ACL restriction; approved outside-sandbox execution
+  succeeded. Git metadata/config writes also used approved access; no ACLs changed.
+- **Failures retained honestly:** first post-change full run passed 118 unit/87 spike
+  then recurred at **BUG-004**, `beforeunload: close, Leave
+  (prompts=1 destroyed=false tabs=1)`. It never reached HTTPS. Final rerun passed
+  without production changes; BUG-004 remains Investigating. That prompt count only
+  counts Stay, since Leave's stub does not increment it; it does not prove whether
+  the second prompt ran. Early HTTPS development failures were harness errors: a
+  nonexistent `cdn/basic.html` route and click readiness. The corrected scoped control
+  uses `cdn/frame.html`; native popup click delivery is checked before any resend.
+- **Bugs:** BUG-030 Verified/Closed in `d663cab`; BUG-004 Investigating with new exact
+  recurrence evidence; BUG-021 Blocked/upstream. **Next free ID BUG-031.** No other
+  product defect identified. User edits left untouched: none in the incoming tree.
+- **Safety/artifacts:** only fresh `%TEMP%\void-horizon-https-*`,
+  `void-horizon-tls-unit-*`, reduced benchmark and existing fixture profiles. Generated
+  keys/profiles remain there for inspection; none are committed. Ignored artifact:
+  `test-results\https-results.json` (bounded check names/count/runtime). No owner/Brave
+  profile, Downloads, clipboard, Windows certificates/proxy/DNS/default-browser,
+  desktop shortcut or real browsing data touched. No publishing. Production launch/
+  restart is exercised by the isolated instance suite, not the owner's launcher.
+- **Limits / NOT RUN:** WSS endpoint records upgrades and returns 403; no full socket
+  conversation claim. Test-pinned certificates do not prove public-root chain building,
+  revocation, HTTP/2/3 or packaged TLS. Certificate UX remains generic. HTTPS benchmarks,
+  real-network media/DRM, physical suspend, manual certificate/dialog/DPI/screen-reader
+  appearance, packaging and Brave comparison remain NOT RUN. Scheduled list updates,
+  permission grants and private-window launch controls remain outstanding. No daily-driver
+  recommendation.
+- **Next concrete task:** investigate BUG-004 before another lifecycle feature.
+  Add bounded, nonpersonal phase evidence for both native prompt choices, page
+  beforeunload delivery, `will-prevent-unload`, command completion and destruction;
+  reproduce rapid Stay → second Close/Leave through the real trusted UI and direct
+  shell path on isolated Windows fixtures. Do not treat the existing count as a second
+  prompt count, add arbitrary production close timeouts, force destruction or skip forms.
+  Acceptance: attributable reproduction/root cause, a minimal fix with a failing-before/
+  passing-after regression, Stay preserving document/form/audio, Leave stopping contents,
+  window-close/last-tab races intact, typecheck/lint/full tests/docs/focused commit.
+  Then add owner-facing private-window controls using the already tested ephemeral profiles.
+- **Reproduce:** from `C:\Void Horizon`: `npm run typecheck`, `npm run lint`, `npm test`.
+  Targeted: `npm run build`, `npm run test:https`. For custom Git installs, put
+  `openssl.exe` on PATH; the helper first checks `%ProgramFiles%\Git\usr\bin`.
+
 ## 2026-10-11 — Session 15 checkpoint (Codex): baseline repair, HTTPS in progress
 
 - Incoming branch `main`, clean at `7e994dc`; no owner edits. Shared instructions/docs,

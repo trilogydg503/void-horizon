@@ -13,6 +13,19 @@ test('address submission prefers HTTPS and only searches on explicit submission'
   assert.equal(resolveAddress('', 'bing'), 'about:blank');
 });
 
+test('BUG-043: bare dotted words and numbers are searched; real hosts, IPs and explicit addresses open', () => {
+  for (const input of ['3.14', '1.5', '1.2.3', 'node.js', 'index.html', 'e.g', 'router.lan', 'nas.local'])
+    assert.equal(new URL(resolveAddress(input, 'duckduckgo')).searchParams.get('q'), input, input);
+  for (const [input, url] of [['example.com', 'https://example.com/'], ['news.bbc.co.uk', 'https://news.bbc.co.uk/'],
+    ['user.github.io', 'https://user.github.io/'], ['foo.zip', 'https://foo.zip/'], ['b\u00fccher.de', 'https://xn--bcher-kva.de/'],
+    ['127.0.0.1', 'https://127.0.0.1/'], ['192.168.1.1:8080', 'https://192.168.1.1:8080/'], ['[::1]', 'https://[::1]/'],
+    ['localhost', 'https://localhost/'], ['site.localhost:8123', 'https://site.localhost:8123/'],
+    ['router.lan/', 'https://router.lan/'], ['nas.local:5000', 'https://nas.local:5000/'], ['http://node.js/', 'http://node.js/']] as const)
+    assert.equal(resolveAddress(input, 'duckduckgo'), url, input);
+  for (const input of ['3.14.onion', 'node.onion'])
+    assert.throws(() => resolveAddress(input, 'duckduckgo'), Error, input);
+});
+
 test('special networks and unsupported schemes never become clear-web navigation or search', () => {
   for (const input of ['site.onion', 'site.i2p/path', 'https://site.onion./', 'http://sub.site.i2p:80/', 'search site.onion', 'file:///C:/a', 'javascript:alert(1)', 'void://browser/index.html', 'https://user:password@example.com/', 'http://bad:port/'])
     assert.throws(() => resolveAddress(input, 'duckduckgo'), Error, input);

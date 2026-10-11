@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-043**
+**Next free ID: BUG-044**
 
 ## Open bug summary
 
@@ -10,6 +10,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
+| BUG-043 | Medium | Fixed — awaiting verification | Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching |
 
 Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean install.
 
@@ -27,6 +28,41 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 
 
 ---
+
+## BUG-043 — Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching
+
+- **Severity:** Medium (daily address-bar use; wrong destination, no data exposure)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, Claude Code session 21 code review of incoming `d191e37`
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Node 24.19.0 / Electron 44.7.0; `d191e37`
+- **Reproduction:** Type `3.14`, `node.js`, `index.html`, `e.g` or `router.lan` in the
+  address bar and press Enter.
+- **Expected:** Like mainstream browsers: a bare word whose last label is not a known
+  public suffix is a search. An explicit port, path or scheme still opens it as an address.
+- **Actual/evidence:** `resolveAddress()` treated any `word.word` as a host and prefixed
+  `https://`. A probe against the compiled `out/src/main/address.js` gave
+  `3.14 → https://3.0.0.14/` and `1.2.3 → https://1.2.0.3/` (WHATWG IPv4 shorthand,
+  a real but unintended IP address), `node.js → https://node.js/`,
+  `index.html → https://index.html/`, `e.g → https://e.g/`. Real hosts (`example.com`,
+  `foo.zip`, `user.github.io`), IPs and `site.localhost:PORT` were already correct.
+- **Affected files:** `src/main/address.ts`, `test/unit/browser.test.ts`.
+- **Root cause:** The host test was only a character-shape regex; it never checked that
+  the name could exist, and URL parsing turns partial dotted numbers into IPv4 addresses.
+- **Fix:** A bare host opens only when it is an IP address (a complete one; `3.14` is
+  searched), `localhost`/`*.localhost`, has a known ICANN or private public suffix
+  (the existing `tldts` dependency), or has a port or path (`router.lan/`,
+  `nas.local:5000`). Everything else follows the existing search path, including the
+  special-network refusal. Explicit `http(s)://` input is unchanged.
+  Patch: `tools/patches/BUG-043_address_search_heuristic.py`.
+- **Verification:** Red: the probe above on the incoming build. Green after the patch:
+  `npm run typecheck`, `npm run lint`, `npm run build` PASS; new unit regression
+  `BUG-043: bare dotted words and numbers are searched…` PASS; `npm run test:unit`
+  148/148; `npm run test:shell` 26/26 (twice); `npm run test:https` 14/14 (bare
+  `site.localhost:PORT` still opens over HTTPS); `npm run test:instance` 6/6. The same
+  probe after the fix: numbers and dotted non-hosts search, real ICANN/private/IDN
+  domains, IPs, `localhost`, `router.lan/` and `nas.local:5000` open. Patch replay:
+  0 applied / 4 present.
+- **Fixing commit(s):** Pending.
 
 ## BUG-042 — Clean-install unit subprocesses race Electron binary extraction
 

@@ -43,7 +43,8 @@ tracker blocking (**Horizon Shield**).
 - Tab strip, new/close/switch tabs, live titles/loading/audio state; hostile titles
   rendered as text, with the actual URL displayed separately from editable input
 - HTTPS-preferred address parsing, explicit HTTP, submission-only search using
-  DuckDuckGo or Bing (selectable; saved for the normal profile)
+  DuckDuckGo or Bing (selectable; saved for the normal profile); bare words such as
+  `3.14` or `node.js` are searched, not opened as hosts (public-suffix aware)
 - `.onion`/`.i2p` address explanation; never submitted to clear-web search
 - Back, forward, reload, stop and keyboard shortcuts; unsaved-page Stay/Leave prompt
 - Icon-backed development desktop launcher, without an installer or admin rights
@@ -256,7 +257,11 @@ private windows remain, the launch opens a normal window with dormant normal sav
 
 Enter submits an address/search. No typed text is sent before submission; suggestions
 are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
-`http://`. There is no automatic insecure fallback or certificate bypass. HTTP is
+`http://`. A bare name opens as a website only when it is an IP address, `localhost`,
+or ends in a known public suffix (`example.com`, `user.github.io`). Anything else,
+such as `3.14`, `node.js` or `router.lan`, is searched; add a port, a trailing `/`
+or `https://` to open such a name (`router.lan/`, `nas.local:5000`).
+There is no automatic insecure fallback or certificate bypass. HTTP is
 marked “Not encrypted”. Search-provider changes and tab switching do not reload media.
 Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
 until you open them. Media state is never restored.

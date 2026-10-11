@@ -115,7 +115,7 @@ No administrator rights, WSL, paid API keys, or accounts are needed.
 ```powershell
 cd "C:\Void Horizon"
 npm ci
-npm run setup:electron   # optional: Electron 44 otherwise downloads its binary on first launch
+npm run setup:electron   # optional for launch; unit tests install it once before parallel workers
 ```
 
 | Command | What it does |
@@ -123,7 +123,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run typecheck` | TypeScript check (no output files) |
 | `npm run lint` | ESLint with type-aware rules |
 | `npm run build` | Clean `out\`, compile main/preloads and browser renderer |
-| `npm run test:unit` | Address/command/navigation policy and hook-ownership tests, after a build |
+| `npm run test:unit` | Serial Electron binary setup, then address/command/navigation policy and hook-ownership tests, after a build |
 | `npm run test:spike` | Electron end-to-end spike against the local fixture server, after a build. Opens a window for about a minute. |
 | `npm run test:shell` | Real Electron shell regressions against local fixtures, after a build |
 | `npm run test:beforeunload` | Native rapid Stay→Leave via main/IPC, concurrent closes, unsaved form/audio continuity, window-close races and listener disposal, after a build |
@@ -153,6 +153,10 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
+
+After `npm ci`, `npm run test:unit` installs Electron once before parallel Node test
+processes start. The same step runs in `npm test`; it prevents concurrent lazy binary
+extraction failures (BUG-042). A first setup needs the Electron download or its local cache.
 
 Spike results are written to `test-results\spike-results.json` (git-ignored). The spike
 uses a temporary profile under `%TEMP%\void-horizon-spike-*`; the next run deletes it.

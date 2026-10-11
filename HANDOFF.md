@@ -1,5 +1,28 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex catch-up and BUG-042 (Phase 4a in progress)
+
+- Incoming `main` was clean at `9d36676`; repository-local identity matches the owner.
+- Reviewed current docs, source, lockfile and upstream packaging APIs. Incoming
+  typecheck/lint/full `npm test` PASS: 517 checks, no BUG-041 recurrence.
+- Clean-install review found BUG-042: parallel unit processes race Electron 44's lazy
+  extractor. `pretest:unit` now serializes `setup:electron`; fresh `npm ci` then
+  `npm test` passes all 147 unit cases without the collision. Patch replay is a no-op.
+- The later clean-install full run passed through accessibility 75/75 and inspector
+  10/10, then failed private HTTPS with `ERR_NETWORK_CHANGED`; final rerun pending.
+- BUG-042 implementation is in the ensuing focused commit. Other Phase 4a packaging
+  files remain intentionally uncommitted at this milestone; no owner edits existed.
+- Phase 4a already has an unsigned Windows x64 package and 16 passing packaged checks;
+  final audio and production saved-cookie checks are being added. A separate fixture
+  package keeps downloads/profiles in `%TEMP%`; the production ASAR contains no tests.
+- A rebuilt fixture twice failed Node spawn with `UNKNOWN`; direct hidden diagnostics
+  produced no JS output. Only those two owned processes (2104, 31612) were stopped.
+  Rebuilding into a fresh output restored execution. Cause not attributed; do not
+  claim a product fix. Older generated outputs remain ignored under `release/`.
+- BUG-021 remains upstream/Blocked; BUG-041 remains Investigating. Next ID BUG-043.
+- Continue the current Phase 4a work, complete packaged verification and release docs,
+  rerun the full suite, then make its own implementation and final handoff commits.
+
 ## 2026-10-11 — Session 20, part 3 (Claude Code): opt-in third-party cookie blocking (Phase 3m)
 
 - **State:** `main`, nothing pushed. Incoming clean at `05424d5`.

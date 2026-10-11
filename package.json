@@ -12,6 +12,7 @@
     "build": "npm run clean && tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "lint": "eslint .",
+    "pretest:unit": "npm run setup:electron",
     "test:unit": "node --test \"out/test/unit/**/*.test.js\"",
     "test:spike": "electron out/test/spike/run.js",
     "test:shell": "electron out/test/shell/run.js",

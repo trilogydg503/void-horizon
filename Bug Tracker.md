@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-042**
+**Next free ID: BUG-043**
 
 ## Open bug summary
 
@@ -11,7 +11,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 
-Last review: opt-in third-party cookie blocking (Claude Code, 2026-10-11). No new defect.
+Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean install.
 
 - BUG-038 and BUG-039 are Verified/Closed (fix `f09d054`). BUG-040 is Verified/Closed.
 - BUG-041 is Investigating: one full-suite failure, then three consecutive full passes.
@@ -19,10 +19,40 @@ Last review: opt-in third-party cookie blocking (Claude Code, 2026-10-11). No ne
   (147 unit, 87 spike / zero inconclusive, 283 other native checks).
 - Earlier failing full runs are retained in the evidence below.
 - BUG-021 remains upstream/Blocked.
-- Next free ID BUG-042.
+- Next free ID BUG-043.
 
 
 ---
+
+## BUG-042 — Clean-install unit subprocesses race Electron binary extraction
+
+- **Severity:** Medium (documented clean-install test command is unreliable)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-11, Codex Phase 4a clean-install verification
+- **Environment/build:** Windows 11 / Node 24.19.0 / Electron 44.7.0; incoming
+  `9d36676` plus packaging dev dependencies, after `npm ci`.
+- **Reproduction:** Run `npm ci`, then `npm test` without first installing Electron's binary.
+- **Expected:** Electron installs once before concurrent unit processes load it; all tests run.
+- **Actual/evidence:** Several unit processes print `Downloading Electron binary...`.
+  One extractor fails creating `node_modules/electron/dist/locales/nb.pak` with OS
+  error 5 (Access denied); `filter-update-time.test.js` exits early. 146/147 unit
+  checks pass; later native suites are not reached. Evidence: ignored
+  `test-results/phase4a-full-verified.log`. An earlier sandbox-only run failed with
+  EPERM and is separate evidence, not the extraction defect.
+- **Affected files:** `package.json`, `README.md`.
+- **Root cause:** Electron 44's npm entry lazily invokes its synchronous installer.
+  `node --test` loads Electron indirectly in multiple parallel processes; each sees
+  no binary after `npm ci`, then writes the same extraction destination concurrently.
+- **Fix:** `pretest:unit` runs `npm run setup:electron` before the parallel unit runner.
+  Standalone unit tests and the full `npm test` chain both use this serialized step.
+  Patch: `tools/patches/BUG-042_electron_setup.py`.
+- **Verification:** Fresh `npm ci` → `npm test` runs the serial `pretest:unit` setup
+  before parallel imports; all 147 unit checks pass, with no competing installers.
+  The run subsequently passed through accessibility 75/75 and inspector 10/10,
+  then stopped at an unrelated private HTTPS `ERR_NETWORK_CHANGED` fixture load.
+  That later environment failure does not reproduce the extraction defect.
+  Log: `test-results/phase4a-clean-fixed.log`. Patch replay: 0 hunks applied.
+- **Fixing commit(s):** Pending implementation commit.
 
 ## BUG-041 — Intermittent Shield-panel focus geometry failure in the full suite at 100%
 

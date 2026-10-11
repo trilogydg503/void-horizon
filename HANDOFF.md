@@ -1,5 +1,25 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 21, part 4 (Claude Code): more owner results on `b4ee3bf`
+
+- **Owner evidence:** screenshots 2026-10-11 11:03 (two), packaged `b4ee3bf`, normal
+  profile, Strict mode, **Block third-party cookies (experimental) on** ("On in every
+  window since this launch"). The owner reports full video and sound working across
+  tab switching.
+- **RC updates (manual, owner):**
+  - **M3 → PASS.** YouTube watch page: panel shows `On for youtube.com`, Strict, lists
+    downloaded 2026-10-11 13:38 UTC, **30 blocked on this page / 66 in this window**.
+    YouTube and claude.ai stay usable. (Sites were YouTube and claude.ai rather than two
+    news sites.)
+  - **M6 → partial PASS.** The YouTube tab shows the ♪ audible marker while claude.ai is
+    the active tab; the owner confirms playback and sound continue across switching.
+    Changing Balanced↔Strict during playback and close-stops-sound are not shown.
+  - **M7:** not evidenced ("full video" is ambiguous); still NOT RUN.
+- **New real-site evidence for the cookie opt-in:** with third-party cookie blocking on,
+  YouTube and claude.ai sign-ins work (both top-level first-party). Embedded third-party
+  sign-ins, comments and payment frames remain untested on real sites.
+- **No new defects.** Next free ID BUG-046.
+
 ## 2026-10-11 — Session 21, part 3 (Claude Code): owner results on candidate `b4ee3bf`
 
 - **State:** `main`, nothing pushed. Implementation HEAD unchanged at `b4ee3bf`; this entry

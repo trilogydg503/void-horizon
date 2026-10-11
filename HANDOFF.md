@@ -1,5 +1,84 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 16 (Codex): BUG-004 completed beforeunload cancellation
+
+- **Branch:** `main`; nothing pushed. **Latest implementation HEAD:** `8999c37`
+  `fix: BUG-004 wait for completed beforeunload cancellation`. Tree clean after that
+  fix commit; this handoff and tracker hash record are the only edits for the ensuing
+  docs commit, whose own hash is not embedded. Recheck Git at the next session.
+- **Incoming state:** clean at `1cabaa9`; no owner edits. Read shared instructions,
+  README, tracker, handoff, CLAUDE and architecture/source. Root AGENTS only. Effective
+  repository-local identity remains `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`.
+  Toolchain: Windows 11 Pro 10.0.26300; Node 24.19.0, npm 11.17.0,
+  Git 2.55.0.windows.3, Python 3.14.7; Electron 44.7.0 / Chromium 152.0.7977.130 /
+  embedded Node 24.21.0. Dependencies and lockfile unchanged; no clean install needed.
+  Initial typecheck/lint/build PASS; approved native baseline shell PASS 26/26.
+- **Attributable failing evidence:** a new focused native fixture immediately awaits
+  Stay then closes with Leave, without a renderer round trip. Original `closeTab()`
+  fails on cycle 0: prompt Stay → public `will-prevent-unload` → close promise resolves
+  → second close starts → native completion `false`; no second prompt or destruction
+  until the 60-second test timeout tears down. A defer-only `setImmediate` experiment
+  fails identically on cycle 2. These failures precede the final fix; a green full rerun
+  alone was not used as evidence. The old shell's Leave prompt counter was misleading
+  and now counts/asserts both choices. Early harness missing cosmetic registration
+  and an uncloneable function result were corrected; neither was a product defect.
+- **Root cause / fix:** `will-prevent-unload` fires before the renderer completes the
+  dialog response. An immediate second native close joins the pending cancellation.
+  `src/main/tabs.ts` now shares one pending promise per tab and observes pinned
+  Electron's internal `-before-unload-fired` response. Strict `proceed === false`
+  queues completion outside the native callback stack; Leave waits for destruction.
+  Destruction, completion and synchronous native-close failure remove transient
+  listeners/map entries and any queued immediate. Normal prompt handler remains.
+  No page injection, app bridge, hook, TLS, reload, forced close, close timeout or
+  playback operation added. Shield/runtime/preferences/filter assets/icon unchanged.
+- **Runtime maintenance limit:** upstream C++/JS at Electron tag `v44.7.0` reviewed
+  (links in ARCHITECTURE/tracker). The public API has no cancellation-complete event.
+  The internal marker is intentionally confined to `closeTab()`, with no guaranteed
+  future compatibility. Every runtime upgrade must review its upstream ordering and
+  rerun beforeunload, shell/media/restore and full tests before acceptance. There is
+  no timeout fallback that discards a form if this integration changes.
+- **Regression / integration:** `test/beforeunload/run.ts` covers 24 immediate cycles,
+  half direct main and half actual trusted UI IPC; both prompt choices/destruction;
+  no retained transient close listener; duplicate in-flight calls sharing one prompt;
+  three consecutive Stay choices retaining form/document and advancing PCM audio;
+  overlapping tab/window Stay and Leave; owner destruction during close and harmless
+  already-closed IDs. `npm run test:beforeunload` is in the full chain. README and
+  ARCHITECTURE document behavior, command, evidence and runtime maintenance.
+  `tools/patches/BUG-004_close_ordering.py` applies exact source anchors atomically,
+  validates before writes, preserves UTF-8/newlines and replays idempotently.
+- **Exact verification — automated PASS:** `npm run typecheck`, `npm run lint`,
+  `npm run build`; `npm run test:beforeunload` 5/5. Stress command:
+  `for ($bug004Run = 1; $bug004Run -le 10; $bug004Run++) { npm run test:beforeunload; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }`
+  PASS, exit 0, all ten fresh-profile launches (240 immediate Stay→Leave cycles plus
+  the other four checks per launch). Final `npm test` PASS, exit 0:
+  **118 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 5 beforeunload, 13 downloads,
+  12 Strict, 5 preferences, 5 updates, 7 library, 9 restore, 8 page tools, 13 media,
+  15 import, 15 Save As, 70 accessibility, 10 inspector, 14 HTTPS, 6 instance — 438 total**.
+  Expected negative-control IPC/CSP/certificate refusals are not failures.
+  `python tools/patches/BUG-004_close_ordering.py` replay: 0 applied / 6 present.
+  `git diff --check` and staged check PASS; specific files staged, no generated artifacts.
+- **Execution / safety:** sandboxed baseline Electron hit its install-directory ACL
+  restriction; approved outside-sandbox native runs passed without changing ACLs.
+  Git metadata writes used approved access. Only disposable fixture profiles under
+  `%TEMP%\void-horizon-beforeunload-*` and existing suite prefixes; ignored
+  `test-results\beforeunload-results.json` contains check names/count/runtime, never
+  owner browsing data. Trace is bounded to 80 phase/prompt/completion labels, in memory.
+  No owner/Brave profile, Downloads, clipboard, OS certificates/proxy/DNS/default-browser,
+  icon, desktop shortcut or remote repository touched. User edits left untouched: none.
+- **Bugs / limits:** BUG-004 **Verified/Closed**, fixed in `8999c37`; BUG-021 remains
+  **Blocked/upstream** (denied fullscreen promises). **Next free ID BUG-031**; no new
+  product defect allocated. Native prompt choices are stubbed; manual dialog appearance,
+  packaging, physical suspend/resume and real-network media/DRM remain NOT RUN.
+  No daily-driver recommendation; internal completion-event maintenance remains required.
+- **Next concrete task:** owner-facing private-window controls using the existing
+  ephemeral profiles. Acceptance: visible private identity and launch/shortcut, protection
+  before first navigation, no normal history/restore/preferences/permissions/exceptions
+  or inspector sharing, contents destroyed before private storage disposal, saved downloads
+  explained, user-started media preserved until explicit close, deterministic native
+  normal/private isolation regressions, full checks and updated docs/commit. Do not open
+  the owner's real profile for fixtures. Keep scheduled updates/permission grants/packaging
+  as separate coherent slices.
+
 ## 2026-10-11 — Session 15 (Codex): Phase 3h trusted HTTPS verification
 
 - **Branch:** `main`; nothing pushed. **Latest implementation HEAD:** `3439ba6`

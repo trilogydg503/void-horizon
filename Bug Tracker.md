@@ -545,7 +545,8 @@ Next free ID BUG-031.
   tab/window choices and owner teardown finish without retained close listeners.
   Patch replay 0 applied / 6 present; `git diff --check` PASS. Native prompt choices
   are stubbed; manual dialog appearance, packaged app and suspend/resume NOT RUN.
-- **Fixing commit(s):** Pending (earlier stage diagnostics in `3a92a4b`).
+- **Fixing commit(s):** `8999c37` (fix and native regressions; earlier stage diagnostics
+  in `3a92a4b`). Fixing hash recorded in the ensuing documentation/handoff commit.
 
 ## BUG-005 — Window close is abandoned when the last tab is closing
 

@@ -667,6 +667,13 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
+2026-10-11 baseline correction (BUG-030): the incoming Phase 3g tree passed all
+418 checks, but `npm run lint` found unsafe raw-sample rounding in the benchmark.
+Typed field names now preserve the numeric types. Typecheck/lint/build pass, and
+`npm run bench:runtime -- --rounds=2 --decision-passes=20 --init-samples=1` passes
+protection/audio checks and emits the four rounded fields per raw sample. This short
+verification run does not replace the recorded full-count performance baseline.
+
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
 Phase 3g (Claude Code): typecheck, lint and build pass; final full `npm test` exit 0 with
 **418 automated checks** (unit **117/117**, including 4 new benchmark statistics/privacy

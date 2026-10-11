@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-030**
+**Next free ID: BUG-031**
 
 ## Open bug summary
 
@@ -22,6 +22,22 @@ Next free ID remains BUG-030.
 
 
 ---
+
+## BUG-030 — Raw performance samples fail type-aware lint
+
+- **Severity:** Low (verification tooling; browsing unaffected).
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-11, Codex session baseline.
+- **Environment/build:** Windows 11 / Node 24.19.0 / TypeScript 6.0.3; incoming `7e994dc`.
+- **Reproduction:** Run `npm run lint` in the clean incoming tree.
+- **Expected:** The benchmark passes the required type-aware lint gate.
+- **Actual:** Two unsafe-call/member-access errors at `test/perf/run.ts:277`.
+- **Evidence:** Baseline lint exit 1; `Object.entries(s)` yields an untyped value.
+- **Affected files:** `test/perf/run.ts`, `tools/patches/BUG-030_perf_sample_types.py`.
+- **Root cause:** `LoadSample` has named numeric fields but no index signature; the generic entries overload loses their numeric type.
+- **Fix:** Enumerate the four known field names as a typed tuple and round the indexed numeric values.
+- **Verification:** Incoming full `npm test` PASS (418 checks); fixed source typecheck/lint/build PASS. Reduced `npm run bench:runtime -- --rounds=2 --decision-passes=20 --init-samples=1` PASS with every timed load protected, audio unchanged and raw samples emitted. Final full suite will be repeated with the HTTPS milestone.
+- **Fixing commit(s):** Pending.
 
 ## BUG-029 — Forced-colors selected tab text becomes unreadable
 

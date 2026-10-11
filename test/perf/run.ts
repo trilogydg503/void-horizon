@@ -274,7 +274,8 @@ async function run(): Promise<void> {
       shieldInitializationMs: summarize(initMs, 1), decisions, pageLoads, tabActivationMs: activation, memory: memorySnapshots,
       // Bounded raw samples (rounds × configurations) so outliers can be inspected, not only summarized.
       rawPageLoads: Object.fromEntries([...loads].map(([name, samples]) => [name, samples.map((s) =>
-        Object.fromEntries(Object.entries(s).map(([key, value]) => [key, Number(value.toFixed(1))])))])),
+        Object.fromEntries((['loadUrlMs', 'loadSignalMs', 'pageLoadEventMs', 'pageDomContentLoadedMs'] as const)
+        .map((key) => [key, Number(s[key].toFixed(1))])))])),
     };
     fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
     fs.writeFileSync(path.join(ROOT, 'test-results/perf-results.json'), JSON.stringify(report, null, 2));

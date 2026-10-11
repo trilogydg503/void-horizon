@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 15 checkpoint (Codex): baseline repair, HTTPS in progress
+
+- Incoming branch `main`, clean at `7e994dc`; no owner edits. Shared instructions/docs,
+  relevant code/lockfile and toolchain reviewed. Local identity configured/verified;
+  sandbox denied the first config write, approved retry succeeded. No global change.
+- Baseline typecheck PASS, lint FAIL at benchmark raw rounding, full `npm test` PASS
+  418 checks. BUG-030 fixes the two lint errors with typed numeric field names;
+  Python patch replay is idempotent. Typecheck/lint/build PASS after correction.
+- Reduced `npm run bench:runtime -- --rounds=2 --decision-passes=20 --init-samples=1`
+  PASS: protected loads, started audio/document continuity and raw sample output.
+  The sandboxed Electron launch failed ACL access; the approved unsandboxed retry passed.
+- This checkpoint ships with the focused BUG-030 implementation commit. HTTPS fixtures,
+  generator, tests and npm integration are in progress and intentionally unstaged;
+  the end-of-session entry will supersede this checkpoint with final evidence/commit.
+- BUG-004 Investigating (baseline did not recur), BUG-021 Blocked/upstream;
+  BUG-030 Verified/Closed. Next free ID BUG-031. No owner profiles or Windows settings touched.
+
 ## 2026-10-10 — Session 14 (Claude Code): Phase 3g measured performance baseline
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `f12dcb1`

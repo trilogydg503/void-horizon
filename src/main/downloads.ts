@@ -223,7 +223,7 @@ export class DownloadManager {
       const kind = destinationKind(chosen.folder, chosen.name);
       if (kind === 'other' || reserved) return fallback('The chosen name belongs to a folder, a link or another download.');
       this.lastFolder = chosen.folder;
-      return { phase: 'chosen', folder: chosen.folder, name: chosen.name, replace: kind === 'file', note: chosen.renamed ? `The name was made safe for Windows: ${chosen.name}.` : '' };
+      return { phase: 'chosen', folder: chosen.folder, name: chosen.name, replace: kind === 'file' && !chosen.renamed, note: chosen.renamed ? `The name was made safe for Windows: ${chosen.name}.` : '' };
     } catch (error: unknown) {
       return fallback(error instanceof Error && !(error as NodeJS.ErrnoException).code ? error.message : 'The chosen folder is not available.');
     }

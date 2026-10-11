@@ -100,7 +100,8 @@ export function placeDownload(source: string, folder: string, name: string, repl
   const target = path.join(root, safe);
   if (path.dirname(target) !== root) throw new Error('Invalid download path');
   if (path.resolve(source).toLowerCase() === target.toLowerCase()) return { path: source, replaced: false, zoneKept: true };
-  const existing = replace ? destinationKind(root, safe) : 'absent';
+  // Replacement consent cannot follow a filename transformation (BUG-048).
+  const existing = replace && safe === name ? destinationKind(root, safe) : 'absent';
   if (existing === 'other') throw new Error('The chosen name is no longer a regular file');
   if (existing === 'file') {
     if (!copy) {

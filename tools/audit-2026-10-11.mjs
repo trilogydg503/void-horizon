@@ -1,5 +1,5 @@
 /** Reproduce audit findings against compiled product code; never use an owner profile.
- * Exit 0 means these known defects reproduced, NOT that their acceptance gates passed.
+ * Outcomes are explicit: PASS for repaired behavior, REPRODUCED for outstanding defects.
  * Run after npm run build: node tools/audit-2026-10-11.mjs
  */
 import assert from 'node:assert/strict';
@@ -41,11 +41,12 @@ const title = 'T'.repeat(300);
   const choice = DownloadManager.prototype.decide.call(
     { folder: directory, entries: new Map() }, { state: { name: 'download.txt' } }, selected);
   assert.equal(choice.phase, 'chosen');
-  assert.equal(choice.replace, true);
-  placeDownload(source, choice.folder, choice.name, choice.replace);
-  assert.equal(fs.readFileSync(victim, 'utf8'), 'new fixture download');
-  results.push({ bug: 'BUG-048', outcome: 'REPRODUCED', selectedExists: false,
-    sanitizedName: choice.name, replace: choice.replace, unrelatedFileOverwritten: true });
+  assert.equal(choice.replace, false);
+  const placed = placeDownload(source, choice.folder, choice.name, choice.replace);
+  assert.equal(fs.readFileSync(victim, 'utf8'), 'existing unrelated fixture');
+  assert.equal(fs.readFileSync(placed.path, 'utf8'), 'new fixture download');
+  results.push({ bug: 'BUG-048', outcome: 'PASS', selectedExists: false,
+    sanitizedName: choice.name, replace: choice.replace, unrelatedFileOverwritten: false });
 }
 
 // Loading prunes memory, but closing an otherwise idle store does not prune disk.
@@ -116,6 +117,6 @@ function seed(directory, fileName, key, limit, timestampKey) {
     savedEntries: count + 1, writtenBytes: bytes, readerLimit: 8 * 1024 * 1024,
     reportedSaved: store.persistent, restoredEntries: recovered.size, notice: recovered.notice });
 }
-const report = { sourceHead: '4601e9c', fixture, results };
+const report = { baselineHead: '4601e9c', checked: 'current compiled source', fixture, results };
 write(path.join(resultsFolder, 'audit-2026-10-11-findings.json'), report);
 console.log(JSON.stringify(report, null, 2));

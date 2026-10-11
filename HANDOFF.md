@@ -1,5 +1,21 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: BUG-048 source fix milestone
+
+- Branch main, incoming `4600a04`, initially clean. First implementation milestone
+  disables replacement after filename sanitization in downloads and placement.
+  Normalized collisions now preserve the existing file and save a numbered copy.
+- New regression failed on actual Electron/NTFS transfer before fix, then Save As
+  17/17 and download units 7/7 PASS. Typecheck/lint/build PASS. Picker stubbed;
+  native appearance NOT RUN and rebuilt-package verification pending.
+- BUG-048 Fixed — awaiting verification; BUG-050 next, with three failing capacity
+  regressions already added but intentionally excluded from this milestone's commit.
+  BUG-049/051 Open, BUG-041 Investigating, BUG-021 upstream/Blocked. Next BUG-052.
+- Audit probe now checks repaired BUG-048 while reproducing outstanding BUG-049/050.
+  Historical audit outcomes below describe the original build, not current source.
+- No owner profile, clipboard, downloads, Windows settings or prior packages touched.
+  This handoff is part of the ensuing implementation commit; recheck HEAD/tree.
+
 ## 2026-10-11 — Codex: full audit, BUG-048–051 and remaining release work
 
 - Branch `main`, incoming `4601e9c`, clean tree. Latest audit/evidence commit

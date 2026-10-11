@@ -696,9 +696,10 @@ and its dialog keeps the file out of Windows' recent documents.
   The panel shows "destination not chosen" until you answer, and Show in folder stays hidden.
 - Windows shows its "replace?" prompt for the selected filename. **BUG-048:** if
   sanitization changes that filename (for example fullwidth letters to ASCII), the
-  application can replace a different existing target without confirming that target.
-  Exact unchanged selections and tested late placement collisions retain the existing
-  behavior; filename changes need a fix before Save As replacement is accepted.
+  application previously could replace a different existing target. The source fix
+  now preserves that target and saves a numbered copy. Unchanged names retain native
+  replacement confirmation; files appearing later during transfer are also numbered.
+  Automated Save As checks pass 17/17; rebuilt-package verification is pending.
 - The answer is checked again in the main process. Network shares (`\\server\…`), device
   paths, folders, links, missing folders and another download's reserved file are refused.
   A failed dialog is also handled. In these cases the file is saved in the default folder,

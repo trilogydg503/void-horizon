@@ -10,7 +10,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-048 | High | Open | Save As sanitization can overwrite a different existing file without its replacement prompt |
+| BUG-048 | High | Fixed — awaiting verification | Save As sanitization can overwrite a different existing file without its replacement prompt |
 | BUG-049 | Medium | Open | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
 | BUG-050 | High | Open | Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart |
 | BUG-051 | Medium | Open | Launcher regression uses the owner's normal profile instead of a disposable fixture |
@@ -58,7 +58,7 @@ call-path evidence and has no claimed live owner-profile run.
 ## BUG-048 — Save As sanitization can overwrite a different existing file without its replacement prompt
 
 - **Severity:** High (unconfirmed replacement of an unrelated existing file).
-- **Status:** Open
+- **Status:** Fixed — awaiting verification
 - **Discovered:** 2026-10-11, full source audit.
 - **Environment/build:** Windows 11, Node 24.19.0, compiled incoming `4601e9c`;
   product modules unchanged from `6be07c2`.
@@ -78,12 +78,14 @@ call-path evidence and has no claimed live owner-profile run.
   `test/save-as/run.ts`, `test/unit/download-path.test.ts`.
 - **Root cause:** Overwrite consent is inferred from filesystem existence *after*
   filename sanitization, without binding it to the native dialog's original path.
-- **Fix:** Not implemented in this audit. Disable replacement when the final
-  filename/path differs from the approved selection; review late target appearance
-  before inferring consent as part of the fix.
-- **Verification:** REPRODUCED, audit probe exit 0, unrelated fixture file overwritten.
-  Add failing regression, then verify exact-target replacement, renamed selection,
-  collisions, Save As cancellation, Windows metadata and packaged behavior.
+- **Fix:** Replacement is disabled when sanitization changes the selected name.
+  Placement independently rejects replacement consent for a transformed name.
+  Existing targets survive; exclusive creation chooses a numbered copy.
+- **Verification:** New real-transfer regression failed before the fix (fixture bytes
+  overwritten). After fix: Save As 17/17, download units 7/7, typecheck/lint/build PASS.
+  Covers exact-name replacement, normalized collision, late placement collision,
+  cancellation, NTFS zone marking and advancing audio. Native picker answers stubbed;
+  rebuilt-package verification pending. Logs: `test-results/bug048-red.log`, `bug048-green.log`.
 - **Fixing commit(s):** None.
 
 ## BUG-049 — History expiry prunes the panel but leaves expired visits on disk after an idle restart

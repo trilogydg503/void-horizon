@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-023**
+**Next free ID: BUG-026**
 
 ## Open bug summary
 
@@ -13,6 +13,54 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 
 ---
+
+## BUG-025 — Late command responses overwrite newer browser UI state
+
+- **Severity:** Medium (controls can remain incorrectly disabled)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3c bounded UI-state timing probe.
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; base `0741643` plus import and persistence-notice fixes.
+- **Reproduction:** Cancel a native bookmark picker rapidly; allow its earlier choose-command response to arrive after the newer idle state event. Inspect Import's rendered availability.
+- **Expected:** Newer authoritative UI state stays idle with the picker button enabled.
+- **Actual:** Main is `idle`; rendered Import is disabled with `Choose a bookmark HTML export.` for at least 15 seconds.
+- **Evidence:** `npm run test:import` timed out even after the harness waited for the rendered button, printing main `idle` and UI `{disabled:true, detail:'Choose a bookmark HTML export.'}`. The earlier full run's immediate-click timeout was initially attributed to harness timing; this later bounded evidence establishes an app race.
+- **Affected files:** `src/main/browser-shell.ts`, `src/shared/browser.ts`, `src/ui/browser.ts`, `test/import/run.ts`.
+- **Root cause:** State events and IPC responses share no ordering; the renderer unconditionally renders an older response after a newer event.
+- **Fix:** Main supplies monotonically increasing per-window snapshot revisions; the renderer rejects older state events/responses and still permits equal-revision local redraws.
+- **Verification:** Automated PASS: a deliberately delayed choose response arrives after cancellation and cannot disable Import or resurrect its preview. The actual renderer remains idle/enabled. Standalone `npm run test:import` (15 checks), typecheck/lint/build and the final full `npm test` pass (104 unit plus all browser suites).
+- **Fixing commit(s):** Pending.
+
+## BUG-024 — Bookmark panel misreports persistence when history is read-only
+
+- **Severity:** Low (misleading persistence status)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3c final review and native-window regression.
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; base `0741643` plus import implementation. The combined notice predates import.
+- **Reproduction:** Open a normal fixture profile with writable bookmarks and newer-schema/read-only history, then inspect the Bookmarks panel's saving notice.
+- **Expected:** Bookmarks report their own persistence; History separately reports that visits are not saved.
+- **Actual:** Bookmarks says "Not saved: changes last for this run only" even though bookmarks and confirmed imports save successfully.
+- **Evidence:** `npm run test:import` failed the native UI's expected `Saved for this profile.` prefix; actual text was the combined library failure plus the history notice.
+- **Affected files:** `src/shared/browser.ts`, `src/main/browser-shell.ts`, `src/ui/browser.ts`, `test/import/run.ts`.
+- **Root cause:** Both panel notices reuse `library.saved`, which requires both independent stores to persist.
+- **Fix:** Separate `bookmarksSaved` and `historySaved` fields drive each panel's own saving message; the combined status remains available for aggregate use.
+- **Verification:** Automated PASS: with read-only history and writable bookmarks, the real Bookmarks notice starts `Saved for this profile.` while History says `Not saved:`; import remains available. Standalone import checks (15), typecheck/lint/build and final full `npm test` pass.
+- **Fixing commit(s):** Pending.
+
+## BUG-023 — Read-only history incorrectly disables bookmark import
+
+- **Severity:** Low (normal-profile import availability)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-10, Codex Phase 3c real-window regression.
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; base `0741643` plus import implementation.
+- **Reproduction:** Open a normal fixture profile with writable bookmarks and a history file from a newer schema; open Bookmarks and inspect Import bookmark HTML.
+- **Expected:** The healthy bookmark store allows import; the newer history file stays untouched.
+- **Actual:** The import button is disabled although BookmarkImporter can save to that bookmark store.
+- **Evidence:** `npm run test:import` failed `true !== false` on the native window's import-button disabled property; `library.saved` was false due only to read-only history.
+- **Affected files:** `src/ui/browser.ts`, `src/shared/browser.ts`, `src/main/bookmark-import.ts`, `test/import/run.ts`.
+- **Root cause:** The button uses combined bookmark/history persistence rather than import-specific bookmark persistence.
+- **Fix:** Separate `canChoose` state derives from bookmark-store persistence; the trusted UI uses it independently of combined library/history state.
+- **Verification:** Automated PASS: actual import-button availability and worker preview preparation with writable bookmarks and read-only history. Standalone `npm run test:import` (15 checks), typecheck/lint/build and final full `npm test` after clean `npm ci` pass (104 unit plus all browser suites).
+- **Fixing commit(s):** Pending.
 
 ## BUG-022 — Fullscreen owner destruction reads dead website contents
 

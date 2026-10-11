@@ -3,6 +3,7 @@ import { BaseWindow, WebContentsView, session, type Input } from 'electron';
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus } from '../shared/browser';
 import { resolveAddress } from './address';
 import { PageTools } from './page-tools';
+import { BookmarkImporter } from './bookmark-import';
 import { FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 import { type BookmarkStore, libraryUrl } from './bookmarks';
 import type { HistoryStore } from './history';
@@ -38,7 +39,9 @@ export class BrowserShell {
   private readonly stopSessionObserving: (() => void) | undefined;
   private publishTimer: NodeJS.Timeout | undefined;
   private panel: PanelKind | undefined;
+  private stateRevision = 0;
   private historyQuery = '';
+  private readonly bookmarkImporter: BookmarkImporter | undefined;
   private readonly pageTools = new PageTools(() => this.publish());
   private readonly unregisterDownloads: () => void;
   private readonly downloadOwner: number;
@@ -64,6 +67,7 @@ export class BrowserShell {
     this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
       onNavigationError: (tab, error) => this.navigationError(tab.id, error) });
+    this.bookmarkImporter = library ? new BookmarkImporter(this.window, library.bookmarks, () => this.publish()) : undefined;
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
@@ -88,6 +92,7 @@ export class BrowserShell {
       });
     });
     this.window.on('closed', () => {
+      this.bookmarkImporter?.dispose();
       this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
       this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
@@ -125,7 +130,9 @@ export class BrowserShell {
   state(): BrowserState {
     const panel = this.openPanel();
     return {
+      revision: ++this.stateRevision,
       fullscreen: this.tabs.fullscreen.state(),
+      bookmarkImport: this.bookmarkImporter?.state() ?? null,
       pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
       tabs: this.tabs.all.map((tab) => {
         const url = tab.restore?.url ?? tab.contents.getURL();
@@ -228,6 +235,13 @@ export class BrowserShell {
       case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
       case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;
       case 'history-panel': this.setPanel(command.open, 'history'); break;
+      case 'bookmark-import-choose':
+        this.requireLibrary(); this.setPanel(true, 'bookmarks'); this.bookmarkImporter!.choose(); break;
+      case 'bookmark-import-cancel': this.requireLibrary(); this.bookmarkImporter!.cancel(); break;
+      case 'bookmark-import-confirm':
+        this.requireLibrary();
+        if (this.openPanel() !== 'bookmarks') throw new Error('Import preview is closed');
+        this.bookmarkImporter!.confirm(command.token); break;
       case 'bookmark-toggle': {
         const target = this.tabs.all.find((item) => item.id === command.id);
         if (!target) throw new Error('Tab does not belong to this window');
@@ -324,7 +338,7 @@ export class BrowserShell {
   /** Panel lists are sent only while their panel is open; the star state always. */
   private libraryState(panel: PanelKind | undefined): LibraryState {
     const library = this.library;
-    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, history: [], historyQuery: '', historyTotal: 0, saved: false, notice: '' };
+    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, history: [], historyQuery: '', historyTotal: 0, saved: false, bookmarksSaved: false, historySaved: false, notice: '' };
     const url = this.tabs.active ? libraryUrl(this.tabs.active.contents.getURL()) : undefined;
     return {
       available: true, bookmarked: url !== undefined && library.bookmarks.has(url),
@@ -333,6 +347,7 @@ export class BrowserShell {
       history: panel === 'history' ? library.history.search(this.historyQuery, 200).map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.visitedAt })) : [],
       historyQuery: this.historyQuery, historyTotal: library.history.size,
       saved: library.bookmarks.persistent && library.history.persistent,
+      bookmarksSaved: library.bookmarks.persistent, historySaved: library.history.persistent,
       notice: [library.bookmarks.notice, library.history.notice].filter(Boolean).join(' '),
     };
   }
@@ -340,7 +355,10 @@ export class BrowserShell {
   private openPanel(): PanelKind | undefined {
     if (this.window.isDestroyed()) { this.panel = undefined; return undefined; }
     // A popup or new tab view added on top hides the panel; report what is actually visible.
-    if (this.panel !== undefined && this.window.contentView.children.at(-1) !== this.ui) this.panel = undefined;
+    if (this.panel !== undefined && this.window.contentView.children.at(-1) !== this.ui) {
+      if (this.panel === 'bookmarks') this.bookmarkImporter?.cancel(false);
+      this.panel = undefined;
+    }
     return this.panel;
   }
 
@@ -350,6 +368,7 @@ export class BrowserShell {
     if (open) this.tabs.fullscreen.exitPage();
     const next = open ? kind : undefined;
     if (this.openPanel() === next) return;
+    if (this.panel === 'bookmarks' && next !== 'bookmarks') this.bookmarkImporter?.cancel(false);
     if (this.panel === 'page-tools') this.pageTools.cancel();
     this.panel = next;
     if (open) {

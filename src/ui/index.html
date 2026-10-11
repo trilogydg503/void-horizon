@@ -33,6 +33,13 @@
   </section>
   <section id="bookmarks-panel" role="dialog" aria-labelledby="bookmarks-title" tabindex="-1" hidden>
     <div class="panel-row"><h2 id="bookmarks-title">Bookmarks</h2><button id="bookmarks-close" type="button" aria-label="Close bookmarks">×</button></div>
+    <div class="panel-row"><button id="bookmark-import-choose" type="button">Import bookmark HTML…</button></div>
+    <section id="bookmark-import-preview" aria-label="Bookmark import preview" hidden>
+      <h3 id="bookmark-import-filename"></h3><p id="bookmark-import-summary" role="status" aria-live="polite"></p>
+      <p id="bookmark-import-detail" class="muted"></p>
+      <div class="panel-row"><button id="bookmark-import-confirm" type="button" disabled>Import and save</button><button id="bookmark-import-cancel" type="button">Cancel import</button></div>
+      <div id="bookmark-import-sample" aria-label="Preview of up to 100 bookmarks"></div>
+    </section>
     <p id="bookmarks-empty" class="muted">No bookmarks yet. Use ☆ or Ctrl+D to bookmark the current page.</p>
     <div id="bookmark-list" aria-label="Bookmarks"></div>
     <p id="bookmarks-note" class="muted" role="status"></p>

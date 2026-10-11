@@ -24,14 +24,16 @@
     "test:restore": "electron out/test/restore/run.js",
     "test:page-tools": "electron out/test/page-tools/run.js",
     "test:media": "electron out/test/media/run.js",
+    "test:import": "electron out/test/import/run.js",
     "launcher:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:instance",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:downloads && npm run test:strict && npm run test:preferences && npm run test:updates && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:import && npm run test:instance",
     "start": "npm run build && electron ."
   },
   "dependencies": {
     "@ghostery/adblocker": "2.20.1",
     "@ghostery/adblocker-electron": "2.20.1",
     "@ghostery/adblocker-electron-preload": "2.20.1",
+    "htmlparser2": "12.0.0",
     "tldts": "7.4.18"
   },
   "devDependencies": {

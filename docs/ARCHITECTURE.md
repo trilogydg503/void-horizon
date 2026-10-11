@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3b fullscreen and media lifecycle implemented** (2026-10-10). This document records only what
+> Status: **Phase 3c explicit bookmark HTML import implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -13,6 +13,7 @@
 | @ghostery/adblocker-electron-preload | 2.20.1 | Cosmetic-filter preload (MPL-2.0) |
 | @ghostery/adblocker | 2.20.1 | Core engine, used only by the off-thread list-update parser (MPL-2.0) |
 | tldts | 7.4.18 | Public-suffix-aware hostname/domain parsing |
+| htmlparser2 | 12.0.0 | Inert bookmark-export tokenizer/entity decoding (MIT); Node ≥20.19 |
 | typescript | 6.0.3 | Typecheck/build (see TS 7 note below) |
 | eslint / typescript-eslint | 10.12.0 / 8.71.1 | Lint |
 
@@ -622,7 +623,8 @@ an entry runs the existing `navigate` command. Rows are built with `textContent`
 Clear needs a second, explicit confirmation click. `BrowserShell` and its library
 throw for private profiles; private windows hide the controls.
 
-**Limits.** No folders, editing, import/export or suggestions. History stores full URLs
+**Limits at Phase 2c.** No folders, editing, import/export or suggestions; Phase 3c adds
+explicit HTML import, documented below. History stores full URLs
 including query strings (it is local history; Clear deletes it). Invalid history
 entries found on load are dropped without a copy (no recovery value; privacy). The
 history panel shows at most 200 rows per query.
@@ -640,6 +642,78 @@ owner's live desktop, Chromium's native occlusion calculation marked a visible, 
 suite window hidden. Every view reported `visibilityState: "hidden"`, input was dropped
 and `capturePage` had no frame. Production keeps the Chromium default. Screenshots go
 through `captureArtifact` and never decide a behavior result.
+
+## Phase 3c explicit bookmark HTML import (Codex)
+
+`BookmarkImporter` belongs to one normal `BrowserShell` and its bookmark store.
+Choose opens Electron's asynchronous owner-bound `showOpenDialog` with single-file
+HTML filters and `dontAddToRecent`; the renderer supplies no paths or candidate data.
+Private windows never construct an importer and reject all three import commands.
+The pinned htmlparser2 12.0.0 tokenizer was verified against its upstream API/license
+and npm metadata before installation. Its six-package closure and resolved versions
+are in the lockfile; notices are in `BOOKMARK_IMPORT_NOTICES.md`.
+
+`bookmark-import-worker.ts` reads only the selected local regular `.html`/`.htm`
+file. Reads are capped at 2 MiB plus one overflow byte and use strict UTF-8 decoding.
+UNC paths and nonregular files (including symbolic links) are refused. The worker
+operation times out at 10s with 64 MiB old-generation limits; completion/error/cancel/disposal
+remove listeners, clear the timer and terminate the worker. Reading and tokenization
+stay off the browsing thread. Imported data is never executed and no browser DOM,
+resource fetch, subscription, favicon, password or source-profile read is used.
+
+`bookmark-html.ts` requires the Netscape bookmark doctype and a DL list, flattens
+folders, decodes entities and sanitizes titles via the existing 300-character policy.
+At most 10,000 anchor entries and 5000 valid unique URLs are accepted per export.
+Credential/control-bearing, malformed, non-HTTP(S) and `.onion`/`.i2p` destinations
+are counted as skipped; they never enter search/address submission. First canonical
+URL wins in the export; existing profile URLs retain their titles. Import times
+replace source dates. The live store revalidates candidates again before merging.
+
+Preview is in-memory only: filename (never full path), actual counts and at most 100
+plain-text title/URL rows. It opens nothing and writes nothing. A window-scoped UUID
+must match the current preview before explicit confirmation; old/cancelled/foreign/
+consumed tokens cannot save. Closing/changing panels, tab actions and destruction
+discard staging; revision checks ignore late native-picker/worker results. Duplicate
+and capacity counts are recomputed from the current bookmark store in linear time.
+`canChoose` depends only on bookmark persistence (BUG-023), independently of history.
+Panel saving notices also use independent bookmark/history persistence (BUG-024).
+BrowserState snapshots carry monotonically increasing per-window revisions. The
+renderer drops older command responses/events so a delayed choose acknowledgement
+cannot undo a newer cancelled/ready state (BUG-025). Equal revisions still permit
+local redraws such as the history Clear confirmation; no counter is persisted.
+
+`BookmarkStore.importEntries` builds a prospective list and IDs, validates it against
+5000 bookmarks and the 4 MiB serialized-file cap, then uses existing backup/fsync/atomic
+rename handling. Only successful writes publish the new memory list and IDs. A failed
+save/import leaves the old disk/live list intact, reports the failure and consumes
+the preview. Nothing changes tab/view/session/Shield lifecycle or user playback.
+Opening an imported row uses the existing protected address/navigation path.
+
+**Evidence and limits.** Nine new unit tests cover entities/nesting, hostile schemes,
+credentials/networks/controls, strict decoding/BOM, malformed anchors, byte/link/count
+limits, selected-file reads, duplicate merge, atomic failure/backup/recovery/newer
+schema/ID preservation and exact IPC shapes. Native-window tests use the real worker,
+trusted UI/IPC, isolated profiles and local server requests; the picker response is
+stubbed. They exercise cancellation, preview injection/resource refusal, minimum
+640×400 geometry/focus/scroll, independent read-only history, ownership/stale tokens,
+confirmed/failed saves, restart reads, protected opening, audio/document continuity,
+malformed/oversized/empty/duplicate exports, a 100-row payload cap, current-state
+duplicate changes, private refusal and late picker completion/cancel/destruction.
+The inspected UI-only capture is `test-results/import-preview.png`; it does not capture
+website views. Manual native picker appearance, real exported files from each named
+browser, screen readers/DPI/high contrast and packaging are NOT RUN. No folders,
+editing/export/sync/password imports or daily-driver claim.
+
+Final Windows 11 Pro 10.0.26300 / Electron 44.7.0 verification: `npm ci`,
+`npm run setup:electron`, typecheck/lint/build and full `npm test` PASS: 104 unit,
+87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict, 5 preferences,
+5 updates, 7 library, 9 restore, 8 page tools, 13 media, 15 import and 6 production
+instance/restart. BUG-023/024/025 are Verified/Closed. Initial full/standalone timing failures
+led to bounded rendered-availability diagnostics. Main idle versus a persistently
+disabled choosing UI established BUG-025; it required a product fix, not just harness
+waits. The new deterministic delayed-response regression passes with ordered snapshots.
+The final source/docs replay uses complete-file anchors against `0741643` and no-ops
+on the reviewed tree.
 
 ## Phase 3b fullscreen and media lifecycle (Codex)
 

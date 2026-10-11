@@ -16,6 +16,7 @@ async function command(value: BrowserCommand): Promise<void> {
 }
 
 function render(state: BrowserState): void {
+  if (current && state.revision < current.revision) return;
   current = state;
   document.documentElement.classList.toggle('page-fullscreen', state.fullscreen.pageId !== null);
   element('fullscreen-origin').textContent = `${state.fullscreen.origin} · Fullscreen · Esc to exit`;
@@ -271,14 +272,15 @@ function renderLibrary(state: BrowserState): void {
   element('history').setAttribute('aria-expanded', String(state.historyPanelOpen));
   element('library-notice').textContent = library.notice;
   element('library-notice').hidden = library.notice === '';
-  const saving = library.saved ? 'Saved for this profile.' : 'Not saved: changes last for this run only.';
+  const saving = (saved: boolean): string => saved ? 'Saved for this profile.' : 'Not saved: changes last for this run only.';
 
   const bookmarks = element('bookmarks-panel');
   const openingBookmarks = bookmarks.hidden && state.bookmarksPanelOpen;
   bookmarks.hidden = !state.bookmarksPanelOpen;
   renderEntries('bookmark-list', library.bookmarks, 'bookmark');
   element('bookmarks-empty').hidden = library.bookmarkCount !== 0;
-  element('bookmarks-note').textContent = [saving, library.notice].filter(Boolean).join(' ');
+  element('bookmarks-note').textContent = [saving(library.bookmarksSaved), library.notice].filter(Boolean).join(' ');
+  renderBookmarkImport(state);
   if (openingBookmarks) element('bookmarks-close').focus();
 
   const history = element('history-panel');
@@ -292,9 +294,40 @@ function renderLibrary(state: BrowserState): void {
     : `Showing ${library.history.length} of ${library.historyTotal} visits (newest first). History keeps up to 5000 visits for 90 days.`;
   element<HTMLButtonElement>('history-clear').hidden = confirmingClear || library.historyTotal === 0;
   element('history-confirm').hidden = !confirmingClear;
-  element('history-note').textContent = [saving, library.notice].filter(Boolean).join(' ');
+  element('history-note').textContent = [saving(library.historySaved), library.notice].filter(Boolean).join(' ');
   if (openingHistory) search.focus();
 }
+
+function renderBookmarkImport(state: BrowserState): void {
+  const preview = state.bookmarkImport;
+  const preparing = preview?.phase === 'choosing' || preview?.phase === 'reading';
+  element<HTMLButtonElement>('bookmark-import-choose').disabled = preparing || !preview?.canChoose;
+  element('bookmark-import-preview').hidden = !preview || preview.phase === 'idle';
+  element('bookmark-import-filename').textContent = preview?.filename ?? '';
+  element('bookmark-import-detail').textContent = preview?.detail ?? '';
+  element('bookmark-import-summary').textContent = preview?.phase === 'ready'
+    ? `${preview.total} links found · ${preview.additions} to import · ${preview.duplicates} duplicates · ${preview.invalid} skipped (invalid, unsupported or separate-network URLs). Showing up to 100 new bookmarks.` : '';
+  const confirm = element<HTMLButtonElement>('bookmark-import-confirm');
+  confirm.disabled = !preview?.canConfirm; confirm.hidden = preview?.phase !== 'ready';
+  confirm.textContent = `Import and save ${preview?.additions ?? 0} bookmarks`;
+  element('bookmark-import-cancel').hidden = !preview || preview.phase === 'done' || preview.phase === 'failed';
+  const sample = element('bookmark-import-sample');
+  const signature = JSON.stringify(preview?.sample ?? []);
+  if (sample.dataset['signature'] === signature) return;
+  sample.dataset['signature'] = signature; sample.replaceChildren();
+  for (const entry of preview?.sample ?? []) {
+    const row = document.createElement('article');
+    const title = document.createElement('p'); title.textContent = entry.title;
+    const url = document.createElement('p'); url.textContent = entry.url;
+    row.append(title, url); sample.append(row);
+  }
+}
+element('bookmark-import-choose').addEventListener('click', () => { void command({ action: 'bookmark-import-choose' }); });
+element('bookmark-import-cancel').addEventListener('click', () => { void command({ action: 'bookmark-import-cancel' }); });
+element('bookmark-import-confirm').addEventListener('click', () => {
+  const token = current?.bookmarkImport?.token;
+  if (token) void command({ action: 'bookmark-import-confirm', token });
+});
 
 element('bookmark').addEventListener('click', () => { const tab = activeTab(); if (tab) void command({ action: 'bookmark-toggle', id: tab.id }); });
 element('bookmarks').addEventListener('click', () => { void command({ action: 'bookmarks-panel', open: !current?.bookmarksPanelOpen }); });

@@ -4,7 +4,7 @@ export const STATE_CHANNEL = 'horizon:state';
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' }
+  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
   | { action: 'activate' | 'close'; id: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
@@ -12,6 +12,7 @@ export type BrowserCommand =
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
   | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
+  | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
   | { action: 'page-find-next'; id: number; forward: boolean }
@@ -71,17 +72,28 @@ export interface LibraryState {
   history: LibraryEntry[];
   historyQuery: string;
   historyTotal: number;
-  /** True only while both stores are written to disk. */
+  /** Combined status retained; panel notices use each independent store. */
   saved: boolean;
+  bookmarksSaved: boolean; historySaved: boolean;
   notice: string;
 }
 export interface PageToolsState {
   available: boolean; query: string; matchCase: boolean; matches: number; activeMatch: number;
   searching: boolean; zoomPercent: number;
 }
+export interface BookmarkImportState {
+  phase: 'idle' | 'choosing' | 'reading' | 'ready' | 'done' | 'failed';
+  detail: string; filename: string; token: string | null;
+  total: number; invalid: number; duplicates: number; additions: number; canConfirm: boolean; canChoose: boolean;
+  /** At most 100 validated, plain-text preview rows. Full candidates stay in main memory. */
+  sample: Array<{ url: string; title: string }>;
+}
 export interface FullscreenState { window: boolean; pageId: number | null; origin: string }
 export interface BrowserState {
+  /** Monotonic per-window snapshot order, in-memory only. */
+  revision: number;
   fullscreen: FullscreenState;
+  bookmarkImport: BookmarkImportState | null;
   pageTools: PageToolsState; pageToolsPanelOpen: boolean;
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
@@ -105,8 +117,12 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit':
+    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
       if (keys === 'action') return { action: record['action'] };
+      break;
+    case 'bookmark-import-confirm':
+      if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))
+        return { action: 'bookmark-import-confirm', token: record['token'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':

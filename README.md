@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3b development preview — fullscreen and media lifecycle.** Tabs, address/search
+> **Status: Phase 3c development preview — explicit bookmark HTML import.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -18,7 +18,8 @@ tracker blocking (**Horizon Shield**).
 > isolated 25–500% tab zoom without reloading pages or interrupting started audio.
 > F11 window fullscreen and top-frame page/video fullscreen now have controlled exit
 > behavior, with a trusted origin strip during page fullscreen.
-> Not yet: scheduled list updates, permission prompts or folders/import. This is a
+> Bookmark HTML import now previews a selected local export before merging and saving.
+> Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -43,6 +44,8 @@ tracker blocking (**Horizon Shield**).
 - Normal-profile bookmarks/history and recoverable tab order, titles and selection.
   Saved tabs stay dormant after restart; **Open saved tab**, selecting a tab or Reload
   opens it through the protected navigation path (see "Session restore").
+- Explicit local bookmark HTML import: bounded off-thread parsing, plain-text preview,
+  duplicate counts, confirmed atomic merge and safe cancellation (normal profile only)
 - F11 native window fullscreen and top-frame page fullscreen: persistent origin/Exit strip,
   Escape, safe tab/navigation/close/crash handling and tested media continuity
 - Find / Zoom panel (Ctrl+F): native page/frame matches, case sensitivity, next/previous,
@@ -69,7 +72,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Planned (not implemented)
 
 Scheduled (automatic) list updates; request inspector, bookmark
-folders and import, address-bar suggestions from bookmarks/history, permission prompts,
+folders and export, address-bar suggestions from bookmarks/history, permission prompts,
 further media/DRM/suspend verification, accessibility/DPI, measured performance and packaging.
 Save As, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
@@ -108,7 +111,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + instance |
+| `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -318,8 +322,29 @@ never read or write these files.
   or `history.unreadable-<time>.json`). Bookmarks then restore the backup or start
   empty; history starts empty. A notice on the new-tab page and in the panel explains
   what happened. A file from a newer VOID HORIZON is left untouched and nothing is saved
-  in that run. If a copy cannot be made, the damaged file is left alone and nothing is saved.
-- Not yet: folders, editing titles, import/export, sync and address-bar suggestions.
+  to that store in that run. If a copy cannot be made, the damaged store stays untouched.
+  Bookmarks and history report their saving status independently.
+- **Import bookmark HTML…:** in **Bookmarks** (Ctrl+Shift+O), select a local `.html` or
+  `.htm` Netscape bookmark export. Brave/Chrome/Edge/Firefox use this format; export
+  it yourself in the source browser. VOID HORIZON never reads their profiles or passwords.
+  The file picker says **Preview bookmarks**. Choosing a file does not save or open any
+  bookmark: review counts and up to 100 plain-text rows, then click **Import and save**.
+  Existing exact canonical URLs keep their titles; repeated URLs in the file keep the
+  first occurrence. Folders are flattened, and imported dates are the time of import.
+  There is no background fetching, HTML execution or automatic page reload.
+  **Cancel import**, closing the panel, changing panels/tabs or closing the window
+  discards the pending preview. Private windows have no import capability.
+- **Import limits:** UTF-8 (optional BOM), at most 2 MiB and 10,000 bookmark links,
+  no more than 5000 valid unique entries in the export or 5000 total saved bookmarks.
+  At most 4 MiB of serialized bookmark data is saved. Read/parsing happens in a bounded
+  worker with a 10s timeout; directories, symbolic links, UNC paths and other extensions
+  are refused. HTTP/HTTPS URLs without credentials are accepted; malformed/control-
+  bearing URLs, other schemes and `.onion`/`.i2p` destinations are skipped and never
+  searched. Empty/duplicate-only exports cannot be confirmed. An oversized or unrecognized
+  file fails without importing. Capacity/read-only/save failures are explained; imported
+  entries publish to the live list only after a complete atomic save. No partial merge.
+  Import uses only bookmark-store availability; read-only history does not disable it.
+- Not yet: folders, editing titles, bookmark export, sync and address-bar suggestions.
 
 ## Saved preferences
 
@@ -487,6 +512,12 @@ folder reports failure; there is no silent fallback to an unmanaged save dialog.
   are fetched.
 - Not implemented: scheduled/automatic list updates, a request inspector.
 
+The import tokenizer is **htmlparser2 12.0.0 (MIT)**, pinned with its resolved
+dependencies in the lockfile. It handles HTML tokens/entities without a browser DOM.
+Source/license attribution and the six added package notices are in
+[`docs/BOOKMARK_IMPORT_NOTICES.md`](docs/BOOKMARK_IMPORT_NOTICES.md). Review tokenizer
+updates with the import security/persistence tests and keep the notices current.
+
 ## Project icon
 
 `assets\icons\void-horizon.ico` is multi-resolution (16, 20, 24, 32, 40, 48, 64, 96,
@@ -514,11 +545,27 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **95/95**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **104/104**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
-**7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13** and
-production single-instance/restart checks **6/6** pass (Codex Phase 3b, full `npm test`).
+**7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13**,
+import checks **15/15** and production single-instance/restart checks **6/6** pass
+(Codex Phase 3c, full `npm test` after `npm ci` and `npm run setup:electron`).
+Import checks use fresh `%TEMP%\void-horizon-import-*` profiles and files, the real
+worker/trusted UI and server-observed requests. The native picker response is stubbed;
+manual picker appearance and real exports from each named browser remain NOT RUN.
+Hostile markup cannot inject preview elements or fetch embedded resources. Preparation,
+Cancel, stale/foreign tokens, duplicate/capacity/encoding/size limits, atomic failure,
+backup/recovery/newer-schema refusal, private isolation, late owner completion and
+uninterrupted playing audio are covered across unit/window tests. BUG-023 reproduced
+failing and now passes with read-only history and writable bookmarks. The inspected
+UI-only capture is `test-results\import-preview.png`. Bounded UI waits then exposed
+BUG-025: an older command response could overwrite a newer cancelled state. Browser
+snapshots now carry a per-window monotonic revision; the UI ignores older snapshots.
+A deliberately delayed response tests this fix. BUG-024 separately corrects the
+bookmark panel's persistence message when only history is read-only. All three new
+bugs (BUG-023/024/025) are fixed and verified in the final full run. No manual
+DPI/screen-reader or packaged claim is made by those geometry/focus checks.
 Media checks use fresh `%TEMP%\void-horizon-media-*` profiles and a local fixture
 that records/decodes VP8/Opus WebM, plus PCM audio. Actual frame/time advancement,
 native bounds, trusted origin/exit controls, F11/maximized state, explicit Pause/Play,

@@ -10,6 +10,7 @@
  * - A newer schema is left untouched and nothing is saved in that run.
  */
 import path from 'node:path';
+import { requiresSeparateNetwork } from './address';
 import { readVersionedJson, setAside, writeJsonAtomic, errorCode } from './json-file';
 
 export const BOOKMARKS_FILE = 'bookmarks.json';
@@ -125,6 +126,32 @@ export class BookmarkStore {
     if (index < 0) throw new Error('Unknown bookmark');
     this.items.splice(index, 1);
     this.persist();
+  }
+
+  /** All-or-nothing import: publish memory/IDs only after the atomic disk write succeeds. */
+  importEntries(entries: readonly { url: string; title: string }[], now = Date.now()): number {
+    if (!this.persistent) throw new Error('Bookmarks cannot currently be saved. Nothing was imported.');
+    const next = [...this.items]; const seen = new Set(next.map((item) => item.url));
+    let nextId = this.nextId;
+    for (const entry of entries) {
+      const url = libraryUrl(entry.url);
+      if (!url || url !== entry.url || requiresSeparateNetwork(new URL(url).hostname) || libraryTitle(entry.title, url) !== entry.title)
+        throw new Error('Invalid bookmark in import. Nothing was imported.');
+      if (seen.has(url)) continue;
+      seen.add(url); next.push({ id: nextId++, url, title: entry.title, addedAt: now });
+      if (next.length > MAX_BOOKMARKS) throw new Error('Import would exceed 5000 bookmarks. Nothing was imported.');
+    }
+    const added = next.length - this.items.length;
+    if (!added) return 0;
+    const data = { schema: SCHEMA, bookmarks: next.map(({ url, title, addedAt }) => ({ url, title, addedAt })) };
+    if (Buffer.byteLength(JSON.stringify(data, null, 2) + '\n', 'utf8') > MAX_BYTES)
+      throw new Error('Import exceeds the saved bookmark file size limit. Nothing was imported.');
+    try {
+      writeJsonAtomic(path.join(this.directory, BOOKMARKS_FILE), data,
+        this.onDiskValid ? path.join(this.directory, BOOKMARKS_BACKUP) : undefined);
+    } catch (error: unknown) { throw new Error(`Bookmarks could not be imported (${errorCode(error)}). Nothing was imported.`, { cause: error }); }
+    this.items.splice(0, this.items.length, ...next); this.nextId = nextId; this.onDiskValid = true;
+    return added;
   }
 
   private persist(): boolean {

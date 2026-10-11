@@ -658,6 +658,9 @@ and fragments; Chromium's Windows origin metadata may retain the original downlo
 The original `Zone.Identifier` is preserved unchanged and verified as `ZoneId=3` for
 completed NTFS fixture downloads in development and the separate packaged native
 companion. Actual production Save As dialogs and other filesystem types are **NOT RUN**.
+The owner confirmed a ChatGPT generated attachment completes with Ask enabled on
+the rebuilt package (2026-10-11); BUG-046/047 are closed. The screenshot does not
+verify overwrite confirmation, dialog appearance, Ask off or other filesystems.
 
 ### Ask where to save each file
 

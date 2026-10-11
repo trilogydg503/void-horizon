@@ -1,5 +1,28 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: owner closes BUG-046/047; next packaged privacy gate
+
+- Branch `main`, incoming `89d414f`, clean; latest implementation/verification
+  `1c4411f`, product fix `6be07c2`. This owner-result entry is in the ensuing docs
+  commit. No source or dependency change and no repeat of the just-passed suites.
+- Owner says "confirmed working; lets move on". Screenshot 11:50 shows ChatGPT
+  generated `AGENTS.md` completed at 29,993/29,993 bytes with Ask on, page-origin
+  attribution, Show in folder and no misleading Retry/error. BUG-046/047 now
+  Verified/Closed. Combined evidence: manual real-site result plus source 527/527
+  and packaged 22/22 from the previous slice. M5 partial PASS only; Ask off,
+  overwrite/metadata and claude.ai recheck remain unevidenced.
+- Open BUG-021 upstream/Blocked, BUG-041 Investigating. Next free ID BUG-048.
+  No new product defect. README, tracker, RELEASE and RC checklist reflect closure.
+- `git diff --check` PASS; docs-only change, no source tests rerun. Git identity
+  remains repository-local and verified. No owner profile/files/browser touched.
+- Moving to packaged private-storage backend verification: populate cookies,
+  local storage, IndexedDB, Cache Storage and a service worker in a private window;
+  prove isolation from a second private/normal session; close/dispose, then attach a
+  sandboxed test-only probe to the retired in-memory session and inspect emptiness.
+  Preserve saved private downloads and the normal profile; no production probe IPC.
+  Acceptance: real ASAR companion checks all backends and cleanup handlers, existing
+  packaged source-module identity/isolation/blocking/media/download checks still pass.
+
 ## 2026-10-11 — Codex: ChatGPT download report and rebuilt BUG-046/047 package
 
 - Branch `main`; incoming HEAD `7649dfe`, clean tree. No owner edits, profile reads,

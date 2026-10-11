@@ -10,21 +10,26 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-046 | Medium | Fixed — awaiting verification | Page-generated `blob:`/`data:` downloads (e.g. claude.ai files) are refused |
-| BUG-047 | Low | Fixed — awaiting verification | Retry is offered for downloads that can never be retried, then fails generically |
 
-Latest owner evidence (2026-10-11, screenshot 11:32): ChatGPT's generated `AGENTS.md`
+Owner confirmation (2026-10-11, screenshot 11:50): "confirmed working". Rebuilt
+browser completes ChatGPT's generated `AGENTS.md`, 29,993/29,993 bytes, with Ask
+where to save enabled, page-origin attribution and Show in folder. No Retry or
+browser-command error is shown. BUG-046/047 are **Verified/Closed**, combining this
+real-site evidence with the 527 source and 22 packaged automated checks. Full M5
+overwrite, Ask-off, other-filesystem and claude.ai checks are not inferred from this image.
+
+Earlier owner failure (2026-10-11, screenshot 11:32): ChatGPT's generated `AGENTS.md`
 download uses `blob:https://chatgpt.com/…`, is interrupted at zero bytes with
 "Only HTTP and HTTPS downloads are supported", and offers a failing Retry button.
 This is the same BUG-046/047 behavior already reported on claude.ai; no duplicate
 ID allocated. Source fix `6be07c2` accepts web-origin blob files and hides their
-Retry button. Owner confirmation on a rebuilt package is still pending.
+Retry button. The 11:50 owner confirmation above closes this report.
 
 Codex verification (2026-10-11): rebuilt production download modules byte-match the
 current compiled source. Full `npm test` PASS 527/527; packaged checks PASS 22/22,
 now including real blob/data saves, page-file Save As/cancel and HTTP Cancel→Retry
-through native trusted controls (verification commit `1c4411f`). BUG-046/047 remain awaiting real-site owner
-confirmation. BUG-041 did not recur. Next free ID remains BUG-048.
+through native trusted controls (verification commit `1c4411f`). The later owner
+confirmation closes BUG-046/047. BUG-041 did not recur. Next free ID remains BUG-048.
 
 Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline full
 `npm test` PASS 517/517. BUG-043 found by code review and probe; fixed in `6100a81`,
@@ -57,7 +62,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 ## BUG-047 — Retry is offered for downloads that can never be retried, then fails generically
 
 - **Severity:** Low (misleading control; no data loss)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, owner RC run on packaged `b4ee3bf` ("Retry does not work")
 - **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, normal profile
 - **Reproduction:** Trigger a refused download (BUG-046), open Downloads, click **Retry**.
@@ -80,12 +85,16 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   Rebuilt packaged checks 22/22: a cancelled page file has no Retry control and main
   refuses Retry with page guidance; HTTP Cancel→Retry sends exactly two requests and
   saves the complete bytes. Real-site owner confirmation pending.
+- **Owner verification/closure:** 2026-10-11 11:50, "confirmed working" and screenshot:
+  ChatGPT generated attachment completed; source is page-attributed, Show in folder
+  visible, no unusable Retry or generic error. Packaged cancelled-page and HTTP Retry
+  controls are separately verified by `1c4411f`. BUG-047 closed.
 - **Fixing commit(s):** `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`).
 
 ## BUG-046 — Page-generated `blob:`/`data:` downloads (e.g. claude.ai files) are refused
 
 - **Severity:** Medium (downloads fail on common sites: claude.ai files, exports, editors)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, owner RC run on packaged `b4ee3bf` (M5)
 - **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, normal profile,
   Ask where to save on
@@ -119,6 +128,10 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   (byte-compared to compiled download modules). Packaged suite 22/22 verifies blob/data
   exact contents, source/initiator, `ZoneId=3` and owner-bound page-file Save As/cancel
   (dialog answers stubbed). Full source suite again PASS 527/527. Real-site recheck pending.
+- **Owner verification/closure:** 2026-10-11 11:50, "confirmed working" and screenshot:
+  ChatGPT `AGENTS.md` is completed at 29,993/29,993 bytes with Ask on, page attribution
+  and Show in folder. BUG-046 closed. Ask off, overwrite confirmation and claude.ai
+  recheck remain separate RC checks, not evidence supplied by this screenshot.
 - **Fixing commit(s):** `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`).
 
 ## BUG-045 — Narrow windows truncate the Shield button to "Horizon Shield · O…", hiding On/OFF

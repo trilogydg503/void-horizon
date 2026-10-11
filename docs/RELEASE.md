@@ -116,7 +116,9 @@ broader HTTPS, permission, lifecycle or accessibility coverage.
 Latest download-fix candidate (2026-10-11): full source suite PASS **527/527**;
 packaged checks PASS **22/22**, including BUG-046/047. Production product code is
 from fix `6be07c2`; current candidate/test commit is recorded in `RC-CHECKLIST.md`.
-ChatGPT and claude.ai generated downloads still await the owner's M5 recheck.
+Owner confirmed the ChatGPT generated download with Ask on (11:50, 2026-10-11),
+closing BUG-046/047. Full M5 remains partial: overwrite/marking, Ask off and claude.ai
+recheck are not established by that screenshot.
 Dependencies and runtime did not change; the clean-install/audit evidence below
 is historical, not a claim that those commands ran again for this rebuild.
 

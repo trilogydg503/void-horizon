@@ -57,7 +57,10 @@ npm view electron version
 Prior candidate `b4ee3bf` owner evidence remains in HANDOFF: M3 and M8 PASS;
 M1/M4/M6/M7/M9/M11/M12 partial PASS; M2/M10 NOT RUN; M5 FAIL (BUG-046/047).
 The 11:32 ChatGPT screenshot adds the same M5 failure to the claude.ai reproduction.
-The new candidate needs a real-site M5 recheck with Ask on and off. Results in the
+Owner recheck at 11:50 confirms ChatGPT's generated attachment completed (29,993
+bytes) with Ask on, correct page attribution and no unusable Retry/error. BUG-046/047
+are closed. M5 is partial PASS; Ask off, overwrite/marking checks and claude.ai are
+still unevidenced. Results in the
 table below describe the current rebuilt candidate; prior evidence is not silently
 promoted to a new manual PASS.
 
@@ -86,7 +89,7 @@ Remove-Item -LiteralPath (Join-Path $env:TEMP "void-horizon-rc-manual") -Recurse
 | M2 | SmartScreen / unsigned launch | Launch the local build. Optionally, also copy the folder from a zip downloaded through a browser. | A local build starts without a prompt. A downloaded copy may show "Windows protected your PC"; record exactly what appears. Do not turn SmartScreen off. | NOT RUN |
 | M3 | Shield on real sites | Open two ad-supported news sites, then the Shield panel. Also narrow the window to about half the screen. | Shield shows On with the bundled lists; the page count is above zero; pages remain usable. In a narrow window the button still reads `Horizon Shield · On` in full (BUG-045). Note any breakage and site. | NOT RUN |
 | M4 | Address bar (BUG-043) | Type `3.14`, `node.js`, `example.com`, `router.lan/`. | The first two search; `example.com` opens over HTTPS; `router.lan/` tries that host. | NOT RUN |
-| M5 | Save As and page-generated files (BUG-046/047) | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. Download the ChatGPT/claude.ai generated attachment again from its page with Ask on, then off. | Native dialog; Windows asks before replacing; panel names a completed nonempty file and final path. Page-generated files have no Retry; request them again from the page. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | NOT RUN on rebuilt candidate (FAIL on `b4ee3bf`) |
+| M5 | Save As and page-generated files (BUG-046/047) | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. Download the ChatGPT/claude.ai generated attachment again from its page with Ask on, then off. | Native dialog; Windows asks before replacing; panel names a completed nonempty file and final path. Page-generated files have no Retry; request them again from the page. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | Partial manual PASS: ChatGPT generated file, Ask on, owner 11:50. Remaining steps NOT RUN; BUG-046/047 closed. |
 | M6 | Media and tabs | Play audio/video on a real site, switch tabs, open the Shield panel, change Balanced↔Strict. | Playback continues; nothing reloads; closing the tab stops the sound (no ghost audio). | NOT RUN |
 | M7 | Fullscreen | Make a video fullscreen, then press Esc. Also try F11. | The origin strip stays visible in page fullscreen; Esc returns to the window; playback continues. | NOT RUN |
 | M8 | Sleep and wake | With media paused in a tab, Start → Power → Sleep, then wake the PC. | The window and tabs are intact; nothing auto-plays or reloads; media resumes when you press play. | NOT RUN |

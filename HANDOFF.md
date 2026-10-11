@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: new BUG-052 focus failure under investigation
+
+- Implementation/test HEAD `bbb1c64`; product history fix remains `d6c19b2`.
+  First full `npm test` exited 1 in accessibility at 100%: Site permissions saved
+  grant Block leaves focus contained, but its rectangle/outline visibility assertion
+  fails (15/16 at this scale). Other four scales and later suites were not reached.
+  Log retained as `test-results/bug049-051-full.log`; original JSON copied to
+  `bug052-first-accessibility-1.json`. This is a different assertion from BUG-041.
+- Allocated **BUG-052 Low Investigating**, **next free BUG-053**. No product cause
+  established. Diagnostic-only change names focused control, bounds/outline,
+  connected state, panel scroll/bounds and viewport. No assertion relaxation or
+  additional waits. `tools/patches/bug052_focus_diagnostics.py`; typecheck/lint/build PASS.
+- Three serial isolated `node node_modules/electron/cli.js out/test/accessibility/run.js --test-scale=1`
+  runs PASS 16/16 each, total 48. Logs/JSON `bug052-isolated-1` through `-3`.
+  Initial direct GUI-executable invocations returned before test completion; their
+  immediate copies were stale and discarded. Remaining fixture was allowed to
+  exit before the real serial probes; no results counted from those attempts.
+- Full-chain repeat with diagnostics and packaged gates are in progress. Source
+  and packaged app modules did not change for this diagnostic-only addition.
+  Do not call the first full run a PASS or close BUG-052 from isolated results.
+  Ensuing focused diagnostics commit includes tracker/README/handoff updates.
+
 ## 2026-10-11 — Codex: BUG-051 safe launcher verification milestone
 
 - History implementation HEAD **`d6c19b2`**; full source chain running. BUG-051

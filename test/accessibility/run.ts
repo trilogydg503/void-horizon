@@ -132,7 +132,14 @@ async function run(): Promise<void> {
       await evaluate(ui, "document.querySelector('#permission-grants button').focus()"); await key(ui, 'Enter');
       await wait(() => !shell.state().permissions.grants.some((g) => g.kind === 'camera'));
       await wait(async () => evaluate(ui, "document.getElementById('shield-panel').contains(document.activeElement) && document.activeElement !== document.getElementById('shield-panel')"));
-      assert.equal(await evaluate(ui, "(() => {const r=document.activeElement.getBoundingClientRect();return r.top>=126&&r.bottom<=innerHeight&&getComputedStyle(document.activeElement).outlineStyle!=='none'})()"), true, 'focus after Block is visible');
+      const focusAfterBlock = await evaluate<{ ok: boolean }>(ui, `(() => {
+        const e = document.activeElement, r = e.getBoundingClientRect(), outline = getComputedStyle(e).outlineStyle;
+        const panel = document.getElementById('shield-panel'), p = panel.getBoundingClientRect();
+        return { ok: r.top >= 126 && r.bottom <= innerHeight && outline !== 'none',
+          id: e.id || e.tagName, top: r.top, bottom: r.bottom, viewport: innerHeight, outline,
+          connected: e.isConnected, panelTop: p.top, panelBottom: p.bottom, scrollTop: panel.scrollTop };
+      })()`);
+      assert.equal(focusAfterBlock.ok, true, `focus after Block is visible (BUG-052 ${JSON.stringify(focusAfterBlock)})`);
       await evaluate(ui, "document.querySelectorAll('#shield-panel button:not(:disabled)').item(0).focus()");
       await key(ui, 'Tab', true);
       assert.ok(await evaluate(ui, "document.getElementById('shield-panel').contains(document.activeElement)"));

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-052**
+**Next free ID: BUG-053**
 
 ## Open bug summary
 
@@ -11,6 +11,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-049 | Medium | Fixed — awaiting verification | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
+| BUG-052 | Low | Investigating | Site permissions keyboard Block intermittently fails visible-focus geometry at 100% scale |
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
 compiled production methods with isolated synthetic files. Reproduction command:
@@ -29,6 +30,37 @@ Additional verification defect BUG-051 established by launcher/main source revie
 the launcher regression was deliberately NOT RUN because it opens the owner profile.
 The three product findings above have executable reproductions; BUG-051 is static
 call-path evidence and has no claimed live owner-profile run.
+
+## BUG-052 — Site permissions keyboard Block intermittently fails visible-focus geometry at 100% scale
+
+- **Severity:** Low pending attribution (keyboard focus visibility or verification timing).
+- **Status:** Investigating
+- **Discovered:** 2026-10-11, BUG-049/051 full-chain verification.
+- **Environment/build:** Windows 11 Pro 10.0.26300, Electron 44.7.0, source history
+  fix `d6c19b2` / launcher verification `bbb1c64`, scale 1 (100%).
+- **Reproduction:** `npm test`, accessibility Site permissions case: expand details,
+  grant camera via keyboard, revoke, grant again, focus the saved grant's Block button
+  and press Enter. Wait for revocation and contained focus, then assert focus visibility.
+- **Expected:** The replacement focus has a visible outline and fits between the
+  toolbar bottom (126px) and the viewport bottom.
+- **Actual/evidence:** `AssertionError: focus after Block is visible`, false vs true;
+  this scale finished 15 PASS / 1 FAIL and stopped the full chain before remaining
+  scales/inspector/HTTPS/instance/launcher. Original log:
+  `test-results/bug049-051-full.log`; `accessibility-1.json` records this case.
+  History unit/native and isolated launcher checks passed separately.
+- **Affected files:** `test/accessibility/run.ts`, permission rendering/focus helpers
+  in `src/ui/permissions.ts` / `accessibility.ts` pending exact attribution.
+- **Root cause:** Unknown. This is a different failing case from BUG-041; do not
+  merge them without evidence. The failing assertion captured no element/rectangle.
+- **Fix:** No product fix. Added diagnostics identifying the focused control,
+  rectangle, outline, connection state, panel bounds/scroll and viewport without
+  relaxing the visibility assertion. Do not close from passing isolated runs.
+- **Verification:** First full-chain failure preserved, including original JSON as
+  `test-results/bug052-first-accessibility-1.json`. Three serial isolated CLI-wrapped
+  100% runs pass 16/16 each (48 checks); logs `bug052-isolated-1.log` through `-3.log`.
+  Initial direct GUI invocations returned before completion; their copied artifacts
+  were discarded and are not counted. Full-chain repeat with diagnostics pending.
+- **Fixing commit(s):** None.
 
 ## BUG-051 — Launcher regression uses the owner's normal profile instead of a disposable fixture
 
@@ -64,7 +96,7 @@ call-path evidence and has no claimed live owner-profile run.
   resolved that, and the orphaned fixture was GUID-identified and closed normally.
   Logs: `test-results/bug051-red.log`, `bug051-preflight.log`, `bug051-green.log`.
   No live owner-profile or real desktop shortcut access. Visible icon/manual UI NOT RUN.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `bbb1c64`.
 
 ## BUG-048 — Save As sanitization can overwrite a different existing file without its replacement prompt
 

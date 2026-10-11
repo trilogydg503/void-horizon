@@ -49,6 +49,9 @@ name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-05
 The BUG-049 source fix now saves startup history pruning and retries failed writes.
 BUG-051 is fixed: launcher verification uses a guarded disposable profile and no
 longer opens the owner's profile. Full-suite/rebuilt-package follow-up is in progress.
+The first follow-up full run failed Site permissions focus visibility at 100% scale
+(new **BUG-052**). Three isolated runs pass, but its cause is still Investigating;
+diagnostics preserve the same acceptance check. BUG-041 also remains Investigating.
 Release acceptance also requires the remaining manual gates. Evidence is in
 [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
 [`Bug Tracker.md`](Bug%20Tracker.md).

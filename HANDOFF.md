@@ -1,5 +1,103 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 12 (Codex): Phase 3e accessibility and display scaling
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `03d892c`
+  `feat: improve keyboard accessibility and display scaling`. The tree was clean
+  after that implementation commit. This handoff and fixing-hash records are included
+  in the ensuing docs commit; its own hash is not embedded. Recheck Git next session.
+- **Incoming tree:** clean at `b5bbbfa`; no owner edits to preserve. Read shared docs,
+  current source, architecture, package/lockfile and nested-instruction inventory.
+  Local identity configured/verified as `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`,
+  from `.git/config`; no global identity changes. Toolchain remains Windows 11 Pro
+  10.0.26300, Node 24.19.0, npm 11.17.0, Python 3.14.7, Git 2.55.0.windows.3;
+  Electron 44.7.0 / Chromium 152.0.7977.130 (embedded Node 24.21.0).
+- **Delivered:** five panels share keyboard focus handling: complete enabled/visible
+  Tab/Shift+Tab order and wrapping, visible rings, focus scrolling, Escape/close returning
+  to their toolbar button, recovery after import/history/row changes. Shield now has a
+  named close button. F6/Ctrl+L/Alt+D close a panel and select the address. Find close now
+  returns to Find / Zoom instead of the website. Dialogs stay nonmodal; toolbar pointer
+  controls remain usable, and no `aria-modal` claim is made. Tab changes/fullscreen keep
+  their own focus. Browser tab buttons carry roles/selected state/roving tabindex;
+  Left/Right/Home/End move focus, Enter/Space explicitly activate; close names include titles.
+- **Layout/styles:** already-open Shield reclamps on resize. Panels wrap long text and
+  scroll to focused controls. Local styles honor reduced motion and forced-color system
+  palettes. Selected tab buttons alone use `forced-color-adjust: none` with explicit
+  **system** Highlight/HighlightText, avoiding Chromium's conflicting button text backing.
+  Other UI retains automatic forced-color adjustment. Website zoom and styling are unchanged.
+- **Key files:** new `src/ui/accessibility.ts` / `.css`, integration in `browser.ts` and
+  `index.html`, main shortcut changes in `browser-shell.ts`, two exact local allowlist
+  assets in `ui-protocol.ts` (now five). New `test/accessibility/run.ts`,
+  `scripts/test-accessibility.mjs`; `test:accessibility` is in `npm test`.
+  No new IPC payload, website bridge/preload, request hook, background timer or storage
+  schema. Dependencies/lockfile/runtime/filter assets/icon unchanged. ARCHITECTURE's
+  former three-asset count is corrected; historical notes remain.
+- **Bugs:** BUG-026 focus leakage/return, BUG-027 tab semantics/keys and BUG-028 existing-open
+  resize reproduced failing on unmodified `b5bbbfa`, then fixed/Verified/Closed. Visual QA
+  of new contrast styles found BUG-029 unreadable selected-tab text despite different
+  computed foreground/background. Explicit background alone was insufficient; scoped
+  adjustment fixed the actual rendered label. Pixel coverage supplements computed styles;
+  100% and 200% captures were inspected. All four fixes are in `03d892c`.
+  BUG-004 remains Investigating (did not recur); BUG-021 remains Blocked/upstream.
+  **Next free ID: BUG-030.**
+- **Verification — automated PASS:** `npm run typecheck`, `npm run lint`, `npm run build`;
+  final full `npm test`, exit 0: **107 unit, 87 spike / 0 INCONCLUSIVE, 26 shell,
+  13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 9 restore,
+  8 page tools, 13 media, 15 import, 15 Save As, 70 accessibility and 6 instance**
+  (**398 total**). Accessibility runs 14 checks at each device scale 1/1.25/1.5/1.75/2,
+  verifies devicePixelRatio and unchanged 100% UI/page zoom, tests both 640×400 content
+  and outer-window geometry, native keyboard order/operation, focus return/recovery,
+  actual accessibility-tree dialog/tab names, emulated forced colors/reduced motion,
+  selected-tab painted pixels, playing PCM audio/document identity and server-observed
+  Shield blocking. Actual native import answers are stubbed. Final standalone
+  `node_modules/.bin/electron out/test/accessibility/run.js --test-scale=1` PASS 14 before
+  the final full run. `git diff --check` and staged checks PASS.
+- **Baseline/development evidence:** initial typecheck/lint/build PASS; sandboxed unit
+  process spawning returned EPERM, not a product failure. The approved baseline full
+  `npm test` PASS (328 checks). Initial new tests reproduced five panel failures,
+  incorrect tab role and existing-open resize failure. An early geometry assertion
+  incorrectly required Shield's top to be 132px (existing inset is 126px); corrected
+  before classifying resize failure. Expanded native button/checkbox checks initially
+  omitted Windows character events for Enter/Space; the harness now sends full key/char
+  messages. Focus ancestry capture was corrected when removed rows no longer belonged
+  to the panel after render. One full post-implementation run passed before visual QA
+  exposed the remaining contrast backing; the final full run includes that fix/pixel test.
+- **Patch replay:** `python tools/patches/phase3e_accessibility.py` reports
+  `0 hunk(s) applied, 25 already present`; `python tools/patches/phase3e_focus_recovery.py`
+  reports `0 hunk(s) applied, 2 already present`. Existing-source anchors validate before
+  writes, preserve UTF-8/newlines and swap atomically. New modules/tests are checked in directly.
+  No clean install repeated because dependencies are unchanged.
+- **Safety/evidence:** `%TEMP%\void-horizon-accessibility-*` contains only test-generated
+  profiles/bookmarks/files; fixtures remain for inspection. The five scale overrides are
+  test-only subprocess switches; media preference emulation/debugger attachment is only
+  on the isolated trusted renderer and is cleared/detached. Windows display/contrast,
+  owner/Brave profiles, Downloads, clipboard, certificates, proxy/DNS/default browser and
+  desktop shortcut were untouched. Results/captures stay ignored in `test-results`:
+  `accessibility-<scale>.json`, `.png`, and `accessibility-<scale>-<panel>-contrast.png`.
+  Captures show the UI view only; black outside a panel is transparency, not a composed
+  website screenshot. Production-instance tests launch/close isolated profiles normally.
+- **NOT RUN:** screen readers across native views, actual Windows contrast themes,
+  OS DPI changes/mixed-monitor transitions, native dialogs, physical suspend, external
+  media/DRM, true cross-volume/non-NTFS Save As, trusted HTTPS fixtures, packaging and
+  Brave comparison. No daily-driver recommendation.
+- **Next coherent slice — bounded Horizon Shield request inspector:** add a bounded,
+  window-owned in-memory inspector through the existing pipeline observer; no new
+  `webRequest` registration. Show observed decision/type and rule/list only where the
+  engine supplies them; explicitly label unavailable source attribution. Redact credentials,
+  queries/fragments/tokens before UI/export; private detail must never persist or enter
+  normal exports. Clear/pause/close must dispose correctly, preserve actual counter
+  definitions and never reload playing pages. Acceptance: real server-observed blocked
+  and allowed requests, observer failure cannot disable Shield, caps/ownership/private
+  isolation/redaction/focus/geometry and audio continuity, full tests/docs/local commit.
+  Keep any export behind a preview; no remote diagnostics. Then measured performance.
+  Scheduled updates, grant-permission UI, private-window controls and trusted HTTPS remain
+  separate unfinished daily-driver gates.
+- **Reproduce:** `npm run typecheck`, `npm run lint`, `npm test` from `C:\Void Horizon`.
+  Targeted: `npm run build`, then `npm run test:accessibility` (native fixture windows,
+  five test device scales; no Windows setting changes). Owner manual follow-up:
+  `npm start`, open each panel with keyboard, Tab/Shift+Tab/Escape/F6, then review with
+  a screen reader and Windows contrast/DPI settings of the owner's choosing.
+
 ## 2026-10-10 — Session 11 (Claude Code): Phase 3d download Save As
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `ecdc275`

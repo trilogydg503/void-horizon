@@ -32,7 +32,7 @@ and full-suite verification. BUG-004 did not recur; BUG-021 remains upstream/Blo
 - **Root cause:** Chromium's forced-color native-button text backing paints ButtonFace underneath HighlightText. Computed foreground/background can differ even while the label paints unreadably.
 - **Fix:** Explicit Highlight/HighlightText pair and narrowly scoped `forced-color-adjust: none` on selected tab buttons, preserving the user's system colors while suppressing the conflicting backing.
 - **Verification:** Automated PASS: actual selected-control painted-background pixel coverage and computed contrast at all five device scales; 100% and 200% contrast captures visually inspected and labels legible. Typecheck/lint/build and final full `npm test` PASS (398 checks). Actual Windows contrast-theme manual test remains NOT RUN.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `03d892c`.
 
 ## BUG-028 — Open Shield panel stays offscreen after narrowing window
 
@@ -48,7 +48,7 @@ and full-suite verification. BUG-004 did not recur; BUG-021 remains upstream/Blo
 - **Root cause:** Panel position is computed only on opening; resize does not clamp it again.
 - **Fix:** Recompute and clamp from the trigger on UI resize.
 - **Verification:** Automated PASS: large-to-small already-open resize at all five device scales; all panels fit both 640×400 content and outer-window sizes, and last controls scroll into view. Final full `npm test` PASS (398 checks).
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `03d892c`.
 
 ## BUG-027 — Browser tab roles and arrow-key focus are missing
 
@@ -64,7 +64,7 @@ and full-suite verification. BUG-004 did not recur; BUG-021 remains upstream/Blo
 - **Root cause:** Roles were assigned to presentation wrappers and ordinary tabbing substituted for tab-list keyboard navigation.
 - **Fix:** Focusable tab buttons, roving tabindex, manual arrow/Home/End focus and descriptive close names.
 - **Verification:** Automated PASS: native arrow/Home/End focus does not activate, Enter/Space do; selected state/close names and Chromium accessibility-tree tab roles verified at five scales. Final full `npm test` PASS (398 checks). Screen-reader/native-view integration remains manual NOT RUN.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `03d892c`.
 
 ## BUG-026 — Panels lose keyboard focus containment and return
 
@@ -80,7 +80,7 @@ and full-suite verification. BUG-004 did not recur; BUG-021 remains upstream/Blo
 - **Root cause:** Independent opening-only focus handlers; no shared panel focus lifecycle.
 - **Fix:** Shared focus handling captures ancestry before rows disappear, adds explicit Shield close, Escape/Tab/Shift+Tab, visible-control recovery and F6/address escape route. Find now returns to its toolbar control consistently with other panels.
 - **Verification:** Automated PASS: complete native keyboard order, forward/reverse wrapping, visible focus rings/scroll, Escape and every close button return, Ask checkbox, import confirmation/cancel/removal and history cancellation recovery, F6/Ctrl+L at five scales. Final full `npm test` PASS (398 checks); started audio/document and Shield unchanged. Screen-reader manual verification remains NOT RUN.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `03d892c`.
 
 ## BUG-025 — Late command responses overwrite newer browser UI state
 

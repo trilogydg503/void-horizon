@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-031**
+**Next free ID: BUG-033**
 
 ## Open bug summary
 
@@ -10,16 +10,65 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: BUG-004 close sequencing (Codex, 2026-10-11). The original implementation
-and a defer-only experiment reproduce the lost second close. The native fix passes
-5 targeted checks and ten consecutive stress launches (240 rapid Stay→Leave cycles).
-Typecheck/lint/build and full `npm test` PASS, exit 0, 438 checks; BUG-004 is
-Verified/Closed. BUG-021 remains upstream/Blocked. The prior single 2,077 ms benchmark
-observation remains documented in `docs/PERFORMANCE.md`; no recurrence observed.
-Next free ID BUG-031.
+Last review: private-window controls (Codex, 2026-10-11). BUG-031 session retention and
+BUG-032 overlapping window-close completion are Verified/Closed. Typecheck/lint/build
+and final full `npm test` PASS, exit 0, 451 checks. Private suite 12/12; strengthened
+beforeunload suite 5/5 and ten consecutive stress launches (240 rapid Stay→Leave cycles).
+BUG-004 remains closed; BUG-021 remains upstream/Blocked. Next free ID BUG-033.
 
 
 ---
+
+## BUG-032 — Tab close resolves before overlapping window Stay completes
+
+- **Severity:** Medium (immediate repeated window close can be lost)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-11, full private-window milestone regression
+- **Environment/build:** Windows 11 / Electron 44.7.0; incoming `af3d979` plus private controls
+- **Reproduction:** Overlap a tab close and native window close, choose Stay; immediately
+  overlap another tab/window close with Leave.
+- **Expected:** The first close command completes after window cancellation settles;
+  the subsequent Leave destroys the tab/window without creating a replacement tab.
+- **Actual/evidence:** Full `npm test` exits 1 in `test:beforeunload`: timed out at
+  `tab close and window close Leave`. Trace proves prompt 53 chose Leave, native
+  completion was true and contents were destroyed, but the window stayed alive.
+  A standalone rerun passes, establishing an intermittent window-level race.
+- **Affected files:** `src/main/browser-shell.ts`, `test/beforeunload/run.ts`.
+- **Root cause:** The tab command can settle while the overlapping `closeAll()`
+  continuation still owns `closing`; an immediate window-close event is ignored.
+- **Fix:** Track the window-close promise and join it before resolving overlapping
+  tab close commands. Strengthen the regression by removing the renderer round-trip
+  between completed Stay and immediate Leave; no timing delay or forced close added.
+- **Verification:** Full-suite failure and passing standalone comparison recorded;
+  fixed typecheck/lint/build PASS. Strengthened native suite 5/5; ten consecutive
+  launches PASS (240 immediate tab Stay→Leave cycles plus window races per run).
+  Final full `npm test` PASS, exit 0, 451 checks. Manual prompt appearance NOT RUN.
+- **Fixing commit(s):** Pending.
+
+## BUG-031 — Private disposal retains request/download handlers and site exceptions
+
+- **Severity:** Medium (private lifecycle retention in process memory)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-11, private-window implementation inspection
+- **Environment/build:** Windows 11 Pro 10.0.26300; Electron 44.7.0; incoming `af3d979`
+- **Reproduction:** Create a private fixture profile, add one site exception, call
+  `disposePrivateProfile()` with no live contents; inspect handlers/exceptions/registry.
+- **Expected:** Retired session has no app request/download listeners or site exceptions.
+- **Actual/evidence:** Native baseline exits 1: `download handlers=1 exceptions=1
+  pipelineInstalled=true`; the handler-count assertion fails (1 versus 0).
+- **Affected files:** `src/main/profiles.ts`, `downloads.ts`, `shield/pipeline.ts`,
+  `shield/exceptions.ts`; new private-window regression.
+- **Root cause:** Storage clearing alone did not unregister app session handlers.
+  Electron retains in-memory sessions until process exit, keeping those references alive.
+- **Fix:** Wait for all private session contents to be destroyed, keep Shield active
+  through storage/cache clearing, then unregister download handlers/request hooks and
+  clear records/exceptions/observers. A real request during cleanup stays blocked.
+  Final app exit waits for this cleanup. Never reuse retired private partitions.
+- **Verification:** Native baseline changes to `download handlers=0 exceptions=0
+  pipelineInstalled=false`, exit 0. New private regression PASS 12/12 including
+  actual storage removal, protected cleanup request and six repeated destruction cycles.
+  Typecheck/lint/build and final full `npm test` PASS, exit 0, 451 checks.
+- **Fixing commit(s):** Pending.
 
 ## BUG-030 — Raw performance samples fail type-aware lint
 

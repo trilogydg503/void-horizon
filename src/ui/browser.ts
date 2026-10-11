@@ -25,8 +25,13 @@ function render(state: BrowserState): void {
   const before = panelFocus.capture();
   const tabChanged = current !== undefined && current.activeId !== state.activeId;
   current = state;
+  const privateWindow = state.profile === 'private';
+  document.title = privateWindow ? 'VOID HORIZON — Private window' : 'VOID HORIZON';
+  element('private-indicator').hidden = !privateWindow;
+  element('private-note').hidden = !privateWindow;
+  element('new-private-window').hidden = !state.privateWindowsAvailable;
   document.documentElement.classList.toggle('page-fullscreen', state.fullscreen.pageId !== null);
-  element('fullscreen-origin').textContent = `${state.fullscreen.origin} · Fullscreen · Esc to exit`;
+  element('fullscreen-origin').textContent = `${privateWindow ? 'Private · ' : ''}${state.fullscreen.origin} · Fullscreen · Esc to exit`;
   element('fullscreen-origin').title = state.fullscreen.origin;
   element('fullscreen-toggle').textContent = state.fullscreen.window ? 'Exit window fullscreen (F11)' : 'Window fullscreen (F11)';
   const active = state.tabs.find((tab) => tab.id === state.activeId);
@@ -63,7 +68,7 @@ function render(state: BrowserState): void {
   element('security').textContent = active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS' : 'New tab';
   element('open-saved').hidden = !active?.deferred;
   element('saved-tab-note').hidden = !active?.deferred;
-  element('welcome-title').textContent = active?.deferred ? 'Your tab is ready.' : 'Room to explore.';
+  element('welcome-title').textContent = active?.deferred ? 'Your tab is ready.' : privateWindow ? 'Your private horizon.' : 'Room to explore.';
   element('real-url').textContent = active?.url ?? '';
   element('real-url').title = active?.url ?? '';
   element('message').textContent = state.message;
@@ -168,7 +173,7 @@ element('navigation').addEventListener('submit', (event) => {
   if (current?.activeId) drafts.delete(current.activeId);
   void command({ action: 'navigate', input: address.value });
 });
-for (const action of ['back', 'forward', 'reload', 'stop', 'new-tab'] as const)
+for (const action of ['back', 'forward', 'reload', 'stop', 'new-tab', 'new-private-window'] as const)
   element(action).addEventListener('click', () => { void command({ action }); });
 element<HTMLSelectElement>('provider').addEventListener('change', (event) => {
   const provider = (event.target as HTMLSelectElement).value;

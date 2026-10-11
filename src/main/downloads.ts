@@ -33,6 +33,7 @@ export class DownloadManager {
   private readonly entries = new Map<number, Entry>();
   /** Owners with an open Save As dialog: one at a time per window. */
   private readonly dialogs = new Set<number>();
+  private readonly onWillDownload: (event: Electron.Event, item: DownloadItem, contents: WebContents) => void;
   private nextId = 1;
   private ask = false;
   /** Last folder chosen in Save As; this run and profile session only. */
@@ -44,8 +45,8 @@ export class DownloadManager {
     return manager;
   }
 
-  private constructor(session: Session, private readonly kind: 'normal' | 'private') {
-    session.on('will-download', (event, item, contents) => {
+  private constructor(private readonly session: Session, private readonly kind: 'normal' | 'private') {
+    this.onWillDownload = (event, item, contents) => {
       const owner = contents && !contents.isDestroyed()
         ? [...this.owners].find(([, candidate]) => candidate.owns(contents.id)) : undefined;
       // Unregistered contents (including trusted UI) never get a filesystem destination.
@@ -107,7 +108,16 @@ export class DownloadManager {
       entry.cleanup = cleanup;
       item.on('updated', updated); item.once('done', done); handlers.changed();
       this.pump(ownerId);
-    });
+    };
+    session.on('will-download', this.onWillDownload);
+  }
+
+  /** Retire a private session only after all window owners have unregistered. */
+  dispose(): void {
+    if (this.kind !== 'private' || this.owners.size) throw new Error('Close private download owners before disposal');
+    this.session.off('will-download', this.onWillDownload);
+    managers.delete(this.session); this.entries.clear(); this.dialogs.clear();
+    this.lastFolder = undefined; this.ask = false;
   }
 
   /** "Ask where to save each file" for this profile session; downloads already started keep their mode. */

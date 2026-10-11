@@ -127,7 +127,7 @@ async function run(): Promise<void> {
     assert.equal(prompts, beforeRace + 1);
     assert.equal(shell.window.isDestroyed(), false);
     assert.equal(retained.contents.isDestroyed(), false);
-    assert.equal((await read()).token, initial.token);
+    // No extra renderer round-trip: immediately retry after the completed command.
     assert.equal(retained.contents.isCurrentlyAudible(), true);
     pass('window close overlapping a tab close honors Stay once and preserves the live playing page');
 

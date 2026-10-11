@@ -1,9 +1,9 @@
 /** VOID HORIZON — trusted browser shell with the bundled Horizon Shield baseline. */
 import path from 'node:path';
-import { app, dialog, session } from 'electron';
+import { app, BaseWindow, dialog, session } from 'electron';
 import { applyAppHardening } from './hardening';
 import { BookmarkStore } from './bookmarks';
-import { BrowserShell } from './browser-shell';
+import { BrowserWindows } from './browser-windows';
 import { HistoryStore } from './history';
 import { SessionStore } from './session-restore';
 import { applyShieldPreferences, PreferenceStore } from './preferences';
@@ -21,7 +21,7 @@ import { registerUiScheme } from './ui-protocol';
 // before it loads filter lists or preferences or opens any session.
 const target = launchTarget(process.argv, app.isPackaged);
 const primary = app.requestSingleInstanceLock(forwardedLaunch(target));
-let shell: BrowserShell | undefined;
+let windows: BrowserWindows | undefined;
 const pending: (string | undefined)[] = [];
 
 if (primary) {
@@ -30,7 +30,7 @@ if (primary) {
   app.on('second-instance', (_event, _argv, _directory, data) => {
     // Untrusted: an exact shape and the address bar's own parsing (launch.ts).
     const forwarded = parseForwardedLaunch(data).target;
-    if (shell) void shell.reveal(forwarded).catch(() => undefined);
+    if (windows) void windows.revealNormal(forwarded).catch(() => undefined);
     else if (pending.length < 8) pending.push(forwarded);
   });
 }
@@ -63,18 +63,21 @@ async function main(): Promise<void> {
     cache: new FilterCache(cacheDir), transport: electronTransport(session.fromPartition('horizon-list-updates')),
     records: startup.records, bundled: startup.bundled, updatedAt: startup.updatedAt,
     available: startup.status.state === 'active', startupNotice: startup.cacheNotice, strictError: startup.strictError,
-    apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => shell?.refresh(),
+    apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => windows?.refreshNormal(),
   });
-  const opened = new BrowserShell(root, profile, startup.status, preferences, updater, library, savedSession);
-  await opened.open(target);
-  shell = opened;
-  // Launches that arrived during startup are handled once the window exists.
-  for (const forwarded of pending.splice(0)) await opened.reveal(forwarded);
+  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, library, savedSession,
+    cleanupFailed: () => dialog.showErrorBox('VOID HORIZON', 'Private-window cleanup could not finish. Close VOID HORIZON to discard its in-memory session. Saved downloads remain.'),
+  });
+  await windows.revealNormal(target);
+  // Launches always target normal browsing, even if only private windows remain.
+  for (const forwarded of pending.splice(0)) await windows.revealNormal(forwarded);
 }
 
 if (!primary) app.quit();
 else {
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => {
+    void (windows?.settleClosures() ?? Promise.resolve()).then(() => { if (BaseWindow.getAllWindows().length === 0) app.quit(); });
+  });
   void main().catch((error: unknown) => {
     console.error('[VOID HORIZON] startup failed', error);
     app.exit(1);

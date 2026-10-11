@@ -6,7 +6,7 @@ export const STATE_CHANNEL = 'horizon:state';
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
+  | { action: 'state' | 'new-private-window' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
   | { action: 'inspector-open'; open: boolean }
   | { action: 'inspector-pause'; paused: boolean }
   | { action: 'inspector-clear' }
@@ -98,6 +98,8 @@ export interface BookmarkImportState {
 }
 export interface FullscreenState { window: boolean; pageId: number | null; origin: string }
 export interface BrowserState {
+  profile: 'normal' | 'private';
+  privateWindowsAvailable: boolean;
   /** Monotonic per-window snapshot order, in-memory only. */
   revision: number;
   inspector: InspectorState;
@@ -128,7 +130,7 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
+    case 'state': case 'new-private-window': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'inspector-clear':

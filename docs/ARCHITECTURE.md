@@ -1,8 +1,65 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3h trusted HTTPS verification** (2026-10-11). This document records only what
+> Status: **Phase 3i private-window controls** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3i private-window controls (Codex, 2026-10-11)
+
+`BrowserWindows` owns one normal shell and independent private shells, each with a
+new nonpersistent partition. The production toolbar and Ctrl+Shift+N invoke a strict,
+sender-bound command with no partition/path/URL payload. Private shells receive no
+preference, library, session-restore or list-updater store. Each starts blank with
+Balanced protection, empty exceptions and default search/download choices. A private
+badge/native title and fullscreen origin strip identify the context. Normal forwarded
+launches reopen/reveal normal browsing, even while private windows keep running.
+
+Protection attaches before any navigation. The current validated Balanced/Strict
+engine catalog seeds each private pipeline without copying mode, exceptions, counters
+or observers. Engine assets contain public rules; personal state stays scoped. Existing
+private windows keep their initial catalog; updates/rollback are normal-window controls
+and newly opened private windows get the new catalog. Sixteen open/closing private
+windows is the admission limit. There is no private-session restore.
+
+Private close uses the existing beforeunload path. On window closure the manager waits
+for all session webContents (including popups) to be destroyed before clearing storage.
+Final window-all-closed waits for cleanup and rechecks live windows before quitting.
+This follows [Electron BaseWindow ownership](https://github.com/electron/electron/blob/main/docs/api/base-window.md):
+window closure alone does not establish view destruction. [Session APIs](https://www.electronjs.org/docs/latest/api/session)
+provide in-memory partitions and explicit storage/cache/auth/resolver clearing; Electron
+retains session objects until exit. Cleanup errors show a static local error explaining
+that app exit discards the in-memory session; saved downloads remain.
+
+BUG-031 previously retained one download handler, the request pipeline and a site
+exception after disposal. The failing native baseline reported `1 / true / 1` and
+exited 1. Disposal now unregisters private download ownership/handlers and request hooks,
+clears retained download records/folder and exceptions/observers after clearing storage.
+Shield remains attached throughout asynchronous storage/service-worker/cache cleanup;
+the regression issues a real blocked fixture request during cache clearing to prove it.
+The same baseline reports `0 / false / 0`. Live-content disposal remains refused.
+
+`test/private/run.ts` exercises native controls and production window ownership with
+server-observed cold/popup blocks and cosmetics, cookies/local storage/IndexedDB/Cache
+Storage/service-worker isolation and removal, private defaults, owner-bound IPC,
+normal-file immutability, saved downloads, Stay/Leave and advancing unchanged audio,
+normal reopening and six repeated force-destroy cycles. Minimum-size UI at the current
+200% Windows scale is captured and inspected. Beforeunload choices are stubbed. The
+test reuses a retired session only to prove storage removal; production never reuses it.
+No owner profile, downloads, OS settings or credentials are used. Manual prompt appearance,
+screen readers, mixed-monitor DPI, packaging, suspend/resume and DRM remain NOT RUN.
+Private mode does not hide network traffic or remove saved files/origin metadata.
+
+BUG-032 surfaced in the full-suite overlapping tab/window Stay→Leave test: tab
+cancellation completed before the window's `closeAll()` continuation. The next
+window-close event could be dropped as still in-flight, leaving a window alive after
+Leave. Shell close commands now join the window-close completion before returning.
+The regression retries immediately without an intervening renderer round-trip; concurrent
+requests still share a prompt and no forced close/reload or production timeout is added.
+
+Automated PASS: typecheck/lint/build; private suite 12/12; strengthened beforeunload
+5/5 plus ten consecutive stress launches. Final full `npm test` PASS, exit 0,
+451 checks (119 unit, 87 spike with zero inconclusive, 245 other native checks).
+BUG-031 and BUG-032 are Verified/Closed; manual/environment gaps above remain NOT RUN.
 
 ## BUG-004 tab-close completion (Codex, 2026-10-11)
 
@@ -418,12 +475,13 @@ including one after a clean `npm ci`).
   Phase 3f labels unavailable/withheld information explicitly.
 - **Not implemented:**
   third-party cookie policy, scheduled list updates, permission grant controls,
-  private-window UI and packaged release verification. History/bookmarks and dormant
+  packaged release verification. Private-window controls are implemented in Phase 3i;
+  history/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
   covered by tests. Popups open as foreground tabs whatever the disposition.
-- **Private profile storage:** cookies verified gone. Other storage types are cleared by
-  `clearStorageData()` but not individually verified. Electron keeps the in-memory
+- **Private profile storage:** cookies, local storage, IndexedDB, Cache Storage and
+  service workers individually verified gone by Phase 3i. Electron keeps the in-memory
   session object until app exit.
 - **Media:** Phase 3b verifies native/window and top-frame fullscreen, VP8/Opus decoding,
   audio/background/minimize/restore/teardown. Other codecs, DRM, physical suspend/resume

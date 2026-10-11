@@ -60,6 +60,9 @@ export async function disposePrivateProfile(profile: BrowsingProfile): Promise<v
   await profile.session.clearCache();
   await profile.session.clearAuthCache();
   await profile.session.clearHostResolverCache();
+  // Keep request protection active while service workers/storage are being cleared.
+  profile.downloads.dispose();
+  profile.pipeline.uninstall();
 }
 
 function protect(kind: ProfileKind, partition: string, shield: HorizonShield): BrowsingProfile {

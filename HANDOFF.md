@@ -1,5 +1,79 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 17 (Codex): Phase 3i private-window controls
+
+- **Branch:** `main`; nothing pushed. Incoming clean HEAD `af3d979`; no owner edits.
+  Implementation hash will be recorded after the milestone commit in the ensuing docs
+  commit. Final verification is complete; current tree contains only this session's changes.
+- **Toolchain:** Windows 11 Pro 10.0.26300; Node 24.19.0, npm 11.17.0,
+  Git 2.55.0.windows.3, Python 3.14.7; Electron 44.7.0 / Chromium 152.0.7977.130 /
+  embedded Node 24.21.0. Repository-local identity verified as `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`. Root AGENTS only; shared docs/source/lockfile reviewed.
+  Approved native Electron/Git access is used when the restricted environment blocks
+  sandbox startup or metadata writes; no ACL or OS security settings are changed.
+- **Delivered:** `Private +` and Ctrl+Shift+N from trusted UI/website views; private
+  badge/native title/fullscreen identity and an honest new-tab disclosure. Each window
+  has an independent protected in-memory session, blank startup and default Balanced,
+  empty exceptions, DuckDuckGo and Ask off. No normal prefs/library/restore/updater
+  store is passed. Downloads and inspector are window-scoped; saved files remain.
+- **Lifecycle:** new `src/main/browser-windows.ts` owns normal/private shells, caps
+  open/closing private windows at sixteen, waits for every session contents destruction
+  before disposal and lets final app exit await cleanup. Closing normal leaves private
+  browsing running; forwarded launches always reopen/reveal normal dormant tabs.
+  Private windows get the current validated list catalog when opened; existing private
+  windows keep their snapshot. Normal controls perform list checks/rollback.
+- **Defects:** BUG-031 native red baseline retained `download handlers=1 exceptions=1
+  pipelineInstalled=true`; repaired disposal gives `0 / 0 / false`. Download handlers,
+  retained records/folder, request hooks, exceptions and observers are retired after
+  storage/cache/auth/resolver clearing; Shield remains active throughout cleanup.
+  A real fixture request during cache clearing verifies that boundary. BUG-032 emerged in full `npm test`: overlapping
+  tab/window Stay→Leave destroyed the tab but left the window alive. Tab commands now
+  join the window-close promise. The regression retries without a renderer round-trip.
+  No close timeout, forced form discard, reload or play/pause/seek was introduced.
+- **Files:** shared command/state types; browser shell, window manager, profiles,
+  download manager and Shield pipeline/exceptions; trusted HTML/CSS/renderer;
+  `test/private/run.ts`, one exact-command unit regression and strengthened beforeunload
+  race check; `package.json` test chain; README, architecture and tracker. Atomic
+  newline-preserving scripts: `tools/patches/private_windows.py` (32 hunks) and
+  `BUG-032_window_close_completion.py` (5); `private_retirement_order.py` (1) records
+  the final protected cleanup order. No dependency/lockfile/icon/filter changes.
+- **Exact verification — automated PASS:** baseline and final code `npm run typecheck`, `npm run lint`,
+  `npm run build` PASS. `npm run test:private` 12/12 PASS; six repeated destruction
+  cycles per run. Fixed `for ($windowCloseRun = 1; $windowCloseRun -le 10; $windowCloseRun++) { npm run test:beforeunload; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }`
+  PASS exit 0: 240 immediate Stay→Leave cycles plus concurrent/form/audio/window checks.
+  First full `npm test` exited 1 at the newly logged BUG-032. After the window fix,
+  full suite PASS 451; final cleanup-order improvement and actual blocked cleanup-request
+  regression then passed targeted checks and a second full `npm test`, exit 0:
+  **119 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 5 beforeunload, 12 private,
+  13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 9 restore, 8 page tools,
+  13 media, 15 import, 15 Save As, 70 accessibility, 10 inspector, 14 HTTPS, 6 instance
+  — 451 total**. Expected negative-control IPC/CSP/certificate refusals are not failures.
+  All three patch replays PASS, 0 applied / 32+5+1 present; `git diff --check` PASS.
+  BUG-031 and BUG-032 Verified/Closed; implementation hashes recorded after commit.
+- **Evidence/safety:** actual server-observed cold/popup blocking and cosmetics;
+  separate cookies/local storage/IndexedDB/Cache Storage/service workers and explicit
+  cleared-session probe; unchanged normal app files, separate defaults/IPC/downloads,
+  Stay/Leave and advancing normal/private audio; normal reopening and minimum-size UI.
+  `private-preview.png` visually inspected at actual 200% scale: private identity and
+  launch controls readable/reachable. Windows rounds requested 640×400 content to
+  641×401 DIP here. Private fixture profiles/downloads under `%TEMP%\void-horizon-private-*`;
+  ignored `test-results\private-results.json` and fixture-only full-suite log/capture.
+  Retired-session reuse exists solely in the test probe; production never reuses it.
+  No owner/Brave profile, Downloads, credentials, clipboard, OS certificates/proxy/DNS,
+  default browser, shortcut or remote repository touched. No user edits left untouched.
+- **Limits:** Electron retains empty in-memory session objects until process exit;
+  private mode does not hide network traffic or remove saved files/origin metadata.
+  Beforeunload choices are stubbed. Manual native prompts, screen readers, physical
+  suspend/resume, mixed-monitor DPI, real-service DRM/media and packaging NOT RUN.
+  Default-deny permissions retain existing active fullscreen/gesture clipboard exceptions;
+  third-party-cookie protection unsupported/unverified. BUG-021 remains Blocked/upstream.
+  Next free ID **BUG-033**. No daily-driver recommendation or anonymity claim.
+- **Next concrete task:** scheduled filter updates with the existing validated atomic
+  update/rollback path. Acceptance: bounded schedule/backoff, accurate last-success/error
+  status, no page reload or playback interruption, failed/malformed/offline updates keep
+  last-known-good protection, deterministic timer/update regressions and full checks.
+  Permission grant controls and packaged release verification remain separate slices.
+
 ## 2026-10-11 — Session 16 (Codex): BUG-004 completed beforeunload cancellation
 
 - **Branch:** `main`; nothing pushed. **Latest implementation HEAD:** `8999c37`

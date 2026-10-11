@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3h development preview — trusted HTTPS verification.** Tabs, address/search
+> **Status: Phase 3i development preview — private-window controls.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -26,6 +26,8 @@ tracker blocking (**Horizon Shield**).
 > ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)); they are not a Brave comparison.
 > HTTPS/WSS fixture checks now verify blocking, isolation, private storage, restore and
 > certificate refusal with trust scoped to disposable test sessions.
+> **Private + / Ctrl+Shift+N** opens a visibly private window with its own in-memory
+> session. Closing it clears site storage and session handlers; saved downloads remain.
 > Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -72,7 +74,8 @@ tracker blocking (**Horizon Shield**).
 - Cosmetic element hiding (CSS only, top-level frame only; no scriptlets)
 - A single policy pipeline owning all `webRequest` hooks, so diagnostics cannot replace
   blocking
-- Private profiles: in-memory, isolated cookies, cleared on dispose
+- Private windows: toolbar / Ctrl+Shift+N, visible private badge/title, independent
+  in-memory sessions and choices, protected popups, storage cleared after contents close
 - Popups: unsolicited ones denied; user-initiated ones open as tabs with `window.opener`
   kept
 - Navigation policy: website tabs cannot navigate to `file:`, `chrome:` and similar
@@ -115,6 +118,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:spike` | Electron end-to-end spike against the local fixture server, after a build. Opens a window for about a minute. |
 | `npm run test:shell` | Real Electron shell regressions against local fixtures, after a build |
 | `npm run test:beforeunload` | Native rapid Stay→Leave via main/IPC, concurrent closes, unsaved form/audio continuity, window-close races and listener disposal, after a build |
+| `npm run test:private` | Native private launcher/shortcut, first-request/popup protection, separate storage/choices/downloads, Stay/Leave/audio, handler cleanup, normal-window reopening and minimum-size identity, after a build |
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
@@ -129,7 +133,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
-| `npm test` | Build + unit + spike + shell + beforeunload + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
+| `npm test` | Build + unit + spike + shell + beforeunload + private + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
@@ -195,12 +199,14 @@ the front and exits the new process before it loads lists, preferences or any pr
 data. An address given to that launch opens in the running window. It reuses an
 untouched new tab or opens a new one, and it is parsed exactly like address-bar input,
 so HTTPS preference, search and the `.onion`/`.i2p` explanation all apply. Nothing
-replaces a page you already have open.
+replaces a page you already have open. Launches always target normal browsing. If only
+private windows remain, the launch opens a normal window with dormant normal saved tabs.
 
 | Shortcut | Control |
 | --- | --- |
 | Ctrl+L / Alt+D / F6 | Close any panel, focus and select address |
 | Ctrl+T / Ctrl+W | New / close current tab |
+| Ctrl+Shift+N / Private + | Open a new private window from either kind of window |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+1…8 / Ctrl+9 | Numbered tab / last tab |
 | Alt+Left / Alt+Right | Back / forward |
@@ -325,11 +331,40 @@ first-request blocking are checked throughout.
 `npm start` uses Electron's default user-data folder, named after `productName`:
 `%APPDATA%\VOID HORIZON` (verified), outside the repository. The normal profile is the
 `persist:horizon` partition. Private profiles are in-memory only.
-Private windows have no user-facing command yet; automated spike, download, preference,
-library and restore suites verify their isolation. Profile files: `preferences.json` (see "Saved preferences"),
+Use **Private +** or **Ctrl+Shift+N** (see below). Normal profile files: `preferences.json` (see "Saved preferences"),
 `bookmarks.json` and `history.json` (see "Bookmarks and history"), and `filters\` (see
 "List updates"), plus `session.json` (see "Session restore"). Saved downloads
-would remain on disk; private mode cannot hide traffic from websites, networks or ISPs.
+remain on disk; private mode cannot hide traffic from websites, networks or ISPs.
+
+## Private windows
+
+Each **Private + / Ctrl+Shift+N** opens a blank window with a **Private** badge and
+native title. Its tabs and user-clicked popups share that window's own in-memory
+session; separate private windows do not share cookies or site storage. Up to sixteen
+private windows may be open or completing cleanup at once.
+
+- New private windows start with Balanced Shield, no site exceptions, DuckDuckGo and
+  Ask where to save off. They do not read normal saved choices, bookmarks, history or
+  restored tabs. Choices and request-inspector entries stay within that private window.
+- Shield is attached before navigation, using the current validated Balanced/Strict
+  list set. List checks/rollback are available in the normal window only. Existing
+  private windows keep the list set they opened with; a new private window gets updates.
+- Closing a private window honors unsaved-page **Stay / Leave**. Stay keeps its document,
+  data and started audio. Leave destroys contents, cancels active downloads, clears
+  cookies, local storage, IndexedDB, Cache Storage, service workers and browser caches,
+  and removes app request/download handlers and site exceptions before final app exit.
+  Electron retains the empty in-memory session object until process exit. Private tabs
+  never restore. Closing the normal window leaves private windows running.
+- **Saved downloads remain on disk**, including Windows origin metadata. Private mode
+  does not hide traffic from websites, your network or ISP. Permissions remain default
+  deny with the existing fullscreen/clipboard exceptions. No third-party-cookie switch
+  or anonymity claim is provided.
+
+`npm run test:private` uses disposable `%TEMP%\void-horizon-private-*` profiles and
+download folders, never the owner profile or Downloads. It checks actual server requests,
+stored data, cleanup, ownership and advancing audio. Beforeunload choices are stubbed;
+manual dialog appearance, packaged Windows, suspend/resume and mixed-monitor DPI remain
+NOT RUN. Results: `test-results\private-results.json`; UI capture: `private-preview.png`.
 
 ## Session restore
 
@@ -457,7 +492,7 @@ covers the very first request. Changing a choice never reloads a page.
 Permissions remain default-deny except active top-frame web fullscreen and gesture-gated
 sanitized clipboard write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
 blocking is unsupported/unverified; no working switch is advertised.
-Downloads are managed as described below. Private-window controls remain planned.
+Downloads are managed as described below; private windows have independent records.
 
 ## Downloads
 
@@ -690,6 +725,18 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Private-window milestone (Codex, 2026-10-11): typecheck/lint/build PASS; native
+`npm run test:private` **12/12**, strengthened `npm run test:beforeunload` **5/5**
+and ten consecutive stress launches PASS. Final full `npm test` PASS, exit 0,
+**451 checks**: 119 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 5 beforeunload,
+12 private, 13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 9 restore,
+8 page tools, 13 media, 15 import, 15 Save As, 70 accessibility, 10 inspector,
+14 HTTPS and 6 instance. BUG-031 private handler/exception retention and BUG-032
+overlapping window-close completion are Verified/Closed. Private storage is actually
+removed; Shield remains active during asynchronous cleanup. Private UI capture at the
+minimum size/200% Windows scaling was visually inspected. Manual prompts, screen readers,
+mixed-monitor DPI, physical suspend/resume, real-service DRM and packaging remain NOT RUN.
 
 BUG-004 (Codex, 2026-10-11): original close sequencing reproduced a lost second
 close on cycle 0; yielding the prompt event alone still failed on cycle 2. The fix

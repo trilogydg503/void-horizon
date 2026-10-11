@@ -30,6 +30,7 @@ export class BrowserShell {
   private readonly messages = new Map<number, string>();
   private provider: SearchProvider = 'duckduckgo';
   private closing = false;
+  private windowClose: Promise<void> | undefined;
   private initializing = true;
   private readonly unregister: () => void;
   private readonly inspector: RequestInspector;
@@ -49,14 +50,14 @@ export class BrowserShell {
   private readonly downloadOwner: number;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void> } = {}) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
     if (savedSession !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved tabs');
     this.inspector = new RequestInspector(profile.kind === 'private');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
-    this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
+    this.window = new BaseWindow({ title: profile.kind === 'private' ? 'VOID HORIZON — Private window' : 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
     this.downloadOwner = this.window.id;
     const uiSession = session.fromPartition(`horizon-ui-${this.window.id}`);
     installUiProtocol(uiSession, root);
@@ -88,11 +89,11 @@ export class BrowserShell {
       if (this.closing) return;
       this.saveTabs(); this.savedSession?.flush();
       this.closing = true;
-      void this.tabs.closeAll().then(() => {
+      this.windowClose = this.tabs.closeAll().then(() => {
         this.closing = false;
         if (this.tabs.all.length === 0) this.window.destroy();
         else { this.saveTabs(); this.savedSession?.flush(); }
-      });
+      }).finally(() => { this.closing = false; this.windowClose = undefined; });
     });
     this.window.on('closed', () => {
       this.bookmarkImporter?.dispose(); this.inspector.dispose();
@@ -134,7 +135,7 @@ export class BrowserShell {
     const panel = this.openPanel();
     this.inspector.retain(new Set(this.tabs.all.map((tab) => tab.id)));
     return {
-      revision: ++this.stateRevision,
+      revision: ++this.stateRevision, profile: this.profile.kind, privateWindowsAvailable: this.windows.openPrivate !== undefined,
       inspector: this.inspector.state(),
       fullscreen: this.tabs.fullscreen.state(),
       bookmarkImport: this.bookmarkImporter?.state() ?? null,
@@ -168,6 +169,9 @@ export class BrowserShell {
     if (command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
     switch (command.action) {
       case 'state': break;
+      case 'new-private-window':
+        if (!this.windows.openPrivate || this.closing || this.window.isDestroyed()) throw new Error('Private window cannot be opened now');
+        await this.windows.openPrivate(); break;
       case 'fullscreen-toggle': this.setPanel(false); this.tabs.fullscreen.toggleWindow(); break;
       case 'fullscreen-exit': this.tabs.fullscreen.escape(); tab?.contents.focus(); break;
       case 'page-tools-panel': {
@@ -190,6 +194,9 @@ export class BrowserShell {
         if (command.action === 'activate') this.tabs.activate(command.id);
         else {
           await this.tabs.closeTab(command.id);
+          // A tab Stay is not completion of an overlapping window close. Join its
+          // continuation so the next explicit close cannot be dropped as in-flight.
+          await this.windowClose;
           // A window close may have started while this tab unloaded; never reopen into it.
           if (!this.tabs.all.length && !this.closing && !this.window.isDestroyed()) this.tabs.createTab(this.profile);
         }
@@ -431,7 +438,8 @@ export class BrowserShell {
       this.publish(); return true;
     }
     if (key === 'f6' && !input.control && !input.alt && !input.meta || ctrl && key === 'l' || input.alt && key === 'd') { this.setPanel(false); this.publish(); this.focusAddress(); return true; }
-    if (ctrl && key === 'j') command = { action: 'downloads-panel', open: this.openPanel() !== 'downloads' };
+    if (ctrl && input.shift && key === 'n') command = { action: 'new-private-window' };
+    else if (ctrl && key === 'j') command = { action: 'downloads-panel', open: this.openPanel() !== 'downloads' };
     else if (ctrl && key === 'h') command = { action: 'history-panel', open: this.openPanel() !== 'history' };
     else if (ctrl && input.shift && key === 'o') command = { action: 'bookmarks-panel', open: this.openPanel() !== 'bookmarks' };
     else if (ctrl && key === 'd' && this.library && this.tabs.active) command = { action: 'bookmark-toggle', id: this.tabs.active.id };

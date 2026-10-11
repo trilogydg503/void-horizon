@@ -25,6 +25,8 @@ export class SiteExceptions {
     this.sites.add(site);
   }
 
+  clear(): void { this.sites.clear(); }
+
   get size(): number {
     return this.sites.size;
   }

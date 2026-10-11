@@ -77,6 +77,15 @@ export class PolicyPipeline {
     this.catalog = { balanced: { shield: this.shield, status: this.currentStatus }, strict };
   }
 
+  /** Seed independent Balanced/Strict choices from the current validated list set.
+   * Never copy mode, exceptions, counters, observers or personal preferences.
+   */
+  copyProtectionTo(target: PolicyPipeline): void {
+    if (this.catalog === undefined) return; // Fixture-only profiles have no catalog.
+    target.shield = this.catalog.balanced.shield;
+    target.configureModes(this.catalog.balanced.status, this.catalog.strict);
+  }
+
   get protectionStatus(): ShieldStatus | undefined { return this.currentStatus; }
 
   setMode(mode: ShieldMode): void {
@@ -123,6 +132,7 @@ export class PolicyPipeline {
     this.session.webRequest.onHeadersReceived(null);
     this.observers.clear();
     this.modeObservers.clear();
+    this.exceptions.clear();
     installed.delete(this.session);
   }
 

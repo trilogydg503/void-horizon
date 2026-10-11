@@ -38,8 +38,12 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
-2026-10-11 latest verification: typecheck/lint/build PASS, **550/550 source checks**
-and **29/29 rebuilt Windows package checks** PASS. BUG-048/049/050/051 are Verified/Closed.
+2026-10-11 latest verification: typecheck/lint/build PASS, **564/564 source checks**
+and **30/30 rebuilt Windows package checks** PASS. The first YouTube slice adds
+hostname CSS inside owned frames and evidence for supported YouTube rules.
+**BUG-053 remains Investigating:** in-player ads are unresolved, and the isolated
+signed-out live probe was inconclusive. [Details and manual test](docs/YOUTUBE-ADS.md).
+BUG-048/049/050/051 are Verified/Closed.
 Launch the rebuilt [VOID HORIZON executable](release/0.0.1/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
 
@@ -101,7 +105,8 @@ Release acceptance also requires the remaining manual gates. Evidence is in
   its first navigation. Covers subresources, subframes, redirects, WebSockets and
   service-worker fetches. `$third-party`/`domain=` rules are judged against the
   requesting document's origin, not the page-controlled referrer.
-- Cosmetic element hiding (CSS only, top-level frame only; no scriptlets)
+- Cosmetic element hiding: top-frame CSS plus hostname CSS in owned HTTP(S) frames;
+  no scriptlets. See the [YouTube investigation](docs/YOUTUBE-ADS.md).
 - A single policy pipeline owning all `webRequest` hooks, so diagnostics cannot replace
   blocking
 - Private windows: toolbar / Ctrl+Shift+N, visible private badge/title, independent
@@ -154,6 +159,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:private` | Native private launcher/shortcut, first-request/popup protection, separate storage/choices/downloads, Stay/Leave/audio, handler cleanup, normal-window reopening and minimum-size identity, after a build |
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
+| `npm run test:youtube` | Real YouTube rule checks plus loopback page/frame CSS, ad-break server evidence, normal/private/restore/SPA/exception/list/audio regressions; does not prove live player-ad prevention |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
 | `npm run test:launcher` | Guarded Windows fixture shortcut with a fresh TEMP profile; rejects unsafe arguments before launch, verifies real launch, idle history pruning and normal window close; never changes the real desktop shortcut |
@@ -802,12 +808,18 @@ on one NTFS volume).
   downloaded. Private windows say they keep the lists active when they opened.
 - What it does: network blocking cancels matching requests before they are sent
   (including subframes, redirects, WebSockets and service-worker fetches). Cosmetic
-  rules hide matching elements in the top-level page with CSS. `$third-party`/`domain=`
+  rules hide matching elements in the top-level page and hostname-matching HTTP(S)
+  frames with CSS. Frame hiding happens after load; generic DOM-feature discovery
+  stays top-frame only, and websites can override the frame's author-origin CSS.
+  `$third-party`/`domain=`
   rules use the requesting document's origin.
 - What it does not do (yet): `$redirect` rules block instead of substituting a
   harmless stub (Electron refuses the stub), so a few sites may break where a stub
   was intended. Scriptlets (`##+js`) and extended selectors (`#?#`) are not run.
-  There are no cosmetics inside iframes.
+  Frame CSS does not prevent player ad decisions. The owner's YouTube player ad and
+  sponsored-card report remains **BUG-053 Investigating**, even with Strict/current
+  lists and blocked requests. No universal YouTube pre-roll/mid-roll claim is made.
+  [Diagnosis, implementation and manual test](docs/YOUTUBE-ADS.md).
 - **List updates:** open the Shield panel and click **Check for list updates**, or
   explicitly enable **Check lists automatically (daily)** (off by default; see below).
   - The browser downloads the approved lists named in `assets\filters\PROVENANCE.json`

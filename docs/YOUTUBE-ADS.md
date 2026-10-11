@@ -1,0 +1,148 @@
+# YouTube ads — first implementation slice, 2026-10-11
+
+This follows the owner's [phase prompt](PHASE-YOUTUBE-ADS.md). It establishes
+rule evidence, adds hostname CSS inside owned web frames, and adds deterministic
+YouTube cases. **In-player pre-roll/mid-roll blocking remains unresolved (BUG-053).**
+
+## Evidence and diagnosis
+
+The supplied screenshot shows Strict, On for youtube.com, 32 observed blocked
+requests and all three downloaded lists dated 2026-10-11 13:38 UTC. A Progressive
+player ad and separate sponsored card remain visible. This establishes the symptom;
+the image alone cannot identify DOM selectors, requests or which player path ran.
+No signed-in payload, cookie, account data or screenshot copy is stored in the repo.
+
+`node tools/youtube-audit.mjs` checks the bundled list hashes before analyzing the
+installed Ghostery 2.20.1 engine. `--latest` fetches only the three approved HTTPS
+sources with bounded streams (16 MiB), a 60 s timeout, three validated redirects,
+strict UTF-8, expected header/title/version and at least 10,000 filter lines.
+It makes one attempt per source, follows no subscriptions and never writes the
+owner cache/preferences. On 2026-10-11 at 21:51 UTC, those sources were all version
+202610112140. The exact screenshot list bytes have not been independently verified.
+
+Both bundled and independently fetched sets contain dedicated `/pagead/` and
+`/youtubei/v1/player/ad_break` network rules, ad-measurement rules, and specific
+CSS for sponsored YouTube elements. EasyList's `@@||www.youtube.com^$generichide`
+disables **generic** cosmetics; it is not a network allowlist or site Off choice.
+The engine still produces the YouTube-specific stylesheet. Native Chromium `:has()`
+selectors in ordinary `##` rules are included; procedural `#?#` rules are excluded.
+Fanboy includes YouTube extended selectors for annoyance dialogs, not player response
+pruning. None of these three lists contains a YouTube `##+js` rule.
+
+The normal `/youtubei/v1/player` and `/youtubei/v1/next` APIs remain allowed. A fixture
+demonstrates an allowed player response carrying ad placements: blocking a separate
+ad-break request cannot prove those decisions were removed. Creator-integrated
+sponsorships are part of the requested video and are outside this slice.
+
+## Implementation and boundaries
+
+`TabManager.adopt()` attaches `shield/frame-cosmetics.ts` once per owned website
+contents, covering ordinary, restored, popup and private tabs. After a subframe
+finishes loading, it verifies live frame ownership and actual HTTP(S) frame/top
+URLs, obtains the current session's engine and respects the **top-site** exception.
+It passes at most 2 MiB of engine CSS to a fixed local CSSOM operation in that frame.
+The CSS and expected document URL are serialized as JSON strings. A navigation-race
+guard checks the document URL before constructing/adopting the stylesheet.
+
+This runs no engine scriptlet output or JavaScript from a list. It exposes no
+application bridge, IPC, Node, filesystem or shell capability to the website.
+No isolation preference, TLS/CSP header, preload, IPC handler or `webRequest`
+listener changes. The top-frame path still uses sender-validated Ghostery preload
+IPC and user-origin `insertCSS`. The frame path uses author-origin constructed
+CSS, so a page may override/remove it or tamper with its CSSOM methods; it is not
+adversarially resistant. No shadow-root styling is promised.
+
+Frame CSS is applied **after load** and hides downloaded content; it does not prevent
+the download or add to blocked-request counts. Only hostname/base CSS is discovered
+inside frames; generic DOM-feature discovery remains top-frame only. Existing CSS
+stays until reload after a mode/list/exception change, consistent with the current
+no-reload media policy. Stylesheets disappear with their document. There are no added
+timers, polling loops, Skip clicks, seeks, speed changes, play/pause or automatic reloads.
+
+Electron's session preload API did not execute the prototype subframe preload with
+the current isolation settings. Enabling `nodeIntegrationInSubFrames` to make it
+run was rejected. [Electron documents the preload relationship](https://www.electronjs.org/docs/latest/api/structures/web-preferences).
+The final path uses its [frame-specific execution API](https://www.electronjs.org/docs/latest/api/web-frame-main).
+Constructed stylesheets are described in [CSSOM](https://drafts.csswg.org/cssom/#dom-documentorshadowroot-adoptedstylesheets).
+
+## Compared paths and next in-player investigation
+
+| Path | Decision |
+| --- | --- |
+| Existing pipeline + native CSS | Implemented for the supported first slice; same rules/sessions/exception model |
+| Generic store extension | Rejected as the default: Electron supports only part of Chrome APIs, unpacked loading and persistent sessions; private sessions would lose coverage |
+| Broad execution of Ghostery scriptlet bodies | Rejected: no YouTube rules in the approved set and no resources are loaded; accepting downloaded code is outside the trust boundary |
+| Small reviewed player-data behaviors | Next investigation: JSON pruning and narrowly scoped fetch/XHR JSON response pruning; must operate before the relevant page code and preserve legitimate data/media |
+| Player endpoint/media blanket blocks or Skip/speed loops | Rejected: breakage/audio risk and no reliable prevention evidence |
+
+[Electron's extension contract](https://www.electronjs.org/docs/latest/api/extensions)
+establishes the private-session limitation. The installed engine's `Resources`
+implementation supports named scriptlet lookup, but the app does not load those
+resources. [Ghostery's engine documentation](https://github.com/ghostery/adblocker/blob/master/packages/adblocker/README.md)
+distinguishes CSS/scriptlet outputs. Current upstream
+[uAssets quick fixes](https://github.com/uBlockOrigin/uAssets/blob/master/filters/quick-fixes.txt)
+include JSON-response pruning and more invasive anti-adblock behaviors. Those are
+**research candidates**, not approved subscriptions or shipped code. Before bundling
+any candidate, pin/review its source and dependencies, assess distribution licensing,
+and establish a fixed allowlist of behavior names/parameters/exact sites and frames.
+Do not expand this into arbitrary downloaded script execution.
+
+For the timing spike, installed Electron 44 exposes the experimental
+[`contextBridge.executeInMainWorld`](https://www.electronjs.org/docs/latest/api/context-bridge#contextbridgeexecuteinmainworldexecutionscript-experimental)
+API for a fixed serialized function without exposing a persistent website bridge.
+Investigate its document-start timing in the top-frame sandboxed preload, then
+model only reviewed pruning paths and endpoint conditions as bounded data. The
+current after-load frame CSS hook is too late for initial inline player decisions.
+Its successful CSS tests do not establish that an early player-data hook will work.
+
+This slice authors only local integration code and reuses unchanged licensed list
+bytes/dependencies. No new third-party code/rules, dependency or license is introduced.
+
+## Reproduction and verification
+
+```powershell
+cd "C:\Void Horizon"
+npm run build
+node tools/youtube-audit.mjs
+node tools/youtube-audit.mjs --latest
+npm run test:youtube
+node --test out/test/unit/frame-css.test.js
+```
+
+The native fixture uses real bundled rules, translating only YouTube hostnames to
+`youtube.localhost` and accommodating a random loopback port in authority/path
+anchors. Independent production-engine assertions use the real HTTPS YouTube
+hostnames and reject `youtube.com.attacker.test`. The fixture records actual server
+requests. It checks Balanced/Strict, normal/private, new/dormant-restored tabs,
+scoped exceptions, frame navigation, restrictive style CSP, late SPA insertions,
+list disable/rollback, legitimate controls/APIs, unowned contents refusal,
+CSS-as-data safety, advancing background audio and explicit pause/play/Stop/close.
+Fixtures do not prove real pre-roll/mid-roll prevention. Popup lifecycle coverage
+also remains in the existing full suites; no popup behavior changed.
+
+An optional structural probe is available after build:
+`node node_modules/electron/cli.js out/test/youtube/live.js`. It opens a fresh private
+session on a standard public fixture video; `--video-id=<11-character ID>` selects
+another public video without saving its URL in the report. It uses a
+signed-out session with audible-autoplay restrictions, samples only bounded known
+ad-element tags/style state and video ready/paused state, then closes and clears it.
+It never logs headers, network bodies, player payloads, account text or token URLs.
+It does not start playback or establish owner-observed sound/picture.
+
+Results stay ignored under `test-results/youtube-*.json` and `youtube-*.log`.
+Current full-suite and rebuilt-package results are recorded in HANDOFF after validation.
+The full source suite passed **564/564** (161 unit, 87 spike, 316 other native checks),
+including the 12 YouTube cases. Rebuilt Windows packages passed **30/30**, including
+native ASAR frame CSS/CSP/exception/network/isolation and current production-module
+readback. The signed-out structural probe at 22:04 UTC loaded
+a real player but observed a paused video with readyState 0 and no sampled ad elements;
+pre/mid-roll prevention is **INCONCLUSIVE**, not a successful blocking claim.
+Real signed-in/out sound/picture, pre-roll/mid-roll opportunities, external codecs/DRM,
+physical suspend/wake and a same-account/video/network/time Brave comparison remain
+manual acceptance work. Absence of a nondeterministic ad is INCONCLUSIVE.
+
+For the owner: close the old build, launch the rebuilt production package, open the
+same video in Strict, and observe both the sponsored card and any pre/mid-roll with
+sound/picture. Repeat in Private + (signed out). Record the mode/list versions and
+whether video and background audio work; the blocked count alone is insufficient.
+The player-ad bug remains open even if one attempt shows no ad.

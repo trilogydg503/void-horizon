@@ -53,6 +53,7 @@ try {
   if (fixture) {
     await copy('out/test/packaged/native.js');
     await copy('out/test/packaged/private-storage.js');
+    await copy('out/test/packaged/frame-cosmetics.js');
     await copy('out/test/harness.js');
     await copy('out/test/fixtures', undefined, jsOnly);
   }

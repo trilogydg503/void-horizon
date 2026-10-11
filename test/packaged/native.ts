@@ -21,6 +21,7 @@ import { CookieServer } from '../fixtures/cookie-server';
 import { FixtureServer } from '../fixtures/server';
 import { disableNativeOcclusionForTests } from '../harness';
 import { verifyPrivateStorage } from './private-storage';
+import { verifyPackagedFrameCosmetics } from './frame-cosmetics';
 
 const ROOT = path.join(__dirname, '../../..');
 const DATA = process.argv.find((arg) => arg.startsWith('--fixture-dir='))?.slice(14) ?? '';
@@ -215,6 +216,10 @@ async function run(): Promise<void> {
     assert.match(fs.readFileSync(`${latest().path}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
     assert.equal(downloadRows().find((row) => row.id === interrupted.id)!.retryPending, false);
     pass('packaged HTTP Retry button sends a second server-observed request and completes at a collision-safe path');
+
+    stage = 'packaged frame cosmetics';
+    await verifyPackagedFrameCosmetics(ROOT, initialized);
+    pass('packaged YouTube-rule frame CSS works under restrictive style CSP; exception restores it, controls/isolation and first-request blocking hold');
 
     stage = 'packaged private cookie blocking';
     const privateProfile = createPrivateProfile(initialized.shield);

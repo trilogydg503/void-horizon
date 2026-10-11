@@ -6,6 +6,7 @@ import {
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
 import type { SavedTab } from './session-restore';
+import { attachFrameCosmetics } from './shield/frame-cosmetics';
 import { FullscreenController, FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 
 /** webPreferences for every untrusted website view. Never weakened for compatibility. */
@@ -195,6 +196,7 @@ export class TabManager {
     const contents = view.webContents;
     const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, restore: undefined, restorePending: false };
     websiteContents.add(contents);
+    attachFrameCosmetics(contents);
     profile.permissions.track(contents);
     this.tabs.set(tab.id, tab);
 

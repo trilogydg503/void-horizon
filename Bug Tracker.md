@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-053**
+**Next free ID: BUG-054**
 
 ## Open bug summary
 
@@ -10,6 +10,50 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
+| BUG-053 | Medium | Investigating | YouTube player ad and sponsored card visible with Strict Shield and current downloaded lists |
+
+## BUG-053 — YouTube player ad and sponsored card survive Strict protection
+
+- **Severity:** Medium (flagship blocking capability gap; no security certification implied).
+- **Status:** Investigating
+- **Discovered:** 2026-10-11, owner screenshot supplied with the YouTube phase.
+- **Environment/build:** Windows 11, packaged VOID HORIZON development preview;
+  screenshot runtime/hash not established. Incoming source `e70d73b`, Electron 44.7.0,
+  Ghostery 2.20.1. Shield shows Strict, On for youtube.com, 32 blocked requests;
+  all three lists are downloaded, version 2026-10-11 13:38 UTC.
+- **Reproduction:** Open a YouTube watch page with an ad opportunity in Strict.
+  The owner's image shows a Progressive in-player ad and a separate sponsored card.
+- **Expected/actual:** Prevent supported advertising without breaking playback.
+  Those two ads are visible despite observed network blocks; counts do not establish
+  player-ad prevention. Screenshot establishes the symptom, not its DOM or request cause.
+- **Evidence:** `node tools/youtube-audit.mjs` after build verifies bundled hashes and
+  inspects actual engine output. `--latest` independently validates approved HTTPS
+  sources (all version 202610112140 at 21:51 UTC); YouTube CSS/network rules are the
+  same relevant shapes. Neither set contains YouTube scriptlets. EasyList's
+  `generichide` exception disables generic cosmetics, not network/site protection.
+  The owner's exact downloaded bytes/cache were not accessed or independently verified.
+- **Affected files:** `src/main/shield/*`, `src/main/tabs.ts`, approved lists;
+  verification `test/youtube/*`, `tools/youtube-audit.mjs`.
+- **Root cause:** Dedicated ad-break/pagead rules and sponsored CSS exist; ordinary
+  player API responses remain allowed and may carry ad decisions. No engine scriptlet
+  resources execute. Initial subframe cosmetic coverage is absent. The exact screenshot
+  player's response path and sponsored-card selector remain unestablished.
+- **Change:** First slice adds bounded hostname CSS in owned HTTP(S) frames through
+  a fixed unprivileged CSSOM operation. No downloaded JavaScript, playback tricks,
+  extension, profile import or blanket player/media endpoint block. Top-frame IPC,
+  network-hook ownership and isolation flags remain unchanged. This does not yet
+  resolve the owner's in-player report; the bug stays open.
+- **Verification:** Incoming full baseline PASS 550/550. Typecheck/lint/build PASS;
+  final full source PASS 564/564 (161 unit, 87 spike, 316 other native). YouTube
+  fixtures 12/12, CSS-as-data/race units 2/2; rebuilt packages 30/30, including a
+  native ASAR frame CSS/exception/isolation/CSP/server check and production module
+  readback. The non-running subframe-preload prototype exposed absent hiding before
+  the final CSSOM path; earlier fixture/build/harness mistakes are not counted as PASS.
+  Logs: `test-results/youtube-full.log`, `youtube-packaged.log`; audits are ignored
+  `youtube-rule-audit*.json`. Live signed-out structural probe loaded a player with
+  paused/unready video and no sampled ad elements: INCONCLUSIVE. Signed-in/out
+  owner-observed sound/picture and pre/mid-roll acceptance NOT RUN.
+- **Fixing commit(s):** Pending first-slice commit; no claim of a complete player fix.
 
 Latest 2026-10-11 (Claude Code): **BUG-052 Verified/Closed** as a test-harness defect.
 Focus-ring assertions depended on the suite window being OS-active; Chromium hides

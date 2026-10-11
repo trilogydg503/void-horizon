@@ -37,7 +37,7 @@ async function run(): Promise<void> {
   const production = JSON.parse(asar.extractFile(archive, 'package.json').toString()) as { main: string; devDependencies?: unknown };
   assert.equal(production.main, 'out/src/main/main.js'); assert.equal(production.devDependencies, undefined);
   // The companion must not be the only package with the fix: compare production modules.
-  for (const file of ['out/src/main/downloads.js', 'out/src/main/download-path.js', 'out/src/shared/browser.js', 'out/ui/src/ui/browser.js', 'out/src/main/profiles.js', 'out/src/main/shield/pipeline.js', 'out/src/main/bookmarks.js', 'out/src/main/history.js', 'out/src/main/json-file.js']) {
+  for (const file of ['out/src/main/downloads.js', 'out/src/main/download-path.js', 'out/src/shared/browser.js', 'out/ui/src/ui/browser.js', 'out/src/main/profiles.js', 'out/src/main/shield/pipeline.js', 'out/src/main/tabs.js', 'out/src/main/shield/frame-cosmetics.js', 'out/src/main/bookmarks.js', 'out/src/main/history.js', 'out/src/main/json-file.js']) {
     assert.deepEqual(asar.extractFile(archive, file.replaceAll('/', path.sep)), fs.readFileSync(path.join(ROOT, file)), `Stale production module: ${file}`);
   }
   pass('production ASAR contains current download fixes, app, icon and licensed baseline; excludes fixtures, installer, development files and source maps');
@@ -60,7 +60,7 @@ async function run(): Promise<void> {
   await productionCookies(exe, DATA, pass);
   await launch(fixture, [`--fixture-dir=${DATA}`]);
   const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number };
-  assert.equal(native.passed, 17);
+  assert.equal(native.passed, 18);
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'test-results/packaged-results.json'), JSON.stringify({ results, passed: results.length + instance.passed + native.passed, production: exe, fixture, profile: DATA }, null, 2));
   console.log(`Packaged summary: ${results.length + instance.passed + native.passed} PASS`);

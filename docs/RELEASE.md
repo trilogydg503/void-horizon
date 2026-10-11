@@ -3,6 +3,14 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
+2026-10-11 YouTube first slice: source **564/564**, rebuilt Windows package **30/30**,
+typecheck/lint/build PASS. Adds hostname CSS in owned HTTP(S) frames; BUG-053's
+in-player ads remain unresolved. The native companion verifies actual frame CSS,
+restrictive style CSP, scoped exception, controls/isolation and server-observed blocks;
+production `tabs.js` and `frame-cosmetics.js` byte-match compiled source. Previous
+outputs remain under `release\before-youtube-2026-10-11-0.0.1` and
+`release\before-youtube-2026-10-11-fixture`. See [YOUTUBE-ADS.md](YOUTUBE-ADS.md).
+
 2026-10-11 latest follow-up: BUG-048/049/050/051 are Verified/Closed. History fix
 `d6c19b2` and launcher test fix `bbb1c64` follow the earlier download/library fixes.
 Typecheck/lint/build, full source **545/545** and rebuilt production/companion

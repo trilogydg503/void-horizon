@@ -4,6 +4,18 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## YouTube first slice — 2026-10-11
+
+See [YOUTUBE-ADS.md](YOUTUBE-ADS.md) for the actual rule audit, owner's screenshot
+findings, implementation/extension/scriptlet tradeoffs, licensing and verification.
+BUG-053 stays Investigating: supported network and sponsored CSS cases are tested,
+but ordinary player responses can carry ads and no approved list has YouTube scriptlets.
+`TabManager.adopt()` now attaches bounded HTTP(S) hostname/base frame CSS through
+a fixed unprivileged CSSOM operation, with real frame/top URLs and top-site exceptions.
+No changed preload, IPC, isolation flag or network-hook ownership. Frame author-origin
+styles may be overridden by pages; generic frame DOM discovery remains unavailable.
+Full in-player prevention and real-site manual media acceptance remain open.
+
 ## Phase 4a packaging
 
 Current follow-up: BUG-049 history source fix (`d6c19b2`) marks startup pruning dirty
@@ -780,9 +792,10 @@ including one after a clean `npm ci`).
   HTTP; the additional HTTPS/WSS suite proves encrypted fixture paths with session-scoped
   certificate trust. Real-world certificate chains/revocation, HTTP/2/3 and packaged
   TLS are not established by it.
-- **Cosmetics in subframes:** Ghostery's preload runs only in the top frame
-  (`window === window.top`), so element hiding does not apply inside iframes. Network
-  blocking does.
+- **Cosmetics in subframes:** the YouTube first slice adds hostname/base CSS through
+  `shield/frame-cosmetics.ts` on owned HTTP(S) frame loads. Ghostery DOM discovery
+  still runs only in the top frame. Frame CSS is author-origin, may be overridden,
+  and is applied after load. Network blocking still precedes matching requests.
 - **Rule source context: fixed in Session 3 (BUG-008).** Ghostery's `fromElectronDetails`
   used the `referrer`, which is empty for WebSockets and for `no-referrer` pages.
   `shield/source-context.ts` now uses the requesting frame's origin (the parent frame's

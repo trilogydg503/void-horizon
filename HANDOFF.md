@@ -1,5 +1,71 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: YouTube first slice; frame CSS and rule evidence
+
+- Branch `main`, incoming `e70d73b`. Initial owner work: untracked
+  `docs/PHASE-YOUTUBE-ADS.md`, preserved byte-for-byte and included as the requested
+  phase contract. No other incoming edits. Local Git identity verified. This
+  implementation and its hash record are committed separately from the final
+  evidence handoff; the next entry records implementation HEAD. Nothing pushed.
+- Added `src/main/shield/frame-cosmetics.ts` and one adoption hook in `tabs.ts`.
+  Owned HTTP(S) frames get bounded hostname/base CSS after load through fixed
+  unprivileged CSSOM code. Actual frame/top URLs, top-site exception and a document
+  race guard apply. No Node/IPC bridge or downloaded scriptlets, changed isolation
+  flags, network listeners, page reloads, seeks, playback tricks or added timers.
+  Frame CSS is author-origin and page-overridable; generic frame DOM discovery and
+  shadow-root styling remain unavailable. Existing top-frame CSS behavior is unchanged.
+- Rule audit: bundled hashes verify. Independently fetched approved HTTPS sources
+  were version 202610112140 at 21:51 UTC, with the same relevant YouTube rule shapes.
+  Neither set has YouTube scriptlets. `generichide` is not network/site Off. Player
+  APIs remain allowed and can carry ad placements; counts do not prove prevention.
+  Exact owner-cache bytes were not read. No new dependency, bundled rules or license.
+- `test/youtube/run.ts` adds 12 native cases using real rules with explicit loopback
+  hostname/port translation plus independent production-host assertions. Two units
+  check JSON data escaping and document races. ASAR companion adds actual native
+  frame CSS/CSP/exception/isolation/network checks and current production readback.
+  `docs/YOUTUBE-ADS.md` records tradeoffs, boundaries and the next player timing spike.
+- Automated Windows 11 / Node 24.19.0 / Electron 44.7.0 verification:
+  - Incoming `npm run typecheck`, `npm run lint`, `npm run build`: PASS.
+    Incoming full `npm test`: PASS **550/550** (`youtube-baseline.log`). First sandbox
+    attempt failed process spawning (`EPERM`), then elevated fixture execution passed.
+  - Final typecheck/lint/build: PASS. `npm test *> test-results/youtube-full.log`:
+    exit 0, **564/564** (161 unit, 87 spike / 0 inconclusive, 316 other native;
+    YouTube 12, accessibility 85, launcher 6). Two targeted CSS units also PASS.
+  - `node scripts/package-windows.mjs` and `--fixture`: PASS after preserving old
+    release folders. `npm run test:packaged *> test-results/youtube-packaged.log`:
+    exit 0, **30/30** (5 archive/fuse/license/cookie, 7 production instance, 18 native).
+    Eleven production modules byte-match source, including tabs/frame CSS.
+  - `node tools/youtube-audit.mjs` and `--latest`: PASS, isolated reports only.
+    Python anchor scripts rerun idempotently; `git diff --check`: PASS.
+  - Earlier focused development attempts failed (fixture random-port translation,
+    unsupported subframe preload, wrong UI-ready label, and a live-probe typing
+    error that stopped build). The partially compiled run is not accepted evidence.
+    Final full successful build/suite supersedes these; no product bug closure inferred.
+- Live signed-out structural probe at 22:04 UTC: reached real HTTPS YouTube/player,
+  video paused/readyState 0, no sampled ad elements. **INCONCLUSIVE** for pre/mid-roll
+  blocking. No user-started playback, sign-in or payload capture. The committed probe
+  defaults to a standard public video; optionally pass `--video-id=<11-character ID>`.
+  Signed-in/out owner-observed sound/picture and pre/mid-roll acceptance NOT RUN.
+- Bugs: **BUG-053 Investigating** (owner screenshot shows Strict/current lists plus
+  player ad and sponsored card; exact selector/player path unknown). BUG-021 remains
+  upstream/Blocked; BUG-041 remains Fixed — awaiting verification. Next **BUG-054**.
+- Safety: TEMP fixture/private profiles only; owner profile/Downloads/credentials,
+  Desktop shortcut and system proxy/DNS/certificate settings untouched. Screenshot
+  was viewed but not copied into the repo. Prior packages preserved under
+  `release/before-youtube-2026-10-11-0.0.1` and `...-fixture`; no owner package process
+  was running when archived. Current production: `release/0.0.1/VOID HORIZON-win32-x64/VOID HORIZON.exe`.
+  Tests/diagnostics/build outputs stay ignored. Keep the entire packaged folder.
+- Next task: BUG-053 player-data timing spike. Evaluate a fixed, reviewed top-frame
+  main-world operation (Electron's experimental `contextBridge.executeInMainWorld`)
+  before page initialization. Audit and license a minimal JSON/fetch/XHR pruning
+  behavior set; model only bounded paths/exact sites/endpoint conditions as data.
+  Prove initial/SPA/ad-state transitions, normal/private/Off/list rollback, legitimate
+  video controls and uninterrupted audio with fixtures before enabling on real pages.
+  Do not wholesale execute uAssets or Ghostery resource bodies. Inspect the reported
+  sponsored card's minimal structural DOM in an isolated profile when an opportunity
+  occurs. Real sound/picture and nondeterministic opportunities need honest manual
+  acceptance; never close BUG-053 from this first slice or from a no-ad sample.
+
 ## 2026-10-11 — Claude Code: BUG-052 attributed to harness OS-activation dependency; closed
 
 - Branch `main`, incoming `ba47a28`, initially clean; no unrelated owner edits.

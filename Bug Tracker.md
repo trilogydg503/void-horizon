@@ -10,8 +10,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-044 | Low | Fixed — awaiting verification | A saved blank tab restarts as a "Saved" tab with an Open saved tab button |
-| BUG-045 | Medium | Fixed — awaiting verification | Narrow windows truncate the Shield button to "Horizon Shield · O…", hiding On/OFF |
 
 Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline full
 `npm test` PASS 517/517. BUG-043 found by code review and probe; fixed in `6100a81`,
@@ -20,8 +18,9 @@ Verified/Closed. After `npm ci`, the final full `npm test` PASS 518/518 (148 uni
 either full run. BUG-021 remains upstream/Blocked.
 The owner's run of packaged `6100a81` found BUG-044 and BUG-045; both fixed in `b4ee3bf`.
 Full `npm test` PASS 523/523; rebuilt package 19/19 with all three fixes inside the
-ASAR. They stay Fixed — awaiting verification until the owner sees them in the new
-package. BUG-041 did not recur. Next free ID BUG-046.
+ASAR. BUG-041 did not recur. The owner's screenshots of the rebuilt package
+(2026-10-11 10:55–10:57) show both fixed; BUG-044 and BUG-045 are Verified/Closed.
+Next free ID BUG-046.
 
 Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean install.
 
@@ -43,7 +42,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 ## BUG-045 — Narrow windows truncate the Shield button to "Horizon Shield · O…", hiding On/OFF
 
 - **Severity:** Medium (the toolbar's protection state is not readable; AGENTS truthfulness)
-- **Status:** Investigating
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, owner screenshot of packaged candidate `6100a81` (RC run)
 - **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, window about
   800 CSS px wide
@@ -73,14 +72,15 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   private 12/12, restore 9/9 (exact full-label assertions unchanged).
   `test-results/accessibility-1.25.png` inspected: "Horizon Shield · On" fully visible
   at 640 px. Full `npm test` PASS 523/523; rebuilt package `npm run test:packaged`
-  19/19 with the fix present in `app.asar`. Owner re-check in the packaged app pending
-  (RC M3).
+  19/19 with the fix present in `app.asar`. **Manual PASS (owner, packaged `b4ee3bf`):**
+  screenshot 2026-10-11 10:55 in a narrow window shows `Horizon Shield · On` in full;
+  maximized (10:57) shows `Horizon Shield · On · EasyList + EasyPrivacy`.
 - **Fixing commit(s):** `b4ee3bf` (`fix: BUG-044/045 blank restored tabs and readable Shield state`).
 
 ## BUG-044 — A saved blank tab restarts as a "Saved" tab with an Open saved tab button
 
 - **Severity:** Low (confusing first screen and an extra click; no request is made)
-- **Status:** Investigating
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, owner screenshot of packaged candidate `6100a81` (RC run)
 - **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, normal profile
 - **Reproduction:** Leave a new (blank) tab open, close the window, start VOID HORIZON.
@@ -101,7 +101,11 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   server-observed proof that no saved website is requested at restart. Two existing
   assertions that treated the blank tab as dormant now expect a fresh tab. Full
   `npm test` PASS 523/523; rebuilt package 19/19 with the fix present in `app.asar`.
-  Owner re-check in the packaged app pending (RC M12).
+  **Manual PASS (owner, packaged `b4ee3bf`, normal profile):** screenshot 2026-10-11
+  10:55 shows the restarted blank tab as a plain `New tab` with the new-tab surface,
+  no "Saved" prefix or Open saved tab button. The page notice names downloaded lists,
+  which only the owner's normal profile has, so this was the profile that held the
+  saved blank tab from the earlier run.
 - **Fixing commit(s):** `b4ee3bf` (`fix: BUG-044/045 blank restored tabs and readable Shield state`).
 
 ## BUG-043 — Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching
@@ -139,8 +143,8 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   0 applied / 4 present. After a clean `npm ci`, full `npm test` PASS, exit 0,
   518 checks (148 unit, 87 spike / 0 inconclusive, 283 native); log ignored
   `test-results/claude-s21-final.log`. The rebuilt package passes `npm run
-  test:packaged` 19/19. Manual address-bar typing in the packaged app is RC check M4
-  (NOT RUN).
+  test:packaged` 19/19. **Manual PASS (owner, packaged `b4ee3bf`):** screenshot
+  2026-10-11 10:56 shows `node.js` opening a DuckDuckGo search. `3.14` was not shown.
 - **Fixing commit(s):** `6100a81` (`fix: BUG-043 search bare dotted words instead of opening them as hosts`).
 
 ## BUG-042 — Clean-install unit subprocesses race Electron binary extraction

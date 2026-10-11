@@ -1,5 +1,31 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 21, part 3 (Claude Code): owner results on candidate `b4ee3bf`
+
+- **State:** `main`, nothing pushed. Implementation HEAD unchanged at `b4ee3bf`; this entry
+  and the tracker closures are in the ensuing docs commit.
+- **Owner evidence:** three screenshots (2026-10-11 10:55, 10:56, 10:57) of packaged
+  `release\0.0.1` built from `b4ee3bf`, launched with the **normal profile** (the notice
+  names downloaded lists). The owner reports "all working good so far" and signed in to
+  YouTube in that profile.
+- **RC results recorded (manual, owner):**
+  - **M1 icon:** title bar and taskbar correct in all screenshots; Explorer correct in the
+    earlier run. Alt+Tab not shown. **Partial PASS.**
+  - **M3 Shield on real sites:** narrow window shows `Horizon Shield · On` in full;
+    maximized YouTube shows `On · EasyList + EasyPrivacy`, signed in, page usable, no
+    ads visible on the home feed. Panel count and a second site not shown. **Partial PASS.**
+  - **M4 address bar:** `node.js` → DuckDuckGo search. `3.14`, `example.com`,
+    `router.lan/` not shown. **Partial PASS.**
+  - **M12 ordinary profile:** launched, blank saved tab returned as a plain new tab,
+    downloaded lists and a bookmarked page present. No profile backup was taken first,
+    and nothing indicates lost data. **Partial PASS.**
+  - M2, M5–M11: **NOT RUN** (covered only by the owner's general "all working" report).
+- **Bugs:** BUG-044 and BUG-045 **Verified/Closed** on that evidence; BUG-043 gains a
+  manual PASS. Open: BUG-041 Investigating, BUG-021 Blocked. Next free ID BUG-046.
+- **Next:** the owner continues with M6/M7 on YouTube (play a video, switch tabs, change
+  Balanced↔Strict, fullscreen and Esc), then M5, M8–M11. Agent fallback task unchanged:
+  `blob:`/`data:` downloads.
+
 ## 2026-10-11 — Session 21, part 2 (Claude Code): owner RC run, BUG-044/045, rebuilt candidate
 
 - **State:** `main`, nothing pushed. **Latest implementation HEAD:** `b4ee3bf`

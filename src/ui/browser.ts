@@ -1,3 +1,4 @@
+import { renderInspector } from './inspector.js';
 import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
 
 type BrowserCommand = import('../shared/browser').BrowserCommand;
@@ -70,6 +71,7 @@ function render(state: BrowserState): void {
   element('restore-notice').hidden = state.restore.notice === '';
   element<HTMLSelectElement>('provider').value = state.provider;
   renderShield(state, active);
+  renderInspector(state.inspector);
   renderDownloads(state);
   renderLibrary(state);
   renderPageTools(state);
@@ -191,6 +193,9 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
+element('inspector-toggle').addEventListener('click', () => { void command({ action: 'inspector-open', open: !current?.inspector.open }); });
+element('inspector-pause').addEventListener('click', () => { void command({ action: 'inspector-pause', paused: !current?.inspector.paused }); });
+element('inspector-clear').addEventListener('click', () => { void command({ action: 'inspector-clear' }); });
 element('shield-close').addEventListener('click', () => { void command({ action: 'shield-panel', open: false }); });
 element<HTMLInputElement>('download-ask').addEventListener('change', (event) => {
   void command({ action: 'download-ask', enabled: (event.target as HTMLInputElement).checked });

@@ -11,9 +11,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: Phase 3e accessibility/display scaling (Codex, 2026-10-10). BUG-026 through
-BUG-029 reproduced and are Verified/Closed after native keyboard/geometry, rendered-pixel
-and full-suite verification. BUG-004 did not recur; BUG-021 remains upstream/Blocked.
+Last review: Phase 3f bounded request inspector (Codex, 2026-10-10). No new product
+defect identified in targeted inspector checks or the final 414-check full suite.
+BUG-026 through BUG-029 remain Verified/Closed. BUG-004 did not recur and remains
+Investigating; BUG-021 remains upstream/Blocked.
+Next free ID remains BUG-030.
 
 
 ---

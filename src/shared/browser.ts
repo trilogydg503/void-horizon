@@ -1,3 +1,5 @@
+import type { InspectorState } from './inspector';
+
 export const UI_URL = 'void://browser/index.html';
 export const COMMAND_CHANNEL = 'horizon:command';
 export const STATE_CHANNEL = 'horizon:state';
@@ -5,6 +7,9 @@ export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
   | { action: 'state' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
+  | { action: 'inspector-open'; open: boolean }
+  | { action: 'inspector-pause'; paused: boolean }
+  | { action: 'inspector-clear' }
   | { action: 'activate' | 'close'; id: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
@@ -95,6 +100,7 @@ export interface FullscreenState { window: boolean; pageId: number | null; origi
 export interface BrowserState {
   /** Monotonic per-window snapshot order, in-memory only. */
   revision: number;
+  inspector: InspectorState;
   fullscreen: FullscreenState;
   bookmarkImport: BookmarkImportState | null;
   pageTools: PageToolsState; pageToolsPanelOpen: boolean;
@@ -124,6 +130,15 @@ export function parseCommand(value: unknown): BrowserCommand {
   switch (record['action']) {
     case 'state': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
       if (keys === 'action') return { action: record['action'] };
+      break;
+    case 'inspector-clear':
+      if (keys === 'action') return { action: 'inspector-clear' };
+      break;
+    case 'inspector-open':
+      if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: 'inspector-open', open: record['open'] };
+      break;
+    case 'inspector-pause':
+      if (keys === 'action,paused' && typeof record['paused'] === 'boolean') return { action: 'inspector-pause', paused: record['paused'] };
       break;
     case 'bookmark-import-confirm':
       if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))

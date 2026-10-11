@@ -1,8 +1,69 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3e accessibility/display-scaling implementation** (2026-10-10). This document records only what
+> Status: **Phase 3f bounded request-inspector implementation** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3f bounded Horizon Shield request inspector (Codex)
+
+`shield/inspector.ts` provides one opt-in memory buffer per `BrowserShell`. The shell's
+existing pipeline observer first validates window/tab ownership, then records a redacted
+decision while Shield and its inspector are actually visible. The existing 200 ms
+publish batching also batches capture updates. No observer, timer, storage schema,
+engine option or request hook is added. Disposal unsubscribes the original shell observer
+and clears the buffer. Normal/private instances share no inspector data.
+
+Electron's [single-listener behavior](https://www.electronjs.org/docs/latest/api/web-request)
+is unchanged: only `PolicyPipeline` registers hooks. Observer exceptions remain caught
+after the protection decision. The new native fixture deliberately throws an observer
+while verifying allowed traffic reaches the server and blocked traffic never does.
+Inspector decisions are observations before transmission, not delivery/status evidence.
+Redirects may yield more than one decision per request; blocked counters retain their
+existing once-per-request/navigation and per-window definitions.
+
+Capture defaults off; Pause stops additions without changing Shield, and Clear resets
+records/discarded count without changing pause/counters. Oldest entries are evicted at
+200. Close, panel/tab changes, hidden-panel popup and destruction stop/purge capture;
+closed tabs are pruned before snapshots. Copies detach snapshots from main memory.
+Entries have only numeric sequence/tab/time, enumerated action/type, and bounded target
+and rule strings. They never contain a raw URL, body, headers, referrer, redirect URL,
+exception site or page title. Parsing is skipped until capture is active. URL input is
+capped at 8192 characters; displayed targets are scheme plus registrable domain using
+tldts with private suffixes. All path/query/fragment/userinfo/port/additional-subdomain
+details are omitted; IPs/local names are generic. Rules are limited to 256 characters
+and a registrable-hostname-only syntax; other engine strings are withheld.
+
+The [Ghostery network-filter representation](https://github.com/ghostery/adblocker/blob/master/packages/adblocker/src/filters/network.ts)
+was checked against installed 2.20.1: `toString()` reconstructs optimized rules, and
+some original information cannot be recovered. No engine/list parsing change is made.
+UI labels distinguish supplied safe rules, withheld representations, missing rules and
+decisions with no supplied rule. Per-request list provenance is unavailable, stated
+explicitly rather than inferred from active lists. No diagnostics are persisted or
+exported; future exports require a redacted preview. Missing tab attribution (including
+some session/worker requests), cosmetics and response-level events are outside coverage.
+
+The nested Shield section uses plain-text DOM nodes and existing panel focus/scroll
+handling. `inspector.ts`/`.css` add exactly two local UI protocol assets (seven total),
+with unchanged GET-only paths, CSP and ephemeral trusted-UI session. Exact IPC commands
+accept only open/pause booleans or Clear, through existing sender/main-frame guards;
+there are no supplied tab IDs, URL/path/script or export controls. Website privileges,
+media lifecycle, dependencies/lockfile/runtime/filter assets/icon are unchanged.
+
+Unit coverage exercises hostile URL/rule omissions, limits, snapshots, pause/clear,
+closed-tab pruning, independent normal/private buffers, disposal and exact payloads.
+`test/inspector/run.ts` uses actual multi-origin HTTP fixture traffic: opt-in state,
+throwing observer, 215 allowed requests with exactly 15 evictions, independent windows,
+site exceptions, private disposal, popup closure, native keys/640×400 scrolling,
+document/frame/image/script/WebSocket observations, redirects and PCM audio continuity.
+Test results/captures are ignored, with only isolated temporary profiles. HTTP fixtures
+do not prove trusted HTTPS coverage; screen readers/manual DPI and packaging remain
+NOT RUN. This is a diagnostic slice, not a daily-driver certification.
+
+Verification: typecheck/lint/build PASS; final full `npm test` PASS, exit 0,
+**414 checks** (113 unit, all prior suites, 10 inspector). The inspector runs at the
+environment's actual 200% scale, with a separate verified 100% test-scale run PASS 10.
+Native keys and 640×400 scrolling are tested in both runs. UI-only minimum captures
+are review artifacts, not evidence of composed website views or full screen-reader support.
 
 ## Phase 3e keyboard accessibility and display scaling (Codex)
 
@@ -39,7 +100,8 @@ system-color pair with `forced-color-adjust: none`, avoiding Chromium's conflict
 native text backing; all other UI retains automatic forced-color adjustment. Actual
 rendered pixels supplement computed-style checks. `positionShield()` reclamps an already-open panel after
 resize (BUG-028). No UI preference, website preload, filter hook or lifecycle timer is added.
-The UI protocol allows exactly five assets, including the new local JS/CSS; its session,
+At that milestone the UI protocol allowed five assets, including the new local JS/CSS
+(Phase 3f adds two); its session,
 GET-only bounds and CSP are unchanged. No dependencies/lockfile/runtime/icon changes.
 
 The new `test/accessibility/run.ts` and `scripts/test-accessibility.mjs` run isolated
@@ -92,7 +154,7 @@ explicitly with `npm run setup:electron` (`install-electron --no`).
 | Website views | Untrusted content in `WebContentsView` | `WEBSITE_WEB_PREFERENCES` in `tabs.ts` |
 | Horizon Shield | Engine, policy pipeline, cosmetics | `src/main/shield/*` |
 | Profile storage | Settings/bookmarks/history/restore | `json-file.ts` (shared crash-safe versioned JSON), `preferences.ts`, `bookmarks.ts`, `history.ts`, `session-restore.ts`, `shield/filter-cache.ts` |
-| Diagnostics | Bounded local evidence | Pipeline observer hook only |
+| Diagnostics | Opt-in redacted 200-entry window-owned memory buffer | Existing pipeline observer → `shield/inspector.ts`; nested Shield UI; no export |
 
 ## Horizon Shield integration
 
@@ -223,8 +285,8 @@ including one after a clean `npm ci`).
   restricted protocol would need its own review.
 - **Rule attribution:** Ghostery reports optimized or fused filters (for example, a
   combined regex for several Google Analytics rules), not always the original list line.
-  A request inspector must label this honestly.
-- **Not implemented:** request inspector UI,
+  Phase 3f labels unavailable/withheld information explicitly.
+- **Not implemented:**
   third-party cookie policy, scheduled list updates, permission grant controls,
   private-window UI and packaged release verification. History/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).

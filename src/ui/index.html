@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"><link rel="stylesheet" href="accessibility.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"><link rel="stylesheet" href="accessibility.css"><link rel="stylesheet" href="inspector.css"></head>
 <body>
   <div id="fullscreen-strip"><span id="fullscreen-origin" role="status"></span><button id="fullscreen-exit" type="button">Exit fullscreen</button></div>
   <header>
@@ -23,6 +23,15 @@
     <div class="panel-row"><button id="lists-check" type="button">Check for list updates</button><button id="lists-revert" type="button" hidden>Use previous lists</button></div>
     <p id="lists-status" class="muted" role="status"></p>
     <p id="prefs-note" class="muted" role="status"></p>
+    <button id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-content">Open request inspector</button>
+    <section id="inspector-content" aria-labelledby="inspector-title" hidden>
+      <h3 id="inspector-title">Request inspector</h3>
+      <div class="panel-row"><button id="inspector-pause" type="button" aria-pressed="false">Pause capture</button><button id="inspector-clear" type="button">Clear captured requests</button></div>
+      <p id="inspector-status" class="muted" role="status"></p>
+      <p class="muted">New decisions in this window only, newest first. Allowed means permitted by Shield, not proof of delivery. Cosmetic hiding and requests without an owned tab are absent. Capture never reloads the page.</p>
+      <p class="muted">Targets show only scheme and registrable site. Credentials, subdomains, ports, paths, queries and fragments are omitted. Engine rules may be optimized; only short hostname rules are shown. Matching list: unavailable from the engine. Nothing is saved or exported.</p>
+      <ol id="inspector-entries" aria-label="Captured network decisions"></ol>
+    </section>
   </section>
   <section id="downloads-panel" role="dialog" aria-labelledby="downloads-title" tabindex="-1" hidden>
     <div class="panel-row"><h2 id="downloads-title">Downloads</h2><button id="downloads-close" type="button" aria-label="Close downloads">×</button></div>

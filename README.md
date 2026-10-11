@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3e development preview — keyboard accessibility and display scaling.** Tabs, address/search
+> **Status: Phase 3f development preview — bounded Horizon Shield request inspector.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -21,6 +21,7 @@ tracker blocking (**Horizon Shield**).
 > Bookmark HTML import now previews a selected local export before merging and saving.
 > Downloads can optionally ask where to save each file (native Windows Save As).
 > Panels now keep keyboard focus reachable, with contrast-theme and reduced-motion styles.
+> Shield now offers opt-in, redacted request capture with pause/clear and a 200-entry memory limit.
 > Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -38,6 +39,8 @@ tracker blocking (**Horizon Shield**).
 - New tabs show the dark VOID new-tab surface; no generic application menu
 - Horizon Shield panel (toolbar button): per-page and per-window blocked counts and
   "Turn off for <site>" / "Turn back on", with an explicit Reload button
+- Opt-in request inspector within Shield: observed network decisions for this window,
+  redacted targets, safe engine-rule representations, pause/clear and automatic clearing on close
 - Balanced/Strict selection in the Shield panel: default Balanced uses EasyList +
   EasyPrivacy; Strict adds Fanboy's Annoyance List. It applies to every window of the
   profile, preserves explicit site exceptions and never automatically reloads media.
@@ -75,7 +78,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Scheduled (automatic) list updates; request inspector, bookmark
+Scheduled (automatic) list updates; bookmark
 folders and export, address-bar suggestions from bookmarks/history, permission prompts,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, measured performance and packaging.
 Changing the default download folder, pause/resume and persistent download history remain planned. Phases
@@ -118,7 +121,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + instance |
+| `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -585,7 +589,46 @@ on one NTFS volume).
   `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
   hashes and upstream commits are recorded. No subscriptions from list metadata
   are fetched.
-- Not implemented: scheduled/automatic list updates, a request inspector.
+- Not implemented: scheduled/automatic list updates.
+
+### Request inspector
+
+Open **Horizon Shield → Open request inspector**. Capture starts with subsequent network
+decisions in this window's owned tabs, including background tabs; it never reloads a page.
+For initial-load diagnosis, explicitly choose the existing **Reload page** button.
+Capture defaults off and stays in memory. **Pause capture** stops adding records while
+Shield continues protecting requests. **Clear captured requests** empties records and
+the discarded count, preserves pause state and leaves the normal blocked counters alone.
+
+The newest **200 decisions** are retained, newest first, with an explicit count of older
+decisions discarded. Each row shows time, tab identifier, observed policy action and
+resource type. `allow` means Shield permitted a request, not proof the server received it.
+`exception` is an explicit site override; `error-blocked`/`error-allowed` report the
+pipeline's error decision. Redirect chains may produce multiple decisions for one request;
+this is not a second blocked-request counter. Cosmetics, responses/bodies/headers and
+requests with no owned tab identifier are absent, so this is not a complete network log.
+
+Targets retain only scheme and public-suffix-aware registrable site (including private
+suffixes). Credentials, additional subdomains, port, complete path, query and fragment
+are omitted before storage or IPC. IPs, single-label/localhost names and unsupported
+schemes have generic labels. Safe, short registrable-hostname engine rules are displayed;
+other rule representations are withheld, and missing rules are labeled unavailable.
+Engine representations can be optimized rather than original list lines. **Matching list
+attribution is unavailable**; active lists shown above are not inferred per-request matches.
+
+**Close request inspector**, closing Shield, changing panels/tabs, a popup covering the
+panel, or window destruction stops capture and clears all records. Closed-tab records
+are removed. Reopening begins empty and unpaused. Private windows have their own labeled
+memory buffer, erased on close; private records never enter normal-window diagnostics.
+There is no diagnostic file, clipboard action, export, remote service or saved setting.
+Any future export needs a separate redacted-preview workflow.
+
+After `npm run build`, run `npm run test:inspector`. It uses only fresh
+`%TEMP%\void-horizon-inspector-*` profiles and multi-origin loopback fixtures, leaving
+test files for inspection. Results: `test-results\inspector-results.json`; UI-only
+captures: `inspector-<scale>-entries.png` and `inspector-<scale>-minimum.png`.
+It checks server-observed traffic, observer failures, caps, ownership/private cleanup,
+native keyboard controls, minimum geometry and started audio/document continuity.
 
 The import tokenizer is **htmlparser2 12.0.0 (MIT)**, pinned with its resolved
 dependencies in the lockfile. It handles HTML tokens/entities without a browser DOM.
@@ -620,13 +663,19 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **107/107**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **113/113**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
 **7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13**,
 import checks **15/15**, Save As checks **15/15**, accessibility checks **70/70**
-(14 at each of five device scales), and production single-instance/restart checks
-**6/6** pass (Codex Phase 3e, final full `npm test`: **398 automated checks**, exit 0).
+(14 at each of five device scales), request-inspector checks **10/10**, and production
+single-instance/restart checks **6/6** pass (Codex Phase 3f, final full `npm test`:
+**414 automated checks**, exit 0). A separate inspector run at verified 100% device
+scale passes 10/10; the full-suite inspector ran at this environment's 200% scale.
+Inspector evidence includes 215 server-received allowed requests capped at 200 records,
+exact eviction count, actual prevented requests, pause/counter independence, private/window
+isolation/disposal, native controls and uninterrupted started audio. Matching-list
+attribution and arbitrary rule representations remain unavailable/withheld as documented.
 The final accessibility checks include actual selected-tab painted-background pixels,
 not only computed colors; 100% and 200% contrast captures were visually inspected.
 Native keyboard checks cover all five panels, checkbox operation, import/history/row

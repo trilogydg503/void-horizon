@@ -1,0 +1,7 @@
+#inspector-content { border-top: 1px solid #344c57; margin-top: 10px; padding-top: 10px; }
+#inspector-entries { list-style: none; padding: 0; margin: 10px 0 0; }
+#inspector-entries li { border-top: 1px solid #344c57; padding: 8px 0; }
+#inspector-entries p { margin: 3px 0; overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  #inspector-content, #inspector-entries li { border-color: CanvasText; }
+}

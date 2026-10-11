@@ -12,6 +12,7 @@ import type { PreferenceStore } from './preferences';
 import type { FilterUpdater } from './shield/filter-updates';
 import type { BrowsingProfile } from './profiles';
 import type { RequestDecisionEvent } from './shield/pipeline';
+import { RequestInspector } from './shield/inspector';
 import { siteOf } from './shield/site';
 import { isFreshTab, TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
 import { registerUiOwner } from './ui-ipc';
@@ -31,6 +32,7 @@ export class BrowserShell {
   private closing = false;
   private initializing = true;
   private readonly unregister: () => void;
+  private readonly inspector: RequestInspector;
   private readonly blocked = new Map<number, number>();
   private blockedTotal = 0;
   private readonly counted = new Set<number>();
@@ -52,6 +54,7 @@ export class BrowserShell {
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
     if (savedSession !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved tabs');
+    this.inspector = new RequestInspector(profile.kind === 'private');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
     this.window = new BaseWindow({ title: 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
     this.downloadOwner = this.window.id;
@@ -92,7 +95,7 @@ export class BrowserShell {
       });
     });
     this.window.on('closed', () => {
-      this.bookmarkImporter?.dispose();
+      this.bookmarkImporter?.dispose(); this.inspector.dispose();
       this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
       this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
@@ -129,8 +132,10 @@ export class BrowserShell {
 
   state(): BrowserState {
     const panel = this.openPanel();
+    this.inspector.retain(new Set(this.tabs.all.map((tab) => tab.id)));
     return {
       revision: ++this.stateRevision,
+      inspector: this.inspector.state(),
       fullscreen: this.tabs.fullscreen.state(),
       bookmarkImport: this.bookmarkImporter?.state() ?? null,
       pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
@@ -229,6 +234,16 @@ export class BrowserShell {
       // Downloads take seconds: start them and publish progress, never hold the IPC call open.
       case 'shield-lists-check': if (!this.updater) throw new Error('List updates are not available'); void this.updater.check(); break;
       case 'shield-lists-revert': if (!this.updater) throw new Error('List updates are not available'); void this.updater.revert(); break;
+      case 'inspector-open':
+        if (command.open && this.openPanel() !== 'shield') throw new Error('Open Horizon Shield first');
+        if (command.open) this.inspector.open(); else this.inspector.close();
+        break;
+      case 'inspector-pause':
+        if (!this.inspector.state().open) throw new Error('Request inspector is closed');
+        this.inspector.pause(command.paused); break;
+      case 'inspector-clear':
+        if (!this.inspector.state().open) throw new Error('Request inspector is closed');
+        this.inspector.clear(); break;
       case 'shield-panel': this.setPanel(command.open); break;
       case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
       case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;
@@ -319,6 +334,7 @@ export class BrowserShell {
   private observe(event: RequestDecisionEvent): void {
     const id = event.webContentsId;
     if (id === undefined || !this.tabs.has(id)) return;
+    if (this.openPanel() === 'shield' && this.inspector.observe(event, id)) this.schedulePublish();
     if (event.resourceType === 'mainFrame') {
       if (this.blocked.delete(id)) this.schedulePublish();
       return;
@@ -354,11 +370,11 @@ export class BrowserShell {
   }
 
   private openPanel(): PanelKind | undefined {
-    if (this.window.isDestroyed()) { this.panel = undefined; return undefined; }
+    if (this.window.isDestroyed()) { this.panel = undefined; this.inspector.close(); return undefined; }
     // A popup or new tab view added on top hides the panel; report what is actually visible.
     if (this.panel !== undefined && this.window.contentView.children.at(-1) !== this.ui) {
       if (this.panel === 'bookmarks') this.bookmarkImporter?.cancel(false);
-      this.panel = undefined;
+      this.inspector.close(); this.panel = undefined;
     }
     return this.panel;
   }
@@ -371,6 +387,7 @@ export class BrowserShell {
     if (this.openPanel() === next) return;
     if (this.panel === 'bookmarks' && next !== 'bookmarks') this.bookmarkImporter?.cancel(false);
     if (this.panel === 'page-tools') this.pageTools.cancel();
+    if (next !== 'shield') this.inspector.close();
     this.panel = next;
     if (open) {
       this.window.contentView.addChildView(this.ui);

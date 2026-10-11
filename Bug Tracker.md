@@ -11,14 +11,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: Phase 3g measured performance baseline (Claude Code, 2026-10-10). No new
-product defect identified; final full suite 418 checks PASS. One unexplained single
-2,077 ms page-load sample (Strict + inspector capturing) occurred in one development
-benchmark run and did not recur in about 240 later timed loads. It is recorded as an
-observation in `docs/PERFORMANCE.md`, not a bug: there is no evidence it is a product defect.
-Allocate an ID if it recurs; raw samples are now kept for attribution.
-BUG-004 did not recur and remains Investigating; BUG-021 remains upstream/Blocked.
-Next free ID remains BUG-030.
+Last review: Phase 3h trusted HTTPS fixtures (Codex, 2026-10-11). BUG-030 repairs the
+incoming benchmark lint failure; the original full suite passed 418 checks. New targeted
+HTTPS suite passes 14 checks; final full suite rerun PASS, exit 0, 433 checks.
+BUG-004 recurred on the second
+beforeunload close in the first post-change full run and remains Investigating;
+BUG-021 remains upstream/Blocked. The prior single 2,077 ms benchmark
+observation remains documented in `docs/PERFORMANCE.md`; no recurrence observed.
+Next free ID BUG-031.
 
 
 ---
@@ -36,8 +36,8 @@ Next free ID remains BUG-030.
 - **Affected files:** `test/perf/run.ts`, `tools/patches/BUG-030_perf_sample_types.py`.
 - **Root cause:** `LoadSample` has named numeric fields but no index signature; the generic entries overload loses their numeric type.
 - **Fix:** Enumerate the four known field names as a typed tuple and round the indexed numeric values.
-- **Verification:** Incoming full `npm test` PASS (418 checks); fixed source typecheck/lint/build PASS. Reduced `npm run bench:runtime -- --rounds=2 --decision-passes=20 --init-samples=1` PASS with every timed load protected, audio unchanged and raw samples emitted. Final full suite will be repeated with the HTTPS milestone.
-- **Fixing commit(s):** Pending.
+- **Verification:** Incoming full `npm test` PASS (418 checks); fixed source typecheck/lint/build PASS. Reduced `npm run bench:runtime -- --rounds=2 --decision-passes=20 --init-samples=1` PASS with every timed load protected, audio unchanged and raw samples emitted. Final full HTTPS milestone rerun PASS, exit 0 (433 checks), after one known BUG-004 failure.
+- **Fixing commit(s):** `d663cab`.
 
 ## BUG-029 — Forced-colors selected tab text becomes unreadable
 
@@ -509,6 +509,13 @@ Next free ID remains BUG-030.
   was fallout: `app.exit(1)` destroyed the window while a `close` command was still
   pending. That fallout exposed BUG-005.
 - **Evidence:** Session 3 console output (not retained beyond this record).
+  2026-10-11 Phase 3h full run recurred after unit 118/118 and spike 87/87 PASS:
+  `Shell tests timed out during: beforeunload: close, Leave (prompts=1 destroyed=false tabs=1)`.
+  Incoming baseline full run passed. The new HTTPS suite had not run yet and production
+  tab code is unchanged; the exact pending step is now known. Investigation resumed.
+  The diagnostic's `prompts=1` counts only Stay: the Leave stub does not increment it,
+  so it does not establish whether the second prompt fired. Do not infer a root cause
+  from that count or bypass unsaved-page handling to obtain a green test.
 - **Affected files:** `test/shell/run.ts`; possibly `src/main/tabs.ts` `closeTab()`
 - **Root cause:** Unknown. `closeTab()` resolves only on `destroyed` or on a
   non-prevented `will-prevent-unload`. If Chromium neither shows the beforeunload prompt

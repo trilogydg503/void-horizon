@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3g development preview — measured performance baseline.** Tabs, address/search
+> **Status: Phase 3h development preview — trusted HTTPS verification.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -24,6 +24,8 @@ tracker blocking (**Horizon Shield**).
 > Shield now offers opt-in, redacted request capture with pause/clear and a 200-entry memory limit.
 > `npm run bench` records local startup, memory, tab and Shield-overhead measurements
 > ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)); they are not a Brave comparison.
+> HTTPS/WSS fixture checks now verify blocking, isolation, private storage, restore and
+> certificate refusal with trust scoped to disposable test sessions.
 > Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -90,7 +92,8 @@ are defined in `AGENTS.md`.
 
 - Windows 11
 - Node.js 24 and npm (developed on Node 24.19.0, npm 11.17.0)
-- Git
+- Git for Windows (its bundled OpenSSL generates disposable test certificates), or Git
+  plus an `openssl` executable on PATH; no certificate-store installation is needed
 - Python 3 (only for checked-in source patch scripts; not needed to launch)
 
 No administrator rights, WSL, paid API keys, or accounts are needed.
@@ -124,7 +127,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + instance |
+| `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
@@ -136,8 +140,19 @@ Spike results are written to `test-results\spike-results.json` (git-ignored). Th
 uses a temporary profile under `%TEMP%\void-horizon-spike-*`; the next run deletes it.
 Shell tests use their own fresh `%TEMP%\void-horizon-shell-*` profiles and leave them
 for inspection; they do not touch the normal profile. Results and the rendered shell
-preview are in `test-results\` (ignored). Fixtures are HTTP on `*.localhost` only;
-trusted HTTPS fixtures remain an outstanding verification task.
+preview are in `test-results\` (ignored). The original suites use HTTP on `*.localhost`;
+the HTTPS suite also uses four loopback HTTPS origins and secure WebSocket upgrades.
+It generates a two-day local CA and server certificate under fresh
+`%TEMP%\void-horizon-https-*` (unit checks use `void-horizon-tls-unit-*`). Only its
+disposable website sessions trust that exact signed certificate, for those four exact
+hostnames and valid dates. Other certificates/hosts use Chromium's normal verification;
+an ordinary session still refuses the fixture CA. No global bypass, production TLS
+change or Windows certificate-store write occurs. Profiles and test keys remain under
+the temporary folder for inspection; none are committed. Results:
+`test-results\https-results.json`. The test WSS endpoint records upgrades then returns
+403; this proves interception/delivery of the handshake, not a full WebSocket conversation.
+Certificate generation checks `%ProgramFiles%\Git\usr\bin\openssl.exe` first, then
+`openssl` on PATH; add OpenSSL to PATH for a custom Git installation.
 Download tests use fresh `%TEMP%\void-horizon-downloads-*` profiles and file destinations;
 they leave only fixture files there, never use the owner's Downloads folder or clipboard,
 and stub Show in folder to avoid opening Explorer. Unit filename tests use their own
@@ -666,6 +681,26 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Phase 3h (Codex, 2026-10-11): typecheck/lint/build and targeted HTTPS checks PASS
+**14/14**. Final full `npm test` rerun PASS, exit 0, **433 checks**: 118 unit,
+87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict, 5 preferences,
+5 updates, 7 library, 9 restore, 8 page tools, 13 media, 15 import, 15 Save As,
+70 accessibility, 10 inspector, 14 HTTPS and 6 instance. Cold/new/restored/private/popup traffic, frame requests, redirects, WSS,
+no-referrer source context, HTTPS service-worker fetches, top-frame cosmetics and scoped
+exceptions are judged against actual server-received requests. Bundled Balanced/Strict
+lists work over HTTPS; Strict hides prompts without clicking consent, and started audio
+survives mode/tab changes. A normal session, a wrong leaf and a wrong hostname are refused
+before any HTTP application request arrives. The UI shows its existing generic load-error
+message; there is no certificate bypass or automatic HTTP fallback. Bare domains use HTTPS;
+explicit HTTP stays labeled Not encrypted. Certificate-expiry/issuer/pin failures are
+covered by a unit check; real revocation, public-root chains, HTTP/2/3 and packaged TLS
+behavior remain NOT RUN. Earlier session records below retain their historical NOT RUN
+notes; the current local HTTPS evidence supersedes that particular fixture gap.
+The first post-change full run stopped at the known BUG-004 second beforeunload close
+after 118 unit and 87 spike checks passed. It did not reach HTTPS. The recorded prompt
+count covers only Stay; it cannot show whether Leave's prompt fired. BUG-004 remains
+Investigating; a successful rerun does not close this intermittent lifecycle issue.
 
 2026-10-11 baseline correction (BUG-030): the incoming Phase 3g tree passed all
 418 checks, but `npm run lint` found unsafe raw-sample rounding in the benchmark.

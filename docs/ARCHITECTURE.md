@@ -1,8 +1,53 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3g measured performance baseline** (2026-10-10). This document records only what
+> Status: **Phase 3h trusted HTTPS verification** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3h trusted HTTPS fixtures (Codex)
+
+`test/fixtures/server.ts` accepts optional TLS material, using Node HTTPS only for
+the new suite. Its HTTPS listener binds IPv4 loopback; original HTTP behavior is
+unchanged. Website builders derive HTTPS/WSS URLs from the fixture, so allowed and
+blocked requests use the same encrypted transport. Received requests and upgrades
+are still the evidence; counters alone do not pass a check. WSS upgrades end with
+403, so conversation/frame handling is not claimed.
+
+`test/fixtures/tls.ts` generates a fresh RSA/SHA-256 CA and server leaf via Git for
+Windows' OpenSSL (or `openssl` on PATH), in the suite's temporary directory. Both
+expire in two days; SANs contain only site/cdn/ads/tracker.localhost. No keys/assets
+are committed and no system trust store is changed. Only disposable website sessions
+receive [Electron's session-scoped certificate verification procedure](https://www.electronjs.org/docs/latest/api/session#sessetcertificateverifyprocproc).
+It accepts the exact generated leaf after hostname, issuer signature, CA constraints
+and lifetime checks. Everything else returns -3 to retain Chromium's verification.
+No app certificate-error callback, launch bypass, production import or trusted-UI
+session override is added. Removing the callback resets the procedure, but Chromium
+can cache verification results; the process/session lifetime is the trust boundary.
+
+The suite first proves an ordinary session refuses this CA. It then exercises actual
+BrowserShell/profiles/pipeline/cosmetics: first-request blocking, cross-origin frames,
+redirect targets, secure WebSockets, source context without a referrer, HTTPS service
+worker install/fetch, protected new/dormant/persisted/private/popup tabs and scoped
+exceptions. Default/wrong-leaf/wrong-host refusals arrive at the existing generic
+load-error UI without fallback or bypass. The unit test also refuses expired/not-yet-valid
+material, wrong issuer/root, malformed PEM and deceptive hostname suffixes. Public-root
+chain building/revocation are left to Chromium and not proven by this pinned fixture.
+
+Bundled Balanced/Strict lists are tested separately from deterministic fixture rules:
+an ad request never arrives, annoyance content arrives only in Balanced, Strict CSS
+hides the prompt without consent clicks, and user-started PCM audio stays on the same
+document during mode selection and background navigation. Private cookies are isolated
+and gone after destruction/disposal. Normal session restore stays dormant until explicit
+opening. HTTPS page/frame sandbox metrics and missing Node/UI globals are verified.
+
+Targeted `npm run test:https`: 14 PASS; typecheck/lint/build PASS. Final full `npm test`
+rerun PASS, exit 0, 433 checks (118 unit plus 14 HTTPS and all previous suites).
+The first post-change full run recurred at BUG-004's second beforeunload close,
+before reaching HTTPS; it remains Investigating and is not repaired by this milestone.
+Dependencies, lockfile, production
+source, runtime security preferences, engine/filter assets and request-hook ownership
+are unchanged. HTTPS performance, HTTP/2/3, real-world certificate chains/revocation,
+external media/DRM, manual certificate-error appearance and packaging remain NOT RUN.
 
 ## Phase 3g measured performance baseline (Claude Code)
 
@@ -304,9 +349,10 @@ including one after a clean `npm ci`).
 
 ## Known gaps and limits (not verified or not implemented)
 
-- **HTTPS fixtures: NOT RUN.** Needs a trusted local test certificate. Adding one
-  without weakening production TLS is a Phase 1 task. All spike traffic is HTTP on
-  `*.localhost`.
+- **Local HTTPS fixtures: verified in Phase 3h above.** The original spike remains
+  HTTP; the additional HTTPS/WSS suite proves encrypted fixture paths with session-scoped
+  certificate trust. Real-world certificate chains/revocation, HTTP/2/3 and packaged
+  TLS are not established by it.
 - **Cosmetics in subframes:** Ghostery's preload runs only in the top frame
   (`window === window.top`), so element hiding does not apply inside iframes. Network
   blocking does.

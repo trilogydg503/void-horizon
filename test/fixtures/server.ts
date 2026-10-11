@@ -10,6 +10,7 @@
  * tests assert on real server-observed traffic, not on blocker counters.
  */
 import http from 'node:http';
+import https from 'node:https';
 import { mediaLifecyclePage } from './media-page';
 import { perfFrame, perfPage } from './perf-page';
 import type { AddressInfo } from 'node:net';
@@ -44,11 +45,12 @@ export const FIXTURE_FILTERS = [
 
 export class FixtureServer {
   readonly observed: ObservedRequest[] = [];
-  private readonly server: http.Server;
+  private readonly server: http.Server | https.Server;
   private portNumber = 0;
 
-  constructor() {
-    this.server = http.createServer((req, res) => this.handle(req, res));
+  constructor(private readonly tls?: { readonly key: string; readonly cert: string }) {
+    this.server = tls ? https.createServer(tls, (req, res) => this.handle(req, res)) :
+      http.createServer((req, res) => this.handle(req, res));
     this.server.on('upgrade', (req, socket) => {
       this.record(req, 'upgrade');
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
@@ -60,14 +62,18 @@ export class FixtureServer {
   }
 
   origin(host: (typeof FIXTURE_HOSTS)[number]): string {
-    return `http://${host}.localhost:${this.portNumber}`;
+    return `${this.tls ? 'https' : 'http'}://${host}.localhost:${this.portNumber}`;
+  }
+
+  websocketOrigin(host: (typeof FIXTURE_HOSTS)[number]): string {
+    return this.origin(host).replace(/^http/, 'ws');
   }
 
   /** Listen dual-stack: Chromium may resolve *.localhost to ::1 or 127.0.0.1. */
   async start(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       this.server.once('error', reject);
-      this.server.listen({ port: 0, host: '::', ipv6Only: false }, () => resolve());
+      this.server.listen({ port: 0, host: this.tls ? '127.0.0.1' : '::', ipv6Only: false }, () => resolve());
     });
     this.portNumber = (this.server.address() as AddressInfo).port;
   }
@@ -192,8 +198,8 @@ const PAGES: Record<string, PageBuilder> = {
     late.textContent = 'late ad';
     document.body.appendChild(late);
   }, 300);
-  try { new WebSocket('ws://ads.localhost:${s.port}/ws?t=${t}'); } catch (e) {}
-  try { new WebSocket('ws://cdn.localhost:${s.port}/ws?t=${t}'); } catch (e) {}
+  try { new WebSocket('${s.websocketOrigin('ads')}/ws?t=${t}'); } catch (e) {}
+  try { new WebSocket('${s.websocketOrigin('cdn')}/ws?t=${t}'); } catch (e) {}
   fetch('${s.origin('tracker')}/beacon?t=${t}', { mode: 'no-cors' }).catch(() => {});
   fetch('${s.origin('cdn')}/allowed-fetch?t=${t}', { mode: 'no-cors' }).catch(() => {});
 </script>
@@ -207,7 +213,7 @@ const PAGES: Record<string, PageBuilder> = {
 <img src="${s.origin('cdn')}/scoped-img.png?t=${t}">
 <iframe src="${s.origin('cdn')}/scoped-frame.html?t=${t}"></iframe>
 <iframe src="${s.origin('cdn')}/first-party.html?t=${t}"></iframe>
-<script>try { new WebSocket('ws://cdn.localhost:${s.port}/tp-ws?t=${t}'); } catch (e) {}</script>
+<script>try { new WebSocket('${s.websocketOrigin('cdn')}/tp-ws?t=${t}'); } catch (e) {}</script>
 </body></html>`,
 
   // First-party control: the same resources requested by a cdn.localhost document must load.
@@ -216,7 +222,7 @@ const PAGES: Record<string, PageBuilder> = {
 <script src="${s.origin('cdn')}/tp-script.js?t=${t}fp"></script>
 </head><body>
 <img src="${s.origin('cdn')}/scoped-img.png?t=${t}fp">
-<script>try { new WebSocket('ws://cdn.localhost:${s.port}/tp-ws?t=${t}fp'); } catch (e) {}</script>
+<script>try { new WebSocket('${s.websocketOrigin('cdn')}/tp-ws?t=${t}fp'); } catch (e) {}</script>
 </body></html>`,
 
   'site/surrogate.html': (s, t) => `<!doctype html>

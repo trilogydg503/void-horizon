@@ -66,6 +66,9 @@ byte or the Electron executable. It is freshness evidence, not code auditing/sig
 
 ## Verification and candidate
 
+Verification implementation: `6fb5121`; owner acceptance record: `51fc1b3`.
+Production browser implementation/package remains `adf5f82`.
+
 - Startup `npm run typecheck`, `npm run lint`, `npm run build` and
   `npm run test:youtube-player`: PASS, player 12/12.
 - Final typecheck/lint/build: PASS. Patch scripts rerun idempotently; diff check PASS.

@@ -22,7 +22,7 @@ Native picker answers remain stubbed. Earlier audit: [`AUDIT-2026-10-11.md`](AUD
 | Version | 0.0.1, unsigned Windows x64 development preview |
 | Product source fixes | `adf5f82` (native YouTube JSON-XHR); retains `f95a159` (early player data), `2a12004` (frame CSS) and preceding download/library/history fixes |
 | Owner acceptance milestone | `51fc1b3` (BUG-053 normal/private long-play closure); supplied executable hash not independently established |
-| Current package gate | Complete application freshness: 56 compiled modules and 12 curated assets; implementation commit recorded in HANDOFF |
+| Current package gate | `6fb5121`: complete application freshness, 56 compiled modules and 12 curated assets |
 | Earlier download verification milestone | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); regressions retained and rerun in this candidate |
 | Privacy verification milestone | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); retained and rerun in current companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |

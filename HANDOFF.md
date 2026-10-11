@@ -5,8 +5,10 @@
 - Branch `main`, incoming `c636af9`, initially clean. Owner long-play acceptance
   was recorded first in **`51fc1b3`**, closing BUG-053. No incoming source edits;
   phase prompt/screenshots untouched. Repository-local identity verified. The
-  following verified release-test milestone is uncommitted; its implementation
-  hash will be recorded in the final docs/handoff commit. Nothing pushed.
+  release-test implementation HEAD is **`6fb5121`** (`test: verify every packaged
+  application module and asset`). Tree was clean after that commit; only final
+  hash/evidence docs are dirty now. This handoff is included in the ensuing docs
+  commit, whose own hash is omitted. Nothing pushed; next agent rechecks Git.
 - No response to the optional next-milestone choice arrived during the work;
   proceeded with the stated release-readiness default. Audited dependencies and
   the package gate, without extending working player hooks or changing the browser.

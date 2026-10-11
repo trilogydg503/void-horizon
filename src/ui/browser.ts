@@ -179,6 +179,9 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
+element<HTMLInputElement>('download-ask').addEventListener('change', (event) => {
+  void command({ action: 'download-ask', enabled: (event.target as HTMLInputElement).checked });
+});
 
 function renderDownloads(state: BrowserState): void {
   element('downloads').setAttribute('aria-expanded', String(state.downloadsPanelOpen));
@@ -187,7 +190,11 @@ function renderDownloads(state: BrowserState): void {
   const panel = element('downloads-panel');
   const opening = panel.hidden && state.downloadsPanelOpen;
   panel.hidden = !state.downloadsPanelOpen;
-  element('download-folder').textContent = `Saved to: ${state.downloadFolder}`;
+  element('download-folder').textContent = `${state.downloadAsk ? 'Default folder' : 'Saved to'}: ${state.downloadFolder}`;
+  element<HTMLInputElement>('download-ask').checked = state.downloadAsk;
+  element('download-ask-note').textContent = state.downloadAsk
+    ? `Windows asks where to save each new download and before replacing a file. The transfer continues meanwhile; cancelling keeps nothing. ${state.preferences.saved ? 'Saved for this profile.' : 'Applies for this run; not saved.'}`
+    : 'New downloads go to this folder. An existing name gets a number; nothing is replaced.';
   element('downloads-empty').hidden = state.downloads.length !== 0;
   const list = element('download-list');
   const wanted = new Set(state.downloads.map((download) => String(download.id)));
@@ -210,14 +217,14 @@ function renderDownloads(state: BrowserState): void {
     const label = (name: string, value: string): void => { row.querySelector<HTMLElement>(`[data-field="${name}"]`)!.textContent = value; };
     label('name', download.name); label('source', `Source: ${download.source}`);
     label('initiator', `Started by: ${download.initiator}`);
-    label('progress', `${download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
+    label('progress', `${download.choosing ? `${download.active ? 'progressing' : 'transfer finished'} · destination not chosen` : download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
     label('detail', download.detail);
     const meter = row.querySelector('progress')!;
     if (download.total > 0) { meter.max = download.total; meter.value = download.received; } else meter.removeAttribute('value');
     row.querySelector<HTMLButtonElement>('[data-action="download-cancel"]')!.hidden = !download.active;
     const retry = row.querySelector<HTMLButtonElement>('[data-action="download-retry"]')!;
     retry.hidden = !!download.active || download.status === 'completed'; retry.disabled = download.retryPending;
-    row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!.hidden = download.status !== 'completed';
+    row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!.hidden = download.status !== 'completed' || download.choosing || !download.path;
   }
   if (opening) element('downloads-close').focus();
 }

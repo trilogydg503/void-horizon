@@ -9,6 +9,9 @@
  *   `preferences.backup.json`. A damaged file is copied aside before it is replaced.
  * - Recovery never turns protection off: the defaults are Balanced with no exceptions.
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
+ * - Schema 2 (Phase 3d) adds "Ask where to save each file". A schema-1 file loads with it off
+ *   and is not rewritten on load; the first save writes schema 2 and keeps the schema-1 file
+ *   as `preferences.backup.json`. Older builds treat schema 2 as newer and leave it untouched.
  */
 import path from 'node:path';
 import type { SearchProvider, ShieldMode, ShieldStatus } from '../shared/browser';
@@ -16,27 +19,30 @@ import { errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-
 import type { SiteExceptions } from './shield/exceptions';
 import { siteOf } from './shield/site';
 
-export const PREFERENCES_SCHEMA = 1;
+export const PREFERENCES_SCHEMA = 2;
 export const PREFERENCES_FILE = 'preferences.json';
 export const PREFERENCES_BACKUP = 'preferences.backup.json';
 export const MAX_PREFERENCES_BYTES = 256 * 1024;
 /** Matches SiteExceptions' own bound. */
 export const MAX_SAVED_EXCEPTIONS = 1000;
-const KEYS = ['schema', 'searchProvider', 'shieldMode', 'siteExceptions'];
+const KEYS_V1 = ['schema', 'searchProvider', 'shieldMode', 'siteExceptions'];
+const KEYS = [...KEYS_V1, 'askDownloadDestination'];
 
 export interface Preferences {
   readonly searchProvider: SearchProvider;
   readonly shieldMode: ShieldMode;
   /** Registrable sites the user explicitly turned Horizon Shield off for. */
   readonly siteExceptions: readonly string[];
+  /** Ask where to save each download (schema 2). */
+  readonly askDownloadDestination: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', []);
+export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false);
 
 export type PreferencesOutcome = 'defaults' | 'loaded' | 'repaired' | 'restored-backup' | 'reset' | 'newer';
 
-function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[]): Preferences {
-  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]) });
+function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean): Preferences {
+  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination });
 }
 
 /** A saved site must be exactly the key `siteOf` derives for it; anything else is dropped. */
@@ -55,12 +61,14 @@ type ReadResult =
 
 function readPreferences(file: string): ReadResult {
   const read = readVersionedJson(file, MAX_PREFERENCES_BYTES, PREFERENCES_SCHEMA);
-  return read.kind === 'ok' ? { kind: 'ok', parsed: parseVersion1(read.record) } : read;
+  return read.kind === 'ok' ? { kind: 'ok', parsed: parseRecord(read.record) } : read;
 }
 
-function parseVersion1(record: Record<string, unknown>): Parsed {
+/** Schema 1 has no download choice: it is read as Ask off, which is not a problem to repair. */
+function parseRecord(record: Record<string, unknown>): Parsed {
   const problems: string[] = [];
-  const unknown = Object.keys(record).filter((key) => !KEYS.includes(key)).length;
+  const legacy = record['schema'] === 1;
+  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : KEYS).includes(key)).length;
   if (unknown > 0) problems.push(`${unknown} unknown setting(s) ignored`);
   const provider = record['searchProvider'];
   const searchProvider: SearchProvider = provider === 'duckduckgo' || provider === 'bing' ? provider : 'duckduckgo';
@@ -79,7 +87,9 @@ function parseVersion1(record: Record<string, unknown>): Parsed {
     }
     if (dropped > 0) problems.push(`${dropped} invalid, duplicate or excess site exception(s) dropped`);
   }
-  return { values: freeze(searchProvider, shieldMode, [...sites].sort()), problems };
+  const ask = legacy ? false : record['askDownloadDestination'];
+  if (typeof ask !== 'boolean') problems.push('download location choice reset to the download folder');
+  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true), problems };
 }
 
 export class PreferenceStore {
@@ -121,7 +131,7 @@ export class PreferenceStore {
     const store = new PreferenceStore(directory, restored ? backup.parsed.values : DEFAULT_PREFERENCES, restored ? 'restored-backup' : 'reset', !aside.ok, false);
     store.notes.push(restored
       ? `Preferences could not be read (${main.reason}). The previous saved copy was restored.${aside.note}`
-      : `Preferences could not be read (${main.reason}) and no usable backup exists. Defaults are in use: Balanced protection, no site exceptions, DuckDuckGo search.${aside.note}`);
+      : `Preferences could not be read (${main.reason}) and no usable backup exists. Defaults are in use: Balanced protection, no site exceptions, DuckDuckGo search, downloads saved without asking.${aside.note}`);
     store.persist();
     return store;
   }
@@ -141,8 +151,9 @@ export class PreferenceStore {
     const next = { ...this.current, ...change };
     if (next.searchProvider !== 'duckduckgo' && next.searchProvider !== 'bing') throw new Error('Invalid search provider');
     if (next.shieldMode !== 'balanced' && next.shieldMode !== 'strict') throw new Error('Invalid Shield mode');
+    if (typeof next.askDownloadDestination !== 'boolean') throw new Error('Invalid download choice');
     const sites = [...new Set(next.siteExceptions)].filter(isSiteKey).sort().slice(0, MAX_SAVED_EXCEPTIONS);
-    this.current = freeze(next.searchProvider, next.shieldMode, sites);
+    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination);
     return this.persist();
   }
 
@@ -151,7 +162,7 @@ export class PreferenceStore {
     try {
       // The file being replaced was valid: keep it as the last known-good copy.
       writeJsonAtomic(path.join(this.directory, PREFERENCES_FILE), { schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
-        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions },
+        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination },
       this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined);
       this.onDiskValid = true;
       this.writeError = '';

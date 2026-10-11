@@ -1,31 +1,50 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, shell, type DownloadItem, type Session, type WebContents } from 'electron';
+import { app, dialog, shell, type BaseWindow, type DownloadItem, type SaveDialogReturnValue, type Session, type WebContents } from 'electron';
 import type { DownloadState } from '../shared/browser';
-import { downloadSource, reserveDownload, safeDownloadName } from './download-path';
+import { chosenDestination, destinationKind, downloadSource, placeDownload, reserveDownload, safeDownloadName } from './download-path';
+import { errorCode } from './json-file';
 import { isWebUrl } from './navigation-policy';
 
-interface Owner { owns: (id: number) => boolean; changed: () => void }
+interface Owner { owns: (id: number) => boolean; changed: () => void; window: BaseWindow }
+/** "Ask where to save": the owner's answer for one transfer. Paths come only from the native dialog. */
+type Choice =
+  | { phase: 'waiting' | 'choosing' | 'declined' | 'ended' }
+  | { phase: 'chosen'; folder: string; name: string; replace: boolean; note: string };
 interface Entry {
   owner: number; state: DownloadState; url: string; item?: DownloadItem;
   cleanup?: () => void; retryTimer?: NodeJS.Timeout;
+  /** Ask mode: reserved file in the default folder that receives the transfer until it is placed. */
+  staging?: string; stagingId?: bigint; transferred?: boolean; choice?: Choice;
 }
 const managers = new WeakMap<Session, DownloadManager>();
+const ASKING = 'Choose where to save this file. The transfer continues meanwhile.';
+const DECLINED = 'Save cancelled. No file was kept.';
+
+/** Identity of a regular file, so only the file this manager reserved or received is ever removed. */
+function fileId(file: string): bigint | undefined {
+  try { const stat = fs.lstatSync(file, { bigint: true }); return stat.isFile() ? stat.ino : undefined; } catch { return undefined; }
+}
 
 /** One handler per website session. No webRequest hooks; Chromium performs the transfer. */
 export class DownloadManager {
   readonly folder = path.join(app.getPath('downloads'), 'VOID HORIZON');
   private readonly owners = new Map<number, Owner>();
   private readonly entries = new Map<number, Entry>();
+  /** Owners with an open Save As dialog: one at a time per window. */
+  private readonly dialogs = new Set<number>();
   private nextId = 1;
+  private ask = false;
+  /** Last folder chosen in Save As; this run and profile session only. */
+  private lastFolder: string | undefined;
 
-  static install(session: Session): DownloadManager {
+  static install(session: Session, kind: 'normal' | 'private' = 'normal'): DownloadManager {
     let manager = managers.get(session);
-    if (!manager) { manager = new DownloadManager(session); managers.set(session, manager); }
+    if (!manager) { manager = new DownloadManager(session, kind); managers.set(session, manager); }
     return manager;
   }
 
-  private constructor(session: Session) {
+  private constructor(session: Session, private readonly kind: 'normal' | 'private') {
     session.on('will-download', (event, item, contents) => {
       const owner = contents && !contents.isDestroyed()
         ? [...this.owners].find(([, candidate]) => candidate.owns(contents.id)) : undefined;
@@ -36,7 +55,7 @@ export class DownloadManager {
       const entry: Entry = { owner: ownerId, url, state: {
         id: this.nextId++, name: safeDownloadName(item.getFilename()), source: downloadSource(url),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),
-        status: 'progressing', path: '', detail: '', retryPending: false,
+        status: 'progressing', path: '', detail: '', retryPending: false, choosing: false,
       } };
       for (const previous of this.entries.values()) {
         if (previous.owner === ownerId && previous.url === url && previous.state.retryPending) {
@@ -49,11 +68,19 @@ export class DownloadManager {
       try {
         if (!isWebUrl(url) || url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))) throw new Error('Only HTTP and HTTPS downloads are supported');
         if (active >= 8) throw new Error('Eight downloads are already active; wait or cancel one');
-        entry.state.path = reserveDownload(this.folder, entry.state.name);
-        entry.state.name = path.basename(entry.state.path);
-        item.setSavePath(entry.state.path);
+        if (this.ask) {
+          // As in Chromium, the transfer starts into a reserved staging file while the owner chooses.
+          entry.staging = reserveDownload(this.folder, `Unconfirmed ${entry.state.id}.vhpart`);
+          entry.stagingId = fileId(entry.staging); entry.choice = { phase: 'waiting' };
+          entry.state.choosing = true; entry.state.detail = ASKING;
+          item.setSavePath(entry.staging);
+        } else {
+          entry.state.path = reserveDownload(this.folder, entry.state.name);
+          entry.state.name = path.basename(entry.state.path);
+          item.setSavePath(entry.state.path);
+        }
       } catch (error: unknown) {
-        event.preventDefault(); entry.state.status = 'interrupted';
+        event.preventDefault(); this.discard(entry); entry.choice = undefined; entry.state.choosing = false; entry.state.status = 'interrupted';
         entry.state.detail = (error as NodeJS.ErrnoException).code ? 'Could not create a file in the download folder.' : error instanceof Error ? error.message : 'Download could not start.';
         handlers.changed(); return;
       }
@@ -61,31 +88,47 @@ export class DownloadManager {
       const updated = (_event: Electron.Event, status: string): void => {
         entry.state.received = item.getReceivedBytes(); entry.state.total = item.getTotalBytes();
         entry.state.status = status === 'interrupted' ? 'interrupted' : 'progressing';
-        entry.state.detail = status === 'interrupted' ? 'Transfer interrupted. Cancel, then Retry to start again.' : '';
+        entry.state.detail = status === 'interrupted' ? 'Transfer interrupted. Cancel, then Retry to start again.' : this.pendingDetail(entry);
         handlers.changed();
       };
       const done = (_event: Electron.Event, status: string): void => {
         entry.state.received = item.getReceivedBytes(); entry.state.total = item.getTotalBytes();
-        entry.state.status = status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'interrupted';
-        entry.state.detail = status === 'interrupted' ? 'Transfer failed. Retry starts a new download.' : '';
-        cleanup(); handlers.changed();
+        cleanup();
+        if (entry.choice) this.transferEnded(entry, status);
+        else {
+          entry.state.status = status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'interrupted';
+          entry.state.detail = status === 'interrupted' ? 'Transfer failed. Retry starts a new download.' : '';
+        }
+        handlers.changed();
       };
       const cleanup = (): void => {
         item.off('updated', updated); item.off('done', done); entry.item = undefined; entry.cleanup = undefined;
       };
       entry.cleanup = cleanup;
       item.on('updated', updated); item.once('done', done); handlers.changed();
+      this.pump(ownerId);
     });
+  }
+
+  /** "Ask where to save each file" for this profile session; downloads already started keep their mode. */
+  get askWhereToSave(): boolean { return this.ask; }
+
+  setAskWhereToSave(value: boolean): void {
+    if (this.ask === value) return;
+    this.ask = value;
+    for (const owner of this.owners.values()) owner.changed();
   }
 
   register(owner: number, handlers: Owner): () => void {
     if (this.owners.has(owner)) throw new Error('Download owner already registered');
     this.owners.set(owner, handlers);
     return () => {
-      this.owners.delete(owner);
+      this.owners.delete(owner); this.dialogs.delete(owner);
       for (const [id, entry] of this.entries) if (entry.owner === owner) {
         clearTimeout(entry.retryTimer);
         if (entry.item) { const item = entry.item; entry.cleanup?.(); item.cancel(); }
+        // An unanswered or unplaced Save As keeps nothing: the owner never confirmed a destination.
+        this.discard(entry);
         this.entries.delete(id);
       }
     };
@@ -117,6 +160,108 @@ export class DownloadManager {
     shell.showItemInFolder(entry.state.path);
   }
 
+  /** Opens the next Save As dialog for a window; dialogs never stack. */
+  private pump(ownerId: number): void {
+    const owner = this.owners.get(ownerId);
+    if (!owner || this.dialogs.has(ownerId) || owner.window.isDestroyed()) return;
+    const next = [...this.entries.values()].find((entry) => entry.owner === ownerId && entry.choice?.phase === 'waiting');
+    if (!next) return;
+    this.dialogs.add(ownerId); next.choice = { phase: 'choosing' };
+    void this.chooseDestination(owner, next).catch(() => undefined).finally(() => { this.dialogs.delete(ownerId); this.pump(ownerId); });
+  }
+
+  private async chooseDestination(owner: Owner, entry: Entry): Promise<void> {
+    const name = entry.state.name;
+    const extension = path.extname(name).slice(1);
+    let result: SaveDialogReturnValue | undefined;
+    try {
+      // Modal to the owning window. Windows itself asks before an existing file is replaced.
+      result = await dialog.showSaveDialog(owner.window, {
+        title: 'Save download as', buttonLabel: 'Save', defaultPath: path.join(this.lastFolder ?? this.folder, name),
+        filters: [...(/^[\p{L}\p{N}]{1,16}$/u.test(extension) ? [{ name: `.${extension} file`, extensions: [extension] }] : []), { name: 'All files', extensions: ['*'] }],
+        properties: this.kind === 'private' ? ['showOverwriteConfirmation', 'dontAddToRecent'] : ['showOverwriteConfirmation'],
+      });
+    } catch { result = undefined; }
+    // The window may have closed, or the transfer ended, while the dialog was open.
+    if (this.entries.get(entry.state.id) !== entry || entry.choice?.phase !== 'choosing') return;
+    if (result !== undefined && (result.canceled || !result.filePath)) {
+      entry.choice = { phase: 'declined' };
+      if (entry.item) entry.item.cancel();
+      else { this.discard(entry); entry.state.status = 'cancelled'; entry.state.choosing = false; entry.state.detail = DECLINED; }
+      owner.changed(); return;
+    }
+    entry.choice = this.decide(entry, result?.filePath);
+    if (entry.transferred) this.place(entry); else entry.state.detail = this.pendingDetail(entry);
+    owner.changed();
+  }
+
+  /** Check the dialog's answer; anything unusable falls back to the default folder and says why. */
+  private decide(entry: Entry, filePath: string | undefined): Choice {
+    const fallback = (reason: string): Choice => ({ phase: 'chosen', folder: this.folder, name: entry.state.name, replace: false, note: `${reason} It is saved in the download folder instead.` });
+    if (filePath === undefined) return fallback('The save dialog could not open.');
+    try {
+      const chosen = chosenDestination(filePath);
+      const target = path.join(chosen.folder, chosen.name).toLowerCase();
+      // Another transfer's reserved file is never a replace target.
+      const reserved = [...this.entries.values()].some((other) => [other.staging, other.item ? other.state.path : undefined].some((file) => file?.toLowerCase() === target));
+      const kind = destinationKind(chosen.folder, chosen.name);
+      if (kind === 'other' || reserved) return fallback('The chosen name belongs to a folder, a link or another download.');
+      this.lastFolder = chosen.folder;
+      return { phase: 'chosen', folder: chosen.folder, name: chosen.name, replace: kind === 'file', note: chosen.renamed ? `The name was made safe for Windows: ${chosen.name}.` : '' };
+    } catch (error: unknown) {
+      return fallback(error instanceof Error && !(error as NodeJS.ErrnoException).code ? error.message : 'The chosen folder is not available.');
+    }
+  }
+
+  private pendingDetail(entry: Entry): string {
+    const choice = entry.choice;
+    if (!choice) return '';
+    if (choice.phase === 'chosen') return `Will be saved in ${choice.folder} when the transfer finishes.${choice.note ? ` ${choice.note}` : ''}`;
+    return choice.phase === 'waiting' || choice.phase === 'choosing' ? ASKING : entry.state.detail;
+  }
+
+  /** Ask mode: a finished transfer is placed once chosen; a cancelled or failed one keeps nothing. */
+  private transferEnded(entry: Entry, status: string): void {
+    const choice = entry.choice!;
+    if (status === 'completed' && choice.phase !== 'declined') {
+      entry.transferred = true; entry.stagingId = fileId(entry.staging!); entry.state.status = 'completed';
+      if (choice.phase === 'chosen') this.place(entry);
+      else entry.state.detail = 'Transfer finished. Choose where to save it.';
+      return;
+    }
+    this.discard(entry);
+    entry.state.status = status === 'interrupted' ? 'interrupted' : 'cancelled';
+    entry.state.choosing = false;
+    entry.state.detail = choice.phase === 'declined' ? DECLINED : status === 'interrupted' ? 'Transfer failed. Retry starts a new download.' : '';
+    entry.choice = { phase: choice.phase === 'declined' ? 'declined' : 'ended' };
+  }
+
+  private place(entry: Entry): void {
+    const choice = entry.choice as Extract<Choice, { phase: 'chosen' }>;
+    const notes = [choice.note];
+    let placed: ReturnType<typeof placeDownload> | undefined;
+    try {
+      placed = placeDownload(entry.staging!, choice.folder, choice.name, choice.replace);
+      if (placed.replaced) notes.push('It replaced the existing file, as you confirmed.');
+      else if (path.basename(placed.path) !== choice.name) notes.push(`A file with that name already exists, so it was saved as ${path.basename(placed.path)}.`);
+    } catch (error: unknown) {
+      notes.push(`It could not be saved in ${choice.folder} (${errorCode(error)}), so it was kept in the download folder.`);
+      try { placed = placeDownload(entry.staging!, this.folder, entry.state.name, false); } catch { placed = undefined; }
+    }
+    if (placed && !placed.zoneKept) notes.push('Windows could not keep its downloaded-from-the-Internet marking on that drive.');
+    entry.state.path = placed?.path ?? entry.staging!; entry.state.name = path.basename(entry.state.path);
+    entry.staging = undefined; entry.stagingId = undefined;
+    entry.state.status = 'completed'; entry.state.choosing = false; entry.state.detail = notes.filter(Boolean).join(' ');
+  }
+
+  /** Remove only the staging file this manager reserved or received; anything that replaced it stays. */
+  private discard(entry: Entry): void {
+    if (entry.staging && entry.stagingId !== undefined && fileId(entry.staging) === entry.stagingId) {
+      try { fs.rmSync(entry.staging); } catch { /* Left visible as an Unconfirmed file. */ }
+    }
+    entry.staging = undefined; entry.stagingId = undefined;
+  }
+
   private owned(owner: number, id: number): Entry {
     const entry = this.entries.get(id);
     if (!entry || entry.owner !== owner) throw new Error('Download does not belong to this window');
@@ -126,7 +271,7 @@ export class DownloadManager {
   private prune(owner: number): void {
     const records = [...this.entries.values()].filter((entry) => entry.owner === owner);
     while (records.length >= 100) {
-      const index = records.findIndex((entry) => !entry.item);
+      const index = records.findIndex((entry) => !entry.item && !entry.staging);
       if (index < 0) break;
       const [entry] = records.splice(index, 1); clearTimeout(entry!.retryTimer); this.entries.delete(entry!.state.id);
     }

@@ -1,6 +1,6 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3c explicit bookmark HTML import implemented** (2026-10-10). This document records only what
+> Status: **Phase 3d download Save As implemented** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
@@ -367,7 +367,7 @@ it without changing it. Show in folder is stubbed, not a manual Explorer verific
 The UI-only panel screenshot was inspected for layout; it does not prove composed
 native-window appearance. The development shortcut launches/closes normally.
 
-**Limits:** no Save As, pause/resume, blob/data downloads, restored download records,
+**Limits:** no Save As (added in Phase 3d, below), pause/resume, blob/data downloads, restored download records,
 file-opening UI or packaged metadata verification. Cancelled/failed transfers can
 leave an empty reservation/partial file. HTTPS fixtures, alternative filesystems,
 keyboard/screen-reader/DPI checks and packaged Windows verification are NOT RUN.
@@ -642,6 +642,74 @@ owner's live desktop, Chromium's native occlusion calculation marked a visible, 
 suite window hidden. Every view reported `visibilityState: "hidden"`, input was dropped
 and `capturePage` had no frame. Production keeps the Chromium default. Screenshots go
 through `captureArtifact` and never decide a behavior result.
+
+## Phase 3d download Save As (Claude Code, Session 11)
+
+**Upstream constraint (verified).** Electron's `DownloadItem.setSavePath` is honored only
+synchronously inside `will-download`. Without it, Electron shows its own dialog. That
+dialog is unmanaged: it cannot be stubbed or validated, and it bypasses
+`download-path.ts`. Electron's Windows save dialog (`file_dialog_win.cc`) always sets
+`FOS_OVERWRITEPROMPT | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM`, and `dontAddToRecent`
+maps to `FOS_DONTADDTORECENT`.
+
+**Design (Chromium-like).** With **Ask where to save each file** on, `will-download` still
+synchronously reserves a path, but a staging one: `Unconfirmed <id>.vhpart` in the default
+folder, created exclusively. The transfer starts there, so Shield, redirects, collision
+safety and Chromium's quarantine annotation are unchanged. `DownloadManager.pump`
+then opens `dialog.showSaveDialog(ownerWindow, …)` asynchronously, with at most one dialog
+per owner window, in download order. The answer and the transfer finish in either order:
+
+| Transfer | Answer | Result |
+| --- | --- | --- |
+| progressing | chosen | detail "Will be saved in…"; placed on `done: completed` |
+| completed | pending | row "transfer finished · destination not chosen"; `path` empty, so reveal is refused |
+| either | Cancel | `item.cancel()` or staging removed; status cancelled, "No file was kept" |
+| cancelled/failed | open/late | staging removed; later answer ignored (`choice.phase` is no longer `choosing`) |
+| owner window closed | open/late | transfer cancelled, staging removed, entry dropped; late answer ignored |
+
+**Validation of the answer (main process).** `chosenDestination` accepts only a
+drive-letter absolute path (≤ 4096, no control characters). UNC, `\\?\` and `\\.\` are
+refused. The folder must exist (`realpath`, still a drive path, `stat` directory). The
+name goes through `safeDownloadName`, so `a.txt:stream` and reserved names are rewritten
+and reported. `destinationKind` refuses a folder/link/non-regular target. `decide` also
+refuses any live entry's staging or reserved path. Refusals and a thrown dialog fall back
+to the default folder with the reason in the row. No path ever crosses IPC: the only
+new command is `download-ask {enabled: boolean}`, parsed by exact key set.
+
+**Placement (`placeDownload`).** A replace happens only when the target was a regular file
+at answer time. That consent comes from Windows' overwrite prompt, and the target must
+still be a regular file at placement. Same volume: `rename`, which replaces. Otherwise:
+copy. A non-consented name uses exclusive `link` (same NTFS volume; the file and its
+`Zone.Identifier` stream move together) or `copyFile(COPYFILE_EXCL)` across volumes,
+trying ` (1)`… on `EEXIST`. A name that appears after the answer is therefore never
+overwritten. After any copy, `finishCopy` checks the stream and writes it if missing, and
+reports `zoneKept: false` if it cannot (for example on a non-NTFS drive). If placement in
+the chosen folder fails, the file is placed in the default folder instead. Staging deletion
+checks the 64-bit file ID recorded at reservation/completion, so only the manager's own
+file is removed.
+
+**State/persistence.** `askWhereToSave` lives on the per-session `DownloadManager`. All
+windows of a profile are notified, and downloads already started keep their mode. The
+last chosen folder is kept in memory for the run. Private managers (`install(session,
+'private')`) start off, pass `dontAddToRecent` and are never saved. The normal profile
+saves the choice in preferences **schema 2** (`askDownloadDestination`). A schema-1 file
+is read with Ask off and is not rewritten on load; the first save writes schema 2 and the
+existing backup step keeps the schema-1 file. A restored schema-1 backup is accepted. An
+older build sees schema 2 as newer and leaves it untouched. `main.ts` applies the saved
+choice before the first window opens.
+
+**Verification.** Unit tests cover answer validation (UNC/device/relative/missing/control/
+length/stream/reserved names), placement (link/copy/replace/refusal/vanished target,
+Zone.Identifier kept on both paths), schema-2 migration/backup/repair and exact
+command parsing. `npm run test:save-as` (15 real-window checks, dialog stubbed) covers
+the toggle via the real checkbox and its saved file, the owner window and options of the
+dialog, a single server request per download, chosen/late/cancelled answers, the server
+seeing a cancelled transfer close, confirmed replace versus a later-appearing name,
+refused answers, serialized dialogs, window close with an open dialog, private
+isolation, Ask off and audio/page-state continuity.
+**NOT RUN:** the real dialog's appearance and overwrite prompt, true cross-volume and
+non-NTFS destinations (the copy path is forced on one NTFS volume), mapped network drives
+and packaged builds.
 
 ## Phase 3c explicit bookmark HTML import (Codex)
 

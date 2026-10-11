@@ -57,6 +57,7 @@ async function main(): Promise<void> {
   const profile = createNormalProfile(startup.shield);
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
+  profile.downloads.setAskWhereToSave(preferences.values.askDownloadDestination);
   // Manual list updates only: approved HTTPS sources, in a dedicated in-memory session.
   const updater = new FilterUpdater({
     cache: new FilterCache(cacheDir), transport: electronTransport(session.fromPartition('horizon-list-updates')),

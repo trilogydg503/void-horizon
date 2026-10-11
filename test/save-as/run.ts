@@ -1,0 +1,377 @@
+/**
+ * Phase 3d: "Ask where to save each file". Real windows, trusted UI, Chromium transfers from a
+ * local server and actual NTFS files. Only the native Save As dialog is stubbed; its answers,
+ * timing and owner window are recorded.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { app, dialog, type SaveDialogOptions, type SaveDialogReturnValue, type WebContents } from 'electron';
+import { BrowserShell } from '../../src/main/browser-shell';
+import { applyAppHardening } from '../../src/main/hardening';
+import { PREFERENCES_FILE, PreferenceStore } from '../../src/main/preferences';
+import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
+import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { HorizonShield } from '../../src/main/shield/shield';
+import { isWebsiteTab } from '../../src/main/tabs';
+import { registerUiScheme } from '../../src/main/ui-protocol';
+import type { BrowserCommand, BrowserState, DownloadState, ShieldStatus } from '../../src/shared/browser';
+import { captureArtifact } from '../capture';
+import { FixtureServer } from '../fixtures/server';
+import { disableNativeOcclusionForTests } from '../harness';
+
+const ROOT = path.join(__dirname, '../../..');
+const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-save-as-'));
+app.setPath('userData', path.join(temporary, 'profile'));
+fs.mkdirSync(path.join(temporary, 'files'));
+app.setPath('downloads', path.join(temporary, 'files'));
+const CHOSEN = path.join(temporary, 'chosen');
+fs.mkdirSync(CHOSEN);
+const STORE = path.join(temporary, 'app-data');
+disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme();
+app.on('window-all-closed', () => undefined);
+let uncaught = false; let stage = 'startup';
+process.on('uncaughtException', (error) => { uncaught = true; console.error(`UNCAUGHT during ${stage}:`, error); app.exit(1); });
+const results: string[] = [];
+const TEXT = 'VOID Save As fixture; never executable.';
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+async function wait(predicate: () => boolean | Promise<boolean>): Promise<void> {
+  const end = Date.now() + 15000;
+  while (Date.now() < end) { if (await predicate()) return; await delay(50); }
+  throw new Error(`Timed out: ${stage}`);
+}
+async function evaluate<T>(contents: WebContents, code: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try { return await Promise.race([contents.executeJavaScript(code) as Promise<T>, new Promise<T>((_resolve, reject) => { timer = setTimeout(() => reject(new Error(`Renderer timeout: ${stage}`)), 8000); })]); }
+  finally { clearTimeout(timer); }
+}
+const pass = (label: string): void => { results.push(label); console.log(`PASS [save-as] ${label}`); stage = `after ${label}`; };
+const real = (file: string): string => fs.realpathSync(file);
+const zoneOf = (file: string): string => { try { return fs.readFileSync(`${file}:Zone.Identifier`, 'utf8'); } catch { return 'ABSENT'; } };
+
+type Answer = SaveDialogReturnValue | Error;
+interface Deferred { promise: Promise<Answer>; release: (answer: Answer) => void }
+function deferred(): Deferred {
+  let release!: (answer: Answer) => void;
+  return { promise: new Promise<Answer>((resolve) => { release = resolve; }), release };
+}
+const save = (file: string): Answer => ({ canceled: false, filePath: file });
+const CANCEL: SaveDialogReturnValue = { canceled: true, filePath: '' };
+
+async function run(): Promise<void> {
+  await app.whenReady(); installCosmeticIpc(isWebsiteTab);
+  const media = new FixtureServer(); await media.start();
+  const requests: string[] = []; let slowClosed = 0;
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url!, 'http://site.localhost'); requests.push(`${url.pathname}${url.search}`);
+    if (url.pathname === '/page') { res.end('<!doctype html><title>Save As fixture</title><p>Save As fixture</p>'); return; }
+    const name = url.searchParams.get('name') ?? 'report.txt';
+    const headers = { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, 'cache-control': 'no-store' };
+    if (url.pathname === '/slow') {
+      res.writeHead(200, { ...headers, 'content-length': 8 * 1024 * 1024 }); res.write(Buffer.alloc(65536, 65));
+      const timer = setInterval(() => { if (!res.destroyed) res.write(Buffer.alloc(65536, 65)); }, 100);
+      res.on('close', () => { clearInterval(timer); slowClosed++; }); return;
+    }
+    const size = Number(url.searchParams.get('size') ?? 0); const ms = Number(url.searchParams.get('ms') ?? 0);
+    const payload = size > 0 ? Buffer.alloc(size, 86) : Buffer.from(TEXT);
+    res.writeHead(200, { ...headers, 'content-length': payload.length });
+    if (!ms) { res.end(payload); return; }
+    let offset = 0;
+    const timer = setInterval(() => {
+      if (res.destroyed) { clearInterval(timer); return; }
+      const chunk = payload.subarray(offset, offset + 65536); offset += chunk.length;
+      if (offset >= payload.length) { clearInterval(timer); res.end(chunk); } else res.write(chunk);
+    }, ms);
+    res.on('close', () => clearInterval(timer));
+  });
+  await new Promise<void>((resolve) => server.listen({ host: '::', port: 0, ipv6Only: false }, resolve));
+  const origin = `http://site.localhost:${(server.address() as AddressInfo).port}`;
+  const status: ShieldStatus = { state: 'active', lists: [{ title: 'Save As fixtures', version: 'test' }], detail: '' };
+  const shield = HorizonShield.fromLists([{ name: 'Save As fixtures', text: '||ads.localhost^' }]);
+  const profile = createNormalProfile(shield, 'persist:save-as-fixture');
+  const preferences = PreferenceStore.open(STORE);
+  const browser = new BrowserShell(ROOT, profile, status, preferences);
+  const other = new BrowserShell(ROOT, profile, status);
+  const ui = browser.ui.webContents;
+  const command = (shell: BrowserShell, value: BrowserCommand): Promise<BrowserState> => evaluate(shell.ui.webContents, `window.horizon.command(${JSON.stringify(value)})`);
+  const record = (shell: BrowserShell, id: number): DownloadState => shell.state().downloads.find((item) => item.id === id)!;
+  const defaults = profile.downloads.folder;
+  const staging = (): string[] => fs.existsSync(defaults) ? fs.readdirSync(defaults).filter((name) => name.startsWith('Unconfirmed')) : [];
+  const savedPrefs = (): Record<string, unknown> => JSON.parse(fs.readFileSync(path.join(STORE, PREFERENCES_FILE), 'utf8')) as Record<string, unknown>;
+
+  // Native dialog stub: records owner window and options; answers are queued per call.
+  const calls: Array<{ window: unknown; options: SaveDialogOptions }> = [];
+  const answers: Array<Answer | Deferred> = [];
+  let open = 0; let maxOpen = 0; let unexpected = 0;
+  const originalDialog = dialog.showSaveDialog.bind(dialog);
+  dialog.showSaveDialog = async (...args: unknown[]): Promise<SaveDialogReturnValue> => {
+    calls.push({ window: args.length > 1 ? args[0] : undefined, options: args.at(-1) as SaveDialogOptions });
+    open++; maxOpen = Math.max(maxOpen, open);
+    try {
+      const next = answers.shift();
+      if (next === undefined) { unexpected++; return CANCEL; }
+      const answer = 'promise' in next ? await next.promise : next;
+      if (answer instanceof Error) throw answer;
+      return answer;
+    } finally { open--; }
+  };
+
+  const start = async (shell: BrowserShell, url: string): Promise<DownloadState> => {
+    const before = shell.state().downloads.length;
+    shell.tabs.active!.contents.downloadURL(url);
+    await wait(() => shell.state().downloads.length > before);
+    return shell.state().downloads.at(-1)!;
+  };
+  const finished = async (shell: BrowserShell, id: number): Promise<DownloadState> => {
+    await wait(() => { const item = record(shell, id); return item.status !== 'progressing' && !item.choosing && !item.active; });
+    return record(shell, id);
+  };
+
+  try {
+    await browser.open(`${origin}/page`); await other.open(`${origin}/page`);
+    const tab = browser.tabs.active!;
+    await wait(() => !tab.contents.isLoading() && !other.tabs.active!.contents.isLoading());
+
+    stage = 'default mode';
+    await command(browser, { action: 'downloads-panel', open: true });
+    await wait(async () => evaluate(ui, "!document.getElementById('downloads-panel').hidden"));
+    assert.equal(await evaluate(ui, "document.getElementById('download-ask').checked"), false);
+    assert.match(await evaluate<string>(ui, "document.getElementById('download-ask-note').textContent"), /nothing is replaced/);
+    const plain = await finished(browser, (await start(browser, `${origin}/file?name=report.txt&t=default`)).id);
+    assert.equal(plain.status, 'completed'); assert.equal(real(path.dirname(plain.path)), real(defaults));
+    assert.equal(calls.length, 0);
+    pass('Ask is off by default: downloads save to the default folder with no dialog');
+
+    stage = 'enable ask';
+    await evaluate(ui, "document.getElementById('download-ask').click()");
+    await wait(() => browser.state().downloadAsk);
+    assert.equal(other.state().downloadAsk, true);
+    assert.deepEqual(savedPrefs(), { schema: 2, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: true });
+    await wait(async () => (await evaluate<string>(ui, "document.getElementById('download-ask-note').textContent")).includes('Saved for this profile.'));
+    assert.equal(await evaluate(ui, "document.getElementById('download-ask').checked"), true);
+    pass('the real checkbox enables Ask for the profile, saves schema 2 and updates every window');
+
+    stage = 'chosen folder';
+    const hostile = '<img src=x onerror=alert(1)>.txt';
+    answers.push(save(path.join(CHOSEN, 'Quarterly report.txt')));
+    await tab.contents.executeJavaScript(`{ const link = document.createElement('a'); link.href = ${JSON.stringify(`${origin}/file?name=${encodeURIComponent(hostile)}&t=chosen`)}; document.body.append(link); link.click(); }`, true);
+    await wait(() => calls.length === 1);
+    const asked = calls[0]!;
+    assert.equal(asked.window, browser.window);
+    const suggested = path.basename(asked.options.defaultPath!);
+    assert.equal(path.dirname(asked.options.defaultPath!), defaults);
+    assert.doesNotMatch(suggested, /[<>:"/\\|?*]/); assert.ok(suggested.endsWith('.txt'));
+    assert.deepEqual(asked.options.filters, [{ name: '.txt file', extensions: ['txt'] }, { name: 'All files', extensions: ['*'] }]);
+    assert.deepEqual(asked.options.properties, ['showOverwriteConfirmation']);
+    const chosen = await finished(browser, browser.state().downloads.at(-1)!.id);
+    assert.equal(chosen.status, 'completed'); assert.equal(chosen.path, path.join(real(CHOSEN), 'Quarterly report.txt'));
+    assert.equal(fs.readFileSync(chosen.path, 'utf8'), TEXT);
+    assert.match(zoneOf(chosen.path), /ZoneId=3/);
+    assert.deepEqual(staging(), []);
+    assert.equal(requests.filter((request) => request.includes('t=chosen')).length, 1);
+    await wait(async () => evaluate(ui, `document.querySelector('[data-id="${chosen.id}"] [data-action=download-reveal]')?.hidden === false`));
+    assert.equal(await evaluate(ui, "document.querySelectorAll('#download-list img').length"), 0);
+    pass('owner-bound Save As places one server transfer in the chosen folder with sanitized suggestion and Windows zone marking');
+
+    stage = 'cancel during transfer';
+    const slowGate = deferred(); answers.push(slowGate);
+    const before = slowClosed;
+    const slow = await start(browser, `${origin}/slow?name=big.bin&t=cancel`);
+    assert.equal(path.dirname(calls.at(-1)!.options.defaultPath!), real(CHOSEN)); // last folder remembered this run
+    await wait(() => record(browser, slow.id).received > 0 && open === 1);
+    await wait(async () => (await evaluate<string>(ui, `document.querySelector('[data-id="${slow.id}"] [data-field=progress]')?.textContent ?? ''`)).includes('destination not chosen'));
+    slowGate.release(CANCEL);
+    await wait(() => record(browser, slow.id).status === 'cancelled' && slowClosed > before);
+    assert.match(record(browser, slow.id).detail, /Save cancelled\. No file was kept\./);
+    await wait(() => staging().length === 0);
+    pass('cancelling Save As during a transfer stops the server transfer and keeps no file');
+
+    stage = 'choice during transfer';
+    answers.push(save(path.join(CHOSEN, 'medium.bin')));
+    const medium = await start(browser, `${origin}/file?name=medium.bin&size=2097152&ms=40&t=medium`);
+    await wait(() => { const item = record(browser, medium.id); return item.active === true && item.detail.startsWith('Will be saved in'); });
+    const placed = await finished(browser, medium.id);
+    assert.equal(placed.path, path.join(real(CHOSEN), 'medium.bin')); assert.equal(fs.statSync(placed.path).size, 2097152);
+    assert.match(zoneOf(placed.path), /ZoneId=3/);
+    pass('a destination chosen during the transfer is applied when it finishes');
+
+    stage = 'answer after transfer';
+    const lateGate = deferred(); answers.push(lateGate);
+    const late = await start(browser, `${origin}/file?name=late.txt&t=late`);
+    await wait(() => { const item = record(browser, late.id); return item.status === 'completed' && item.choosing && !item.active; });
+    await wait(async () => (await evaluate<string>(ui, `document.querySelector('[data-id="${late.id}"] [data-field=progress]')?.textContent ?? ''`)).startsWith('transfer finished · destination not chosen'));
+    assert.equal(await evaluate(ui, `document.querySelector('[data-id="${late.id}"] [data-action=download-reveal]')?.hidden`), true);
+    await assert.rejects(browser.command({ action: 'download-reveal', id: late.id }), /no longer available/);
+    await captureArtifact(ui, path.join(ROOT, 'test-results/save-as-panel.png'));
+    lateGate.release(save(path.join(CHOSEN, 'late.txt')));
+    const lateDone = await finished(browser, late.id);
+    assert.equal(lateDone.path, path.join(real(CHOSEN), 'late.txt')); assert.equal(fs.readFileSync(lateDone.path, 'utf8'), TEXT);
+    assert.deepEqual(staging(), []);
+    pass('a finished transfer waits unrevealed for the answer, then moves to the chosen folder');
+
+    stage = 'cancel after transfer';
+    const doneGate = deferred(); answers.push(doneGate);
+    const dropped = await start(browser, `${origin}/file?name=dropped.txt&t=dropped`);
+    await wait(() => { const item = record(browser, dropped.id); return item.status === 'completed' && item.choosing; });
+    assert.equal(staging().length, 1);
+    doneGate.release(CANCEL);
+    await wait(() => record(browser, dropped.id).status === 'cancelled');
+    assert.deepEqual(staging(), []); assert.equal(fs.existsSync(path.join(defaults, 'dropped.txt')), false);
+    pass('cancelling after the transfer finished removes the received data');
+
+    stage = 'replace and appearing name';
+    fs.writeFileSync(path.join(CHOSEN, 'existing.txt'), 'owner file');
+    answers.push(save(path.join(CHOSEN, 'existing.txt')));
+    const replaced = await finished(browser, (await start(browser, `${origin}/file?name=existing.txt&t=replace`)).id);
+    assert.equal(replaced.path, path.join(real(CHOSEN), 'existing.txt')); assert.equal(fs.readFileSync(replaced.path, 'utf8'), TEXT);
+    assert.match(replaced.detail, /replaced the existing file, as you confirmed/);
+    answers.push(save(path.join(CHOSEN, 'appears.txt')));
+    const appearing = await start(browser, `${origin}/file?name=appears.txt&size=2097152&ms=40&t=appears`);
+    await wait(() => { const item = record(browser, appearing.id); return item.active === true && item.detail.startsWith('Will be saved in'); });
+    fs.writeFileSync(path.join(CHOSEN, 'appears.txt'), 'owner file appeared later');
+    const kept = await finished(browser, appearing.id);
+    assert.equal(path.basename(kept.path), 'appears (1).txt'); assert.match(kept.detail, /already exists, so it was saved as appears \(1\)\.txt/);
+    assert.equal(fs.readFileSync(path.join(CHOSEN, 'appears.txt'), 'utf8'), 'owner file appeared later');
+    pass('only a file confirmed in the dialog is replaced; a name that appears later is kept and numbered');
+
+    stage = 'unusable answers';
+    fs.mkdirSync(path.join(CHOSEN, 'folder.txt'));
+    const unusable: Array<[Answer, RegExp, string]> = [
+      [save('\\\\server\\share\\unc.txt'), /Network and device paths are not supported/, 'unc'],
+      [save(path.join(CHOSEN, 'folder.txt')), /belongs to a folder, a link or another download/, 'folder'],
+      [save(path.join(CHOSEN, 'missing', 'missing.txt')), /The chosen folder is not available/, 'missing'],
+      [save(path.join(CHOSEN, 'stream.txt:Zone.Identifier')), /made safe for Windows: stream\.txt_Zone\.Identifier/, 'stream'],
+      [new Error('dialog failed'), /The save dialog could not open/, 'error'],
+    ];
+    for (const [answer, reason, label] of unusable) {
+      answers.push(answer);
+      const item = await finished(browser, (await start(browser, `${origin}/file?name=${label}.txt&t=${label}`)).id);
+      assert.equal(item.status, 'completed', label); assert.match(item.detail, reason, label);
+      assert.equal(fs.readFileSync(item.path, 'utf8'), TEXT, label);
+      if (label === 'stream') assert.equal(item.path, path.join(real(CHOSEN), 'stream.txt_Zone.Identifier'));
+      else { assert.equal(real(path.dirname(item.path)), real(defaults), label); assert.match(item.detail, /saved in the download folder instead/, label); }
+    }
+    assert.equal(fs.readdirSync(path.join(CHOSEN, 'folder.txt')).length, 0);
+    assert.equal(fs.existsSync(path.join(CHOSEN, 'missing')), false);
+    assert.deepEqual(staging(), []);
+    pass('network, folder, missing and stream answers or a failed dialog never escape; files land safely with a reason');
+
+    stage = 'serialized dialogs';
+    const first = deferred(); const second = deferred(); answers.push(first, second);
+    const callsBefore = calls.length;
+    const one = await start(browser, `${origin}/file?name=one.txt&t=one`);
+    const two = await start(browser, `${origin}/file?name=two.txt&t=two`);
+    await wait(() => record(browser, two.id).status === 'completed');
+    await delay(300);
+    assert.equal(calls.length, callsBefore + 1); assert.equal(open, 1);
+    first.release(save(path.join(CHOSEN, 'one.txt')));
+    await wait(() => calls.length === callsBefore + 2);
+    second.release(CANCEL);
+    assert.equal((await finished(browser, one.id)).path, path.join(real(CHOSEN), 'one.txt'));
+    assert.equal((await finished(browser, two.id)).status, 'cancelled');
+    assert.equal(maxOpen, 1);
+    pass('Save As dialogs never stack: one per window, in download order');
+
+    stage = 'audio continuity';
+    const audio = browser.tabs.createTab(profile, { activate: false });
+    await browser.tabs.navigate(audio, `${media.origin('site')}/media.html?t=save-as-audio`);
+    await audio.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await wait(() => audio.contents.isCurrentlyAudible());
+    const audioBefore = await evaluate<number>(audio.contents, "document.querySelector('audio').currentTime");
+    await tab.contents.executeJavaScript("window.__saveAsMarker = 'kept'");
+    const audioGate = deferred(); answers.push(audioGate);
+    const during = await start(browser, `${origin}/file?name=during.txt&t=audio`);
+    await delay(500);
+    audioGate.release(save(path.join(CHOSEN, 'during.txt')));
+    await finished(browser, during.id);
+    assert.equal(await evaluate(tab.contents, 'window.__saveAsMarker'), 'kept');
+    assert.ok(await evaluate<number>(audio.contents, "document.querySelector('audio').currentTime") > audioBefore);
+    assert.ok(audio.contents.isCurrentlyAudible());
+    pass('an open Save As and its placement preserve page state and background audio');
+
+    stage = 'window closed during dialog';
+    const closing = new BrowserShell(ROOT, profile, status);
+    await closing.open(`${origin}/page`);
+    await wait(() => !closing.tabs.active!.contents.isLoading());
+    const closeGate = deferred(); answers.push(closeGate);
+    const closedBefore = slowClosed;
+    const orphan = await start(closing, `${origin}/slow?name=orphan.bin&t=orphan`);
+    await wait(() => record(closing, orphan.id).received > 0 && open === 1);
+    assert.equal(calls.at(-1)!.window, closing.window);
+    const owner = closing.window.id;
+    closing.window.destroy();
+    await wait(() => slowClosed > closedBefore);
+    assert.equal(profile.downloads.list(owner).length, 0);
+    closeGate.release(save(path.join(CHOSEN, 'orphan.bin')));
+    await delay(400);
+    assert.equal(fs.existsSync(path.join(CHOSEN, 'orphan.bin')), false);
+    await wait(() => staging().length === 0);
+    pass('closing a window with an open Save As cancels the transfer, keeps nothing and ignores the late answer');
+
+    stage = 'private window';
+    const prefsBefore = fs.readFileSync(path.join(STORE, PREFERENCES_FILE));
+    const privateProfile = createPrivateProfile(shield);
+    const privateBrowser = new BrowserShell(ROOT, privateProfile, status);
+    await privateBrowser.open(`${origin}/page`);
+    await wait(() => !privateBrowser.tabs.active!.contents.isLoading());
+    assert.equal(privateBrowser.state().downloadAsk, false);
+    const callsBeforePrivate = calls.length;
+    const privatePlain = await finished(privateBrowser, (await start(privateBrowser, `${origin}/file?name=private-plain.txt&t=private-plain`)).id);
+    assert.equal(calls.length, callsBeforePrivate); assert.equal(privatePlain.status, 'completed');
+    await command(privateBrowser, { action: 'download-ask', enabled: true });
+    assert.equal(privateBrowser.state().downloadAsk, true);
+    answers.push(save(path.join(CHOSEN, 'private.txt')));
+    const privateChosen = await finished(privateBrowser, (await start(privateBrowser, `${origin}/file?name=private.txt&t=private`)).id);
+    assert.equal(privateChosen.path, path.join(real(CHOSEN), 'private.txt'));
+    assert.equal(calls.at(-1)!.window, privateBrowser.window);
+    assert.deepEqual(calls.at(-1)!.options.properties, ['showOverwriteConfirmation', 'dontAddToRecent']);
+    assert.equal(browser.state().downloadAsk, true); // the normal profile's choice is separate
+    assert.deepEqual(fs.readFileSync(path.join(STORE, PREFERENCES_FILE)), prefsBefore);
+    const privateContents = privateBrowser.tabs.all.map((item) => item.contents);
+    const privateOwner = privateBrowser.window.id;
+    await privateBrowser.tabs.closeAll(); privateBrowser.window.destroy();
+    await wait(() => privateContents.every((contents) => contents.isDestroyed()));
+    await disposePrivateProfile(privateProfile);
+    assert.equal(privateProfile.downloads.list(privateOwner).length, 0);
+    assert.equal(fs.existsSync(privateChosen.path), true);
+    pass('private windows have their own runtime choice, stay out of recent documents and never touch saved preferences');
+
+    stage = 'disable ask';
+    await evaluate(ui, "document.getElementById('download-ask').click()");
+    await wait(() => !browser.state().downloadAsk);
+    assert.equal(savedPrefs()['askDownloadDestination'], false);
+    const callsBeforeOff = calls.length;
+    const off = await finished(browser, (await start(browser, `${origin}/file?name=report.txt&t=off`)).id);
+    assert.equal(calls.length, callsBeforeOff); assert.equal(path.basename(off.path), 'report (1).txt');
+    pass('turning Ask off is saved and restores numbered default-folder saves');
+
+    stage = 'ownership and teardown';
+    await assert.rejects(other.command({ action: 'download-cancel', id: chosen.id }), /does not belong/);
+    await assert.rejects(other.command({ action: 'download-reveal', id: chosen.id }), /does not belong/);
+    assert.equal(profile.session.listenerCount('will-download'), 1);
+    assert.equal(unexpected, 0); assert.equal(open, 0); assert.equal(maxOpen, 1);
+    assert.deepEqual(staging(), []);
+    pass('other windows cannot act on these downloads; one session handler; no unexpected or leftover dialogs');
+  } catch (error: unknown) {
+    console.error(`Failure during ${stage}:`, error);
+    const rendered = await evaluate(ui, "({ panelHidden: document.getElementById('downloads-panel').hidden, rows: [...document.querySelectorAll('#download-list article')].map((row) => ({ id: row.dataset.id, text: row.textContent, reveal: row.querySelector('[data-action=download-reveal]').hidden })) })").catch(() => 'unavailable');
+    console.error('Save As evidence', JSON.stringify({ main: browser.window.isDestroyed() ? [] : browser.state().downloads.map(({ id, status, choosing, active, path: file, detail }) => ({ id, status, choosing, active, file, detail })), rendered, calls: calls.length, open }, null, 1));
+    throw error;
+  } finally {
+    dialog.showSaveDialog = originalDialog;
+    for (const shell of [browser, other]) if (!shell.window.isDestroyed()) shell.window.destroy();
+    server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve()));
+    await media.stop();
+  }
+}
+
+const timeout = setTimeout(() => { console.error(`Save As suite timed out during: ${stage}`); app.exit(1); }, 120000);
+void run().then(() => {
+  if (uncaught) { app.exit(1); return; }
+  clearTimeout(timeout); fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'test-results/save-as-results.json'), JSON.stringify({ results, passed: results.length, runtime: process.versions }, null, 2));
+  console.log(`Save As summary: ${results.length} PASS`); app.exit(0);
+}).catch((error: unknown) => { console.error(error); app.exit(1); });

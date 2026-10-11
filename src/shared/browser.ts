@@ -13,6 +13,7 @@ export type BrowserCommand =
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
   | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
+  | { action: 'download-ask'; enabled: boolean }
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
   | { action: 'page-find-next'; id: number; forward: boolean }
@@ -51,6 +52,8 @@ export interface DownloadState {
   id: number; name: string; source: string; initiator: string; received: number; total: number;
   status: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
   path: string; detail: string; retryPending: boolean; active?: boolean;
+  /** Ask mode: waiting for the owner's Save As answer; `path` stays empty until the file is placed. */
+  choosing: boolean;
 }
 export interface PreferencesState {
   /** True only while choices are actually written to the normal profile's file. */
@@ -99,6 +102,8 @@ export interface BrowserState {
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
   downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
+  /** "Ask where to save each file" for this window's profile. */
+  downloadAsk: boolean;
   bookmarksPanelOpen: boolean; historyPanelOpen: boolean; library: LibraryState;
   /** Normal-profile preference persistence; private windows never save. */
   preferences: PreferencesState;
@@ -123,6 +128,9 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'bookmark-import-confirm':
       if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))
         return { action: 'bookmark-import-confirm', token: record['token'] };
+      break;
+    case 'download-ask':
+      if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: 'download-ask', enabled: record['enabled'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':

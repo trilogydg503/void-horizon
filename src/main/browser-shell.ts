@@ -72,7 +72,7 @@ export class BrowserShell {
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
     this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
-    this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish() });
+    this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
@@ -147,6 +147,7 @@ export class BrowserShell {
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.profile.pipeline.protectionStatus ?? this.shieldStatus,
       blockedTotal: this.blockedTotal, panelOpen: panel === 'shield',
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: panel === 'downloads',
+      downloadAsk: this.profile.downloads.askWhereToSave,
       bookmarksPanelOpen: panel === 'bookmarks', historyPanelOpen: panel === 'history', library: this.libraryState(panel),
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null,
@@ -265,6 +266,9 @@ export class BrowserShell {
         if (!tab) throw new Error('Retry needs a tab');
         this.profile.downloads.retry(this.downloadOwner, command.id, tab.contents); break;
       case 'download-reveal': this.profile.downloads.reveal(this.downloadOwner, command.id); break;
+      case 'download-ask':
+        // Applies to downloads that start from now on; only the normal profile saves the choice.
+        this.profile.downloads.setAskWhereToSave(command.enabled); this.preferences?.update({ askDownloadDestination: command.enabled }); break;
     }
     this.publish();
     return this.state();

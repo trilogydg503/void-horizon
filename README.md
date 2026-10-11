@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3c development preview — explicit bookmark HTML import.** Tabs, address/search
+> **Status: Phase 3d development preview — download Save As.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -19,6 +19,7 @@ tracker blocking (**Horizon Shield**).
 > F11 window fullscreen and top-frame page/video fullscreen now have controlled exit
 > behavior, with a trusted origin strip during page fullscreen.
 > Bookmark HTML import now previews a selected local export before merging and saving.
+> Downloads can optionally ask where to save each file (native Windows Save As).
 > Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -51,7 +52,9 @@ tracker blocking (**Horizon Shield**).
 - Find / Zoom panel (Ctrl+F): native page/frame matches, case sensitivity, next/previous,
   clear and close; per-tab zoom persists across navigation for this run only.
 - Downloads panel (toolbar button / Ctrl+J): actual received bytes, source and initiating
-  origin, cancel, retry and explicit Show in folder; no automatic file opening
+  origin, cancel, retry and explicit Show in folder; no automatic file opening.
+  Optional **Ask where to save each file** opens an owner-bound native Save As per
+  download; nothing is overwritten without Windows' own confirmation (see "Downloads").
 
 - Website tabs as sandboxed, context-isolated `WebContentsView`s with no Node access
 - Horizon Shield network blocking (Ghostery engine) attached to every session before
@@ -74,7 +77,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 Scheduled (automatic) list updates; request inspector, bookmark
 folders and export, address-bar suggestions from bookmarks/history, permission prompts,
 further media/DRM/suspend verification, accessibility/DPI, measured performance and packaging.
-Save As, pause/resume and persistent download history remain planned. Phases
+Changing the default download folder, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
 ## Windows prerequisites
@@ -112,7 +115,8 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
-| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + instance |
+| `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
+| `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + instance |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -127,6 +131,10 @@ Download tests use fresh `%TEMP%\void-horizon-downloads-*` profiles and file des
 they leave only fixture files there, never use the owner's Downloads folder or clipboard,
 and stub Show in folder to avoid opening Explorer. Unit filename tests use their own
 `%TEMP%\void-horizon-download-path-*` folders. Results: `test-results\download-results.json`.
+Save As tests use fresh `%TEMP%\void-horizon-save-as-*` profiles, default and "chosen"
+folders and a loopback server; the native dialog is replaced by a recorded stub, so its
+appearance is not tested. Placement unit tests use `%TEMP%\void-horizon-place-*`.
+Results: `test-results\save-as-results.json`; UI-only capture `save-as-panel.png`.
 
 Electron suites open real windows and may run while other windows cover them. They turn
 off Chromium's native window-occlusion calculation (test-only switches in
@@ -348,13 +356,16 @@ never read or write these files.
 
 ## Saved preferences
 
-The normal profile saves three explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
-the search provider, the Shield mode (Balanced or Strict) and the sites you turned Shield
-off for. Nothing is written until you change one of them. They are loaded and applied at
+The normal profile saves four explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
+off for, and **Ask where to save each file**. Nothing is written until you change one of them. They are loaded and applied at
 startup **before the first page loads**, so a restored site exception or Strict mode
 covers the very first request. Changing a choice never reloads a page.
 
-- The file is versioned (`"schema": 1`), at most 256 KiB and validated field by field.
+- The file is versioned (`"schema": 2`), at most 256 KiB and validated field by field.
+  A schema-1 file from an earlier build loads unchanged with Ask off; it is rewritten only
+  on your next change, which writes schema 2 and keeps the schema-1 file as the backup.
+  An earlier build treats a schema-2 file as newer and leaves it untouched.
   Site entries must be exact registrable-domain keys, such as `bbc.co.uk`; look-alikes,
   paths and other text are dropped. At most 1000 site exceptions are kept.
 - Writes are atomic (temporary file, flush, rename). The previous valid file is kept as
@@ -407,10 +418,39 @@ The original `Zone.Identifier` is preserved unchanged and verified as `ZoneId=3`
 completed NTFS fixture downloads in this development build. Packaged Windows verification
 and other filesystem types are **NOT RUN**.
 
-Limits: HTTP/HTTPS only (no `blob:`/`data:` downloads yet), one fixed destination,
-no Save As or automatic executable opening, no pause/resume or download restoration.
-Failed/cancelled transfers can leave a reserved empty or partial file. An unavailable
-folder reports failure; there is no silent fallback to an unmanaged save dialog.
+### Ask where to save each file
+
+Turn on **Ask where to save each file** in the Downloads panel (off by default). It is
+saved for the normal profile. A private window has its own choice for that window's run,
+and its dialog keeps the file out of Windows' recent documents.
+
+- Each new download opens a native Windows **Save As** dialog attached to its window.
+  It suggests the sanitized name in the last folder you chose this run, or the default folder.
+  Dialogs never stack: a second download waits until the first answer.
+- As in Chromium, the transfer starts while the dialog is open. It goes into a reserved
+  `Unconfirmed <n>.vhpart` file in the default folder. When both the transfer and your
+  choice are done, the file moves to the chosen folder. On the same drive it moves as the
+  same file; to another drive it is copied, and its Windows "downloaded from the Internet"
+  marking is copied too. The panel says if that marking could not be kept.
+- **Cancel** in the dialog stops the transfer or deletes the received data. No file is kept.
+  The panel shows "destination not chosen" until you answer, and Show in folder stays hidden.
+- An existing file is replaced only after Windows' own "replace?" prompt. A file with the
+  chosen name that appears *after* you answered is kept, and the download gets a numbered name.
+- The answer is checked again in the main process. Network shares (`\\server\…`), device
+  paths, folders, links, missing folders and another download's reserved file are refused.
+  A failed dialog is also handled. In these cases the file is saved in the default folder,
+  and the panel says why. A name with stream or reserved syntax is made safe and reported.
+  A mapped network drive letter is treated like any other drive.
+- Closing the window while its dialog is open cancels the transfer and keeps nothing. A late
+  answer is ignored. Changing the option affects downloads that start afterwards.
+
+Limits: HTTP/HTTPS only (no `blob:`/`data:` downloads yet), no default-folder change,
+no automatic executable opening, no pause/resume or download restoration.
+Failed/cancelled transfers in the default mode can leave a reserved empty or partial file.
+An unavailable default folder reports failure; there is no silent fallback to an unmanaged
+save dialog. The real Windows dialog appearance, cross-drive moves and non-NTFS
+destinations are **NOT RUN** (tests stub the dialog's answer and force the copy path
+on one NTFS volume).
 
 ## Horizon Shield (current state)
 
@@ -545,12 +585,22 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **104/104**, architecture spike **87/87**
+Typecheck, lint and build pass; unit tests **107/107**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
 **7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13**,
-import checks **15/15** and production single-instance/restart checks **6/6** pass
-(Codex Phase 3c, full `npm test` after `npm ci` and `npm run setup:electron`).
+import checks **15/15**, Save As checks **15/15** and production single-instance/restart
+checks **6/6** pass (Claude Code Phase 3d, full `npm test`).
+Save As checks drive the real checkbox, Chromium transfers from a loopback server and
+real NTFS files; only the dialog's answer is stubbed. Each placed file came from exactly
+one server request and keeps `ZoneId=3`. Cancel closes the server transfer and leaves no
+`Unconfirmed` file. Confirmed replace is distinguished from a later-appearing name. Network,
+folder, missing and stream answers and a failed dialog land safely with a reason. Dialogs
+are serialized per window. Closing the window ignores the late answer. Private windows
+pass `dontAddToRecent` and leave `preferences.json` byte-identical. Background audio and
+page state continue. The suite passed 5 consecutive standalone runs plus the full chain.
+`test-results\save-as-panel.png` (UI-only) was inspected. The real dialog appearance,
+cross-drive and non-NTFS destinations remain NOT RUN.
 Import checks use fresh `%TEMP%\void-horizon-import-*` profiles and files, the real
 worker/trusted UI and server-observed requests. The native picker response is stubbed;
 manual picker appearance and real exports from each named browser remain NOT RUN.

@@ -67,7 +67,7 @@ function protect(kind: ProfileKind, partition: string, shield: HorizonShield): B
   applyDefaultDenyPermissions(session);
   const pipeline = PolicyPipeline.install(session, shield);
   session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH });
-  const profile: BrowsingProfile = { kind, partition, session, pipeline, downloads: DownloadManager.install(session) };
+  const profile: BrowsingProfile = { kind, partition, session, pipeline, downloads: DownloadManager.install(session, kind) };
   protectedProfiles.add(profile);
   return profile;
 }

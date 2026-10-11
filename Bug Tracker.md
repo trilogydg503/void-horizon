@@ -10,16 +10,21 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-049 | Medium | Fixed — awaiting verification | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
 | BUG-052 | Low | Investigating | Site permissions keyboard Block intermittently fails visible-focus geometry at 100% scale |
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
 compiled production methods with isolated synthetic files. Reproduction command:
 `node tools/audit-2026-10-11.mjs` after a build. The original run reproduced all
-three defects; the probe now reports explicit PASS for repaired BUG-048/050 and
-REPRODUCED for outstanding BUG-049. Evidence: `test-results/audit-2026-10-11-findings.json`.
-Follow-up fixes are below; no owner-profile access. Release acceptance still needs
-BUG-049, safe launcher verification and the remaining manual gates.
+three defects; the probe now reports explicit PASS for repaired BUG-048/049/050.
+Evidence: `test-results/audit-2026-10-11-findings.json`. Follow-up fixes are below;
+no owner-profile access. Release acceptance still needs unresolved focus investigations
+and the remaining manual gates.
+
+Latest 2026-10-11 follow-up: **BUG-049/051 Verified/Closed**. Typecheck/lint/build,
+**545/545** source checks (including guarded launcher 6/6) and **29/29** rebuilt-package
+checks PASS. First full attempt failed a new Site permissions focus assertion;
+**BUG-052 Investigating** remains open despite three isolated passes and the green
+full repeat. Diagnostic-only commit `bce1d61`; next free BUG-053.
 
 2026-10-11 follow-up: **BUG-048/050 Verified/Closed**. Typecheck/lint/build,
 533/533 source checks and 28/28 rebuilt-package checks PASS. No new defect IDs.
@@ -59,8 +64,10 @@ call-path evidence and has no claimed live owner-profile run.
   `test-results/bug052-first-accessibility-1.json`. Three serial isolated CLI-wrapped
   100% runs pass 16/16 each (48 checks); logs `bug052-isolated-1.log` through `-3.log`.
   Initial direct GUI invocations returned before completion; their copied artifacts
-  were discarded and are not counted. Full-chain repeat with diagnostics pending.
-- **Fixing commit(s):** None.
+  were discarded and are not counted. Full-chain repeat with diagnostics PASS,
+  exit 0, 545/545 including all 80 accessibility checks; no recurrence in that repeat.
+  Log `test-results/bug049-051-full-final.log`. Cause remains unknown; not closed.
+- **Fixing commit(s):** No product fix. Diagnostics only: `bce1d61`.
 
 ## BUG-051 — Launcher regression uses the owner's normal profile instead of a disposable fixture
 
@@ -137,7 +144,7 @@ call-path evidence and has no claimed live owner-profile run.
 ## BUG-049 — History expiry prunes the panel but leaves expired visits on disk after an idle restart
 
 - **Severity:** Medium (documented 90-day retention is not enforced on disk).
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, full source audit.
 - **Environment/build:** Windows 11 / Node 24.19.0, compiled incoming `4601e9c`.
 - **Reproduction:** Seed fixture `history.json` with valid visits aged 91 days and
@@ -164,7 +171,10 @@ call-path evidence and has no claimed live owner-profile run.
   units 18/18 PASS. Actual production-entry instance suite 7/7 PASS: seed expiry
   after shutdown, restart without opening websites, inspect disk before/after idle
   close. Logs `test-results/bug049-red.log`, `bug049-green.log`, `bug049-instance.log`.
-  Full-suite and rebuilt-package verification pending.
+  Final full repeat 545/545 and rebuilt-package 29/29 PASS, including actual packaged
+  production idle restart and disk inspection. The first full attempt failed unrelated
+  BUG-052 and is preserved; this closure is not a claim that BUG-052 is fixed.
+  Logs: `bug049-051-full-final.log`, `bug049-051-packaged.log`.
 - **Fixing commit(s):** `d6c19b2`.
 
 ## BUG-050 — Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart

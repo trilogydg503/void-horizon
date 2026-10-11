@@ -1,5 +1,74 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: BUG-049/051 verified; BUG-052 remains investigating
+
+- Branch `main`, incoming `b115fae`, initially clean; no unrelated owner edits.
+  Product fix **`d6c19b2`**, launcher verification **`bbb1c64`**, diagnostic-only
+  HEAD **`bce1d61`**. This final evidence/handoff is in the ensuing docs commit;
+  its own hash is omitted. Only intended docs are dirty at this edit. Next agent
+  rechecks Git. Local identity verified; nothing pushed.
+- BUG-049 now writes history expiry/count pruning on startup, retains pending
+  changes after failed saves and retries on flush. The failure notice explains
+  that pruned/removed visits may remain on disk. Unchanged valid files and newer
+  read-only schemas stay untouched. Key files: `src/main/history.ts`, new retention
+  units, production-entry instance regression and packaged instance count.
+- BUG-051 launcher tests use exact guarded quoted fresh-TEMP-profile arguments,
+  including a path with spaces. Real Desktop shortcut and production launcher
+  script unchanged. Test-only PID-bound `WindowProbe.cs` finds hidden native
+  windows and closes them normally; forced cleanup cannot count as PASS.
+  Added `npm run test:launcher` to the full chain. One earlier hidden fixture was
+  identified by its exact TEMP-profile GUID and closed normally; no owner process
+  touched. Dependencies/lockfile unchanged; package scripts only were updated.
+- Exact automated verification on Windows 11 / Node 24.19.0 / Electron 44.7.0:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS.
+  - Retention units: 4 FAIL / 1 PASS before repair, then 5/5 PASS; related library
+    units together 18/18 PASS. Logs `test-results/bug049-red.log`, `bug049-green.log`.
+  - `npm run test:instance`: 7/7 PASS, including actual production-entry idle
+    restart disk pruning with no automatic website requests (`bug049-instance.log`).
+  - Launcher `-IsolationOnly`: 3/3 PASS; `npm run test:launcher`: 6/6 PASS, actual
+    isolated Windows launch, expiry removal and normal close. Guard rejects the
+    old unisolated and extra-address arguments before any app launch.
+  - `npm test *> test-results/bug049-051-full-final.log`: PASS, exit 0,
+    **545/545** (159 unit, 87 spike / 0 inconclusive, 299 native including launcher 6).
+    Accessibility **80/80** at scales 1/1.25/1.5/1.75/2. Native suites sequential.
+  - `node scripts/package-windows.mjs`, then
+    `node scripts/package-windows.mjs --fixture`: PASS; log
+    `test-results/bug049-051-package-build.log`.
+  - `npm run test:packaged *> test-results/bug049-051-packaged.log`: PASS, exit 0,
+    **29/29** (5 archive/fuse/license/cookie, 7 actual production instance, 17 native
+    companion). Nine production modules byte-match source. Prior download, private
+    storage cleanup, NTFS zone marking and started-audio continuity gates retained.
+  - `node tools/audit-2026-10-11.mjs`: PASS for BUG-048/049/050;
+    log `test-results/bug049-051-probe.log`. Anchor patches rerun idempotently PASS;
+    guard patch invariant detection corrected after later patches extended it.
+- First full `npm test` attempt **FAIL**, not erased: Site permissions keyboard
+  Block focus visibility at 100% (15/16), logged **BUG-052 Low Investigating**.
+  `test-results/bug049-051-full.log` and `bug052-first-accessibility-1.json` retained.
+  Diagnostic commit `bce1d61` reports control/rectangle/outline/panel state without
+  changing waits or acceptance. Three serial isolated CLI-wrapped runs 16/16 each
+  (48) and the final full repeat passed. Cause unknown; no product focus fix and
+  no closure. Initial direct GUI invocations returned early; stale copied artifacts
+  were discarded and no checks counted from those attempts.
+- Current package: `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  Keep the entire folder and close an older browser before launching. Prior outputs
+  preserved under `release\before-bug049-051-0.0.1` and
+  `release\before-bug049-051-fixture`; older archives remain. Package hashes recorded
+  in ignored `test-results/bug049-051-package-hashes.json`.
+- **BUG-049/051 Verified/Closed**; BUG-048/050 remain closed. Open:
+  **BUG-021 upstream/Blocked**, **BUG-041 Investigating**, **BUG-052 Investigating**.
+  **Next free BUG-053**. No new clean install, online dependency review or performance
+  measurements this slice; previous unchanged-dependency evidence remains historical.
+  Real dialogs/icons/SmartScreen, devices, suspend/wake, real-site compatibility and
+  Narrator/manual release gates NOT RUN. No daily-driver recommendation.
+- Safety: all native profiles are disposable TEMP fixtures; synthetic files/logs
+  stay ignored. No owner profile, actual Desktop shortcut, downloads, clipboard,
+  proxy/DNS/cert/DPI settings or credentials accessed. No destructive Git operations.
+- Next task: investigate BUG-052 under full-suite sequencing with the enriched
+  diagnostics; establish focus target/bounds and timing before changing product code.
+  Compare BUG-041 only if evidence links the failures. Acceptance requires a proven
+  cause, relevant regression and verified fix, not closure from a green repeat.
+  Owner manual RC gates in `docs/RC-CHECKLIST.md` remain required for release acceptance.
+
 ## 2026-10-11 — Codex: new BUG-052 focus failure under investigation
 
 - Implementation/test HEAD `bbb1c64`; product history fix remains `d6c19b2`.

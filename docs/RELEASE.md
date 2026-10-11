@@ -3,12 +3,14 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-2026-10-11 audit follow-up: BUG-048 (`784f8e2`) and BUG-050 (`da26a3c`) are
-Verified/Closed. Typecheck/lint/build, source **533/533** and rebuilt production/
-companion **28/28** PASS. Previous packages are preserved in
-`release\before-bug048-050-0.0.1` and `release\before-bug048-050-fixture`.
-**Acceptance remains blocked** by BUG-049 (expired history retained on disk), safe
-launcher verification (BUG-051), and remaining manual gates. Picker answers are
+2026-10-11 latest follow-up: BUG-048/049/050/051 are Verified/Closed. History fix
+`d6c19b2` and launcher test fix `bbb1c64` follow the earlier download/library fixes.
+Typecheck/lint/build, full source **545/545** and rebuilt production/companion
+**29/29** PASS. Previous packages are preserved in
+`release\before-bug049-051-0.0.1` and `release\before-bug049-051-fixture` (older archives remain).
+**Acceptance remains blocked** by incomplete manual gates and unresolved focus
+investigations BUG-041/052. The first full run failed BUG-052; the repeat with
+diagnostics passed, without establishing a product fix. Picker answers are
 stubbed in automated checks. See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md) and
 [`RC-CHECKLIST.md`](RC-CHECKLIST.md) for evidence and remaining work.
 
@@ -29,8 +31,8 @@ The package runs without Node, npm or this repository installed on the destinati
 computer. Keep the entire `VOID HORIZON-win32-x64` folder together, including its
 `resources`, DLLs, locales and license files. Launching normally uses
 `%APPDATA%\VOID HORIZON`, the same normal profile as development launches. Tests
-in the npm/native suites override it; the unsafe legacy launcher test (BUG-051)
-is deliberately not run. Only one process owns a
+in the npm/native suites override it, including the now guarded launcher fixture
+(BUG-051). Only one process owns a
 profile at a time. There is no portable-profile mode, installer, default-browser
 registration, signing or automatic binary updater in this slice.
 

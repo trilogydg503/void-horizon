@@ -12,7 +12,11 @@ flush/close retry and explain possible retained disk entries. Five retention tes
 and actual production-entry idle restart pass. BUG-051 fixture-only launcher isolation
 passes preflight and real launch/normal close; no production launcher change. Exact
 shortcut metadata/arguments are guarded before launch, and a test-only PID-bound
-probe supports hidden window verification. Full/rebuilt-package follow-up is running.
+probe supports hidden window verification (`bbb1c64`). Full repeat **545/545** and
+rebuilt-package **29/29** PASS, including actual production ASAR idle history pruning.
+First full attempt failed Site permissions focus visibility at 100%; new BUG-052
+remains Investigating. Diagnostics (`bce1d61`) keep the assertion unchanged. Three
+isolated 100% runs and all 80 full-repeat scale checks pass, without proving a fix.
 
 Audit follow-up: BUG-048 source fix (`784f8e2`) binds replacement to unchanged
 selected filenames; transformed collisions use exclusive numbered placement.

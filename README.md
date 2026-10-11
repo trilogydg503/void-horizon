@@ -38,20 +38,22 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
-2026-10-11 fix verification: typecheck/lint/build PASS, **533/533 source checks**
-and **28/28 rebuilt Windows package checks** PASS. BUG-048/050 are Verified/Closed.
+2026-10-11 latest verification: typecheck/lint/build PASS, **545/545 source checks**
+and **29/29 rebuilt Windows package checks** PASS. BUG-048/049/050/051 are Verified/Closed.
 Launch the rebuilt [VOID HORIZON executable](release/0.0.1/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
 
 Audit of `4601e9c` (2026-10-11) found three product defects despite passing tests.
 The follow-up fixes preserve files when Save As sanitization changes the selected
 name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-050**).
-The BUG-049 source fix now saves startup history pruning and retries failed writes.
+The BUG-049 fix now saves startup history pruning and retries failed writes.
 BUG-051 is fixed: launcher verification uses a guarded disposable profile and no
-longer opens the owner's profile. Full-suite/rebuilt-package follow-up is in progress.
+longer opens the owner's profile; it is included in the full test chain.
 The first follow-up full run failed Site permissions focus visibility at 100% scale
 (new **BUG-052**). Three isolated runs pass, but its cause is still Investigating;
-diagnostics preserve the same acceptance check. BUG-041 also remains Investigating.
+diagnostics preserve the same acceptance check. The full repeat passed all 80
+accessibility checks; this does not establish its cause or fix. BUG-041 also remains
+Investigating. BUG-021 is the remaining upstream fullscreen limitation.
 Release acceptance also requires the remaining manual gates. Evidence is in
 [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
 [`Bug Tracker.md`](Bug%20Tracker.md).

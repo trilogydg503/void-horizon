@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { productionCookies } from './production-cookies';
+import { verifyProductionArchive } from './freshness';
 
 const ROOT = path.join(__dirname, '../../..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
@@ -39,11 +40,9 @@ async function run(): Promise<void> {
   assert.equal(entries.some((file) => file.startsWith('/out/') && file.endsWith('.map')), false);
   const production = JSON.parse(asar.extractFile(archive, 'package.json').toString()) as { main: string; devDependencies?: unknown };
   assert.equal(production.main, 'out/src/main/main.js'); assert.equal(production.devDependencies, undefined);
-  // The companion must not be the only package with the fix: compare production modules.
-  for (const file of ['out/src/main/downloads.js', 'out/src/main/download-path.js', 'out/src/shared/browser.js', 'out/ui/src/ui/browser.js', 'out/src/main/profiles.js', 'out/src/main/shield/pipeline.js', 'out/src/main/tabs.js', 'out/src/main/shield/frame-cosmetics.js', 'out/src/main/shield/cosmetics.js', 'out/src/main/shield/youtube-preload.js', 'out/src/main/shield/youtube-policy.js', 'out/src/main/shield/exceptions.js', 'out/src/main/bookmarks.js', 'out/src/main/history.js', 'out/src/main/json-file.js']) {
-    assert.deepEqual(asar.extractFile(archive, file.replaceAll('/', path.sep)), fs.readFileSync(path.join(ROOT, file)), `Stale production module: ${file}`);
-  }
-  pass('production ASAR contains current download fixes, app, icon and licensed baseline; excludes fixtures, installer, development files and source maps');
+  // Check every shipped app module/asset, including files outside the former subset.
+  const freshness = verifyProductionArchive(ROOT, entries, (file) => asar.extractFile(archive, file.replaceAll('/', path.sep)));
+  pass(`production ASAR byte-matches all ${freshness.modules} compiled app modules and ${freshness.assets} curated assets; excludes fixtures, installer, development files and source maps`);
   const wire = await fuses.getCurrentFuseWire(exe);
   const { FuseV1Options: options, FuseState: state } = fuses;
   for (const name of [options.RunAsNode, options.EnableNodeOptionsEnvironmentVariable, options.EnableNodeCliInspectArguments, options.GrantFileProtocolExtraPrivileges]) assert.equal(wire[name], state.DISABLE);

@@ -3,6 +3,13 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
+Release-verifier follow-up: **175/175 units and 31/31 package checks PASS**. All
+**56 compiled app modules and 12 curated assets** now byte-match current build/source,
+with missing/extra/stale files rejected. Fresh audit: 0 advisories/157 packages;
+runtime/production/package-tool pins match registry latest. No browser/package/lock
+change or new build needed; full production-source evidence remains 586/586.
+[Audit and remaining gates](RELEASE-AUDIT-2026-10-11.md).
+
 2026-10-11 native JSON-XHR continuation: typecheck/lint/build, source **586/586**,
 focused player **12/12** and side-by-side Windows packages **31/31** PASS. Native
 JSON player/next responses use the same bounded ad-array pruning and site/list
@@ -67,8 +74,9 @@ registration, signing or automatic binary updater in this slice.
 The builder refuses an existing output. Preserve the prior folder under a distinct
 name before rebuilding; it never overwrites an earlier build. Old generated outputs
 are ignored by Git. Do not commit them, test profiles or download files.
-Only launch the production executable under `release\0.0.1`; `release\fixture`
-and archived `*-fixture` folders are automated test companions. Close the old
+Launch the labeled production executable above (default builds use `release\0.0.1`).
+`release\fixture` and labeled/archived `*-fixture` folders are automated test
+companions. Close the old
 browser before starting a new build, since the profile lock otherwise forwards
 the launch to that running process.
 
@@ -155,8 +163,10 @@ isolation, started audio through mode/tab/worker changes, real NTFS downloads wi
 `ZoneId=3`, and private cookie blocking/cleanup. Download checks now include page
 `blob:`/`data:` links, page-file Save As/cancellation with no misleading Retry,
 and a cancelled HTTP transfer followed by an actual Retry button click and a
-second server-observed request. Production download, profile and pipeline modules must byte-match the
-compiled files used by the companion, so a stale production ASAR fails the gate.
+second server-observed request. Every compiled app module and curated UI/icon/filter/
+license asset must byte-match current build/source, and the application-owned archive
+inventory must match, so stale, missing and unexpected production app files fail the
+gate. The plain Node helper is outside both ASARs; no production probe is added.
 The bookmark picker and Save As answers are stubbed; all parsing/saving and downloads are real.
 `test/packaged/private-storage.ts` positively stores cookies, local-storage values,
 IndexedDB records, Cache Storage bytes and a service worker before comparing normal
@@ -230,6 +240,6 @@ Upstream APIs reviewed for this slice: [Electron Packager options](https://elect
 [Electron fuses](https://www.electronjs.org/docs/latest/tutorial/fuses).
 
 The reproducible candidate checklist is [`RC-CHECKLIST.md`](RC-CHECKLIST.md): automated
-gates with the current candidate's results, the owner's manual checks M1–M12
-(all NOT RUN until recorded) and the licensing decisions needed before any public
+gates with the current candidate's results, the owner's manual checks M1–M13
+(PASS/partial/NOT RUN recorded individually) and the licensing decisions needed before any public
 distribution. Signing/installer/auto-update need a separate scope decision.

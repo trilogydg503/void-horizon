@@ -1044,6 +1044,15 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
+Release-verifier follow-up (2026-10-11): typecheck/lint/build, **175/175 unit tests**
+and **31/31 package checks** PASS. Package readback now compares **all 56 compiled
+app modules and 12 curated assets**, including UI HTML/CSS, icon and bundled filters;
+missing, stale and unexpected app files fail before launch. Fresh npm audit reports
+0 advisories/157 packages. Runtime/production/package-tool pins match registry latest;
+two newer dev major versions remain deferred. Browser/package bytes unchanged; the
+last full production-source suite is **586/586**. [Audit](docs/RELEASE-AUDIT-2026-10-11.md)
+and [current RC checklist](docs/RC-CHECKLIST.md). BUG-053 has owner long-play acceptance.
+
 BUG-052 harness fix (Claude Code, 2026-10-11): typecheck/lint/build PASS; full
 `npm test` PASS, exit 0, **550/550** (159 unit, 87 spike / 0 inconclusive, 304 native,
 accessibility 85/85, launcher 6/6). New regression red 16/1 before the fix, then 17/17.

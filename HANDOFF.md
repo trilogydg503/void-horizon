@@ -1,5 +1,66 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: complete packaged application freshness and RC ledger
+
+- Branch `main`, incoming `c636af9`, initially clean. Owner long-play acceptance
+  was recorded first in **`51fc1b3`**, closing BUG-053. No incoming source edits;
+  phase prompt/screenshots untouched. Repository-local identity verified. The
+  following verified release-test milestone is uncommitted; its implementation
+  hash will be recorded in the final docs/handoff commit. Nothing pushed.
+- No response to the optional next-milestone choice arrived during the work;
+  proceeded with the stated release-readiness default. Audited dependencies and
+  the package gate, without extending working player hooks or changing the browser.
+- Added plain Node `test/packaged/freshness.ts`, imported by the package runner.
+  Independently inventories all main/shared/UI compiled JS, UI HTML/CSS and curated
+  icon/filter/license metadata. Compares ASAR membership and bytes; missing/stale
+  files and unexpected entries in app-owned roots fail before launch. Source symlinks,
+  unsafe list filenames and duplicate inventory fail. Error output names files only.
+  The old 15-module subset is replaced. Actual archive matches **56 modules + 12
+  assets**. Dependency bytes/runtime executable are outside this new gate; existing
+  locked packager, fuse and license checks remain. Helper is not shipped in either ASAR.
+- Four `test/unit/package-freshness.test.ts` cases deliberately stale previously
+  unchecked modules/UI/icon/list bytes, remove expected/add extra files and corrupt
+  filter filename/inventory data. TEMP fixture cleanup resolves/verifies its owned
+  directory prefix before deletion. Python anchor patches are atomic/idempotent.
+- Updated RC checklist from obsolete 550/29 evidence to current production 586/31
+  and verifier results; M13 YouTube owner PASS, M6/M11 partial owner evidence.
+  Manual physical/device/dialog/sleep/reader/profile gates remain explicit. Current
+  candidate is `adf5f82` production package at `release/youtube-xhr-2026-10-11`.
+  New `docs/RELEASE-AUDIT-2026-10-11.md` records audit scope, upstream evidence,
+  real verification and limitations. README/release/architecture updated.
+- Exact fresh verification on Windows 11 / Node 24.19.0 / npm 11.17.0:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS before/after changes.
+  - Startup `npm run test:youtube-player`: **12/12 PASS**, ignored
+    `test-results/youtube-acceptance-baseline.log`.
+  - `node --test out/test/unit/package-freshness.test.js`: **4/4 PASS**.
+  - `npm run test:unit *> test-results/release-full-freshness-unit.log`: exit 0,
+    **175/175 PASS** (171 retained + 4 new).
+  - `npm run test:packaged -- --build-label=youtube-xhr-2026-10-11 *> test-results/release-full-freshness-packaged.log`:
+    exit 0, **31/31 PASS**. Full 68-file production ASAR proof plus production
+    launch/restart/cookie and native player/CSS/media/download/private cleanup.
+  - `npm audit --json`: **0 advisories/157 packages**, fresh read-only online query.
+    `npm outdated --json`: only dev TypeScript 7.0.2 / Node types 26.6.5 newer.
+    `npm view` latest agrees for Electron 44.7.0, three Ghostery 2.20.1 packages,
+    tldts 7.4.18, htmlparser2 12.0.0, packager 20.3.0, ASAR 4.3.1, fuses 2.1.3.
+    No install/version/lockfile change. Audit artifacts ignored in test-results.
+  - Patch replay and `git diff --check`: PASS.
+  - Full `npm test`/clean install/new package build **NOT REPEATED**: test-only
+    Node runner change, all production modules/assets already byte-proven unchanged.
+    Last full production suite **586/586**, prior labeled rebuild PASS. Do not
+    advertise 590 full checks from adding four units to the historical full count.
+- Open BUG-021 upstream/Blocked, BUG-041 Fixed — awaiting verification (owner
+  attribution acceptance pending). BUG-053/054 closed. Next **BUG-055**, no new
+  product defect found. Freshness coverage gap was a release-test improvement.
+- Safety: no package move/rebuild, dependency update, owner process kill, login
+  automation, profile access/import, data capture, page reload, publishing or
+  Desktop/Downloads/proxy/DNS/certificate change. Tests use disposable profiles.
+  The owner's working production package and playback continue unchanged.
+- Next coherent task: owner checks native fullscreen/Escape, tab/mode/close audio
+  transitions and paused-media physical sleep/wake (RC M6/M7/M8), then actual Save
+  As/overwrite and private close/history controls. Record named gates individually,
+  without inferring all acceptance from YouTube. Device/sleep/login actions remain
+  owner-driven. Investigate any failure under the next ID before broad new features.
+
 ## 2026-10-11 — Codex: owner normal/private long-play acceptance
 
 - Branch `main`, incoming `c636af9`, clean; local identity verified. No owner source

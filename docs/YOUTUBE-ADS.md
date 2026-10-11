@@ -198,7 +198,8 @@ production early preload and checks initial/fetch/text-XHR server absence and li
 Off/on; fifteen production modules byte-match compiled source. The timing spike
 also passed under sandbox/CSP. Results: `youtube-player-full.log`,
 `youtube-player-packaged.log`, `youtube-player-timing.log`, `youtube-player-results.json`.
-BUG-054's development sync-reply defect is closed; BUG-053 real-site acceptance stays open.
+At that earlier milestone BUG-054 was closed and BUG-053 acceptance was open;
+the later 16:29 normal/private owner confirmation now closes BUG-053.
 Implementation: `f95a159` (first frame-CSS slice: `2a12004`).
 The continuation's signed-out probe at 22:36 UTC also loaded a paused readyState 4
 video with no sampled ad elements. It is INCONCLUSIVE for real ads; no playback was
@@ -247,9 +248,10 @@ a real player but observed a paused video with readyState 0 and no sampled ad el
 pre/mid-roll prevention is **INCONCLUSIVE**, not a successful blocking claim.
 The final standard-public-video probe at 22:07 UTC observed a readyState 4 video
 that remained paused, with no sampled ad elements; that is also INCONCLUSIVE.
-Real signed-in/out sound/picture, pre-roll/mid-roll opportunities, external codecs/DRM,
+Those probes did not establish real playback. The later owner long-play confirmation
+provides normal/private acceptance of the original symptom; external codecs/DRM,
 physical suspend/wake and a same-account/video/network/time Brave comparison remain
-manual acceptance work. Absence of a nondeterministic ad is INCONCLUSIVE.
+manual work. Individual unobserved ad opportunities remain INCONCLUSIVE.
 
 For the owner: close the old build, launch the rebuilt production package, open the
 same video in Strict, and observe both the sponsored card and any pre/mid-roll with

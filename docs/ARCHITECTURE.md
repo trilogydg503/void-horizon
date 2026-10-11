@@ -4,6 +4,18 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Complete package freshness gate — 2026-10-11
+
+The plain Node package verifier now independently inventories all application
+modules and curated assets instead of comparing 15 selected files. Actual production
+ASAR matches all 56 compiled main/shared/UI JavaScript modules and 12 UI/icon/filter/
+license assets. Missing/stale files or unexpected entries in app-owned roots fail
+before native launch. No helper is shipped, and no browser IPC, profile, network
+listener, dependency or runtime changed. Four negative-control units and actual
+31/31 packaged checks PASS; full unit suite 175/175. Last full production-source
+suite 586/586 remains historical for this test-only slice. Details and fresh
+dependency evidence: [release audit](RELEASE-AUDIT-2026-10-11.md).
+
 ## YouTube first slice — 2026-10-11
 
 Continuation: a fixed early top-frame player-data behavior is now implemented in

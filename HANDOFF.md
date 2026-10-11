@@ -1,5 +1,76 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 20, part 3 (Claude Code): opt-in third-party cookie blocking (Phase 3m)
+
+- **State:** `main`, nothing pushed. Incoming clean at `05424d5`.
+  - **Latest implementation HEAD:** `20402b4`
+    `feat: add opt-in experimental third-party cookie blocking`.
+  - The tree was clean after that commit. This entry is in the ensuing docs commit.
+- **Investigation:** a throwaway probe (scratchpad only, not committed) ran against a
+  loopback server recording `Cookie` headers. On Electron 44.7.0 / Chromium 152:
+  - **Default:** cross-site frames and subresources send and set cookies; storage is
+    already partitioned.
+  - **`ForceThirdPartyCookieBlocking`:** no effect.
+  - **`--test-third-party-cookie-phaseout`:** blocks sending and setting in persistent
+    and in-memory sessions. Top-level cross-site navigation keeps its cookies.
+  - **Storage Access:** a granted request still yields no cookies, so there is no
+    per-site exception route.
+  - **Session API:** there is none in Electron 44.
+
+  The full table is in ARCHITECTURE "Third-party cookie opt-in".
+- **Owner decision (asked this session):** an opt-in toggle, off by default, labelled
+  experimental.
+- **Delivered:**
+  - Shield panel → **Block third-party cookies (experimental)**: keyboard operable,
+    normal window only.
+  - Saved as preferences **schema 5** `blockThirdPartyCookies`; schema 1–4 load it as off
+    without a rewrite.
+  - `main.ts` now opens `PreferenceStore` **before app ready** and calls
+    `applyThirdPartyCookiePolicy()` (new `src/main/cookie-policy.ts`, refuses after ready).
+  - State is `{available, saved, active}` with four truthful statuses (on since launch /
+    after restart / still on until restart / off). Private windows are read-only.
+  - IPC is exact `block-third-party-cookies {enabled}`, with an open panel required.
+  - No reloads, no header stripping, no per-site exception claimed.
+- **Files:**
+  - Source: `cookie-policy.ts`, main/shell/preferences/shared state, UI html/ts.
+  - Tests: `test/cookies/run.ts` + `test/fixtures/cookie-server.ts` +
+    `scripts/test-cookies.mjs` (two launches over one `%TEMP%\void-horizon-cookies-*`
+    profile), `test/unit/cookie-preference.test.ts`.
+  - Schema-5 expectation updates in existing tests.
+  - Patch script `tools/patches/third_party_cookies.py`: 34 hunks plus a 13-line
+    count-checked migration; replay applies 0.
+  - Note: `phase3l_list_controls.py` can no longer replay on the current tree, because
+    schema 4 was superseded. It still reproduces its own commit from `f09d054`.
+- **Verification:**
+  - typecheck/lint/build PASS; unit 147/147; `npm run test:cookies` off 2/2 + on 4/4;
+    `npm run test:instance` 6/6; capture inspected.
+  - Full `npm test` PASS, exit 0, **517 checks** (147 unit, 87 spike / 0 INCONCLUSIVE,
+    26 shell, 5 beforeunload, 12 private, 13 downloads, 12 Strict, 5 preferences,
+    5 updates, 7 scheduled, 8 lists, 12 permissions, 6 cookies, 7 library, 9 restore,
+    8 page tools, 13 media, 15 import, 15 Save As, 75 accessibility, 10 inspector,
+    14 HTTPS, 6 instance). Log: `test-results\claude-s20-cookies.log`.
+  - **NOT RUN:** real-site breakage, HTTPS cross-site embeds, packaged Windows, future
+    runtimes.
+- **Runtime maintenance:** the switch is a Chromium *testing* switch. Every Electron
+  upgrade must rerun `npm run test:cookies` (it fails if cookies reach the server again),
+  alongside the BUG-004 beforeunload marker review.
+- **Bugs:** no new defect. BUG-041 is Investigating with three consecutive full passes
+  since the diagnostics. BUG-021 is upstream/Blocked. Next free ID **BUG-042**.
+- **Next concrete task: Phase 4, packaged Windows verification.**
+  - Choose a maintained packager after checking current versions (`npm view`) and docs.
+  - Produce an unsigned local build that uses `assets\icons\void-horizon.ico`, with
+    bundled filter lists, `PROVENANCE.json`/`NOTICE.md`, and third-party license
+    notices (Electron/Chromium, Ghostery, tldts, htmlparser2).
+  - Acceptance:
+    - the packaged app launches on Windows 11 with Shield protecting the first request;
+    - the fixture-equivalent smoke checks pass against the packaged binary (instance
+      suite style);
+    - the profile lives in app-data;
+    - downloads keep Windows origin metadata;
+    - the third-party cookie switch is honored when packaged;
+    - README gains exact build/launch commands.
+  - Keep code signing and auto-update out of scope unless the owner asks.
+
 ## 2026-10-11 — Session 20, part 2 (Claude Code): BUG-040 saved-permission review
 
 - **State:** `main`, nothing pushed. Incoming clean at `19700c6`.

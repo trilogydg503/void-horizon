@@ -94,7 +94,7 @@ Last review: BUG-040 saved-permission review (Claude Code, 2026-10-11).
     five scales.
   - `test-results\permissions-grants.png` was visually inspected.
   - Full `npm test` PASS, exit 0, 508 checks.
-- **Fixing commit(s):** Pending (recorded in the next docs commit).
+- **Fixing commit(s):** `c9b8a0a` (`fix: BUG-040 review and revoke saved permission Allows off-page`).
 
 ## BUG-038 — New-tab Shield notice misstates list origin and offers absent list controls
 

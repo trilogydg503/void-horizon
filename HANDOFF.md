@@ -1,5 +1,55 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 20, part 2 (Claude Code): BUG-040 saved-permission review
+
+- **State:** `main`, nothing pushed. Incoming clean at `19700c6`.
+  - **Latest implementation HEAD:** `c9b8a0a`
+    `fix: BUG-040 review and revoke saved permission Allows off-page`.
+  - The tree was clean after that commit. This entry and the tracker hash record are in
+    the ensuing docs commit.
+- **Delivered:** Site permissions → **Allowed in this profile**.
+  - Every saved Allow (≤500) is listed as plain text with a per-entry **Block**, also
+    for pages that are not open.
+  - New exact IPC `permission-revoke {top, origin, kind}`, accepted only with the Shield
+    panel open. `PermissionController.revoke()` can only remove an existing choice and
+    needs no live frame; granting stays page-bound.
+  - Focus after a row disappears uses the existing `PanelFocus` index recovery.
+  - Private windows list only their in-memory choices.
+- **Files:** `src/shared/browser.ts`, `src/main/permissions.ts`,
+  `src/main/browser-shell.ts`, `src/ui/{index.html,permissions.ts,permissions.css}`.
+  - Tests: `test/permissions/run.ts` (12th check plus `permissions-grants.png`),
+    `test/unit/permissions.test.ts` (revoke IPC shape), `test/accessibility/run.ts`
+    (keyboard Block at five scales).
+  - Scripts: `tools/patches/BUG-040_regression.py` and
+    `BUG-040_saved_permission_review.py`; both replay with 0 applied.
+- **Verification:**
+  - Red first: `Timed out: BUG-040 off-page revoke`.
+  - Then: typecheck/lint/build PASS; `npm run test:permissions` 12/12; permission unit
+    8/8; `npm run test:accessibility` 75/75. Capture visually inspected.
+  - Full `npm test` PASS, exit 0, **508 checks** (144 unit, 87 spike / 0 INCONCLUSIVE,
+    26 shell, 5 beforeunload, 12 private, 13 downloads, 12 Strict, 5 preferences,
+    5 updates, 7 scheduled, 8 lists, 12 permissions, 7 library, 9 restore,
+    8 page tools, 13 media, 15 import, 15 Save As, 75 accessibility, 10 inspector,
+    14 HTTPS, 6 instance). Log: ignored `test-results\claude-s20-bug040.log`.
+  - NOT RUN: packaged Windows, manual screen readers, physical devices.
+- **Bugs:**
+  - BUG-040 is Verified/Closed (`c9b8a0a`).
+  - BUG-041 is still Investigating: no recurrence in two consecutive full runs with the
+    new diagnostics.
+  - BUG-021 is still upstream/Blocked. Next free ID **BUG-042**.
+- **Safety:** only `%TEMP%\void-horizon-permissions-*` fixture profiles; no owner data,
+  devices, clipboard, location or remote Git.
+- **Next concrete task:** third-party-cookie policy (AGENTS privacy requirement).
+  - First check which Electron 44 controls actually exist (session APIs, Chromium flags,
+    cookie partitioning) and how they behave against multi-origin loopback fixtures:
+    server-observed `Cookie` headers on cross-site subresources and iframes, plus storage
+    partitioning.
+  - If a supported, verified control exists: add an explicit, saved, scoped default
+    with a site-breakage exception route.
+  - Otherwise: keep it labeled unsupported and document the evidence.
+  - Never strip cookie headers indiscriminately.
+  - After that: Phase 4 packaged-Windows verification.
+
 ## 2026-10-11 — Session 20 (Claude Code): catch-up review, BUG-038..041, Phase 3l per-list Shield choices
 
 ### Branch, incoming state and commits

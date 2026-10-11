@@ -1,5 +1,5 @@
 /**
- * Manual Horizon Shield list updates.
+ * Manual and scheduled Horizon Shield list updates.
  *
  * Policy (same rules as tools/update_baseline.py):
  * - Only the approved sources recorded in the bundled PROVENANCE.json, over HTTPS on
@@ -124,7 +124,7 @@ export interface UpdaterOptions {
   /** Bundled records, the floor for rollback and verification. */
   readonly bundled: readonly ListRecord[];
   readonly updatedAt: string;
-  /** Swap engines in every pipeline; must not touch hooks, tabs or media. */
+  /** Publish the validated engine catalog; must not touch hooks, tabs or media. */
   readonly apply: (set: EngineSet) => void;
   readonly onChange: () => void;
   readonly available: boolean;
@@ -140,6 +140,7 @@ export class FilterUpdater {
   private records: ListRecord[];
   private readonly limits: UpdateLimits;
   private current: ListUpdateState;
+  private readonly observers = new Set<(state: ListUpdateState) => void>();
 
   constructor(private readonly options: UpdaterOptions) {
     this.records = [...options.records];
@@ -153,13 +154,15 @@ export class FilterUpdater {
 
   get state(): ListUpdateState { return { ...this.current }; }
   get active(): readonly ListRecord[] { return this.records; }
+  addObserver(observer: (state: ListUpdateState) => void): () => void {
+    this.observers.add(observer); return () => { this.observers.delete(observer); };
+  }
 
   /** Download, verify, parse off-thread, store, then apply. Any failure keeps current lists. */
   async check(): Promise<ListUpdateState> {
     if (!this.current.available || this.current.status === 'checking') return this.state;
-    this.set({ status: 'checking', detail: `Checking ${APPROVED_HOST} for newer lists…` });
+    this.set({ status: 'checking', operation: 'check', detail: `Checking ${APPROVED_HOST} for newer lists…` });
     try {
-      const now = this.now();
       const downloaded = new Map<string, Uint8Array>();
       const changed: ListRecord[] = [];
       const next: ListRecord[] = [];
@@ -173,10 +176,11 @@ export class FilterUpdater {
         } else next.push(record);
       }
       if (changed.length === 0) {
-        this.set({ status: 'current', checkedAt: now.toISOString(), detail: `Lists are up to date (${this.describe(this.records)}).` });
+        this.set({ status: 'current', checkedAt: this.now().toISOString(), detail: `Lists are up to date (${this.describe(this.records)}).` });
         return this.state;
       }
       const set = await this.build(next);
+      const now = this.now(); // Timestamp the validated set being saved, not download start.
       // Persist first, so the active engines always match what the next start loads.
       const stored = next.map((record) => downloaded.has(record.name) ? { ...record, sha256: this.options.cache.storeList(downloaded.get(record.name)!) } : record);
       const previous = this.manifest(this.records);
@@ -185,7 +189,7 @@ export class FilterUpdater {
       this.options.cache.commit(manifestFor(stored, now.toISOString(), fetched), previous);
       this.options.apply(set);
       this.records = stored;
-      this.set({ status: 'updated', checkedAt: now.toISOString(), updatedAt: now.toISOString(), canRevert: true,
+      this.set({ status: 'updated', checkedAt: this.now().toISOString(), updatedAt: now.toISOString(), canRevert: true,
         detail: `Updated ${this.describe(changed)}. New requests use them now; pages already open are not reloaded.` });
     } catch (error: unknown) {
       this.set({ status: 'failed', checkedAt: this.now().toISOString(),
@@ -197,7 +201,7 @@ export class FilterUpdater {
   /** Return to the previous set (the last known-good lists before the latest change). */
   async revert(): Promise<ListUpdateState> {
     if (!this.current.available || this.current.status === 'checking' || !this.current.canRevert) return this.state;
-    this.set({ status: 'checking', detail: 'Restoring the previous lists…' });
+    this.set({ status: 'checking', operation: 'rollback', detail: 'Restoring the previous lists…' });
     try {
       const previous = this.options.cache.previous(this.options.bundled);
       if (previous === undefined) throw new Error('no previous lists are stored');
@@ -217,6 +221,7 @@ export class FilterUpdater {
 
   private set(change: Partial<ListUpdateState>): void {
     this.current = { ...this.current, ...change };
+    for (const observer of this.observers) observer(this.state);
     this.options.onChange();
   }
 

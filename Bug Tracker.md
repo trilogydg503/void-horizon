@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-033**
+**Next free ID: BUG-034**
 
 ## Open bug summary
 
@@ -10,14 +10,35 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: private-window controls (Codex, 2026-10-11). BUG-031 session retention and
-BUG-032 overlapping window-close completion are Verified/Closed. Typecheck/lint/build
-and final full `npm test` PASS, exit 0, 451 checks. Private suite 12/12; strengthened
-beforeunload suite 5/5 and ten consecutive stress launches (240 rapid Stay→Leave cycles).
-BUG-004 remains closed; BUG-021 remains upstream/Blocked. Next free ID BUG-033.
+Last review: scheduled Shield updates (Codex, 2026-10-11). BUG-033 completion-time
+accuracy is Verified/Closed. Typecheck/lint/build and full `npm test` PASS, exit 0,
+466 checks, including 127 unit and 7 scheduled native checks.
+BUG-004/031/032 remain closed; BUG-021 remains upstream/Blocked. Next free ID BUG-034.
 
 
 ---
+
+## BUG-033 — Successful list checks report their start time as completion
+
+- **Severity:** Low (update-status accuracy)
+- **Status:** Verified/Closed
+- **Discovered:** 2026-10-11, scheduled-update inspection
+- **Environment/build:** Windows 11 / Electron 44.7.0; incoming `1d878af`
+- **Reproduction:** Start a successful list check and let download/parsing take time;
+  compare the completed state's `checkedAt` with completion time.
+- **Expected:** Last checked records the finished check, and updatedAt the saved set.
+- **Actual/evidence:** `FilterUpdater.check()` captures `now` before any downloads and
+  reuses it for successful `checkedAt` and saved-set timestamps. Failure uses completion.
+- **Affected files:** `src/main/shield/filter-updates.ts`, update unit regressions.
+- **Root cause:** Timestamp snapshot occurs at the beginning of the operation.
+- **Fix:** Timestamp successful checks when downloads/validation finish and the saved
+  set after worker parsing; scheduler history records operation completion separately.
+- **Verification:** New deterministic regression advances time through actual bundled
+  list downloads and worker parsing, proving unchanged/updated completion timestamps.
+  Targeted unit suite 23/23, native scheduled suite 7/7, typecheck/lint/build PASS;
+  full `npm test` PASS, exit 0, 466 checks. Power events are simulated; physical
+  suspend/resume and packaged verification NOT RUN.
+- **Fixing commit(s):** Pending.
 
 ## BUG-032 — Tab close resolves before overlapping window Stay completes
 

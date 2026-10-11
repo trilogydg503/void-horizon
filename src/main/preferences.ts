@@ -9,9 +9,11 @@
  *   `preferences.backup.json`. A damaged file is copied aside before it is replaced.
  * - Recovery never turns protection off: the defaults are Balanced with no exceptions.
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
+ * - Schema 3 adds opt-in automatic list checks, off for older files. Loading never
+ *   rewrites an older valid file; its first save backs it up before migration.
  * - Schema 2 (Phase 3d) adds "Ask where to save each file". A schema-1 file loads with it off
- *   and is not rewritten on load; the first save writes schema 2 and keeps the schema-1 file
- *   as `preferences.backup.json`. Older builds treat schema 2 as newer and leave it untouched.
+ *   and is not rewritten on load. Schema 3 preserves the earlier choices; first save
+ *   writes schema 3 and backs up the original. Older builds leave schema 3 untouched.
  */
 import path from 'node:path';
 import type { SearchProvider, ShieldMode, ShieldStatus } from '../shared/browser';
@@ -19,14 +21,15 @@ import { errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-
 import type { SiteExceptions } from './shield/exceptions';
 import { siteOf } from './shield/site';
 
-export const PREFERENCES_SCHEMA = 2;
+export const PREFERENCES_SCHEMA = 3;
 export const PREFERENCES_FILE = 'preferences.json';
 export const PREFERENCES_BACKUP = 'preferences.backup.json';
 export const MAX_PREFERENCES_BYTES = 256 * 1024;
 /** Matches SiteExceptions' own bound. */
 export const MAX_SAVED_EXCEPTIONS = 1000;
 const KEYS_V1 = ['schema', 'searchProvider', 'shieldMode', 'siteExceptions'];
-const KEYS = [...KEYS_V1, 'askDownloadDestination'];
+const KEYS_V2 = [...KEYS_V1, 'askDownloadDestination'];
+const KEYS = [...KEYS_V2, 'autoUpdateLists'];
 
 export interface Preferences {
   readonly searchProvider: SearchProvider;
@@ -35,14 +38,16 @@ export interface Preferences {
   readonly siteExceptions: readonly string[];
   /** Ask where to save each download (schema 2). */
   readonly askDownloadDestination: boolean;
+  /** Explicit opt-in to application-wide daily approved-list checks (schema 3). */
+  readonly autoUpdateLists: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false);
+export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false);
 
 export type PreferencesOutcome = 'defaults' | 'loaded' | 'repaired' | 'restored-backup' | 'reset' | 'newer';
 
-function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean): Preferences {
-  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination });
+function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean): Preferences {
+  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists });
 }
 
 /** A saved site must be exactly the key `siteOf` derives for it; anything else is dropped. */
@@ -68,7 +73,7 @@ function readPreferences(file: string): ReadResult {
 function parseRecord(record: Record<string, unknown>): Parsed {
   const problems: string[] = [];
   const legacy = record['schema'] === 1;
-  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : KEYS).includes(key)).length;
+  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : KEYS).includes(key)).length;
   if (unknown > 0) problems.push(`${unknown} unknown setting(s) ignored`);
   const provider = record['searchProvider'];
   const searchProvider: SearchProvider = provider === 'duckduckgo' || provider === 'bing' ? provider : 'duckduckgo';
@@ -89,7 +94,9 @@ function parseRecord(record: Record<string, unknown>): Parsed {
   }
   const ask = legacy ? false : record['askDownloadDestination'];
   if (typeof ask !== 'boolean') problems.push('download location choice reset to the download folder');
-  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true), problems };
+  const auto = (record['schema'] as number) < 3 ? false : record['autoUpdateLists'];
+  if (typeof auto !== 'boolean') problems.push('automatic list checks reset to off');
+  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true), problems };
 }
 
 export class PreferenceStore {
@@ -152,8 +159,9 @@ export class PreferenceStore {
     if (next.searchProvider !== 'duckduckgo' && next.searchProvider !== 'bing') throw new Error('Invalid search provider');
     if (next.shieldMode !== 'balanced' && next.shieldMode !== 'strict') throw new Error('Invalid Shield mode');
     if (typeof next.askDownloadDestination !== 'boolean') throw new Error('Invalid download choice');
+    if (typeof next.autoUpdateLists !== 'boolean') throw new Error('Invalid automatic update choice');
     const sites = [...new Set(next.siteExceptions)].filter(isSiteKey).sort().slice(0, MAX_SAVED_EXCEPTIONS);
-    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination);
+    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists);
     return this.persist();
   }
 
@@ -162,7 +170,7 @@ export class PreferenceStore {
     try {
       // The file being replaced was valid: keep it as the last known-good copy.
       writeJsonAtomic(path.join(this.directory, PREFERENCES_FILE), { schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
-        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination },
+        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists },
       this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined);
       this.onDiskValid = true;
       this.writeError = '';

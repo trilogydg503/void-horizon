@@ -1,5 +1,66 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 18 (Codex): Phase 3j scheduled Shield updates
+
+- **Branch / incoming state:** `main`, clean at `1d878af`; no owner edits. Nothing
+  pushed. Implementation hash will be recorded in the ensuing docs/handoff commit after
+  this milestone commits; final full-suite verification is complete.
+  Shared AGENTS/README/tracker/handoff/CLAUDE, relevant architecture/source and lockfile
+  reviewed; root AGENTS only. Windows 11 Pro 10.0.26300, Node 24.19.0/npm 11.17.0,
+  Python 3.14.7, Electron 44.7.0 / Chromium 152.0.7977.130 / embedded Node 24.21.0.
+- **Delivered:** optional normal Shield checkbox **Check lists automatically (daily)**,
+  saved as schema-3 `autoUpdateLists` (default off). Older schema 1/2 choices remain
+  intact and unmodified on load; first save backs up the original. Exact boolean-only
+  IPC rejects sources/intervals/partitions; private shells have no controls or schedule
+  history. The explicit normal choice is application-wide even with only private windows
+  open. Existing private list snapshots stay unchanged; new private windows get updates.
+- **Schedule:** one unreferenced timer and updater observer; one-minute due startup/resume
+  grace, daily success/unchanged checks and 1/2/4/8/16/24-hour failure backoff. Manual
+  operations share the busy gate and reschedule; rollback is respected for a day.
+  Disable cancels future checks while already-started work finishes. Opt-out remains
+  available when automatic work cannot run. Shutdown removes timer/observer/power hooks
+  at will-quit, preserving scheduling if an earlier quit is cancelled by Stay.
+- **Recovery/status:** `filters/schedule.json` + backup, bounded to 4 KiB and containing
+  timestamps/count/result only; atomic saves, retained invalid originals, backup/default
+  recovery, readonly future schema and visible run-only save errors. Protection/cache
+  recovery remains independent. Shield shows next/last-success timing and actual error/
+  operation results; unchanged checks are not presented as new versions. BUG-033 fixed
+  successful checkedAt from operation start to completion; saved-set time follows parsing.
+- **Key files:** new `shield/filter-schedule.ts` and `schedule-store.ts`; updater observer/
+  timestamp integration; main lifecycle, normal window wiring, prefs/shared IPC/state and
+  local Shield renderer/HTML. Native `test/scheduled/run.ts`, test-only clock, seven new
+  schedule/storage/migration/IPC unit cases plus one BUG-033 download/parse time regression;
+  older prefs/Save As expectations now schema 3. No dependency/lockfile/filter/icon changes.
+  Atomic scripts `scheduled_updates.py` and `scheduled_opt_out.py` replay with no edits
+  (0 applied / 53 and 3 enumerated already present; migrated assertion lines are skipped).
+- **Exact verification — automated PASS:** baseline `npm run typecheck`, `npm run lint`,
+  `npm run build`, `npm run test:updates` 5/5. Final typecheck/lint/build PASS;
+  `node --test out/test/unit/filter-schedule.test.js out/test/unit/filter-update-time.test.js out/test/unit/preferences.test.js`
+  PASS 23/23. `npm run test:scheduled` PASS 7/7, including real approved-source transport
+  mapped to loopback, new rule at actual server, malformed/503/offline retry retention,
+  advancing unchanged PCM audio, simulated resume, private snapshots, native keyboard/
+  minimum-window control and normal reopening without ghost playback. UI-only
+  `scheduled-panel.png` visually inspected after resize/scroll compositor settles at
+  actual 200% scale. Full `npm test` PASS, exit 0:
+  **127 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 5 beforeunload, 12 private,
+  13 downloads, 12 Strict, 5 preferences, 5 updates, 7 scheduled, 7 library,
+  9 restore, 8 page tools, 13 media, 15 import, 15 Save As, 70 accessibility,
+  10 inspector, 14 HTTPS, 6 instance — 466 total**. Expected negative IPC/CSP/certificate
+  refusals are not failures. `git diff --check` PASS; no generated artifacts are staged.
+- **Safety / limits:** only `%TEMP%\void-horizon-scheduled-*` and unit fixture folders,
+  ignored `test-results\scheduled-results.json`, UI capture and fixture-only full log.
+  No owner/Brave profile, Downloads, clipboard, OS certificates/proxy/DNS/default browser,
+  shortcut, secrets or remote Git touched. Restricted Node child execution hit spawn
+  EPERM; approved native runs pass without changing ACLs. Physical suspend/resume and
+  OS shutdown, manual screen readers/mixed DPI, packaged Windows, real-service media/DRM
+  remain NOT RUN. Timer/power events are simulated; actual network/rules/pages are tested.
+  This is not a daily-driver recommendation. User edits left untouched: none.
+- **Bugs / next:** BUG-033 Verified/Closed; BUG-021 remains Blocked/upstream.
+  Next free ID **BUG-034**. Next slice: origin-specific permission controls, including
+  embedded requesting origins, explicit owner choices, private ephemeral grants, revoke
+  behavior, strict IPC and actual native request/check regressions. Keep per-list source
+  controls, packaged release and third-party-cookie policy as distinct later gates.
+
 ## 2026-10-11 — Session 17 (Codex): Phase 3i private-window controls
 
 - **Branch:** `main`; nothing pushed. Incoming clean HEAD `af3d979`; no owner edits.

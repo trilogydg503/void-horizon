@@ -3,6 +3,7 @@ import { BrowserShell, type Library } from './browser-shell';
 import { createPrivateProfile, disposePrivateProfile, type BrowsingProfile } from './profiles';
 import type { PreferenceStore } from './preferences';
 import type { SessionStore } from './session-restore';
+import type { FilterSchedule } from './shield/filter-schedule';
 import type { FilterUpdater } from './shield/filter-updates';
 import type { ShieldStatus } from '../shared/browser';
 
@@ -14,7 +15,7 @@ export class BrowserWindows {
   private readonly pendingCleanup = new Set<Promise<void>>();
   constructor(private readonly root: string, private readonly profile: BrowsingProfile,
     private readonly status: ShieldStatus, private readonly stores: {
-      preferences?: PreferenceStore; updater?: FilterUpdater; library?: Library; savedSession?: SessionStore;
+      preferences?: PreferenceStore; updater?: FilterUpdater; schedule?: FilterSchedule; library?: Library; savedSession?: SessionStore;
       cleanupFailed?: () => void;
     } = {}) {
     if (profile.kind !== 'normal') throw new Error('Window manager needs the normal profile');
@@ -27,7 +28,7 @@ export class BrowserWindows {
     if (this.openingNormal) { const shell = await this.openingNormal; await shell.reveal(input); return shell; }
     if (this.normal && !this.normal.window.isDestroyed()) { await this.normal.reveal(input); return this.normal; }
     const shell = new BrowserShell(this.root, this.profile, this.status, this.stores.preferences,
-      this.stores.updater, this.stores.library, this.stores.savedSession, { openPrivate: () => this.openPrivate().then(() => undefined) });
+      this.stores.updater, this.stores.library, this.stores.savedSession, { schedule: this.stores.schedule, openPrivate: () => this.openPrivate().then(() => undefined) });
     this.normal = shell;
     shell.window.once('closed', () => { if (this.normal === shell) this.normal = undefined; });
     const opening = shell.open(input).then(() => shell);

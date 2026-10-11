@@ -18,7 +18,7 @@ export type BrowserCommand =
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
   | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
-  | { action: 'download-ask'; enabled: boolean }
+  | { action: 'download-ask' | 'shield-auto-update'; enabled: boolean }
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
   | { action: 'page-find-next'; id: number; forward: boolean }
@@ -34,9 +34,13 @@ export interface TabState {
   blocked: number;
 }
 export interface ShieldListInfo { title: string; version: string; origin?: 'bundled' | 'downloaded' }
-/** Manual list updates (Shield panel). */
+export interface ListScheduleState {
+  enabled: boolean; available: boolean; nextCheckAt: string; lastSuccessAt: string; lastAttemptAt: string; detail: string;
+}
+/** Manual and scheduled list updates (Shield panel). */
 export interface ListUpdateState {
   status: 'idle' | 'checking' | 'updated' | 'current' | 'failed' | 'reverted';
+  operation?: 'check' | 'rollback';
   /** A complete sentence for the Shield panel; never claims more than happened. */
   detail: string;
   /** ISO time of the last finished check, or ''. */
@@ -119,6 +123,7 @@ export interface BrowserState {
   restore: PreferencesState;
   /** Null when this window has no list updater (tests, private windows). */
   lists: ListUpdateState | null;
+  listSchedule: ListScheduleState | null;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;
@@ -146,8 +151,8 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))
         return { action: 'bookmark-import-confirm', token: record['token'] };
       break;
-    case 'download-ask':
-      if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: 'download-ask', enabled: record['enabled'] };
+    case 'download-ask': case 'shield-auto-update':
+      if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: record['action'], enabled: record['enabled'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':

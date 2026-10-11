@@ -107,7 +107,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   label.classList.toggle('site-off', siteOff);
   label.setAttribute('aria-expanded', String(state.panelOpen));
   element('shield-notice').textContent = protecting
-    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Lists change only when you choose Check for list updates in the Shield panel. Use the Horizon Shield button to turn it off for one site.`
+    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Check lists manually or enable automatic daily checks in the Shield panel. Use the Horizon Shield button to turn it off for one site.`
     : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';
@@ -141,6 +141,14 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
     ? `Lists: ${shield.lists.map((list) => `${list.title} ${stamped(list.version)} (${list.origin === 'downloaded' ? 'downloaded' : 'bundled'})`).join(', ')}`
     : 'No filter lists loaded.';
   element('prefs-note').textContent = state.preferences.notice;
+  const schedule = state.listSchedule;
+  element('auto-update-row').hidden = schedule === null;
+  element<HTMLInputElement>('auto-update').checked = schedule?.enabled ?? false;
+  element<HTMLInputElement>('auto-update').disabled = schedule === null || !schedule.available && !schedule.enabled;
+  element('schedule-status').textContent = schedule === null ? '' : [schedule.detail,
+    schedule.lastSuccessAt ? `Last successful check ${new Date(schedule.lastSuccessAt).toLocaleString()}.` : 'No successful check recorded.',
+    schedule.nextCheckAt ? `Next check ${new Date(schedule.nextCheckAt).toLocaleString()}.` : '',
+  ].filter(Boolean).join(' ');
   const lists = state.lists;
   const checking = lists?.status === 'checking';
   const check = element<HTMLButtonElement>('lists-check');
@@ -168,6 +176,9 @@ document.addEventListener('keydown', (event) => {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
   } else if (current?.tabs.some((tab) => tab.id === id && tab.loading)) void command({ action: 'stop' });
 }, true);
+element('auto-update').addEventListener('change', (event) => {
+  void command({ action: 'shield-auto-update', enabled: (event.target as HTMLInputElement).checked });
+});
 element('navigation').addEventListener('submit', (event) => {
   event.preventDefault(); editing = false;
   if (current?.activeId) drafts.delete(current.activeId);

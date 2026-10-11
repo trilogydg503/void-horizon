@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3i development preview — private-window controls.** Tabs, address/search
+> **Status: Phase 3j development preview — scheduled Shield updates.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -12,6 +12,8 @@ tracker blocking (**Horizon Shield**).
 > The search provider, Shield mode and site exceptions are saved for the normal profile.
 > **Check for list updates** in the Shield panel downloads newer approved lists, and
 > the previous set can be restored. Only one VOID HORIZON process runs per profile.
+> **Check lists automatically (daily)** is an optional saved normal-profile choice.
+> Failed checks retain protection and retry with bounded backoff; open pages keep playing.
 > Bookmarks (☆ / Ctrl+D) and history (Ctrl+H) are saved for the normal profile.
 > Normal tabs return after restart, unloaded until you explicitly open one.
 > Find / Zoom adds native text matches, next/previous and case sensitivity, plus
@@ -28,7 +30,7 @@ tracker blocking (**Horizon Shield**).
 > certificate refusal with trust scoped to disposable test sessions.
 > **Private + / Ctrl+Shift+N** opens a visibly private window with its own in-memory
 > session. Closing it clears site storage and session handlers; saved downloads remain.
-> Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
+> Not yet: permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -85,8 +87,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Scheduled (automatic) list updates; bookmark
-folders and export, address-bar suggestions from bookmarks/history, permission prompts,
+Bookmark folders and export, address-bar suggestions from bookmarks/history, permission prompts,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison and packaging.
 Changing the default download folder, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
@@ -124,6 +125,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
+| `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
@@ -133,7 +135,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
-| `npm test` | Build + unit + spike + shell + beforeunload + private + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
+| `npm test` | Build + unit + spike + shell + beforeunload + private + downloads + Strict + preferences + updates + scheduled + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
@@ -459,16 +461,17 @@ never read or write these files.
 
 ## Saved preferences
 
-The normal profile saves four explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+The normal profile saves five explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
 the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
-off for, and **Ask where to save each file**. Nothing is written until you change one of them. They are loaded and applied at
+off for, **Ask where to save each file**, and **Check lists automatically (daily)**.
+Nothing is written until you change one of them. They are loaded and applied at
 startup **before the first page loads**, so a restored site exception or Strict mode
 covers the very first request. Changing a choice never reloads a page.
 
-- The file is versioned (`"schema": 2`), at most 256 KiB and validated field by field.
-  A schema-1 file from an earlier build loads unchanged with Ask off; it is rewritten only
-  on your next change, which writes schema 2 and keeps the schema-1 file as the backup.
-  An earlier build treats a schema-2 file as newer and leaves it untouched.
+- The file is versioned (`"schema": 3`), at most 256 KiB and validated field by field.
+  Schema-1/2 files load unchanged with automatic checks off; schema 1 also starts Ask
+  off, while schema 2 preserves its Ask choice. Your next change writes schema 3 and
+  keeps the original as the backup. Older builds treat schema 3 as newer and leave it untouched.
   Site entries must be exact registrable-domain keys, such as `bbc.co.uk`; look-alikes,
   paths and other text are dropped. At most 1000 site exceptions are kept.
 - Writes are atomic (temporary file, flush, rename). The previous valid file is kept as
@@ -608,13 +611,14 @@ on one NTFS volume).
   harmless stub (Electron refuses the stub), so a few sites may break where a stub
   was intended. Scriptlets (`##+js`) and extended selectors (`#?#`) are not run.
   There are no cosmetics inside iframes.
-- **List updates** (in the browser, only when you ask): open the Shield panel and
-  click **Check for list updates**.
+- **List updates:** open the Shield panel and click **Check for list updates**, or
+  explicitly enable **Check lists automatically (daily)** (off by default; see below).
   - The browser downloads the approved lists named in `assets\filters\PROVENANCE.json`
     (EasyList, EasyPrivacy, Fanboy's Annoyance List) from `https://easylist.to`. It uses
     Windows' certificates and proxy settings in a separate in-memory session with no
     cookies. No browsing data is sent; the server sees an ordinary download from your
-    IP address. Nothing is fetched at startup or in the background.
+    IP address. Background checks run only after you opt in. Startup uses local rules;
+    the scheduler waits at least one minute before a due check.
   - Each list must be valid UTF-8 and at most 16 MiB. It needs the Adblock Plus header,
     the expected title and a version no older than the one in use, plus at least 10,000
     filter lines. Redirects are allowed only to HTTPS on `easylist.to`. Each try times out
@@ -653,7 +657,44 @@ on one NTFS volume).
   `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
   hashes and upstream commits are recorded. No subscriptions from list metadata
   are fetched.
-- Not implemented: scheduled/automatic list updates.
+### Automatic list checks
+
+In a normal window, open **Horizon Shield** and enable **Check lists automatically
+(daily)**. The checkbox is keyboard operable and saved with the normal profile's
+preferences. It schedules the same approved-source, validated, off-thread, atomic
+update path as a manual check. Default installations and older preference files keep
+automatic checks **off** and make no scheduled requests.
+
+- Success, including an unchanged list set, schedules the next check 24 hours later.
+  Failures keep the current rules and last-success time, retrying after 1, 2, 4, 8, 16,
+  then at most every 24 hours. Each download still has the existing size/time/retry limits.
+  Restart preserves check history and retry timing. Overdue startup/resume waits one
+  minute and checks once; clock changes are bounded rather than causing a catch-up burst.
+- The panel shows the next check, last successful check, and actual current update/error
+  status. An unchanged check is a success, not a new list release. Manual checks share
+  the updater and reschedule automatic work; operations never overlap. **Use previous
+  lists** postpones automatic work for a day so rollback is not immediately undone.
+- Turning the checkbox off cancels future checks. A check already running finishes.
+  Opt-out remains available if automatic checks cannot currently run. Updates never
+  reload pages, change your mode/exceptions or pause started audio/video.
+- The opt-in is **application-wide**, including while only private windows remain open.
+  Private windows have no schedule controls or saved timing/history of their own. Existing
+  private windows retain their opening list set; new ones get the latest validated rules.
+  Requests send no browsing data/cookies; the list host still sees your IP/download request.
+  No background task runs after the application exits.
+- Timing history is bounded versioned JSON in `filters\schedule.json`, with
+  `schedule.backup.json`; only timestamps, failure count and result are stored. Writes
+  are atomic. Invalid files are copied aside and recovered from backup or reset; working
+  rules remain active. A newer schema is left untouched and automatic checks are unavailable.
+  A write failure is reported and timing applies to that run only.
+
+`npm run test:scheduled` uses fresh `%TEMP%\void-horizon-scheduled-*` profiles, real
+Electron transport/rules and loopback servers. Only time and power events are simulated;
+physical suspend/resume and packaged Windows remain NOT RUN. It verifies actual blocked
+server requests, independent private snapshots, saved controls, failure recovery and
+unchanged playing documents. Unit cases cover daily/retry/restart/clock/corrupt-file
+boundaries and preference migration. Results: `test-results\scheduled-results.json`;
+UI-only minimum-window capture: `scheduled-panel.png`.
 
 ### Request inspector
 
@@ -725,6 +766,16 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Scheduled-update milestone (Codex, 2026-10-11): typecheck/lint/build PASS; targeted
+schedule/timestamp/preference unit checks **23/23**, native `npm run test:scheduled`
+**7/7**. Full `npm test` PASS, exit 0, **466 checks**: 127 unit, 87 spike /
+0 INCONCLUSIVE, 26 shell, 5 beforeunload, 12 private, 13 downloads, 12 Strict,
+5 preferences, 5 updates, 7 scheduled, 7 library, 9 restore, 8 page tools, 13 media,
+15 import, 15 Save As, 70 accessibility, 10 inspector, 14 HTTPS and 6 instance.
+BUG-033 is Verified/Closed. Actual network/rules/playing pages are checked against local
+fixtures; only time/power events are simulated. Minimum-size/200% UI capture was visually
+inspected. Physical suspend/resume, packaged Windows and manual accessibility remain NOT RUN.
 
 Private-window milestone (Codex, 2026-10-11): typecheck/lint/build PASS; native
 `npm run test:private` **12/12**, strengthened `npm run test:beforeunload` **5/5**
@@ -938,6 +989,6 @@ Keep Electron's Chromium runtime current and review dependency advisories before
 release. Phase 2b declares Ghostery's core engine, `@ghostery/adblocker` 2.20.1
 (MPL-2.0), as a direct dependency. It was already installed as a dependency of the
 Electron package, at the same version and integrity. The off-thread list parser needs it.
-No telemetry, cloud sync, remote UI assets, background filter-update traffic or paid
-services are required or implemented. Submitted searches, visited sites, downloads and
-an explicit **Check for list updates** make network requests.
+No telemetry, cloud sync, remote UI assets or paid services are required or implemented.
+Submitted searches, visited sites, downloads, manual list checks and explicitly enabled
+automatic list checks make network requests. Automatic checks are off by default.

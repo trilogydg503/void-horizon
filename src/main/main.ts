@@ -1,6 +1,6 @@
 /** VOID HORIZON — trusted browser shell with the bundled Horizon Shield baseline. */
 import path from 'node:path';
-import { app, BaseWindow, dialog, session } from 'electron';
+import { app, BaseWindow, dialog, powerMonitor, session } from 'electron';
 import { applyAppHardening } from './hardening';
 import { BookmarkStore } from './bookmarks';
 import { BrowserWindows } from './browser-windows';
@@ -10,6 +10,8 @@ import { applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { installCosmeticIpc } from './shield/cosmetics';
 import { FilterCache } from './shield/filter-cache';
+import { FilterSchedule } from './shield/filter-schedule';
+import { ScheduleStore } from './shield/schedule-store';
 import { FilterUpdater } from './shield/filter-updates';
 import { initializeShield } from './shield/startup';
 import { electronTransport } from './shield/update-transport';
@@ -58,14 +60,18 @@ async function main(): Promise<void> {
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
   profile.downloads.setAskWhereToSave(preferences.values.askDownloadDestination);
-  // Manual list updates only: approved HTTPS sources, in a dedicated in-memory session.
+  // Manual/opt-in scheduled list updates: approved HTTPS sources, in a dedicated in-memory session.
   const updater = new FilterUpdater({
     cache: new FilterCache(cacheDir), transport: electronTransport(session.fromPartition('horizon-list-updates')),
     records: startup.records, bundled: startup.bundled, updatedAt: startup.updatedAt,
     available: startup.status.state === 'active', startupNotice: startup.cacheNotice, strictError: startup.strictError,
     apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => windows?.refreshNormal(),
   });
-  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, library, savedSession,
+  const schedule = new FilterSchedule(updater, ScheduleStore.open(cacheDir), preferences.values.autoUpdateLists, () => windows?.refreshNormal());
+  const suspend = (): void => schedule.suspend(); const resume = (): void => schedule.resume();
+  powerMonitor.on('suspend', suspend); powerMonitor.on('resume', resume);
+  app.once('will-quit', () => { schedule.dispose(); powerMonitor.off('suspend', suspend); powerMonitor.off('resume', resume); });
+  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, schedule, library, savedSession,
     cleanupFailed: () => dialog.showErrorBox('VOID HORIZON', 'Private-window cleanup could not finish. Close VOID HORIZON to discard its in-memory session. Saved downloads remain.'),
   });
   await windows.revealNormal(target);

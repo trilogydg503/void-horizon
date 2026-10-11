@@ -1,8 +1,70 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3i private-window controls** (2026-10-11). This document records only what
+> Status: **Phase 3j scheduled Shield updates** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3j scheduled Shield updates (Codex, 2026-10-11)
+
+`FilterSchedule` wraps the existing `FilterUpdater`; transport, approved sources,
+off-thread parsing, compatibility checks, atomic cache commit and rollback are shared.
+It adds no webRequest listener, tab reload, media control or downloaded-code execution.
+One application timer starts only after the normal profile explicitly opts in. Default
+and migrated preferences stay off; no schedule metadata is written on a fresh idle run.
+Private shells receive neither the scheduler nor its saved choices/history. The normal
+opt-in remains application-wide while private windows keep the application alive;
+updates affect normal rules and the catalog used by newly opened private windows.
+Existing private snapshots remain unchanged.
+
+Daily success (including unchanged versions) sets the next check 24 hours later.
+Failures keep working protection and retry at 1/2/4/8/16/24 hours, capped at 24 hours.
+Manual checks share the same busy gate and observer-driven rescheduling. Rollback,
+including a failed rollback, postpones automatic checks for a day without claiming
+a successful network check. Turning off cancels future work; a check in progress finishes.
+Opt-out remains usable when automatic checks are unavailable.
+
+`ScheduleStore` uses bounded 4 KiB versioned JSON, atomic writes and a last-good backup
+in `filters/schedule.json` and `schedule.backup.json`. Only last attempt/success/next
+timestamps, a capped failure count and result enum are stored. Invalid/oversized fields
+are copied aside before replacement and recover from backup/default timing; higher
+schemas remain untouched and disable automatic work. Save errors are visible and
+timing continues for that run only. Known-good filter cache recovery is independent.
+
+Preferences schema 3 adds `autoUpdateLists`, default false. Schema 1/2 loads do not
+rewrite files; first save backs up the original then writes schema 3. Schema 2 Ask/search/
+mode/exceptions are preserved. Invalid opt-ins reset off with a retained original;
+future preference schemas remain readonly. Exact boolean-only `shield-auto-update`
+IPC is sender/frame bound and unavailable to private shells; it accepts no URL,
+subscription, interval, clock or partition. Shield exposes the saved checkbox, actual
+operation state, next check and last successful check; unchanged success is not a release.
+
+The timer uses [Node setTimeout/unref](https://nodejs.org/api/timers.html); disposal
+cancels it and detaches its updater observer. [Electron powerMonitor](https://www.electronjs.org/docs/latest/api/power-monitor)
+suspend cancels pending work; resume/overdue startup waits a minute then checks once.
+Wall-clock shifts cap future delay at a day and never enqueue missed intervals.
+`will-quit` removes timer and power listeners only when quitting proceeds, preserving
+the schedule if beforeunload Stay cancels an earlier quit attempt. No OS task/service
+or process remains after exit. Physical suspend/resume is NOT RUN.
+
+BUG-033 corrected `checkedAt` from download-start time to completion time, and saved-set
+time is captured after validation/parsing. The regression advances an injected clock
+through real loopback downloads/worker parsing and checks unchanged/updated results.
+Seven new unit schedule/storage/migration/IPC cases cover opt-in silence, single timer,
+busy sharing, retry cap, restart, manual/rollback, suspend/clock changes, corrupt/future
+metadata, failed writes and disposal. `test/scheduled/run.ts` uses native controls and
+real Electron transport, bundled rules and server-observed requests: opt-in/update,
+actual blocking, unchanged playing documents/audio, malformed/503/offline recovery,
+simulated power events, private snapshots, normal reopening and 640×400 controls.
+Only time/power events are simulated; production IPC exposes neither override.
+Minimum-window UI capture was visually inspected at 200% scaling. All fixture profiles,
+cache and output stay disposable; no owner profile, browsing data or OS settings are used.
+Final full-suite results are recorded in README/HANDOFF; packaging, actual power transitions,
+screen readers/mixed-monitor DPI and real-service DRM remain NOT RUN.
+
+Automated PASS: typecheck/lint/build, targeted unit 23/23, native schedule 7/7 and
+full `npm test` exit 0, 466 checks (127 unit, 87 spike / zero inconclusive, 252 other
+native/integration checks). BUG-033 is Verified/Closed; timing/power simulation and
+manual/environment limits above remain explicit.
 
 ## Phase 3i private-window controls (Codex, 2026-10-11)
 
@@ -464,7 +526,7 @@ including one after a clean `npm ci`).
   webPreferences.
 - **Filter lists:** the EasyList/EasyPrivacy baseline is bundled and verified (see
   "Phase 1b Shield baseline" below). Manual in-app updates with last-known-good
-  rollback arrived in Phase 2b (below); scheduled updates are not implemented.
+  rollback arrived in Phase 2b (below); opt-in scheduled checks arrived in Phase 3j above.
 - **`$redirect` rules block, they don't substitute.** Electron 44 refuses `webRequest`
   redirects of subresources to Ghostery's empty `data:` resource (spike
   `redirect-surrogate`: the script fires `onerror`). Shield reports these as blocks.
@@ -474,7 +536,7 @@ including one after a clean `npm ci`).
   combined regex for several Google Analytics rules), not always the original list line.
   Phase 3f labels unavailable/withheld information explicitly.
 - **Not implemented:**
-  third-party cookie policy, scheduled list updates, permission grant controls,
+  third-party cookie policy, permission grant controls,
   packaged release verification. Private-window controls are implemented in Phase 3i;
   history/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).
@@ -882,7 +944,8 @@ Status lists carry `origin` (`bundled`/`downloaded`), and the panel shows UTC ve
 times. Commands `shield-lists-check`/`shield-lists-revert` start the work and return at
 once; progress is published through `BrowserShell.refresh()`.
 
-**Limits.** Manual only; no scheduled checks. Updates are unavailable when Shield is
+**Limits.** Phase 2b originally shipped manual checks; Phase 3j adds opt-in scheduling.
+Updates are unavailable when Shield is
 unprotected. If the bundled Strict list fails its hash, Fanboy is not updatable that run.
 Per-list `fetchedAt` is approximate for lists carried over from an earlier set. No
 conditional requests (ETag), so each check downloads the full lists (~5 MiB).

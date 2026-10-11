@@ -18,7 +18,8 @@ installTabKeys();
 
 async function command(value: BrowserCommand): Promise<void> {
   try { render(await horizon.command(value)); }
-  catch { element('message').textContent = 'Browser command failed.'; }
+  // A refused command changed nothing: restore every control from the last real state.
+  catch { if (current) render(current); element('message').textContent = 'Browser command failed.'; }
 }
 
 function render(state: BrowserState): void {
@@ -97,7 +98,6 @@ const stamped = (version: string): string => /^\d{12}$/.test(version) ? `${dated
 function renderShield(state: BrowserState, active: TabView | undefined): void {
   const shield = state.shield;
   const names = shield.lists.map((list) => list.title).join(' + ');
-  const dates = [...new Set(shield.lists.map((list) => dated(list.version)))].join(', ');
   const protecting = shield.state === 'active';
   const site = active?.site ?? null;
   const siteOff = protecting && site !== null && active?.shieldOff === true;
@@ -109,7 +109,9 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   label.classList.toggle('site-off', siteOff);
   label.setAttribute('aria-expanded', String(state.panelOpen));
   element('shield-notice').textContent = protecting
-    ? `Development preview. Horizon Shield blocks ads and trackers with the bundled ${names} lists (dated ${dates}). Check lists manually or enable automatic daily checks in the Shield panel. Use the Horizon Shield button to turn it off for one site.`
+    ? `Development preview. Horizon Shield blocks ads and trackers with ${shield.lists.map((list) => `${list.title} ${dated(list.version)} (${list.origin === 'downloaded' ? 'downloaded' : 'bundled'})`).join(', ')}. ${state.lists
+      ? 'Check lists manually or enable automatic daily checks in the Shield panel.'
+      : 'This window keeps the lists that were active when it opened; list checks are in the normal window.'} Use the Horizon Shield button to turn it off for one site.`
     : `Horizon Shield is OFF for this session: ${shield.detail} Ads and trackers are not blocked.`;
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';

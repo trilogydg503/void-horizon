@@ -163,6 +163,20 @@ async function run(): Promise<void> {
     await shell.tabs.navigate(tab, url); await wait(() => shell.state().permissions.origins.includes(top));
     assert.equal(await evaluate(tab.contents, 'media(false,true)', true), 'video'); await evaluate(tab.contents, 'stopMedia()');
     pass('renderer crash produces empty permission context without publication errors; owned navigation recovers existing scoped choices');
+
+    stage = 'BUG-039 refused choice';
+    const fullDir = path.join(DATA, 'full'); fs.mkdirSync(fullDir, { recursive: true });
+    fs.writeFileSync(path.join(fullDir, 'permissions.json'), JSON.stringify({ schema: 1, grants: Array.from({ length: 500 }, (_, i) => ({ top: `https://full-${i}.example`, origin: `https://full-${i}.example`, kind: 'camera' })) }));
+    const fullProfile = createNormalProfile(shield, 'persist:permissions-full', fullDir); const full = new BrowserShell(ROOT, fullProfile, status); otherShells.push(full);
+    await full.open(top + '/frame'); await wait(() => full.state().permissions.origins.includes(top));
+    await full.command({ action: 'shield-panel', open: true });
+    await wait(() => evaluate<boolean>(full.ui.webContents, "!!document.getElementById('permission-camera') && !document.getElementById('permission-camera').disabled"));
+    await evaluate(full.ui.webContents, "(()=>{document.getElementById('site-permissions').open=true;const s=document.getElementById('permission-camera');s.value='allow';s.dispatchEvent(new Event('change'))})()");
+    await wait(async () => await evaluate<string>(full.ui.webContents, "document.getElementById('message').textContent") === 'Browser command failed.');
+    assert.equal(fullProfile.permissions.state().grants.length, 500);
+    assert.equal(fullProfile.permissions.state().grants.some((g) => g.top === top), false);
+    assert.equal(await evaluate<string>(full.ui.webContents, "document.getElementById('permission-camera').value"), 'block');
+    pass('BUG-039: a refused choice re-renders the actual Block state and keeps the failure message');
   } finally {
     if (!shell.window.isDestroyed()) shell.window.destroy(); if (!privateShell.window.isDestroyed()) privateShell.window.destroy();
     for (const s of otherShells) if (!s.window.isDestroyed()) s.window.destroy();

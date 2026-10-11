@@ -112,6 +112,9 @@ async function run(): Promise<void> {
     await wait(async () => (await text(shell, 'lists-status')).startsWith('Updated EasyList 2099-12-31 23:59 UTC.'));
     assert.match(await text(shell, 'lists-status'), /No browsing data is sent/);
     assert.match(await text(shell, 'panel-lists'), /EasyList 2099-12-31 23:59 UTC \(downloaded\)/);
+    // BUG-038: the new-tab notice names each list's real origin, never "bundled" after an update.
+    assert.match(await text(shell, 'shield-notice'), /EasyList 2099-12-31 \(downloaded\)/);
+    assert.doesNotMatch(await text(shell, 'shield-notice'), /bundled EasyList/);
     assert.equal(await evaluate<boolean>(ui(shell), "document.getElementById('lists-revert').hidden"), false);
     assert.equal(state.shield.mode, 'strict');
     console.log(`Longest main-thread stall during the update: ${lag.toFixed(0)} ms (one run; a main-thread parse of both engines measured about 550 ms)`);

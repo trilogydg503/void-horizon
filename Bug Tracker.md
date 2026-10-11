@@ -2,13 +2,15 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-038**
+**Next free ID: BUG-040**
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
+| BUG-038 | Low | Fixed — awaiting verification | New-tab Shield notice misstates list origin and offers absent list controls |
+| BUG-039 | Medium | Fixed — awaiting verification | Refused trusted-UI command leaves the unapplied choice displayed |
 
 Last review: permission controls (Codex, 2026-10-11). BUG-034/035/036/037 are
 Verified/Closed. Typecheck/lint/build and full `npm test` PASS, exit 0, 489 checks
@@ -18,6 +20,61 @@ Next free ID BUG-038.
 
 
 ---
+
+## BUG-038 — New-tab Shield notice misstates list origin and offers absent list controls
+
+- **Severity:** Low (truthfulness of protection text; blocking unaffected)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, Claude Code session 20 review of incoming `152c9dc`
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; clean `152c9dc`
+- **Reproduction:** (a) Normal window: check for list updates so that EasyList is downloaded,
+  then open a new tab. (b) Open a private window and read its new-tab notice.
+- **Expected:** The notice names the lists' real origin (bundled/downloaded). It offers
+  manual or automatic list checks only in windows that have those controls.
+- **Actual/evidence:** `src/ui/browser.ts` hard-codes "with the bundled … lists" and always
+  says "Check lists manually or enable automatic daily checks". New red regressions:
+  `npm run test:updates` fails with actual "…with the bundled EasyList + EasyPrivacy +
+  Fanboy's Annoyance List lists (dated 2099-12-31, 2026-10-10). Check lists manually…"
+  after a downloaded update. `npm run test:private` fails because the private notice
+  offers list checks, although private windows hide the check and automatic-check controls.
+- **Affected files:** `src/ui/browser.ts`; regressions in `test/updates/run.ts`, `test/private/run.ts`.
+- **Root cause:** Text written for the bundled-only Phase 1b build was never updated for
+  downloaded lists (Phase 2b) or private windows (Phase 3i).
+- **Fix:** The notice lists each active list with its date and real origin, for example
+  "EasyList 2099-12-31 (downloaded), EasyPrivacy 2026-10-10 (bundled)". Windows without a
+  list updater say they keep the lists active when they opened and that list checks are
+  in the normal window. `tools/patches/BUG-038-039_ui_truth.py`.
+- **Verification:** Red regressions are recorded above. After the fix, `npm run test:updates`
+  passes 5/5 and `npm run test:private` passes 12/12. `npm run test:shell` (26/26) and
+  `npm run test:accessibility` (75/75) also pass. Typecheck, lint and build pass.
+- **Fixing commit(s):** Pending (recorded in the next docs commit).
+
+## BUG-039 — Refused trusted-UI command leaves the unapplied choice displayed
+
+- **Severity:** Medium (a control can show Allow while Block is in force, or the reverse)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, Claude Code session 20 review of incoming `152c9dc`
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; clean `152c9dc`
+- **Reproduction:** Fill a normal profile with the 500 allowed permission choices it can
+  hold. Open a top page, open Site permissions and choose Allow for Camera.
+- **Expected:** The main process refuses the choice. The panel reports the failure and
+  shows the actual state, Block.
+- **Actual/evidence:** `command()` in `src/ui/browser.ts` only writes "Browser command
+  failed." and does not re-render. Every select/checkbox keeps the value the user picked
+  until some unrelated state publication arrives. New red regression in
+  `npm run test:permissions`: main logs `Permission choice limit reached`; the store still
+  holds 500 grants and none for the page, yet `#permission-camera` stays `'allow'`
+  (expected `'block'`). The same path applies to Shield mode, automatic checks,
+  download Ask and the search provider whenever main refuses the command.
+- **Affected files:** `src/ui/browser.ts`; regression in `test/permissions/run.ts`.
+- **Root cause:** Failure handling never restores controls from the last authoritative state.
+- **Fix:** A refused command re-renders the last authoritative state, then shows the
+  failure message. Main-process validation is unchanged.
+  `tools/patches/BUG-038-039_ui_truth.py`.
+- **Verification:** After the fix, `npm run test:permissions` passes 11/11, including the new
+  refused-choice regression (control shows `block`, message kept, store unchanged).
+  Shell 26/26, accessibility 75/75, typecheck, lint and build pass.
+- **Fixing commit(s):** Pending (recorded in the next docs commit).
 
 ## BUG-034 — Permission UI module missing from trusted asset allowlist
 

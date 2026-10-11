@@ -85,6 +85,8 @@ async function run(): Promise<void> {
     assert.equal(privateProfile.pipeline.exceptions.size, 0); assert.equal(privateProfile.session.isPersistent(), false); assert.equal(privateProfile.session.storagePath, null);
     assert.equal(first.state().preferences.saved, false); assert.equal(first.state().library.available, false); assert.equal(first.state().restore.saved, false);
     assert.equal(await evaluate(first.ui.webContents, "document.getElementById('private-note').textContent.includes('Saved downloads remain')"), true);
+    // BUG-038: private windows have no list controls, so their notice never offers them.
+    assert.doesNotMatch(await evaluate<string>(first.ui.webContents, "document.getElementById('shield-notice').textContent"), /Check lists manually|automatic daily checks/);
     pass('keyboard-operated toolbar opens a visibly private in-memory window with independent defaults and an honest privacy notice');
 
     stage = 'private first navigation';

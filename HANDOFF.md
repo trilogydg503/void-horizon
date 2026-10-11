@@ -4,8 +4,10 @@
 
 - Branch `main`, incoming `fd03ae4`, clean; local identity verified. No incoming
   owner edits. The phase prompt and supplied screenshot files remain untouched.
-  This implementation and its docs are currently uncommitted; implementation
-  hash will be recorded in the ensuing evidence/handoff docs commit. Nothing pushed.
+  Implementation HEAD **`adf5f82`** (`feat: cover native YouTube JSON-XHR player
+  responses`). Tree was clean after that commit; only this final hash/evidence
+  documentation is dirty now. This handoff is included in the ensuing docs commit;
+  its own hash is omitted. Nothing pushed. Next agent rechecks Git.
 - Owner supplied a 15:54 local screenshot and said “confirmed no more ads”. It
   shows signed-in Strict normal video playback, an audio tab indicator and no
   visible sponsored card. Record **owner manual PASS for this attempt**; no copied

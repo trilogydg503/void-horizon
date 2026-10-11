@@ -112,6 +112,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Side-by-side Windows production/companion package verification 31/31 PASS,
   including actual ASAR JSON-XHR absence/Off controls and 15-module byte readback.
   Logs `youtube-xhr-full.log`, `youtube-xhr-packaged.log` (ignored).
+  Native JSON-XHR implementation: `adf5f82`; owner signed-in confirmation and the
+  remaining private/mid-roll acceptance are recorded above. Status stays Investigating.
 
 ## Earlier verification records
 

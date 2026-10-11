@@ -185,6 +185,7 @@ Side-by-side production/companion builds and
 Fifteen production modules byte-match compiled source; actual ASAR JSON-XHR
 ad-slot requests are absent with protection and present under site Off. Previous
 packages remain untouched. Log: `youtube-xhr-packaged.log`.
+Implementation: `adf5f82` (native JSON-XHR and bounded side-by-side packaging).
 
 Prior continuation verification: typecheck/lint/build PASS; full source **582/582**
 (168 unit, 87 spike with no inconclusive, 327 other native), player-native **11/11**,

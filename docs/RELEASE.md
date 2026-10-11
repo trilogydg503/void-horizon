@@ -148,6 +148,7 @@ Upstream APIs reviewed for this slice: [Electron Packager options](https://elect
 [Electron ASAR integrity](https://www.electronjs.org/docs/latest/tutorial/asar-integrity),
 [Electron fuses](https://www.electronjs.org/docs/latest/tutorial/fuses).
 
-Next Phase 4 slice: manual packaged Windows acceptance (including ordinary
-profile launch and download dialogs), release licensing review and a reproducible
-candidate checklist. Signing/installer/auto-update need a separate scope decision.
+The reproducible candidate checklist is [`RC-CHECKLIST.md`](RC-CHECKLIST.md): automated
+gates with the current candidate's results, the owner's manual checks M1–M12
+(all NOT RUN until recorded) and the licensing decisions needed before any public
+distribution. Signing/installer/auto-update need a separate scope decision.

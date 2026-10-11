@@ -227,6 +227,10 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
+[`docs/RC-CHECKLIST.md`](docs/RC-CHECKLIST.md) lists the release-candidate gates and
+the owner's manual checks (icon, SmartScreen, Save As, media, sleep/wake, DPI,
+Narrator, ordinary profile). Manual checks use a throwaway `--user-data-dir`
+profile; the ordinary-profile check starts with a copy-only backup.
 
 VOID HORIZON runs **one process per profile**. If it is already running, launching it
 again (shortcut, `npm start`, or `electron . <address>`) brings the existing window to
@@ -1221,6 +1225,7 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture, spike evidence, gaps
 - [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md): benchmark method, local baseline, limits
 - [`docs/RELEASE.md`](docs/RELEASE.md): unsigned Windows build, packaged evidence, notices, maintenance and rollback
+- [`docs/RC-CHECKLIST.md`](docs/RC-CHECKLIST.md): release-candidate gates and the owner's manual acceptance checks
 
 ## Licensing notes
 

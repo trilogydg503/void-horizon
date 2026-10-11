@@ -10,7 +10,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-043 | Medium | Fixed — awaiting verification | Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching |
+
+Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline full
+`npm test` PASS 517/517. BUG-043 found by code review and probe; fixed in `6100a81`,
+Verified/Closed. After `npm ci`, the final full `npm test` PASS 518/518 (148 unit,
+87 spike / 0 inconclusive, 283 native); packaged 19/19. BUG-041 did not recur in
+either full run. BUG-021 remains upstream/Blocked. Next free ID BUG-044.
 
 Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean install.
 
@@ -32,7 +37,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 ## BUG-043 — Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching
 
 - **Severity:** Medium (daily address-bar use; wrong destination, no data exposure)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, Claude Code session 21 code review of incoming `d191e37`
 - **Environment/build:** Windows 11 Pro 10.0.26300 / Node 24.19.0 / Electron 44.7.0; `d191e37`
 - **Reproduction:** Type `3.14`, `node.js`, `index.html`, `e.g` or `router.lan` in the
@@ -61,8 +66,12 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   `site.localhost:PORT` still opens over HTTPS); `npm run test:instance` 6/6. The same
   probe after the fix: numbers and dotted non-hosts search, real ICANN/private/IDN
   domains, IPs, `localhost`, `router.lan/` and `nas.local:5000` open. Patch replay:
-  0 applied / 4 present.
-- **Fixing commit(s):** Pending.
+  0 applied / 4 present. After a clean `npm ci`, full `npm test` PASS, exit 0,
+  518 checks (148 unit, 87 spike / 0 inconclusive, 283 native); log ignored
+  `test-results/claude-s21-final.log`. The rebuilt package passes `npm run
+  test:packaged` 19/19. Manual address-bar typing in the packaged app is RC check M4
+  (NOT RUN).
+- **Fixing commit(s):** `6100a81` (`fix: BUG-043 search bare dotted words instead of opening them as hosts`).
 
 ## BUG-042 — Clean-install unit subprocesses race Electron binary extraction
 

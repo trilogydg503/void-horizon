@@ -1,5 +1,67 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 21 (Claude Code): BUG-043 address bar, Phase 4b release-candidate checklist
+
+- **State:** `main`, nothing pushed. Incoming clean at `d191e37`; no owner edits.
+  - Identity verified: `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com` (local only).
+  - Toolchain unchanged: Node 24.19.0 / npm 11.17.0, Python 3.14.7, Git 2.55.0.windows.3.
+  - **Latest implementation HEAD:** `6100a81`
+    `fix: BUG-043 search bare dotted words instead of opening them as hosts`.
+    The tree was clean after it apart from this session's docs. This entry, the tracker
+    hash record, `docs/RC-CHECKLIST.md`, README and RELEASE edits are in the ensuing
+    docs commit, whose own hash is not embedded.
+- **Baseline (incoming `d191e37`):** typecheck/lint PASS; full `npm test` PASS, exit 0,
+  **517/517**, matching the previous handoff. No doc/code discrepancy in the product.
+  `npm view`: electron 44.7.0, Ghostery 2.20.1, tldts 7.4.18, htmlparser2 12.0.0,
+  packager 20.3.0 are all current; no upgrade required.
+- **Bug review:** read main/tabs/shell/IPC/address/navigation/pipeline/cosmetics/
+  permissions/downloads/fullscreen/page tools/updater/transport/storage/import/UI.
+  - **BUG-043 (Medium, Verified/Closed, `6100a81`).** Bare `word.word` was always a
+    host: `3.14 → https://3.0.0.14/` (IPv4 shorthand), `node.js`/`index.html` → dead
+    hosts. Now a bare host opens only if it is a complete IP, `localhost`/`*.localhost`,
+    has a known ICANN/private suffix (existing `tldts`), or a port/path makes it explicit
+    (`router.lan/`). Everything else is searched. Patch
+    `tools/patches/BUG-043_address_search_heuristic.py` (4 hunks, replay 0 applied);
+    regression in `test/unit/browser.test.ts`.
+  - No other defect found. Noted as documented limits, not bugs: `blob:`/`data:`
+    downloads are refused; a single-label `intranet:8080` reports an unsupported scheme.
+- **Phase 4b — release-candidate checklist (`docs/RC-CHECKLIST.md`):** candidate record,
+  automated gates with this candidate's results, owner manual checks M1–M12 (icon,
+  SmartScreen, real sites, address bar, Save As, media, fullscreen, sleep/wake, DPI,
+  Narrator, private window, ordinary profile) with exact PowerShell. All manual checks
+  use a throwaway `--user-data-dir` profile except M12, which starts with a copy-only
+  backup of `%APPDATA%\VOID HORIZON`. Licensing decisions for public distribution are
+  listed as owner decisions. README and RELEASE link it.
+- **Verification (automated PASS unless marked):**
+  - After the fix: typecheck/lint/build; `npm run test:unit` 148/148; `test:shell` 26/26
+    (twice); `test:https` 14/14; `test:instance` 6/6.
+  - Previous outputs moved aside (renamed, not deleted): `release\phase4a-final-d191e37`
+    and `release\phase4a-final-d191e37-fixture`. No packaged process was running.
+  - `npm run package:windows`, `npm run package:fixture`: PASS. `npm run test:packaged`:
+    **19/19** at `6100a81`. Log ignored: `test-results\claude-s21-packaged.log`.
+  - `npm audit` online: 0 advisories (157 packages).
+  - `npm ci` (clean) then full `npm test`: PASS, exit 0, **518/518** (148 unit,
+    87 spike / 0 INCONCLUSIVE, 283 native). Log: `test-results\claude-s21-final.log`.
+  - **NOT RUN:** RC manual checks M1–M12 (need the owner at the machine).
+- **Session slip, corrected:** a bulk replay of *every* `tools/patches/*.py` modified 9
+  tracked files (duplicated `package.json` script keys, a duplicated accessibility
+  check, regenerated `capture_*` JSON). It ran after the final test run; I inspected the
+  diffs and restored exactly those files with `git restore`. The historical scripts
+  (Phase 1–3 captures, early BUG/phase scripts) are **not** replay-safe on today's tree.
+  Replay only the script for the change at hand, never the whole folder.
+- **Bugs:** BUG-043 Verified/Closed. BUG-041 Investigating (no recurrence in 2 more full
+  runs). BUG-021 upstream/Blocked. **Next free ID BUG-044.**
+- **Safety:** only `%TEMP%\void-horizon-*` fixture profiles and the scratchpad probe. No
+  owner profile, Downloads, clipboard, devices, certificates or remote Git touched.
+- **Next concrete task:**
+  1. Owner runs `docs/RC-CHECKLIST.md` M1–M12 on `release\0.0.1` and records results here.
+     Any FAIL gets a tracker ID and blocks the candidate.
+  2. Agent work that needs no owner input: `blob:`/`data:` downloads (README "not yet").
+     Acceptance: a page-generated `<a download>` blob and a data URL save through the
+     existing manager (ask/default modes, safe names, `ZoneId=3` where Windows applies
+     it), refused from trusted UI and unregistered contents, private windows isolated,
+     regressions in `test:downloads`, full `npm test`.
+
 ## 2026-10-11 — Codex Phase 4a: unsigned Windows x64 package and verification
 
 - Branch `main`; incoming tree clean at `9d36676`; no owner edits or remote Git actions.

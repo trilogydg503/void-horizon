@@ -10,7 +10,7 @@ sections = ['# Bookmark import dependency notices', '',
     'Phase 3c uses htmlparser2 only for inert HTML tokenization and entity decoding.',
     'No DOM construction, renderer resources or downloaded code are used by import.',
     'Versions below are resolved in `package-lock.json`. These notices are copied',
-    'verbatim from those installed package licenses; keep them with redistributed assets.',
+    'from those installed package licenses (trailing whitespace normalized); keep them with redistributed assets.',
     'Refresh after a reviewed dependency update: `python tools/import_notices.py`.', '']
 for name in PACKAGES:
     directory = ROOT / 'node_modules' / name
@@ -25,7 +25,7 @@ for name in PACKAGES:
         repo = 'https://' + repo
     sections += [f"## {name} {pinned['version']} — {pinned['license']}", '',
                  f'[Upstream source]({repo})', '', '```text',
-                 (directory / 'LICENSE').read_text(encoding='utf-8').strip(), '```', '']
+                 '\n'.join(line.rstrip() for line in (directory / 'LICENSE').read_text(encoding='utf-8').splitlines()).strip(), '```', '']
 output = ('\n'.join(sections)).encode('utf-8')
 target = ROOT / 'docs' / 'BOOKMARK_IMPORT_NOTICES.md'
 if target.exists() and target.read_bytes() == output:

@@ -3,7 +3,7 @@
 Phase 3c uses htmlparser2 only for inert HTML tokenization and entity decoding.
 No DOM construction, renderer resources or downloaded code are used by import.
 Versions below are resolved in `package-lock.json`. These notices are copied
-verbatim from those installed package licenses; keep them with redistributed assets.
+from those installed package licenses (trailing whitespace normalized); keep them with redistributed assets.
 Refresh after a reviewed dependency update: `python tools/import_notices.py`.
 
 ## htmlparser2 12.0.0 — MIT
@@ -18,10 +18,10 @@ deal in the Software without restriction, including without limitation the
 rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
 sell copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
- 
+
 The above copyright notice and this permission notice shall be included in
 all copies or substantial portions of the Software.
- 
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE

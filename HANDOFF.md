@@ -1,5 +1,111 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 10 (Codex): Phase 3c explicit bookmark HTML import
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `917a1d9`
+  `feat: add explicit bookmark HTML import`. The implementation tree was clean
+  before this handoff, fixing-hash updates and license whitespace normalization.
+  They are included in the ensuing docs commit; its own hash is not embedded here.
+  The final docs commit leaves the tree clean; the next agent must recheck Git.
+- **Incoming tree:** clean at `0741643`; no owner edits to preserve. Startup read
+  shared docs, architecture, source/lockfile and local identity. Baseline
+  typecheck/lint/full `npm test` PASS (95 unit plus all Phase 3b suites). Local Git
+  identity remains `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`; no global changes.
+- **Delivered:** Bookmarks → **Import bookmark HTML…** selects one local `.html`/
+  `.htm` Netscape export in an asynchronous owner-bound native picker. Preparation
+  shows actual counts and up to 100 inert text rows before **Import and save**.
+  Existing canonical URLs keep their titles; first occurrence wins within a file.
+  Folders flatten and dates become import time. No source-profile/password import,
+  resource fetch or automatic opening/reload. Private windows reject all import
+  operations without launching a picker or touching normal files.
+- **Boundaries/key files:** `bookmark-html.ts` tokenizes/decodes only in the worker
+  path (`bookmark-import-worker.ts`), without a browser DOM or evaluation. Reads are
+  regular-file only, strict UTF-8/BOM, bounded at 2 MiB plus one overflow byte;
+  directories/symlinks/UNC/other extensions are refused. Export limits: 10,000 anchor
+  entries, 5000 valid unique bookmarks. HTTP(S) without credentials is accepted;
+  malformed/control-bearing/unsupported and `.onion`/`.i2p` URLs are skipped, never
+  searched. Worker operation timeout is 10s, old-generation limit 64 MiB; completion/
+  error/cancel/dispose clears timer/listeners and requests termination.
+- **Transaction/lifecycle:** `BookmarkImporter` holds candidates only in window-local
+  memory; exact IPC accepts Choose/Cancel or a UUID token, never paths/candidates.
+  Cancel, panel/tab changes and owner destruction discard staging; revision checks
+  ignore late picker/worker results. Counts recompute against current store state.
+  `BookmarkStore.importEntries` revalidates, builds tentative entries/IDs, checks
+  5000 total / 4 MiB serialized caps, then uses existing backup/fsync/atomic rename.
+  Memory/IDs publish only on successful save; failure preserves previous disk/live
+  state and reports failure. No schema migration or tab/session/Shield/audio changes.
+- **Dependencies:** upstream API/license/npm metadata verified before installing
+  **htmlparser2 12.0.0 (MIT)**. Its six-package closure is pinned in the updated
+  lockfile. `docs/BOOKMARK_IMPORT_NOTICES.md` carries exact license wording with
+  trailing whitespace normalized; `python tools/import_notices.py` refreshes it
+  after a reviewed update and no-ops when current. Runtime/other dependencies/icon
+  unchanged. Clean `npm ci` and `npm run setup:electron` PASS (audit reports zero
+  vulnerabilities, not a security certification).
+- **Bugs:** BUG-023 writable bookmark import disabled by read-only history; BUG-024
+  bookmark saving notice incorrectly combined with history state; BUG-025 older IPC
+  responses could overwrite newer authoritative UI events and leave Import disabled.
+  All reproduced failing and Verified/Closed in `917a1d9`. Import `canChoose` is
+  independent; notices use `bookmarksSaved` / `historySaved`. BrowserState snapshots
+  now carry a monotonic per-window revision; renderer rejects older revisions and
+  permits equal-revision local redraws. This counter is not persisted. A delayed
+  choose acknowledgement after native cancellation deterministically guards BUG-025.
+  BUG-004 remains Investigating (did not recur), BUG-021 remains Blocked/upstream.
+  **Next free ID: BUG-026.**
+- **Verification:** Windows 11 Pro 10.0.26300, Node 24.19.0, npm 11.17.0, Python 3.14.7;
+  Electron 44.7.0 / Chromium 152.0.7977.130 (embedded Node 24.21.0).
+  Final `npm run typecheck`, `npm run lint`, build and full `npm test` PASS, exit 0:
+  **104 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict, 5 preferences,
+  5 updates, 7 library, 9 restore, 8 page tools, 13 media, 15 import and 6 production
+  instance/restart**. Standalone `npm run test:import` PASS 15 after all fixes.
+  Nine new unit tests cover parser/encoding/byte/link/count/hostile URL/title limits,
+  selected-file checks, atomic merge/failure/backup/recovery/newer-schema/ID behavior
+  and exact IPC. Real native-window tests use actual worker/trusted IPC/UI and local
+  server observations: no embedded fetch/injection, preview/save/cancel/stale/foreign
+  attempts, 100-row cap, independent history state/messages, protected opening,
+  playing audio/document identity, failed saves, private refusal, late picker results,
+  teardown and 640×400 geometry/focus/scroll. Native picker responses are stubbed.
+- **Evidence/history:** inspected UI-only `test-results\import-preview.png` shows
+  plain hostile title text and accurate counts/confirmation. It excludes website views.
+  An early full run timed out on the first preview. The initial harness-timing
+  explanation was incomplete: bounded renderer diagnostics later proved main idle
+  versus persistently disabled choosing UI (BUG-025). Ordered snapshots and an actual
+  delayed-response regression fix that race; final full suites pass. The first staged
+  check flagged two blank lines with upstream license trailing spaces; the ensuing
+  docs commit normalizes whitespace without changing license words. Final diff checks
+  and notice generator reruns pass. No product code changed after the final full run.
+- **Patch replay:** `python tools/patches/phase3c_import.py` no-ops twice on the final
+  reviewed tree; nine complete-file source/docs anchors captured against `0741643`.
+  New modules/tests and lockfile are checked in directly. All BUG-023/024/025 scripts
+  no-op after their fixes. Partial/foreign integration files abort before any product
+  source/doc write. Capture only after reviewing current diffs; intermediate scripts
+  were consolidated. Notice formatting has its own small atomic anchor patch.
+- **Limits/safety:** manual native picker appearance, actual exports from each named
+  browser, screen readers/DPI/high contrast, physical suspend, other codecs/DRM,
+  trusted HTTPS fixtures, packaging/packaged metadata and a Brave comparison remain
+  NOT RUN. No daily-driver recommendation. Tests use `%TEMP%\void-horizon-import-*`
+  and existing isolated suites; fixture leftovers remain for inspection. No owner/
+  Brave profile reads, real bookmarks imported, Downloads/clipboard/default-browser/
+  ACL/proxy/DNS/certificate/OS sleep changes or unsolicited publishing. Native test
+  execution and Git metadata access used approved sandbox escalation. No owner edits
+  existed or were discarded. Desktop launcher smoke was not repeated against owner
+  data; isolated production-instance tests verify launch/restore/close.
+- **Next coherent slice — Phase 3d download Save As polish:** implement explicit
+  owner-bound native destination selection with safe filename/path handling and clear
+  cancellation. Renderer/page input must not supply arbitrary filesystem paths;
+  existing files need explicit overwrite choice. Preserve default collision safety,
+  cancel/retry ownership, private record isolation and actual Windows origin metadata;
+  never auto-open executables or reload playing pages. Use isolated NTFS/local fixture
+  transfers, hostile names/destinations, picker cancel/failure and audio continuity,
+  then typecheck/lint/full tests/docs/commit. Manual dialog/package checks stay separate.
+  Follow with accessibility/DPI, bounded request diagnostics and measured performance.
+  Phase 2 scheduled updates, grant-permission UI, private-window controls and HTTPS
+  coverage remain outstanding before daily-driver gates.
+- **Reproduce:** from `C:\Void Horizon`, `npm ci`, `npm run setup:electron`,
+  `npm run typecheck`, `npm run lint`, `npm test`. Targeted: `npm run build` then
+  `npm run test:import`. It opens/resizes isolated native fixture windows; picker
+  responses are stubbed and source HTML is test-generated. Development: `npm start`,
+  Bookmarks (Ctrl+Shift+O) → Import bookmark HTML… → Preview → Import and save.
+
 ## 2026-10-10 — Session 9 (Codex): Phase 3b fullscreen and media lifecycle
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `be10079`

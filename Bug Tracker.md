@@ -28,7 +28,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** State events and IPC responses share no ordering; the renderer unconditionally renders an older response after a newer event.
 - **Fix:** Main supplies monotonically increasing per-window snapshot revisions; the renderer rejects older state events/responses and still permits equal-revision local redraws.
 - **Verification:** Automated PASS: a deliberately delayed choose response arrives after cancellation and cannot disable Import or resurrect its preview. The actual renderer remains idle/enabled. Standalone `npm run test:import` (15 checks), typecheck/lint/build and the final full `npm test` pass (104 unit plus all browser suites).
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `917a1d9`.
 
 ## BUG-024 — Bookmark panel misreports persistence when history is read-only
 
@@ -44,7 +44,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** Both panel notices reuse `library.saved`, which requires both independent stores to persist.
 - **Fix:** Separate `bookmarksSaved` and `historySaved` fields drive each panel's own saving message; the combined status remains available for aggregate use.
 - **Verification:** Automated PASS: with read-only history and writable bookmarks, the real Bookmarks notice starts `Saved for this profile.` while History says `Not saved:`; import remains available. Standalone import checks (15), typecheck/lint/build and final full `npm test` pass.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `917a1d9`.
 
 ## BUG-023 — Read-only history incorrectly disables bookmark import
 
@@ -60,7 +60,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** The button uses combined bookmark/history persistence rather than import-specific bookmark persistence.
 - **Fix:** Separate `canChoose` state derives from bookmark-store persistence; the trusted UI uses it independently of combined library/history state.
 - **Verification:** Automated PASS: actual import-button availability and worker preview preparation with writable bookmarks and read-only history. Standalone `npm run test:import` (15 checks), typecheck/lint/build and final full `npm test` after clean `npm ci` pass (104 unit plus all browser suites).
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `917a1d9`.
 
 ## BUG-022 — Fullscreen owner destruction reads dead website contents
 

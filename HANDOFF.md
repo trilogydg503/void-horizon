@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: BUG-049 source milestone
+
+- Branch main, incoming `b115fae`, initially clean. History startup pruning now marks
+  pending changes and saves immediately. Failed writes remain pending for flush,
+  including startup invalid-entry repairs, and explain possible retained disk data.
+- Five new retention tests: four red first, then 5/5 PASS; related library tests
+  18/18 PASS. Source instance suite 7/7 PASS verifies actual production idle restart
+  deletes expiry from disk without opening saved websites. Typecheck/lint/build PASS.
+- BUG-049 Fixed — awaiting verification; full-suite/package gates pending. New
+  test/packaged count includes seven production instance checks. No dependency changes.
+- BUG-051 work is intentionally excluded from this history commit: dirty test-only
+  launcher guard/hidden-window probe plus npm scripts and Python patches. Preflight
+  rejects the old shortcut before launching; isolated full launcher 6/6 PASS.
+  A first hidden launch exposed .NET MainWindowTitle/CloseMainWindow limitations;
+  the test now enumerates and closes only the launched PID's hidden titled window.
+  The one earlier orphaned fixture was identified by exact TEMP-profile GUID and
+  closed normally, without touching owner processes.
+- BUG-041 Investigating, BUG-021 upstream/Blocked, next BUG-052. No new product defect
+  ID; failed startup repair retry is the same pending-write cause covered by BUG-049.
+  No owner profile/desktop shortcut/downloads/clipboard accessed. No source reset/push.
+  This handoff accompanies the ensuing history implementation commit; recheck HEAD.
+
 ## 2026-10-11 — Codex: BUG-048/050 verified in source and rebuilt Windows packages
 
 - Branch `main`, incoming `4600a04`, clean tree; no unrelated owner edits. Focused

@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { FixtureServer } from '../fixtures/server';
 import { SESSION_FILE, type SavedSession } from '../../src/main/session-restore';
+import { HISTORY_FILE } from '../../src/main/history';
 
 const ROOT = path.join(__dirname, '../../..');
 const PACKAGED = process.argv.find((arg) => arg.startsWith('--packaged-exe='))?.slice(15);
@@ -85,12 +86,26 @@ async function run(): Promise<void> {
     stage = 'production restore after normal exit';
     const saved = JSON.parse(fs.readFileSync(path.join(DATA, SESSION_FILE), 'utf8')) as SavedSession;
     assert.equal(saved.tabs.length, 2); assert.equal(saved.activeIndex, 1);
+    // No websites are opened on this restart. Seed expiry into only this fixture profile.
+    const historyFile = path.join(DATA, HISTORY_FILE);
+    const retainedHistory = JSON.parse(fs.readFileSync(historyFile, 'utf8')) as { schema: number; entries: { url: string; title: string; visitedAt: number }[] };
+    const expiredUrl = 'https://expired-fixture.example/';
+    retainedHistory.entries.push({ url: expiredUrl, title: 'Expired fixture', visitedAt: Date.now() - 91 * 86400000 });
+    fs.writeFileSync(historyFile, JSON.stringify(retainedHistory));
     const restored = launch(); launched.push(restored);
     await wait(() => fs.statSync(path.join(DATA, SESSION_FILE)).isFile());
     await delay(2000);
     assert.equal(restored.exited, false, restored.output);
     assert.equal(documents('primary'), 1); assert.equal(documents('forwarded'), 1);
+    await wait(() => {
+      const history = JSON.parse(fs.readFileSync(historyFile, 'utf8')) as typeof retainedHistory;
+      return history.entries.length === retainedHistory.entries.length - 1 && !history.entries.some((entry) => entry.url === expiredUrl);
+    });
     await closeNormally(restored);
+    const prunedHistory = JSON.parse(fs.readFileSync(historyFile, 'utf8')) as typeof retainedHistory;
+    assert.equal(prunedHistory.entries.length, retainedHistory.entries.length - 1);
+    assert.equal(prunedHistory.entries.some((entry) => entry.url === expiredUrl), false);
+    pass('BUG-049 production idle restart removes expired history from disk without opening websites');
     pass('production restart restores ordered tabs without making any automatic website requests');
 
     stage = 'lock released';

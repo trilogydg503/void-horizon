@@ -49,7 +49,7 @@ const title = 'T'.repeat(300);
     sanitizedName: choice.name, replace: choice.replace, unrelatedFileOverwritten: false });
 }
 
-// Loading prunes memory, but closing an otherwise idle store does not prune disk.
+// BUG-049: startup retention reaches disk even without new visits before close.
 {
   const directory = folder('retention');
   const file = path.join(directory, 'history.json');
@@ -60,9 +60,9 @@ const title = 'T'.repeat(300);
   const history = HistoryStore.open(directory, () => now);
   assert.equal(history.size, 1);
   history.flush();
-  assert.equal(json(file).entries.length, 2);
-  results.push({ bug: 'BUG-049', outcome: 'REPRODUCED', visibleEntries: history.size,
-    diskEntriesAfterFlush: json(file).entries.length, expiredEntryRetained: true });
+  assert.equal(json(file).entries.length, 1);
+  results.push({ bug: 'BUG-049', outcome: 'PASS', visibleEntries: history.size,
+    diskEntriesAfterFlush: json(file).entries.length, expiredEntryRetained: false });
 }
 
 // Seed a valid file immediately below each reader cap, then use normal product

@@ -10,7 +10,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-049 | Medium | Open | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
+| BUG-049 | Medium | Fixed — awaiting verification | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
 | BUG-051 | Medium | Open | Launcher regression uses the owner's normal profile instead of a disposable fixture |
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
@@ -97,7 +97,7 @@ call-path evidence and has no claimed live owner-profile run.
 ## BUG-049 — History expiry prunes the panel but leaves expired visits on disk after an idle restart
 
 - **Severity:** Medium (documented 90-day retention is not enforced on disk).
-- **Status:** Open
+- **Status:** Fixed — awaiting verification
 - **Discovered:** 2026-10-11, full source audit.
 - **Environment/build:** Windows 11 / Node 24.19.0, compiled incoming `4601e9c`.
 - **Reproduction:** Seed fixture `history.json` with valid visits aged 91 days and
@@ -109,14 +109,22 @@ call-path evidence and has no claimed live owner-profile run.
   still contains both visits after flush. The old visit persists indefinitely across
   idle restarts until another save or explicit Clear. Existing retention unit test
   checks memory only. Reproduced by `tools/audit-2026-10-11.mjs`.
-- **Affected files:** `src/main/history.ts`, `test/unit/library.test.ts`, README.
+- **Affected files:** `src/main/history.ts`, `test/unit/history-retention.test.ts`,
+  `test/instance/run.ts`, `test/packaged/run.ts`, audit probe and README.
 - **Root cause:** `load()` calls `prune()` without marking the store dirty;
   `open()` saves only invalid-entry repairs. Expired/excess *valid* records do not
   trigger a write and `flush()` sees no pending changes.
-- **Fix:** Not implemented. Persist startup pruning atomically when writable;
-  report failed pruning saves and preserve future-schema/read-only behavior.
-- **Verification:** REPRODUCED, visible entries 1, disk entries after flush 2.
-  Acceptance must inspect disk after expiry/count pruning and an otherwise idle close.
+- **Fix:** Pruning marks pending changes, and writable startup saves them atomically.
+  Failed writes remain pending for an idle flush/close retry, including invalid-entry
+  repairs. The error explains that pruned/removed visits can remain on disk. Future
+  schemas stay untouched; valid already-retained files are not rewritten.
+- **Verification:** Four new regressions failed on old code; all five now PASS,
+  including exact 90-day boundary, excess-count order, failed-save preservation/retry,
+  failed invalid-entry repair retry and unchanged valid/future files. Related library
+  units 18/18 PASS. Actual production-entry instance suite 7/7 PASS: seed expiry
+  after shutdown, restart without opening websites, inspect disk before/after idle
+  close. Logs `test-results/bug049-red.log`, `bug049-green.log`, `bug049-instance.log`.
+  Full-suite and rebuilt-package verification pending.
 - **Fixing commit(s):** None.
 
 ## BUG-050 — Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart

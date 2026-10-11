@@ -52,7 +52,7 @@ export class HistoryStore {
       const store = new HistoryStore(directory, false, now);
       const dropped = store.load(main.record);
       if (dropped > 0) store.notes.push(`${dropped} invalid history entr${dropped === 1 ? 'y was' : 'ies were'} ignored.`);
-      if (dropped > 0) store.save();
+      if (dropped > 0 || store.dirty) store.save();
       return store;
     }
     const aside = main.regular ? setAside(directory, file, 'history', 'unreadable', 'unreadable') : { ok: true, note: '' };
@@ -169,7 +169,9 @@ export class HistoryStore {
   private prune(): void {
     const oldest = this.now() - HISTORY_DAYS * DAY;
     const keep = this.entries.filter((entry) => entry.visitedAt >= oldest);
-    this.entries = keep.slice(Math.max(0, keep.length - MAX_HISTORY));
+    const retained = keep.slice(Math.max(0, keep.length - MAX_HISTORY));
+    if (retained.length !== this.entries.length) this.dirty = true;
+    this.entries = retained;
   }
 
   private save(): void {
@@ -180,7 +182,8 @@ export class HistoryStore {
       this.dirty = false;
       this.writeError = '';
     } catch (error: unknown) {
-      this.writeError = `History could not be saved (${errorCode(error)}). Visits in this session are kept in memory only.`;
+      this.dirty = true;
+      this.writeError = `History could not be saved (${errorCode(error)}). Changes are in memory only; pruned or removed visits may remain on disk.`;
     }
   }
 }

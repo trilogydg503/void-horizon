@@ -56,7 +56,7 @@ async function run(): Promise<void> {
   pass('full dependency license texts, source archives, runtime notices and filter provenance are shipped');
   await launch(process.execPath, [path.join(ROOT, 'out/test/instance/run.js'), `--packaged-exe=${exe}`]);
   const instance = JSON.parse(fs.readFileSync(path.join(ROOT, 'test-results/packaged-instance-results.json'), 'utf8')) as { passed: number };
-  assert.equal(instance.passed, 6);
+  assert.equal(instance.passed, 7);
   await productionCookies(exe, DATA, pass);
   await launch(fixture, [`--fixture-dir=${DATA}`]);
   const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number };

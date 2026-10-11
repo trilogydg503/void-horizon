@@ -46,8 +46,8 @@ after closing any older build; keep its whole folder. Manual release gates remai
 Audit of `4601e9c` (2026-10-11) found three product defects despite passing tests.
 The follow-up fixes preserve files when Save As sanitization changes the selected
 name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-050**).
-**BUG-049** remains open: expired history can stay on disk after an idle restart.
-**BUG-051** still blocks the old launcher regression because it uses the owner profile.
+The BUG-049 source fix now saves startup history pruning and retries failed writes.
+BUG-051 launcher isolation is being verified in the same follow-up.
 Release acceptance also requires the remaining manual gates. Evidence is in
 [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
 [`Bug Tracker.md`](Bug%20Tracker.md).
@@ -483,9 +483,12 @@ never read or write these files.
   page load in a normal tab, including in-page address changes. Frames inside a page,
   failed loads, `about:` pages and addresses with credentials are not recorded. Reloading
   the same address in the same tab updates its time instead of adding a row. History
-  displays at most 5000 visits for 90 days. **BUG-049:** startup expiry/count pruning
-  currently changes memory only; expired visits can remain in `history.json` until
-  another save or explicit Clear. This is not guaranteed 90-day deletion from disk.
+  keeps at most 5000 visits for 90 days. Writable startup pruning now saves expired
+  and excess visits out of `history.json`, including a run without new browsing
+  (BUG-049). A failed save leaves the original intact, reports that pruned/removed
+  visits may remain on disk, and retries at flush/close. Newer-schema files remain
+  untouched. The browser must run for retention to be applied; there is no background
+  deletion service while it is closed.
 - **Clear history…** asks for confirmation, then deletes `history.json` and any damaged
   copies set aside earlier. History keeps no backup copy, so removed visits do not
   linger on disk.

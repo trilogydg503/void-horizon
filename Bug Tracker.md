@@ -18,7 +18,7 @@ browser-command error is shown. BUG-046/047 are **Verified/Closed**, combining t
 real-site evidence with the 527 source and 22 packaged automated checks. Full M5
 overwrite, Ask-off, other-filesystem and claude.ai checks are not inferred from this image.
 
-Packaged privacy follow-up (2026-10-11): all 26 packaged checks and 12 development
+Packaged privacy follow-up (`bb7216c`, 2026-10-11): all 26 packaged checks and 12 development
 private checks PASS. Positive stored-data and retired-session inspection covers
 cookies, local storage, IndexedDB, Cache Storage and service workers. Normal/other-
 private data, saved downloads and normal audio survive cleanup. No new product

@@ -12,7 +12,8 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
 | Product source fix | `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`) |
-| Verification commit | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); same production modules, expanded companion |
+| Download verification commit | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); same production modules |
+| Latest privacy verification commit | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); production app unchanged, expanded companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
 | Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |
 | Package | `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder) |

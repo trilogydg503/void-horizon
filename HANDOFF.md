@@ -5,6 +5,11 @@
 - Branch `main`, incoming `a7285e9` (owner closure docs), clean before this slice.
   Product implementation remains `6be07c2`; prior packaged verification `1c4411f`.
   No owner edits, profile reads, owner-download writes or remote Git actions.
+- **Latest implementation/verification HEAD:** `bb7216c`
+  `test: verify packaged private storage isolation and cleanup`. Tree clean after
+  that commit; this hash/candidate record is included in the ensuing docs commit,
+  whose own hash is not embedded here. Only these intended docs are dirty at this
+  final handoff edit. Nothing pushed; next agent rechecks Git.
 - Added `test/packaged/private-storage.ts`: positively populate and read cookies,
   local storage, IndexedDB records, Cache Storage response bytes and service workers.
   Prove same-origin isolation among normal and two private windows. Close/destroy,

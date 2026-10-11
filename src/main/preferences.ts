@@ -9,6 +9,8 @@
  *   `preferences.backup.json`. A damaged file is copied aside before it is replaced.
  * - Recovery never turns protection off: the defaults are Balanced with no exceptions.
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
+ * - Schema 4 adds the owner's filter list choices (`disabledLists`); older files keep
+ *   every list on and are not rewritten on load.
  * - Schema 3 adds opt-in automatic list checks, off for older files. Loading never
  *   rewrites an older valid file; its first save backs it up before migration.
  * - Schema 2 (Phase 3d) adds "Ask where to save each file". A schema-1 file loads with it off
@@ -16,12 +18,13 @@
  *   writes schema 3 and backs up the original. Older builds leave schema 3 untouched.
  */
 import path from 'node:path';
-import type { SearchProvider, ShieldMode, ShieldStatus } from '../shared/browser';
+import { isListName, type SearchProvider, type ShieldMode, type ShieldStatus } from '../shared/browser';
 import { errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-file';
 import type { SiteExceptions } from './shield/exceptions';
+import type { EngineSet } from './shield/filter-updates';
 import { siteOf } from './shield/site';
 
-export const PREFERENCES_SCHEMA = 3;
+export const PREFERENCES_SCHEMA = 4;
 export const PREFERENCES_FILE = 'preferences.json';
 export const PREFERENCES_BACKUP = 'preferences.backup.json';
 export const MAX_PREFERENCES_BYTES = 256 * 1024;
@@ -29,7 +32,10 @@ export const MAX_PREFERENCES_BYTES = 256 * 1024;
 export const MAX_SAVED_EXCEPTIONS = 1000;
 const KEYS_V1 = ['schema', 'searchProvider', 'shieldMode', 'siteExceptions'];
 const KEYS_V2 = [...KEYS_V1, 'askDownloadDestination'];
-const KEYS = [...KEYS_V2, 'autoUpdateLists'];
+const KEYS_V3 = [...KEYS_V2, 'autoUpdateLists'];
+const KEYS = [...KEYS_V3, 'disabledLists'];
+/** Matches the bundled catalog bound (baseline MAX_LISTS). */
+export const MAX_DISABLED_LISTS = 8;
 
 export interface Preferences {
   readonly searchProvider: SearchProvider;
@@ -40,14 +46,16 @@ export interface Preferences {
   readonly askDownloadDestination: boolean;
   /** Explicit opt-in to application-wide daily approved-list checks (schema 3). */
   readonly autoUpdateLists: boolean;
+  /** Approved filter lists the owner turned off (schema 4). Never every ads/tracker list. */
+  readonly disabledLists: readonly string[];
 }
 
-export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false);
+export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, []);
 
 export type PreferencesOutcome = 'defaults' | 'loaded' | 'repaired' | 'restored-backup' | 'reset' | 'newer';
 
-function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean): Preferences {
-  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists });
+function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean, disabledLists: readonly string[]): Preferences {
+  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists, disabledLists: Object.freeze([...disabledLists]) });
 }
 
 /** A saved site must be exactly the key `siteOf` derives for it; anything else is dropped. */
@@ -73,7 +81,7 @@ function readPreferences(file: string): ReadResult {
 function parseRecord(record: Record<string, unknown>): Parsed {
   const problems: string[] = [];
   const legacy = record['schema'] === 1;
-  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : KEYS).includes(key)).length;
+  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : record['schema'] === 3 ? KEYS_V3 : KEYS).includes(key)).length;
   if (unknown > 0) problems.push(`${unknown} unknown setting(s) ignored`);
   const provider = record['searchProvider'];
   const searchProvider: SearchProvider = provider === 'duckduckgo' || provider === 'bing' ? provider : 'duckduckgo';
@@ -96,7 +104,18 @@ function parseRecord(record: Record<string, unknown>): Parsed {
   if (typeof ask !== 'boolean') problems.push('download location choice reset to the download folder');
   const auto = (record['schema'] as number) < 3 ? false : record['autoUpdateLists'];
   if (typeof auto !== 'boolean') problems.push('automatic list checks reset to off');
-  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true), problems };
+  const chosen = (record['schema'] as number) < 4 ? [] : record['disabledLists'];
+  const lists = new Set<string>();
+  if (!Array.isArray(chosen)) problems.push('filter list choices reset to all on');
+  else {
+    let dropped = 0;
+    for (const entry of chosen as unknown[]) {
+      if (!isListName(entry) || lists.has(entry) || lists.size >= MAX_DISABLED_LISTS) dropped += 1;
+      else lists.add(entry);
+    }
+    if (dropped > 0) problems.push(`${dropped} invalid or duplicate filter list choice(s) dropped`);
+  }
+  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort()), problems };
 }
 
 export class PreferenceStore {
@@ -160,8 +179,9 @@ export class PreferenceStore {
     if (next.shieldMode !== 'balanced' && next.shieldMode !== 'strict') throw new Error('Invalid Shield mode');
     if (typeof next.askDownloadDestination !== 'boolean') throw new Error('Invalid download choice');
     if (typeof next.autoUpdateLists !== 'boolean') throw new Error('Invalid automatic update choice');
+    if (!Array.isArray(next.disabledLists) || next.disabledLists.length > MAX_DISABLED_LISTS || !next.disabledLists.every(isListName)) throw new Error('Invalid filter list choice');
     const sites = [...new Set(next.siteExceptions)].filter(isSiteKey).sort().slice(0, MAX_SAVED_EXCEPTIONS);
-    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists);
+    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists, [...new Set(next.disabledLists)].sort());
     return this.persist();
   }
 
@@ -170,7 +190,7 @@ export class PreferenceStore {
     try {
       // The file being replaced was valid: keep it as the last known-good copy.
       writeJsonAtomic(path.join(this.directory, PREFERENCES_FILE), { schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
-        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists },
+        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists, disabledLists: this.current.disabledLists },
       this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined);
       this.onDiskValid = true;
       this.writeError = '';
@@ -209,4 +229,14 @@ export function applyShieldPreferences(profile: PreferenceProfile, store: Prefer
   if (shieldMode !== 'strict') return;
   if (status.strictAvailable === true) profile.pipeline.setMode('strict');
   else store.addNote(`Your saved Strict mode is unavailable (${status.strictError || 'annoyance filters are not loaded'}). Balanced protection is active; the saved choice is kept for when Strict is available again.`);
+}
+
+/**
+ * Swap in a validated list set (update, rollback or list choice). Only references change.
+ * A saved Strict choice returns as soon as Strict is available again.
+ */
+export function applyEngineSet(pipeline: { readonly protectionStatus: ShieldStatus | undefined; setMode(mode: ShieldMode): void;
+  replaceEngines(balanced: EngineSet['balanced'], strict?: EngineSet['strict']): void }, store: PreferenceStore, set: EngineSet): void {
+  pipeline.replaceEngines(set.balanced, set.strict);
+  if (store.values.shieldMode === 'strict' && set.strict && pipeline.protectionStatus?.mode !== 'strict') pipeline.setMode('strict');
 }

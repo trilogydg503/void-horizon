@@ -1,7 +1,8 @@
-#site-permissions { margin: 12px 0; border-top: 1px solid #2d4147; padding-top: 10px; }
-#site-permissions summary { cursor: pointer; padding: 6px 0; }
-#site-permissions:not([open]) > :not(summary) { display: none; }
-#site-permissions p { overflow-wrap: anywhere; }
+#site-permissions, #filter-lists { margin: 12px 0; border-top: 1px solid #2d4147; padding-top: 10px; }
+#site-permissions summary, #filter-lists summary { cursor: pointer; padding: 6px 0; }
+#site-permissions:not([open]) > :not(summary), #filter-lists:not([open]) > :not(summary) { display: none; }
+#site-permissions p, #filter-lists p { overflow-wrap: anywhere; }
+.list-choice p { margin: 2px 0 10px 26px; }
 #permission-origin { display: block; width: 100%; max-width: 100%; margin: 8px 0; }
 #permission-choices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 #permission-choices select { max-width: 100%; width: 100%; }

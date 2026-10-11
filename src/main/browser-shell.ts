@@ -159,7 +159,7 @@ export class BrowserShell {
       downloadAsk: this.profile.downloads.askWhereToSave,
       bookmarksPanelOpen: panel === 'bookmarks', historyPanelOpen: panel === 'history', library: this.libraryState(panel),
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
-      lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null,
+      lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null, listCatalog: this.updater?.catalog ?? null,
       restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
       message: [this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE, this.savedSession?.notice].filter(Boolean).join(' '),
     };
@@ -254,6 +254,10 @@ export class BrowserShell {
         this.windows.schedule.setEnabled(command.enabled); break;
       case 'shield-lists-check': if (!this.updater) throw new Error('List updates are not available'); void this.updater.check(); break;
       case 'shield-lists-revert': if (!this.updater) throw new Error('List updates are not available'); void this.updater.revert(); break;
+      case 'shield-list-enabled':
+        if (!this.updater || this.profile.kind !== 'normal' || this.openPanel() !== 'shield') throw new Error('Filter list choices are not available');
+        // Refusals throw here; the off-thread rebuild publishes its own progress.
+        void this.updater.setListEnabled(command.name, command.enabled); break;
       case 'inspector-open':
         if (command.open && this.openPanel() !== 'shield') throw new Error('Open Horizon Shield first');
         if (command.open) this.inspector.open(); else this.inspector.close();

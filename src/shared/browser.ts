@@ -25,6 +25,7 @@ export type BrowserCommand =
   | { action: 'page-find-next'; id: number; forward: boolean }
   | { action: 'page-zoom'; id: number; direction: 'in' | 'out' | 'reset' }
   | { action: 'permissions-clear' }
+  | { action: 'shield-list-enabled'; name: string; enabled: boolean }
   | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean };
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
@@ -37,13 +38,21 @@ export interface TabState {
   blocked: number;
 }
 export interface ShieldListInfo { title: string; version: string; origin?: 'bundled' | 'downloaded' }
+/** List names as written in PROVENANCE.json; the only names IPC and preferences accept. */
+export const isListName = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
+/** One approved filter list: provenance plus the owner's on/off choice (Shield panel). */
+export interface ListCatalogEntry {
+  name: string; title: string; purpose: string; strictOnly: boolean; enabled: boolean;
+  version: string; origin: 'bundled' | 'downloaded'; source: string; license: string; attribution: string;
+}
 export interface ListScheduleState {
   enabled: boolean; available: boolean; nextCheckAt: string; lastSuccessAt: string; lastAttemptAt: string; detail: string;
 }
 /** Manual and scheduled list updates (Shield panel). */
 export interface ListUpdateState {
-  status: 'idle' | 'checking' | 'updated' | 'current' | 'failed' | 'reverted';
-  operation?: 'check' | 'rollback';
+  status: 'idle' | 'checking' | 'updated' | 'current' | 'failed' | 'reverted' | 'applied';
+  /** 'select' turns one list on or off; it is not a network check. */
+  operation?: 'check' | 'rollback' | 'select';
   /** A complete sentence for the Shield panel; never claims more than happened. */
   detail: string;
   /** ISO time of the last finished check, or ''. */
@@ -128,6 +137,8 @@ export interface BrowserState {
   /** Null when this window has no list updater (tests, private windows). */
   lists: ListUpdateState | null;
   listSchedule: ListScheduleState | null;
+  /** Approved lists with provenance and choices; null without a list updater (private windows). */
+  listCatalog: ListCatalogEntry[] | null;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;
@@ -148,6 +159,10 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'permissions-clear':
       if (keys === 'action') return { action: 'permissions-clear' };
+      break;
+    case 'shield-list-enabled':
+      if (keys === 'action,enabled,name' && isListName(record['name']) && typeof record['enabled'] === 'boolean')
+        return { action: 'shield-list-enabled', name: record['name'], enabled: record['enabled'] };
       break;
     case 'inspector-clear':
       if (keys === 'action') return { action: 'inspector-clear' };

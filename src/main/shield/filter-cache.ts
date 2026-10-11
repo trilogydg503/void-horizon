@@ -29,6 +29,9 @@ export interface ListRecord {
   readonly version: string;
   readonly sha256: string;
   readonly origin: 'bundled' | 'downloaded';
+  /** Provenance from the bundled PROVENANCE.json, shown in the Shield panel. */
+  readonly license: string;
+  readonly attribution: string;
   readonly text: string;
 }
 

@@ -4,6 +4,7 @@ import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
 
 type BrowserCommand = import('../shared/browser').BrowserCommand;
 type BrowserState = import('../shared/browser').BrowserState;
+type ListCatalogEntry = import('../shared/browser').ListCatalogEntry;
 const horizon = (window as unknown as Window & { horizon: import('../shared/browser').BrowserBridge }).horizon;
 
 // Type-only import expressions keep the compiled renderer a plain browser script.
@@ -94,6 +95,33 @@ type TabView = BrowserState['tabs'][number];
 const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : version;
 const stamped = (version: string): string => /^\d{12}$/.test(version) ? `${dated(version)} ${version.slice(8, 10)}:${version.slice(10, 12)} UTC` : dated(version);
 
+/** Approved lists with provenance. Names and metadata stay plain text, never HTML. */
+function renderListChoices(catalog: ListCatalogEntry[] | null, busy: boolean): void {
+  element('filter-lists').hidden = !catalog?.length;
+  if (!catalog) return;
+  const balancedOn = catalog.filter((list) => !list.strictOnly && list.enabled).length;
+  for (const list of catalog) {
+    const id = `list-${list.name}`;
+    let input = document.getElementById(id) as HTMLInputElement | null;
+    if (!input) {
+      const row = document.createElement('div'); row.className = 'list-choice';
+      const label = document.createElement('label'); label.className = 'case-option';
+      const box = document.createElement('input'); box.type = 'checkbox'; box.id = id;
+      const meta = document.createElement('p'); meta.className = 'muted'; meta.id = `${id}-meta`;
+      box.setAttribute('aria-describedby', meta.id);
+      const name = list.name;
+      box.addEventListener('change', () => { void command({ action: 'shield-list-enabled', name, enabled: box.checked }); });
+      label.append(box, document.createElement('span')); row.append(label, meta); element('list-choices').append(row);
+      input = box;
+    }
+    (input.nextElementSibling as HTMLElement).textContent = `${list.title} · ${list.purpose}${list.strictOnly ? ' · Strict mode only' : ''}`;
+    input.checked = list.enabled;
+    // The last ads/tracker list cannot be turned off; Off for this site is the scoped route.
+    input.disabled = busy || list.enabled && !list.strictOnly && balancedOn <= 1;
+    element(`${id}-meta`).textContent = `${list.enabled ? 'On' : 'Off'} · ${stamped(list.version)} (${list.origin}) · Source: ${list.source} · License: ${list.license} · ${list.attribution}`;
+  }
+}
+
 /** Shield state comes from the main process; OFF is never presented as protection. */
 function renderShield(state: BrowserState, active: TabView | undefined): void {
   const shield = state.shield;
@@ -158,14 +186,15 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   const check = element<HTMLButtonElement>('lists-check');
   check.hidden = lists === null;
   check.disabled = !lists?.available || checking;
-  check.textContent = checking ? 'Checking…' : 'Check for list updates';
+  check.textContent = checking ? (lists?.operation === 'select' ? 'Applying list choice…' : 'Checking…') : 'Check for list updates';
   const revert = element<HTMLButtonElement>('lists-revert');
   revert.hidden = !lists?.canRevert;
   revert.disabled = checking;
   element('lists-status').textContent = lists === null ? '' : [lists.detail,
     lists.checkedAt ? `Last checked ${new Date(lists.checkedAt).toLocaleString()}.` : '',
-    'Checking downloads the approved lists from easylist.to over HTTPS. No browsing data is sent; the server sees an ordinary download request.',
+    'Checking downloads the approved lists that are on from easylist.to over HTTPS. No browsing data is sent; the server sees an ordinary download request.',
   ].filter(Boolean).join(' ');
+  renderListChoices(state.listCatalog, checking || !lists?.available);
   if (opening) positionShield();
 }
 

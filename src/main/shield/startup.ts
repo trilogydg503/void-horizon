@@ -7,6 +7,7 @@ import type { ShieldStatus } from '../../shared/browser';
 import { type BaselineResult, loadBaseline } from './baseline';
 import { FilterCache, type ListRecord } from './filter-cache';
 import { enginesFromRecords } from './filter-updates';
+import { selectLists } from './list-selection';
 import { HorizonShield } from './shield';
 
 export interface ShieldStartup {
@@ -22,12 +23,16 @@ export interface ShieldStartup {
   readonly updatedAt: string;
   /** Why downloaded lists were not used, if they could not be. */
   readonly cacheNotice: string;
+  /** Known lists the saved choice keeps off (catalog order). */
+  readonly disabled: readonly string[];
+  /** Why a saved list choice could not be applied as written, or ''. */
+  readonly selectionNotice: string;
 }
 
 function records(result: Extract<BaselineResult, { ok: true }>): ListRecord[] {
   return result.lists.map((list, index) => ({
     name: list.name, title: list.title, url: list.url, strictOnly: list.strictOnly, version: list.version,
-    sha256: list.sha256, origin: 'bundled', text: result.sources[index]!.text,
+    sha256: list.sha256, origin: 'bundled', license: list.license, attribution: list.attribution, text: result.sources[index]!.text,
   }));
 }
 
@@ -39,7 +44,7 @@ function records(result: Extract<BaselineResult, { ok: true }>): ListRecord[] {
 export async function initializeShield(
   root: string,
   confirmUnprotected: (error: string) => boolean,
-  { cacheDir }: { cacheDir?: string } = {},
+  { cacheDir, disabled = [] }: { cacheDir?: string; disabled?: readonly string[] } = {},
 ): Promise<ShieldStartup | undefined> {
   const baseline = await loadBaseline(root);
   let error: string;
@@ -52,17 +57,23 @@ export async function initializeShield(
       const bundled = records(strictBaseline.ok ? strictBaseline : baseline);
       const cached = cacheDir === undefined ? { records: bundled, notice: '', updatedAt: '' } : new FilterCache(cacheDir).load(bundled);
       let selected = cached;
+      // Only lists the owner keeps on are parsed; every approved list stays in `records`.
+      let chosen = selectLists(selected.records, disabled);
       let set;
       try {
-        set = enginesFromRecords(selected.records, strictError);
+        set = enginesFromRecords(chosen.enabled, strictError || chosen.strictError);
       } catch (cacheError: unknown) {
         if (selected.records.every((record) => record.origin === 'bundled')) throw cacheError;
         selected = { records: bundled, updatedAt: '',
           notice: `Downloaded lists could not be parsed (${cacheError instanceof Error ? cacheError.message : String(cacheError)}). The bundled lists are in use.` };
-        set = enginesFromRecords(bundled, strictError);
+        chosen = selectLists(bundled, disabled);
+        set = enginesFromRecords(chosen.enabled, strictError || chosen.strictError);
       }
-      return { shield: set.balanced.shield, status: set.balanced.status, strict: set.strict, strictError: set.balanced.status.strictError ?? '',
-        records: selected.records, bundled, updatedAt: selected.updatedAt, cacheNotice: selected.notice };
+      // A Strict list the owner turned off is a choice, not a startup failure to carry forward.
+      return { shield: set.balanced.shield, status: set.balanced.status, strict: set.strict,
+        strictError: chosen.strictError && !strictError ? '' : set.balanced.status.strictError ?? '',
+        records: selected.records, bundled, updatedAt: selected.updatedAt, cacheNotice: selected.notice,
+        disabled: chosen.disabled, selectionNotice: chosen.notice };
     } catch (engineError: unknown) {
       error = `The filter engine could not load the bundled lists (${engineError instanceof Error ? engineError.message : String(engineError)})`;
     }
@@ -71,5 +82,5 @@ export async function initializeShield(
   }
   if (!confirmUnprotected(error)) return undefined;
   return { shield: HorizonShield.fromLists([]), status: { state: 'unprotected', lists: [], detail: error },
-    records: [], bundled: [], updatedAt: '', cacheNotice: '' };
+    records: [], bundled: [], updatedAt: '', cacheNotice: '', disabled: [], selectionNotice: '' };
 }

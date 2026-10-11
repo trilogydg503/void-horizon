@@ -14,6 +14,8 @@ import type { FilterListSource } from './shield';
 
 export const MAX_LIST_BYTES = 16 * 1024 * 1024;
 const MAX_LISTS = 8;
+/** The list-name format IPC and preferences accept (shared `isListName`). */
+const LIST_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export interface BaselineList {
   readonly name: string;
@@ -75,7 +77,7 @@ export async function loadBaseline(root: string, { maxBytes = MAX_LIST_BYTES, mo
       if (!content.startsWith('[Adblock Plus')) throw new Error(`${title}: not an Adblock Plus filter list`);
       sources.push({ name: title, text: content });
       lists.push({
-        name: text(record, 'name'), title, sha256, strictOnly,
+        name: text(record, 'name', LIST_NAME), title, sha256, strictOnly,
         version: text(record, 'version'), lastModified: text(record, 'lastModified'),
         url: text(record, 'url'), license: text(record, 'license'), attribution: text(record, 'attribution'),
       });

@@ -1,8 +1,78 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3k origin-specific permission controls** (2026-10-11). This document records only what
+> Status: **Phase 3l per-list Shield choices** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3l per-list Shield choices (Claude Code, 2026-10-11)
+
+**Model.** `FilterUpdater` keeps every approved `ListRecord` (bundled or verified
+download). Each record now carries the license and attribution from `PROVENANCE.json`.
+A separate `disabled` name list is the owner's choice. `selectLists()`
+(`src/main/shield/list-selection.ts`) is the one rule for turning records plus choices
+into the records to parse:
+
+- Unknown names are ignored.
+- A choice that would leave no ads/tracker (non-Strict) list keeps all of them on,
+  with a notice.
+- When every Strict-only list is off, Strict is unavailable with that reason, rather
+  than reported as a load failure.
+
+`updater.catalog` exposes name, title, purpose, Strict-only, on/off, version, origin,
+source URL, license and attribution to the normal window only. Private windows receive
+`listCatalog: null`.
+
+**Startup.** `main.ts` now opens `PreferenceStore` before `initializeShield`, so a list
+that is off is never parsed. Startup builds Balanced/Strict from the selected records,
+while `records` still returns every approved list for the updater. The cache fallback
+path (damaged downloads → bundled) applies the same selection.
+
+**Change path.** IPC `shield-list-enabled` takes an exact `{name, enabled}`: the name
+must match `^[a-z0-9][a-z0-9-]{0,63}$`, and `parseCommand` rejects extra keys. Main
+requires the normal profile, the updater and an open Shield panel.
+
+`setListEnabled()` refuses synchronously, before any state change: unknown list, an
+operation in progress (shared `checking` gate with checks and rollback), or turning off
+the last ads/tracker list. The UI re-renders the real state after a refusal (BUG-039).
+
+An accepted change runs the existing off-thread parse and compatibility check, applies
+the set by reference (`applyEngineSet`: `replaceEngines`, then a saved Strict choice is
+restored when available), then saves preferences. It reports `applied` with operation
+`select`. No `webRequest` hook, session, tab or page is touched. `FilterSchedule`
+ignores `select` operations, so a choice never counts as a check or failure.
+
+**Compatibility probes.** These are now per list. EasyList must block the known ad
+script (doubleclick `gpt.js`, unchanged), and EasyPrivacy must block
+`google-analytics.com/analytics.js`. Both were checked against the bundled lists: each
+blocks only its own probe. Fanboy has no network probe (mostly cosmetic). First-party
+content must stay allowed in every engine. An EasyPrivacy update that stops blocking its
+probe is refused (unit regression).
+
+**Updates and storage.** Checks skip lists that are off. Their stored records and
+manifest entries stay unchanged and are used again when the list is turned back on.
+Preferences schema 4 adds `disabledLists`: at most 8 sorted, validated names. Schema 1–3
+files load with every list on and are not rewritten until the next change; schema 5+
+stays readonly. `baseline.ts` now also enforces the list-name pattern on
+`PROVENANCE.json` names.
+
+**Gaps and limits.**
+
+- Lists cannot be added, and sources cannot be changed. The approved catalog is the
+  bundled `PROVENANCE.json` (`easylist.to` only), and this slice adds no custom
+  subscriptions.
+- Cosmetic CSS already injected into open pages remains until reload, as with mode
+  changes.
+- Private windows snapshot the choice when they open.
+
+**Verification.**
+
+- Unit: `test/unit/list-selection.test.ts`, 9 cases.
+- Native: `test/lists/run.ts`, 8 checks with real Electron windows, the production
+  `net.request` transport against a loopback list server, and server-observed fixture
+  requests. Keyboard Space toggles a list. PCM audio advances on an unchanged document.
+  The suite also covers refusals, private snapshots, restart-before-first-request and
+  the 640×400 minimum window.
+- Packaged Windows and manual screen readers: NOT RUN.
 
 ## Phase 3k permission controls (Codex, 2026-10-11)
 

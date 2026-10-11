@@ -68,6 +68,8 @@ export class FilterSchedule {
   private observe(state: ListUpdateState): void {
     if (this.stopped) return;
     this.cancel(); const now = this.clock.now(); const r = this.store.record;
+    // Turning a list on or off is not a network check: no history, success or backoff.
+    if (state.operation === 'select') { this.arm(); this.changed(); return; }
     if (state.status === 'updated' || state.status === 'current') {
       this.store.save({ lastAttempt: now, lastSuccess: now, nextAt: now + DAILY_CHECK_MS, failures: 0, result: 'success' });
     } else if (state.status === 'failed' && state.operation !== 'rollback') {

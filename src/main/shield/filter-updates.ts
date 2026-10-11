@@ -16,9 +16,10 @@
  * - Files and the manifest are written atomically before the new engines are applied.
  *   The previous set is kept for rollback. Any failure keeps the current lists active.
  */
-import type { ListUpdateState, ShieldListInfo, ShieldStatus } from '../../shared/browser';
+import type { ListCatalogEntry, ListUpdateState, ShieldListInfo, ShieldStatus } from '../../shared/browser';
 import { MAX_LIST_BYTES } from './baseline';
 import { BUNDLED_MANIFEST, type FilterCache, listHeader, type ListRecord, type Manifest, manifestFor } from './filter-cache';
+import { LIST_PURPOSE, selectLists } from './list-selection';
 import { parseOffThread } from './parse-off-thread';
 import { HorizonShield } from './shield';
 
@@ -98,11 +99,20 @@ const probeFrame = { origin: 'https://news.example', parent: null };
 const probe = (url: string): Electron.OnBeforeRequestListenerDetails =>
   ({ id: 1, url, method: 'GET', resourceType: 'script', referrer: '', timestamp: 0, uploadData: [], webContentsId: 1, frame: probeFrame } as unknown as Electron.OnBeforeRequestListenerDetails);
 
-/** Parser compatibility check: a new engine must still make well-known decisions. */
-export function compatibilityProblem(set: EngineSet): string | undefined {
+/** A well-known request each approved network list blocks on its own (checked against the bundled lists). */
+const LIST_PROBES: Readonly<Record<string, readonly [string, string]>> = {
+  easylist: ['https://securepubads.g.doubleclick.net/tag/js/gpt.js', 'a known ad script'],
+  easyprivacy: ['https://www.google-analytics.com/analytics.js', 'a known tracking script'],
+};
+
+/** Parser compatibility check: a new engine must still make well-known decisions for the lists it contains. */
+export function compatibilityProblem(set: EngineSet, names: readonly string[] = ['easylist']): string | undefined {
   for (const [label, engine] of [['Balanced', set.balanced.shield], ['Strict', set.strict?.shield]] as const) {
     if (engine === undefined) continue;
-    if (engine.decide(probe('https://securepubads.g.doubleclick.net/tag/js/gpt.js')).action !== 'block') return `${label} engine no longer blocks a known ad script`;
+    for (const name of names) {
+      const known = LIST_PROBES[name];
+      if (known !== undefined && engine.decide(probe(known[0])).action !== 'block') return `${label} engine no longer blocks ${known[1]}`;
+    }
     if (engine.decide(probe('https://news.example/static/app.js')).action !== 'allow') return `${label} engine blocks ordinary first-party content`;
   }
   return undefined;
@@ -134,16 +144,22 @@ export interface UpdaterOptions {
   readonly limits?: Partial<UpdateLimits>;
   readonly parse?: (sets: readonly (readonly string[])[]) => Promise<Uint8Array[]>;
   readonly now?: () => Date;
+  /** Approved lists the owner turned off; they are neither parsed nor downloaded. */
+  readonly disabled?: readonly string[];
+  /** Save a changed list choice (normal-profile preferences), after it is applied. */
+  readonly saveSelection?: (disabled: readonly string[]) => void;
 }
 
 export class FilterUpdater {
   private records: ListRecord[];
+  private disabled: readonly string[];
   private readonly limits: UpdateLimits;
   private current: ListUpdateState;
   private readonly observers = new Set<(state: ListUpdateState) => void>();
 
   constructor(private readonly options: UpdaterOptions) {
     this.records = [...options.records];
+    this.disabled = selectLists(options.records, options.disabled).disabled;
     this.limits = { ...DEFAULT_LIMITS, ...options.limits };
     this.current = {
       status: 'idle', checkedAt: '', updatedAt: options.updatedAt, available: options.available,
@@ -154,6 +170,13 @@ export class FilterUpdater {
 
   get state(): ListUpdateState { return { ...this.current }; }
   get active(): readonly ListRecord[] { return this.records; }
+  /** Every approved list with provenance and the owner's choice, in catalog order. */
+  get catalog(): ListCatalogEntry[] {
+    return this.records.map((record) => ({ name: record.name, title: record.title,
+      purpose: LIST_PURPOSE[record.name] ?? (record.strictOnly ? 'Annoyances' : 'Ads and trackers'), strictOnly: record.strictOnly,
+      enabled: !this.disabled.includes(record.name), version: record.version, origin: record.origin,
+      source: record.url, license: record.license, attribution: record.attribution }));
+  }
   addObserver(observer: (state: ListUpdateState) => void): () => void {
     this.observers.add(observer); return () => { this.observers.delete(observer); };
   }
@@ -167,6 +190,8 @@ export class FilterUpdater {
       const changed: ListRecord[] = [];
       const next: ListRecord[] = [];
       for (const record of this.records) {
+        // A list the owner turned off is not downloaded; its stored version is kept for later.
+        if (this.disabled.includes(record.name)) { next.push(record); continue; }
         const data = await this.download(record);
         const text = this.validate(record, data);
         const version = listHeader(text, 'Version')!;
@@ -176,7 +201,7 @@ export class FilterUpdater {
         } else next.push(record);
       }
       if (changed.length === 0) {
-        this.set({ status: 'current', checkedAt: this.now().toISOString(), detail: `Lists are up to date (${this.describe(this.records)}).` });
+        this.set({ status: 'current', checkedAt: this.now().toISOString(), detail: `Lists are up to date (${this.describe(this.records.filter((record) => !this.disabled.includes(record.name)))}).` });
         return this.state;
       }
       const set = await this.build(next);
@@ -194,6 +219,36 @@ export class FilterUpdater {
     } catch (error: unknown) {
       this.set({ status: 'failed', checkedAt: this.now().toISOString(),
         detail: `Update failed: ${error instanceof Error ? error.message : String(error)}. The current lists stay active.` });
+    }
+    return this.state;
+  }
+
+  /**
+   * Turn one approved list on or off. Refusals throw before anything changes. New engines
+   * are parsed off the main thread and checked like an update, then swapped in by
+   * reference: no hook, tab or page is touched and nothing reloads.
+   */
+  setListEnabled(name: string, enabled: boolean): Promise<ListUpdateState> {
+    const record = this.records.find((item) => item.name === name);
+    if (!this.current.available || record === undefined) throw new Error('Unknown filter list');
+    if (this.current.status === 'checking') throw new Error('A list operation is in progress');
+    const disabled = this.records.filter((item) => item.name === name ? !enabled : this.disabled.includes(item.name)).map((item) => item.name);
+    if (!this.records.some((item) => !item.strictOnly && !disabled.includes(item.name))) throw new Error('At least one ads or tracker list must stay on');
+    if (disabled.join(',') === this.disabled.join(',')) return Promise.resolve(this.state);
+    return this.select(record, disabled, enabled);
+  }
+
+  private async select(record: ListRecord, disabled: readonly string[], enabled: boolean): Promise<ListUpdateState> {
+    const verb = enabled ? 'on' : 'off';
+    this.set({ status: 'checking', operation: 'select', detail: `Turning ${verb} ${record.title}…` });
+    try {
+      const set = await this.build(this.records, disabled);
+      this.options.apply(set);
+      this.disabled = disabled;
+      try { this.options.saveSelection?.(disabled); } catch { /* The preferences store reports its own save problems. */ }
+      this.set({ status: 'applied', detail: `${record.title} is ${verb}. New requests use the change now; pages already open are not reloaded.` });
+    } catch (error: unknown) {
+      this.set({ status: 'failed', detail: `Could not turn ${verb} ${record.title}: ${error instanceof Error ? error.message : String(error)}. The previous list choice stays active.` });
     }
     return this.state;
   }
@@ -237,13 +292,16 @@ export class FilterUpdater {
     return manifestFor(records, updatedAt);
   }
 
-  private async build(records: readonly ListRecord[]): Promise<EngineSet> {
+  /** Engines for the lists the owner keeps on; every approved record stays stored and listed. */
+  private async build(all: readonly ListRecord[], disabled: readonly string[] = this.disabled): Promise<EngineSet> {
+    const chosen = selectLists(all, disabled);
+    const records = chosen.enabled;
     const strict = records.some((record) => record.strictOnly);
     const sets = strict ? [sourcesOf(records, false), sourcesOf(records, true)] : [sourcesOf(records, false)];
     const engines = await (this.options.parse ?? parseOffThread)(sets.map((set) => set.map((source) => source.text)));
     const shields = engines.map((bytes, index) => HorizonShield.fromSerialized(bytes, sets[index]!.map((source) => source.name)));
-    const set = enginesFromParsed(records, shields, this.options.strictError);
-    const problem = compatibilityProblem(set);
+    const set = enginesFromParsed(records, shields, this.options.strictError || chosen.strictError);
+    const problem = compatibilityProblem(set, records.map((record) => record.name));
     if (problem) throw new UpdateError(`the new lists failed a compatibility check (${problem})`);
     return set;
   }

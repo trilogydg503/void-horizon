@@ -101,7 +101,8 @@ async function run(): Promise<void> {
         await evaluate(ui, `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).filter(el => el.getClientRects().length)[0].focus()`);
         for (let index = 0; index < ids.length; index++) {
           assert.equal(await evaluate(ui, `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).filter(el => el.getClientRects().length)[${index}] === document.activeElement`), true, `control ${index} follows DOM order`);
-          assert.equal(await evaluate(ui, `(() => {const r=document.activeElement.getBoundingClientRect();return r.top>=126&&r.bottom<=innerHeight&&getComputedStyle(document.activeElement).outlineStyle!=='none'})()`), true, 'focused control has a visible ring and scrolls into view');
+          const focus = await evaluate<{ ok: boolean }>(ui, `(() => {const e=document.activeElement,r=e.getBoundingClientRect(),o=getComputedStyle(e).outlineStyle;return {ok:r.top>=126&&r.bottom<=innerHeight&&o!=='none',id:e.id||e.tagName,top:Math.round(r.top),bottom:Math.round(r.bottom),viewport:innerHeight,outline:o}})()`);
+          assert.equal(focus.ok, true, `focused control ${index} has a visible ring and scrolls into view (BUG-041 ${JSON.stringify(focus)})`);
           await key(ui, 'Tab');
         }
         await evaluate(ui, `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).filter(el => el.getClientRects().length).at(-1).focus()`);

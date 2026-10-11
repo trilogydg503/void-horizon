@@ -2,29 +2,89 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-040**
+**Next free ID: BUG-042**
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-038 | Low | Fixed — awaiting verification | New-tab Shield notice misstates list origin and offers absent list controls |
-| BUG-039 | Medium | Fixed — awaiting verification | Refused trusted-UI command leaves the unapplied choice displayed |
+| BUG-040 | Low | Open | Saved permission Allows cannot be reviewed or revoked individually off-page |
+| BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 
-Last review: permission controls (Codex, 2026-10-11). BUG-034/035/036/037 are
-Verified/Closed. Typecheck/lint/build and full `npm test` PASS, exit 0, 489 checks
-(135 unit, 87 spike / zero inconclusive, 267 other native checks). First-run failures
-are retained in the evidence below. BUG-021 remains upstream/Blocked.
-Next free ID BUG-038.
+Last review: Phase 3l per-list Shield choices (Claude Code, 2026-10-11).
+
+- BUG-038 and BUG-039 are Verified/Closed (fix `f09d054`).
+- BUG-040 is Open. BUG-041 is Investigating: one full-suite failure, then passes.
+- Typecheck/lint/build and the final full `npm test` PASS, exit 0, **507 checks**
+  (144 unit, 87 spike / zero inconclusive, 276 other native checks).
+- Earlier failing full runs are retained in the evidence below.
+- BUG-021 remains upstream/Blocked.
+- Next free ID BUG-042.
 
 
 ---
 
+## BUG-041 — Intermittent Shield-panel focus geometry failure in the full suite at 100%
+
+- **Severity:** Low until attributed (keyboard focus visibility; may be a test-timing flake)
+- **Status:** Investigating
+- **Discovered:** 2026-10-11, Claude Code session 20, second full `npm test` with Phase 3l
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; `f09d054` plus
+  uncommitted Phase 3l list controls
+- **Reproduction:** Run `npm test`. The accessibility suite runs after 18 other suites.
+- **Expected:** `shield: Tab and Shift+Tab contain focus` passes at every scale.
+- **Actual/evidence:** At 100% scale: `FAIL [accessibility 1] shield: … AssertionError:
+  focused control has a visible ring and scrolls into view` (false !== true). All other
+  checks passed (14/15 at 100%, the other four scales were not reached). The old assertion
+  did not name the control.
+  - The same build passes standalone: `npm run test:accessibility` 75/75.
+  - A loop of 10 standalone 100% runs (`out/test/accessibility/run.js --test-scale=1`)
+    had 0 failures.
+  - In this run's Shield panel the new Filter lists section is `hidden`, because the
+    fixture shell has no updater, so it adds no focus targets.
+  - The baseline full run on `152c9dc` and the targeted 75/75 run after BUG-038/039 also
+    passed.
+  - Not yet attributed to product code, the Phase 3l change, or test timing under load.
+- **Affected files:** `test/accessibility/run.ts` (diagnostics); product cause unknown.
+- **Root cause:** Unknown.
+- **Fix:** None to product code. `tools/patches/BUG-041_focus_diagnostics.py` makes the
+  assertion report the control index, id, rectangle, viewport height and outline style;
+  the check itself is unchanged.
+- **Verification:** With the diagnostics, the next full `npm test` passed, exit 0, 507
+  checks, including accessibility 75/75. A recurrence will now name the control. It stays
+  Investigating until it is attributed or repeated full runs stay green.
+- **Fixing commit(s):** Diagnostics only, in the Phase 3l implementation commit.
+
+## BUG-040 — Saved permission Allows cannot be reviewed or revoked individually off-page
+
+- **Severity:** Low (control gap; the default stays Block, and an Allow cannot be used
+  unless its exact top/requesting origins are live)
+- **Status:** Open
+- **Discovered:** 2026-10-11, Claude Code session 20 code review of incoming `152c9dc`
+- **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; `152c9dc`
+- **Reproduction:** Allow Camera for an embedded origin, such as a video widget on page A.
+  Later the widget is removed or page A is no longer open. Open Site permissions on any page.
+- **Expected:** The owner can see which origin pairs hold an Allow and revoke one of
+  them without visiting the page that embedded it (AGENTS: origin-specific controls).
+- **Actual/evidence:** `src/ui/permissions.ts` offers only `p.origins` (live frames of
+  the active page). The status shows only `N allowed choice(s) in this profile`.
+  `PermissionController.set()` refuses origins that are not live
+  (`Permission page changed`). The only off-page route is **Block all permissions in
+  this profile**, which removes every grant. Found by code reading; no runtime failure
+  reproduced (the behavior is deterministic from the checks above).
+- **Affected files:** `src/ui/permissions.ts`, `src/main/permissions.ts`, `src/main/browser-shell.ts`.
+- **Root cause:** Revocation is bound to live-frame validation, which is correct for
+  granting but unnecessary for revoking.
+- **Fix:** Pending. Proposed: a bounded, plain-text list of saved Allows with per-entry
+  Block that needs no live frame. Granting still requires the live page.
+- **Verification:** Pending.
+- **Fixing commit(s):** Pending.
+
 ## BUG-038 — New-tab Shield notice misstates list origin and offers absent list controls
 
 - **Severity:** Low (truthfulness of protection text; blocking unaffected)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, Claude Code session 20 review of incoming `152c9dc`
 - **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; clean `152c9dc`
 - **Reproduction:** (a) Normal window: check for list updates so that EasyList is downloaded,
@@ -47,12 +107,13 @@ Next free ID BUG-038.
 - **Verification:** Red regressions are recorded above. After the fix, `npm run test:updates`
   passes 5/5 and `npm run test:private` passes 12/12. `npm run test:shell` (26/26) and
   `npm run test:accessibility` (75/75) also pass. Typecheck, lint and build pass.
-- **Fixing commit(s):** Pending (recorded in the next docs commit).
+  The final full `npm test` passes, exit 0, 507 checks.
+- **Fixing commit(s):** `f09d054` (`fix: BUG-038/039 truthful Shield notice and refused-command controls`).
 
 ## BUG-039 — Refused trusted-UI command leaves the unapplied choice displayed
 
 - **Severity:** Medium (a control can show Allow while Block is in force, or the reverse)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, Claude Code session 20 review of incoming `152c9dc`
 - **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; clean `152c9dc`
 - **Reproduction:** Fill a normal profile with the 500 allowed permission choices it can
@@ -73,8 +134,10 @@ Next free ID BUG-038.
   `tools/patches/BUG-038-039_ui_truth.py`.
 - **Verification:** After the fix, `npm run test:permissions` passes 11/11, including the new
   refused-choice regression (control shows `block`, message kept, store unchanged).
-  Shell 26/26, accessibility 75/75, typecheck, lint and build pass.
-- **Fixing commit(s):** Pending (recorded in the next docs commit).
+  Shell 26/26, accessibility 75/75, typecheck, lint and build pass. The new Filter lists
+  refusals exercise the same path (`npm run test:lists` 8/8). The final full `npm test`
+  passes, exit 0, 507 checks.
+- **Fixing commit(s):** `f09d054` (`fix: BUG-038/039 truthful Shield notice and refused-command controls`).
 
 ## BUG-034 — Permission UI module missing from trusted asset allowlist
 

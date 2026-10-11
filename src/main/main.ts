@@ -6,7 +6,7 @@ import { BookmarkStore } from './bookmarks';
 import { BrowserWindows } from './browser-windows';
 import { HistoryStore } from './history';
 import { SessionStore } from './session-restore';
-import { applyShieldPreferences, PreferenceStore } from './preferences';
+import { applyEngineSet, applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { installCosmeticIpc } from './shield/cosmetics';
 import { FilterCache } from './shield/filter-cache';
@@ -43,15 +43,17 @@ async function main(): Promise<void> {
   // Bundled or previously downloaded, hash-verified lists; no network at startup.
   // A failure needs an explicit choice (default: quit).
   const cacheDir = path.join(app.getPath('userData'), 'filters');
+  // Normal-profile preferences load before Shield, so turned-off lists are never parsed,
+  // and apply before any window or navigation.
+  const preferences = PreferenceStore.open(app.getPath('userData'));
   const startup = await initializeShield(root, (error) => dialog.showMessageBoxSync({
     type: 'error', title: 'VOID HORIZON', message: 'Horizon Shield could not load its filter lists.',
     detail: `${error}\n\nIf you continue, ads and trackers will not be blocked in this session.`,
     buttons: ['Quit', 'Browse without protection'], defaultId: 0, cancelId: 0, noLink: true,
-  }) === 1, { cacheDir });
+  }) === 1, { cacheDir, disabled: preferences.values.disabledLists });
   if (!startup) { app.quit(); return; }
   installCosmeticIpc(isWebsiteTab);
-  // Normal-profile preferences load and apply before any window or navigation.
-  const preferences = PreferenceStore.open(app.getPath('userData'));
+  if (startup.selectionNotice) preferences.addNote(startup.selectionNotice);
   // Bookmarks and history belong to the normal profile only.
   const library = { bookmarks: BookmarkStore.open(app.getPath('userData')), history: HistoryStore.open(app.getPath('userData')) };
   const savedSession = SessionStore.open(app.getPath('userData'));
@@ -65,7 +67,8 @@ async function main(): Promise<void> {
     cache: new FilterCache(cacheDir), transport: electronTransport(session.fromPartition('horizon-list-updates')),
     records: startup.records, bundled: startup.bundled, updatedAt: startup.updatedAt,
     available: startup.status.state === 'active', startupNotice: startup.cacheNotice, strictError: startup.strictError,
-    apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => windows?.refreshNormal(),
+    disabled: startup.disabled, saveSelection: (disabled) => { preferences.update({ disabledLists: disabled }); },
+    apply: (set) => applyEngineSet(profile.pipeline, preferences, set), onChange: () => windows?.refreshNormal(),
   });
   const schedule = new FilterSchedule(updater, ScheduleStore.open(cacheDir), preferences.values.autoUpdateLists, () => windows?.refreshNormal());
   const suspend = (): void => schedule.suspend(); const resume = (): void => schedule.resume();

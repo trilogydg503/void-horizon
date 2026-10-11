@@ -55,6 +55,8 @@ tracker blocking (**Horizon Shield**).
 - Balanced/Strict selection in the Shield panel: default Balanced uses EasyList +
   EasyPrivacy; Strict adds Fanboy's Annoyance List. It applies to every window of the
   profile, preserves explicit site exceptions and never automatically reloads media.
+- Filter lists in the Shield panel: per-list on/off with purpose, version, bundled/downloaded
+  origin, approved source, license and attribution; at least one ads/tracker list stays on
 - Saved preferences for the normal profile: search provider, Shield mode and site
   exceptions are restored before the first page loads (see "Saved preferences")
 - Normal-profile bookmarks/history and recoverable tab order, titles and selection.
@@ -130,6 +132,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
+| `npm run test:lists` | Native Filter lists choices: provenance text, keyboard off/on, server-observed effect, refusals (last ads/tracker list, unknown names, closed panel, private windows), no download of lists that are off, Strict follow-up, audio continuity, restart before the first request and minimum-size controls, after a build |
 | `npm run test:permissions` | Native camera/microphone requests with synthetic devices, checks/notification requests, embedded/popup scopes, revocation, normal storage, private cleanup, IPC refusals, Shield/audio and minimum-size keyboard controls; no owner clipboard/location/device access, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
@@ -468,17 +471,20 @@ never read or write these files.
 
 ## Saved preferences
 
-The normal profile saves five explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+The normal profile saves six explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
 the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
-off for, **Ask where to save each file**, and **Check lists automatically (daily)**.
-Nothing is written until you change one of them. They are loaded and applied at
-startup **before the first page loads**, so a restored site exception or Strict mode
-covers the very first request. Changing a choice never reloads a page.
+off for, **Ask where to save each file**, **Check lists automatically (daily)** and the
+**Filter lists** you turned off. Nothing is written until you change one of them. They
+are loaded and applied at startup **before the first page loads**, so a restored site
+exception, Strict mode or list choice covers the very first request. Changing a choice
+never reloads a page.
 
-- The file is versioned (`"schema": 3`), at most 256 KiB and validated field by field.
-  Schema-1/2 files load unchanged with automatic checks off; schema 1 also starts Ask
-  off, while schema 2 preserves its Ask choice. Your next change writes schema 3 and
-  keeps the original as the backup. Older builds treat schema 3 as newer and leave it untouched.
+- The file is versioned (`"schema": 4`), at most 256 KiB and validated field by field.
+  Schema-1/2/3 files load unchanged with every filter list on; schema 1/2 also start
+  automatic checks off, schema 1 starts Ask off, and schema 2 preserves its Ask choice.
+  Your next change writes schema 4 and keeps the original as the backup. Older builds
+  treat schema 4 as newer and leave it untouched. `disabledLists` holds at most eight
+  list names such as `easyprivacy`; anything else is dropped and explained.
   Site entries must be exact registrable-domain keys, such as `bbc.co.uk`; look-alikes,
   paths and other text are dropped. At most 1000 site exceptions are kept.
 - Writes are atomic (temporary file, flush, rename). The previous valid file is kept as
@@ -647,7 +653,8 @@ on one NTFS volume).
   - The normal profile saves exceptions and restores them before the first request
     after a restart. Private profiles have their own, empty exception set that is
     never saved.
-- The new-tab page shows the list date.
+- The new-tab page names each active list with its date and whether it is bundled or
+  downloaded. Private windows say they keep the lists active when they opened.
 - What it does: network blocking cancels matching requests before they are sent
   (including subframes, redirects, WebSockets and service-worker fetches). Cosmetic
   rules hide matching elements in the top-level page with CSS. `$third-party`/`domain=`
@@ -671,8 +678,9 @@ on one NTFS volume).
     named inside a list are never followed, and list content is never run as code.
   - All lists must pass, or nothing changes. New engines are built in a background
     thread (a measured 12–35 ms longest pause on the main thread, against about 550 ms
-    for a foreground parse). They must still block a known ad script and allow ordinary
-    content before they replace anything.
+    for a foreground parse). They must still allow ordinary content and, for each list
+    that is on, block a known request (EasyList: an ad script; EasyPrivacy: a tracking
+    script) before they replace anything. Lists you turned off are not downloaded.
   - The lists are then saved to `%APPDATA%\VOID HORIZON\filters\`
     (`manifest.json` plus hash-named files) and take effect for new requests at once.
     Open pages are **not reloaded**, so playing audio/video continues. Your mode and
@@ -702,6 +710,38 @@ on one NTFS volume).
   `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
   hashes and upstream commits are recorded. No subscriptions from list metadata
   are fetched.
+
+### Filter lists
+
+In a normal window, open **Horizon Shield → Filter lists** (a collapsed section). Each
+approved list has a keyboard-operable checkbox and a plain-text line with its purpose,
+version time (UTC), **bundled** or **downloaded**, approved source URL, license and
+attribution. All lists are on by default.
+
+- **EasyList** (ads) and **EasyPrivacy** (trackers) apply in Balanced and Strict.
+  **Fanboy's Annoyance List** applies only in Strict.
+- At least one ads/tracker list always stays on: the last one's checkbox is disabled
+  and main refuses the change. To browse one site without Shield, use **Turn off for
+  `<site>`** instead.
+- Turning a list off or on rebuilds the engines in a background thread, checks them like
+  an update, then swaps them in. New requests use the change immediately; open pages are
+  **not reloaded**, so playing audio/video continues. The panel shows **Applying list
+  choice…** meanwhile; list checks and choices never overlap.
+- A list that is off is neither used nor downloaded by manual or automatic checks; its
+  stored version is used again when you turn it back on, until the next check.
+- Turning off the annoyance list makes Strict unavailable, with that reason; the
+  profile falls back to Balanced. A saved Strict choice returns when the list is on again.
+- The choice is saved with the normal profile's preferences and applied at startup before
+  the first request; only lists that are on are parsed. A hand-edited file that would turn
+  off every ads/tracker list keeps those lists on and says so.
+- Private windows use the normal profile's list choice as it was when they opened. They
+  show no list controls and cannot change it.
+
+`npm run test:lists` verifies this against a loopback list server and local fixture
+pages: actual server-observed requests before/after each choice, saved choices across a
+restart, refused changes, advancing audio and minimum-size controls. Results:
+`test-results\lists-results.json`; UI capture: `lists-panel.png`.
+
 ### Automatic list checks
 
 In a normal window, open **Horizon Shield** and enable **Check lists automatically
@@ -811,6 +851,29 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Per-list Shield choices (Claude Code, 2026-10-11):
+
+- **Automated PASS:** typecheck, lint and build. New unit cases **9/9**
+  (`test/unit/list-selection.test.ts`). Native `npm run test:lists` **8/8**:
+  - server-observed requests before and after each choice;
+  - keyboard Space toggling, with PCM audio advancing on an unchanged document;
+  - refusals, Strict follow-up and private snapshots;
+  - restart before the first request and minimum-size controls.
+
+  The 640×400 capture was visually inspected.
+- **Final full `npm test`:** PASS, exit 0, **507 checks**: 144 unit, 87 spike /
+  0 INCONCLUSIVE, 26 shell, 5 beforeunload, 12 private, 13 downloads, 12 Strict,
+  5 preferences, 5 updates, 7 scheduled, 8 lists, 11 permissions, 7 library, 9 restore,
+  8 page tools, 13 media, 15 import, 15 Save As, 75 accessibility, 10 inspector,
+  14 HTTPS and 6 instance.
+- **Earlier failing full runs (retained):**
+  - One run stopped at a stale schema-3 expectation in `test:scheduled`; the test was
+    updated for schema 4.
+  - One run had a single accessibility focus-geometry failure at 100% scale (BUG-041,
+    Investigating). It passed in 10 standalone runs and in the final full run.
+- **Bugs:** BUG-038/039 are Verified/Closed (`f09d054`). BUG-040 is Open.
+- **NOT RUN:** packaged Windows and manual screen readers.
 
 Permission-control milestone (Codex, 2026-10-11): typecheck/lint/build PASS; targeted
 permission unit regressions **8/8**, native `npm run test:permissions` **10/10** and

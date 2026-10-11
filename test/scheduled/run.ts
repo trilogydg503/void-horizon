@@ -65,7 +65,7 @@ async function run(): Promise<void> {
     await evaluate(normal.ui.webContents, "document.getElementById('auto-update').focus()");
     normal.ui.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' }); normal.ui.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
     await wait(() => schedule.state.enabled); assert.equal(PreferenceStore.open(DATA).values.autoUpdateLists, true);
-    assert.equal((JSON.parse(fs.readFileSync(path.join(DATA, 'preferences.json'), 'utf8')) as { schema: number }).schema, 3);
+    assert.equal((JSON.parse(fs.readFileSync(path.join(DATA, 'preferences.json'), 'utf8')) as { schema: number }).schema, 4);
     lists.serve('/easylist/easylist.txt', newerList(bundledText(ROOT, 'easylist'), '209912312359', ['||cdn.localhost^*/ordinary.js']));
     clock.advance(STARTUP_GRACE_MS - 1); assert.equal(lists.requests.length, 0); clock.advance(1); assert.equal(updater.state.status, 'checking');
     await settle(); assert.equal(updater.state.status, 'updated', updater.state.detail); assert.equal(lists.requests.length, 3);

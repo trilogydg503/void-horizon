@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-054**
+**Next free ID: BUG-055**
 
 ## Open bug summary
 
@@ -11,6 +11,33 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-053 | Medium | Investigating | YouTube player ad and sponsored card visible with Strict Shield and current downloaded lists |
+
+## BUG-054 — Player-policy sync IPC sends the default reply before the validated result
+
+- **Severity/status:** Low; Verified/Closed (development integration,
+  not a defect shipped in the prior package).
+- **Discovered:** 2026-10-11, player-data continuation from `54e75f3`.
+- **Environment/build:** Windows 11, Electron 44.7.0, uncommitted early player hook.
+- **Reproduction:** New native player regression with the first handshake draft:
+  initialize `event.returnValue = null`, validate the owned origin/session, then
+  assign the eligible boolean. The preload receives null and installs no hook.
+- **Expected/actual:** One validated reply before the first inline script.
+  The first inline script still saw placements and sent the fixture ad selection.
+- **Evidence:** `youtube-player-diagnostic.log` establishes owned top-frame URL,
+  matching real origin and registered preload; `youtube-player-green.log` establishes
+  actual server absence after sending one response. No owner profile/network payload.
+- **Affected files/root cause:** `src/main/shield/cosmetics.ts`. Electron sends the
+  sync reply when returnValue is assigned; a later assignment cannot replace it.
+- **Fix:** Compute a local `boolean | null`, then assign returnValue once in finally.
+  Invalid/detached/unowned/other-origin frames receive null. No bounds or isolation
+  relaxed. Observer subscriptions stay one per contents and dispose on destruction.
+- **Verification:** Red native first-script failure before integration; diagnostic
+  owned origin/preload evidence; final focused 11/11, full source 582/582 and rebuilt
+  package 31/31 PASS. ASAR actually runs the early preload and prevents initial,
+  fetch and text-XHR fixture ad selections; live Off/on and isolation work.
+  Typecheck/lint/build PASS. Logs `youtube-player-full.log`,
+  `youtube-player-packaged.log`, `youtube-player-timing.log` (ignored).
+- **Fixing commit(s):** Pending verified milestone.
 
 ## BUG-053 — YouTube player ad and sponsored card survive Strict protection
 
@@ -43,6 +70,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   extension, profile import or blanket player/media endpoint block. Top-frame IPC,
   network-hook ownership and isolation flags remain unchanged. This does not yet
   resolve the owner's in-player report; the bug stays open.
+  Continuation adds an authored, fixed document-start player-data behavior for owned
+  exact HTTPS www/m.youtube.com top frames while EasyList is enabled and the site is
+  protected. It removes only configurable own ad arrays from recognized player data:
+  initial global, JSON.parse and same-origin player/next Response.json paths. Native
+  JSON responseType XHR, embedded players and server-stitched media remain gaps.
+  No downloaded JavaScript, arbitrary path interpreter or privileged page bridge.
+  Live site/list policy updates preserve audio and affect future data. The screenshot's
+  exact playback/card path is still unestablished; BUG-053 remains Investigating.
 - **Verification:** Incoming full baseline PASS 550/550. Typecheck/lint/build PASS;
   final full source PASS 564/564 (161 unit, 87 spike, 316 other native). YouTube
   fixtures 12/12, CSS-as-data/race units 2/2; rebuilt packages 30/30, including a
@@ -55,6 +90,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   owner-observed sound/picture and pre/mid-roll acceptance NOT RUN.
 - **Fixing commit(s):** First-slice implementation `2a12004`; BUG-053 remains
   Investigating, with no claim of a complete player fix.
+  Player-data continuation: final source 582/582 (168 unit, 87 spike, 327 other native)
+  and rebuilt package 31/31 (5 archive/cookie, 7 production instance, 19 native) PASS.
+  Seven player policy/data units and eleven native player cases cover first-inline
+  timing, actual ad-selection absence, native responses, site/list policy, popup,
+  private, restore, SPA and audio. Original source baseline 564/564 also passed.
 
 ## Earlier verification records
 

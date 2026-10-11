@@ -22,6 +22,8 @@ import { FixtureServer } from '../fixtures/server';
 import { disableNativeOcclusionForTests } from '../harness';
 import { verifyPrivateStorage } from './private-storage';
 import { verifyPackagedFrameCosmetics } from './frame-cosmetics';
+import { verifyPackagedPlayer } from './player';
+import { PlayerFixture } from '../fixtures/youtube-player';
 
 const ROOT = path.join(__dirname, '../../..');
 const DATA = process.argv.find((arg) => arg.startsWith('--fixture-dir='))?.slice(14) ?? '';
@@ -58,7 +60,8 @@ async function run(): Promise<void> {
   const parsed = await parseOffThread([['||ads.localhost^']], 10000);
   assert.equal(parsed.length, 1); assert.ok(parsed[0]!.length > 0);
   pass('production filter parser worker executes inside the package');
-  installCosmeticIpc(isWebsiteTab);
+  const playerFixture = new PlayerFixture(); await playerFixture.start();
+  installCosmeticIpc(isWebsiteTab, [playerFixture.origin()]);
   const profile = createNormalProfile(initialized.shield, 'persist:packaged-native', app.getPath('userData'));
   profile.pipeline.configureModes(initialized.status, initialized.strict);
   const shell = new BrowserShell(ROOT, profile, initialized.status);
@@ -217,6 +220,10 @@ async function run(): Promise<void> {
     assert.equal(downloadRows().find((row) => row.id === interrupted.id)!.retryPending, false);
     pass('packaged HTTP Retry button sends a second server-observed request and completes at a collision-safe path');
 
+    stage = 'packaged early player hook';
+    await verifyPackagedPlayer(ROOT, initialized, playerFixture);
+    pass('ASAR early player hook prevents server-observed initial/fetch/text-XHR ad selections; live Off/on, content APIs and isolation hold');
+
     stage = 'packaged frame cosmetics';
     await verifyPackagedFrameCosmetics(ROOT, initialized);
     pass('packaged YouTube-rule frame CSS works under restrictive style CSP; exception restores it, controls/isolation and first-request blocking hold');
@@ -235,7 +242,7 @@ async function run(): Promise<void> {
     await verifyPrivateStorage(ROOT, shell, privateShell, fixture, pass);
     pass('packaged private session honors cookie blocking and clears cookies on disposal');
     shell.window.close(); await wait(() => shell.window.isDestroyed());
-  } finally { await fixture.stop(); await cookies.stop(); server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
+  } finally { await playerFixture.stop(); await fixture.stop(); await cookies.stop(); server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
   fs.writeFileSync(path.join(DATA, 'native-results.json'), JSON.stringify({ results, passed: results.length, defaultProfile, versions: process.versions }, null, 2));
 }
 const timer = setTimeout(() => { console.error(`Packaged native timeout: ${stage}`); app.exit(1); }, 90000);

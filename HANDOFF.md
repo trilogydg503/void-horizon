@@ -1,5 +1,91 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: early player-data behavior and BUG-054 sync-reply repair
+
+- Branch `main`, incoming `54e75f3`, initially clean. No owner edits; the supplied
+  phase prompt remains unchanged; screenshot was not copied into the repo. Local identity verified
+  from the actual repository. Implementation hash is recorded in the ensuing
+  final evidence commit, separately from this milestone. Nothing pushed.
+- Added authored `shield/youtube-preload.ts` and `youtube-policy.ts`. The existing
+  `cosmetics.ts` installer owns one read-only sync policy channel: registered website
+  top frame, real origin equals URL origin, exact HTTPS www/m.youtube.com, protected
+  session, active EasyList, top-site exception. Nonqualifying frames get null; the
+  production entry adds no fixture origins. Only main test bootstraps can supply
+  explicitly bounded HTTP `.localhost` origins. No new privileged page app API.
+- The sandboxed preload's fixed function runs via experimental
+  `contextBridge.executeInMainWorld` before inline page scripts. It supports initial
+  ytInitialPlayerResponse, recognized JSON.parse objects and exact same-origin
+  player/next Response.json. Only own configurable ad arrays are removed from
+  recognizable player schemas, one wrapper/at most 32 array entries, no deep paths,
+  logging or downloaded code. Native Response objects/status/headers/body and JSON
+  arguments/revivers/errors remain native. Text-XHR JSON.parse is covered; native
+  responseType=json XHR, embedded players, unknown shapes and stitched media are not.
+- `SiteExceptions` now provides change observers. The isolated preload holds the
+  unprivileged returned toggle privately; main sends booleans on mode/list/exception
+  changes. EasyList/site Off stops future pruning, rollback/on resumes; no reload,
+  play/pause, speed/seek/Skip or polling. Subscribers are one pair per contents and
+  removed on destruction; private sessions stay independent. Deleted prior data
+  cannot be reconstructed, so explicit Reload is needed for already-consumed data.
+- **BUG-054 Verified/Closed:** the first sync handler draft assigned null before
+  validating, which immediately sent the reply and prevented activation. Native
+  diagnostics established matching owned URL/origin and registered preload. The
+  fix computes reply locally and assigns once in finally. Red first-inline failure,
+  green actual fixture ad-selection absence and native ASAR execution are recorded.
+  BUG-053 remains **Investigating**: real pre/mid-roll and screenshot card acceptance
+  are not established. BUG-021 upstream/Blocked and BUG-041 Fixed — awaiting
+  verification remain unchanged. Next **BUG-055**.
+- Exact automated verification on Windows 11 / Node 24.19.0 / Electron 44.7.0:
+  - Incoming typecheck/lint/build PASS; full baseline `npm test` **564/564** PASS,
+    log `test-results/youtube-player-baseline.log`.
+  - Timing spike: standalone compile with TypeScript `--ignoreConfig` into ignored
+    scratch, then Electron: PASS (`youtube-player-timing.log`). Current equivalent
+    command after build: `node node_modules/electron/cli.js out/test/youtube/timing.js`.
+    Proves first nonce-script timing, private returned toggle and no Node/IPC globals.
+  - `npm run test:youtube-player`: **11/11** PASS. Initial/fetch/text-XHR selections
+    never reach the fixture ad-slot route; Off/unowned/embedded/other-origin controls
+    do. Includes real Response metadata, captions, live modes/list/Off, cold Off,
+    native clicked popup, dormant restore, SPA and advancing background audio.
+  - Final `npm test *> test-results/youtube-player-full.log`: exit 0, **582/582**
+    (168 unit, 87 spike / 0 inconclusive, 327 other native including 11 player).
+    Seven new units cover exact origins, bounded data, frozen/accessor/cyclic objects,
+    revivers/errors, response scope/resolution and exception-observer disposal.
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS; build repeated after
+    source-comment clarification. Python anchor patches rerun idempotently; diff check PASS.
+  - Both `node scripts/package-windows.mjs` and `--fixture`: PASS. Old stopped outputs
+    preserved in `release/before-player-2026-10-11-0.0.1` and `...-fixture`, with
+    absolute workspace-path and running-process guards before moving.
+  - `npm run test:packaged *> test-results/youtube-player-packaged.log`: exit 0,
+    **31/31** (5 archive/cookie, 7 production instance, 19 native). Fifteen production
+    modules byte-match source, including policy/preload/exception code. Native ASAR
+    early data hook, Off/on, frame CSS, private cleanup, audio and download gates PASS.
+- Interim verification failures retained: fixture compile lacked the second explicit
+  policy argument before the red signature patch; standalone tsc needed ignoreConfig;
+  generated scratch JS confused lint and was removed by exact owned-file paths.
+  Prototype sync-reply failure is BUG-054. Popup Enter never delivered a page click;
+  final native mouse test uses actual hit-tested bounds and retries only absent clicks,
+  then asserts exactly one click. None of these failed attempts count as PASS.
+- Live signed-out structural probe after the change at 22:36 UTC: actual HTTPS player,
+  paused readyState 4 video, no sampled ad elements. Exit 0/private storage cleared.
+  **INCONCLUSIVE** for pre/mid-roll prevention; no user-started playback. Evidence
+  `test-results/youtube-player-live.log`, latest `youtube-live-structure.json`.
+  Signed-in/out owner-observed sound/picture, pre/mid-roll opportunities and same-
+  account/video/network/time Brave comparison **NOT RUN**. No daily-driver claim.
+- Safety: only disposable TEMP fixture/private profiles, synthetic data and ignored
+  logs. No owner login automation/profile import, cookies/account/body capture,
+  Downloads/Desktop/system proxy/DNS/certificate change or publication. New behavior
+  is authored locally; no copied GPL source body, added dependency/filter source or
+  new bundle license. Chromium/engine/lockfile unchanged. Production package remains
+  `release/0.0.1/VOID HORIZON-win32-x64/VOID HORIZON.exe`; keep its complete folder.
+- Next: owner closes an old build and tests the screenshot video signed in, Strict
+  + EasyList on, then repeats in Private + with actual sound/picture and background
+  playback. Record ad opportunities as observed/INCONCLUSIVE, not counter proof.
+  Inspect only minimal isolated structural evidence for the sponsored card if it
+  remains. If playback breaks, use explicit YouTube site Off for future data and an
+  explicit Reload; never silently disable global protection or auto-reload audio.
+  Do not close BUG-053 from fixture passes/no-ad samples. Next code slice, if evidence
+  warrants it: native JSON-XHR or unsupported player shape handling with the same
+  bounded data, licensing, origin and media gates; no broad media/API blocks.
+
 ## 2026-10-11 — Codex: YouTube first slice; frame CSS and rule evidence
 
 - Branch `main`, incoming `e70d73b`. Initial owner work: untracked

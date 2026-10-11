@@ -1,8 +1,62 @@
-# YouTube ads — first implementation slice, 2026-10-11
+# YouTube ads — frame CSS and early player-data support, 2026-10-11
 
 This follows the owner's [phase prompt](PHASE-YOUTUBE-ADS.md). It establishes
 rule evidence, adds hostname CSS inside owned web frames, and adds deterministic
-YouTube cases. **In-player pre-roll/mid-roll blocking remains unresolved (BUG-053).**
+YouTube cases. The continuation adds a fixed early player-data behavior that prevents
+supported fixture ad selections. **Real YouTube pre-roll/mid-roll acceptance remains
+unresolved (BUG-053); the owner's exact sponsored-card path is still unknown.**
+
+## Early player-data continuation
+
+`shield/youtube-preload.ts` installs one authored, self-contained page-world function
+through Electron's experimental `contextBridge.executeInMainWorld`. A synchronous
+read-only policy handshake precedes page scripts. Main validates registered website
+ownership, top-frame URL **and real origin**, exact HTTPS `www.youtube.com` or
+`m.youtube.com`, protected session, enabled EasyList and the top-site exception.
+It returns only a boolean or null, exactly once. Explicit fixture-bootstrap origins
+must be HTTP on `.localhost`; the production entry supplies none. There is no
+production flag, downloaded script body/path parameter or page-accessible app API.
+
+Supported data paths are initial `ytInitialPlayerResponse`, objects returned by
+`JSON.parse`, and `Response.json()` from exact same-origin `/youtubei/v1/player`
+or `/youtubei/v1/next` endpoints. Text-mode XHR followed by `JSON.parse` is covered.
+Recognizable player objects need an own data `videoDetails.videoId` with the normal
+11-character shape and an own data `playabilityStatus.status`. Only configurable
+own **array** fields `adPlacements`, `playerAds` and `adSlots` are removed. The same
+check applies to one `playerResponse` wrapper and arrays of at most 32 such entries.
+There is no recursive/wildcard walk, accessor invocation, object serialization or
+payload logging. Frozen/accessor/unrecognized data remains usable; legitimate
+streams, captions, video details and playability errors stay intact.
+
+`JSON.parse` preserves arguments, revivers and native exceptions. The Response hook
+uses the real response's URL and does not replace fetch/Response, clone or reread its
+body, alter headers/status, forge responses or broaden endpoint blocks. Pruning is
+checked when data resolves. Native JSON-responseType XHR, nonstandard player shapes,
+embedded players, other clients, anti-blocker changes and server-stitched ads remain
+gaps. Page code can overwrite the hooks: no adversarial resilience is claimed.
+
+The returned state function is held by the isolated preload, with no persistent
+window control or privileged closure in the page. Main sends booleans on mode/list
+and site-exception changes. Site Off/EasyList off disables future pruning immediately;
+re-enabling/rollback enables it again. Existing deleted data cannot be reconstructed;
+use an explicit reload for already-consumed decisions. No browser-induced reload,
+seek, speed change, Skip click, play/pause or polling is introduced. One subscription
+pair per contents is removed at destruction; private choices/cleanup remain scoped.
+
+The timing spike proved the operation precedes the first nonce-protected inline
+script under the current sandbox flags. The first production handshake draft replied
+null too early (BUG-054): assigning `returnValue` sends the sync response immediately.
+The corrected handler computes its answer first and sends once in finally. The native
+regression was red on the prior integration and now prevents actual fixture ad-slot
+requests from initial/fetch/text-XHR decisions. Those are **data-selection prevention**,
+separate from network cancellations and cosmetic hiding; existing Shield counters
+continue to count only network-rule blocks.
+
+The behavior is authored locally after reviewing upstream pruning semantics; no GPL
+source body, resources or new filters/dependencies are copied/bundled. The broader
+GPL uBlock implementations are research references, not shipped code. General
+downloaded `##+js` execution remains disabled. Run `test:youtube-player`, the timing
+spike and real-site acceptance again after Electron upgrades; the API is experimental.
 
 ## Evidence and diagnosis
 
@@ -72,7 +126,7 @@ Constructed stylesheets are described in [CSSOM](https://drafts.csswg.org/cssom/
 | Existing pipeline + native CSS | Implemented for the supported first slice; same rules/sessions/exception model |
 | Generic store extension | Rejected as the default: Electron supports only part of Chrome APIs, unpacked loading and persistent sessions; private sessions would lose coverage |
 | Broad execution of Ghostery scriptlet bodies | Rejected: no YouTube rules in the approved set and no resources are loaded; accepting downloaded code is outside the trust boundary |
-| Small reviewed player-data behaviors | Next investigation: JSON pruning and narrowly scoped fetch/XHR JSON response pruning; must operate before the relevant page code and preserve legitimate data/media |
+| Small reviewed player-data behaviors | Implemented first subset: initial/global/JSON.parse and exact-endpoint Response.json; embedded and native JSON-XHR paths remain gaps |
 | Player endpoint/media blanket blocks or Skip/speed loops | Rejected: breakage/audio risk and no reliable prevention evidence |
 
 [Electron's extension contract](https://www.electronjs.org/docs/latest/api/extensions)
@@ -94,11 +148,25 @@ Investigate its document-start timing in the top-frame sandboxed preload, then
 model only reviewed pruning paths and endpoint conditions as bounded data. The
 current after-load frame CSS hook is too late for initial inline player decisions.
 Its successful CSS tests do not establish that an early player-data hook will work.
+The continuation's separate native timing/player tests now establish the supported
+early path on Electron 44.7.0; they still do not establish real YouTube ad prevention.
 
 This slice authors only local integration code and reuses unchanged licensed list
 bytes/dependencies. No new third-party code/rules, dependency or license is introduced.
 
 ## Reproduction and verification
+
+Continuation verification: typecheck/lint/build PASS; full source **582/582**
+(168 unit, 87 spike with no inconclusive, 327 other native), player-native **11/11**,
+and rebuilt Windows packages **31/31** PASS. ASAR validation actually executes the
+production early preload and checks initial/fetch/text-XHR server absence and live
+Off/on; fifteen production modules byte-match compiled source. The timing spike
+also passed under sandbox/CSP. Results: `youtube-player-full.log`,
+`youtube-player-packaged.log`, `youtube-player-timing.log`, `youtube-player-results.json`.
+BUG-054's development sync-reply defect is closed; BUG-053 real-site acceptance stays open.
+The continuation's signed-out probe at 22:36 UTC also loaded a paused readyState 4
+video with no sampled ad elements. It is INCONCLUSIVE for real ads; no playback was
+started and no signed-in account/network payload was captured.
 
 ```powershell
 cd "C:\Void Horizon"
@@ -106,7 +174,10 @@ npm run build
 node tools/youtube-audit.mjs
 node tools/youtube-audit.mjs --latest
 npm run test:youtube
+npm run test:youtube-player
 node --test out/test/unit/frame-css.test.js
+node --test out/test/unit/youtube-player.test.js
+node node_modules/electron/cli.js out/test/youtube/timing.js
 ```
 
 The native fixture uses real bundled rules, translating only YouTube hostnames to

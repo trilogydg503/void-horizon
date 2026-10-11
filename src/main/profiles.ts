@@ -1,4 +1,5 @@
 import { session as electronSession, webContents, type Session } from 'electron';
+import path from 'node:path';
 import { PermissionController } from './permissions';
 import { PermissionStore } from './permission-store';
 import { DownloadManager } from './downloads';
@@ -73,6 +74,7 @@ function protect(kind: ProfileKind, partition: string, shield: HorizonShield, pe
   const permissions = new PermissionController(session, PermissionStore.open(kind === 'normal' ? permissionDirectory : undefined));
   const pipeline = PolicyPipeline.install(session, shield);
   session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH });
+  session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/youtube-preload.js') });
   const profile: BrowsingProfile = { kind, partition, session, pipeline, permissions, downloads: DownloadManager.install(session, kind) };
   protectedProfiles.add(profile);
   return profile;

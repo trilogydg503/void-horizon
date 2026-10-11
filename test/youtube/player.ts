@@ -1,0 +1,147 @@
+/** Actual document-start player-data prevention, with raw fixture-server negative controls. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { app, WebContentsView, type WebContents } from 'electron';
+import { BrowserShell } from '../../src/main/browser-shell';
+import { applyAppHardening } from '../../src/main/hardening';
+import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
+import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { initializeShield } from '../../src/main/shield/startup';
+import { HorizonShield } from '../../src/main/shield/shield';
+import { isWebsiteTab, WEBSITE_WEB_PREFERENCES, type Tab } from '../../src/main/tabs';
+import { registerUiScheme } from '../../src/main/ui-protocol';
+import { disableNativeOcclusionForTests } from '../harness';
+import { FixtureServer } from '../fixtures/server';
+import { PlayerFixture } from '../fixtures/youtube-player';
+
+const ROOT = path.join(__dirname, '../../..');
+applyAppHardening(); disableNativeOcclusionForTests(); registerUiScheme();
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-player-')));
+app.on('window-all-closed', () => undefined);
+const results: string[] = [];
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+async function wait(check: () => boolean | Promise<boolean>): Promise<void> {
+  const end = Date.now() + 10_000;
+  while (Date.now() < end) { if (await check()) return; await delay(40); }
+  throw new Error('Player fixture wait timed out');
+}
+async function js<T>(contents: WebContents, code: string): Promise<T> { return await contents.executeJavaScript(code) as T; }
+function pass(name: string): void { results.push(name); console.log(`PASS [player] ${name}`); }
+
+async function run(): Promise<void> {
+  await app.whenReady();
+  const fixture = new PlayerFixture(); await fixture.start();
+  const audio = new FixtureServer(); await audio.start();
+  // Explicit test-bootstrap loopback policy, never a command-line production bypass.
+  installCosmeticIpc(isWebsiteTab, [fixture.origin()]);
+  const startup = await initializeShield(ROOT, () => assert.fail('bundled protection required'));
+  assert.ok(startup?.strict);
+  const make = (strict: boolean, ads = true): HorizonShield => HorizonShield.fromLists(startup.records
+    .filter((record) => (strict || !record.strictOnly) && (ads || record.name !== 'easylist'))
+    .map((record) => ({ name: record.title, text: record.text.replaceAll('||youtube.com/', '||youtube.localhost^*/').replaceAll('youtube.com', 'youtube.localhost') })));
+  const balanced = make(false), strict = make(true), disabled = make(false, false);
+  const normal = createNormalProfile(balanced, 'persist:player-fixture');
+  normal.pipeline.configureModes(startup.status, { shield: strict, status: startup.strict.status });
+  const privateProfile = createPrivateProfile(balanced); normal.pipeline.copyProtectionTo(privateProfile.pipeline);
+  const shell = new BrowserShell(ROOT, normal, startup.status), privateShell = new BrowserShell(ROOT, privateProfile, startup.status);
+  const load = async (owner: BrowserShell, token: string, tab = owner.tabs.active!): Promise<Tab> => {
+    await owner.tabs.navigate(tab, `${fixture.origin()}/watch?t=${token}`);
+    await wait(async () => !tab.contents.isLoading() && await js<boolean>(tab.contents, 'window.done===true')); await delay(200); return tab;
+  };
+  try {
+    await shell.open(); await privateShell.open();
+    for (const [owner, mode, token] of [[shell, 'balanced', 'normal'], [shell, 'strict', 'strict'], [privateShell, 'balanced', 'private'], [privateShell, 'strict', 'private-strict']] as const) {
+      owner.tabs.active!.profile.pipeline.setMode(mode);
+      const tab = await load(owner, token);
+      assert.equal(await js(tab.contents, 'window.firstHasAd'), false, 'hook must precede the first inline script');
+      for (const phase of ['initial', 'fetch', 'xhr']) assert.equal(fixture.seen(`${token}-${phase}`), false);
+      assert.ok(fixture.seen(`${token}-fetch`, '/video-control'));
+      assert.equal(fixture.seen(token, '/youtubei/v1/player/ad_break'), false);
+      // Embedded frames retain isolation and network/CSS, but deliberately have no player hook.
+      assert.ok(fixture.seen(`${token}-frame-initial`));
+      assert.equal(await js(tab.contents, "getComputedStyle(document.getElementById('sponsor')).display"), 'none');
+      assert.deepEqual(await js(tab.contents, '[typeof require,typeof process,typeof ipcRenderer,typeof window.horizon]'), ['undefined','undefined','undefined','undefined']);
+      pass(`${token}: initial/fetch/text-XHR ad decisions prevent actual slot requests; legitimate content, CSS and network protection remain`);
+    }
+    const tab = shell.tabs.active!;
+    const fetchResult = await js<{ hasAd: boolean; status: number; header: string; bodyUsed: boolean; legitimate: string; caption: string }>(tab.contents, "window.decide('/youtubei/v1/player','preserve')");
+    assert.deepEqual(fetchResult, { hasAd: false, status: 200, header: 'application/json', bodyUsed: true, legitimate: 'legitimate', caption: 'caption' });
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/unrelated','unrelated')")).hasAd, true);
+    assert.ok(fixture.seen('unrelated'));
+    pass('Response metadata/body consumption/captions remain real; unrelated JSON endpoints are untouched');
+    normal.pipeline.exceptions.set('youtube.localhost', true);
+    await load(shell, 'cold-off'); assert.equal(await js(tab.contents, 'window.firstHasAd'), true);
+    assert.ok(fixture.seen('cold-off-initial')); assert.ok(fixture.seen('cold-off-fetch')); assert.ok(fixture.seen('cold-off-xhr'));
+    normal.pipeline.exceptions.set('youtube.localhost', false); await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','cold-on')")).hasAd, false);
+    pass('cold site Off retains initial/fetch/text-XHR ad decisions; enabling resumes future pruning without reload');
+    await js(tab.contents, `document.body.insertAdjacentHTML('beforeend', '<audio id="tone" loop src="${audio.origin('cdn')}/tone.wav"></audio>'); true`);
+    await tab.contents.executeJavaScript("document.getElementById('tone').play()", true); await wait(() => tab.contents.isCurrentlyAudible());
+    const marker = await js<number>(tab.contents, 'window.pageMarker'), before = await js<number>(tab.contents, "document.getElementById('tone').currentTime");
+    normal.pipeline.exceptions.set('youtube.localhost', true); await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','off-live')")).hasAd, true); assert.ok(fixture.seen('off-live'));
+    normal.pipeline.exceptions.set('youtube.localhost', false); await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','on-live')")).hasAd, false); assert.equal(fixture.seen('on-live'), false);
+    normal.pipeline.replaceEngines({ shield: disabled, status: startup.status }); await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','list-off')")).hasAd, true);
+    normal.pipeline.replaceEngines({ shield: balanced, status: startup.status }, { shield: strict, status: startup.strict.status }); await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','rollback')")).hasAd, false);
+    normal.pipeline.setMode('strict'); normal.pipeline.setMode('balanced'); await delay(100);
+    await js(tab.contents, "history.pushState({},'', '/watch?t=spa');window.ytInitialPlayerResponse=window.makePlayer();true");
+    assert.equal(await js(tab.contents, "Object.hasOwn(window.ytInitialPlayerResponse,'adPlacements')"), false);
+    assert.equal(await js(tab.contents, 'window.pageMarker'), marker); assert.equal(tab.contents.isCurrentlyAudible(), true);
+    assert.ok(await js<number>(tab.contents, "document.getElementById('tone').currentTime") > before);
+    pass('live Off/on, EasyList disable/rollback, modes and SPA player assignments change future decisions without interrupting audio or reloading');
+    shell.window.focus(); tab.contents.focus();
+    const point = await js<{ x: number; y: number }>(tab.contents, "(()=>{const r=document.getElementById('pop').getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()");
+    await wait(async () => tab.view.getVisible() && await js<boolean>(tab.contents, `document.elementFromPoint(${point.x},${point.y})?.id==='pop'`));
+    const beforePopup = shell.tabs.all.length;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      tab.contents.sendInputEvent({ type: 'mouseDown', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+      tab.contents.sendInputEvent({ type: 'mouseUp', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+      await delay(300);
+      if (await js<number>(tab.contents, 'window.popupClicks') > 0) break;
+    }
+    assert.equal(await js(tab.contents, 'window.popupClicks'), 1, 'exactly one real page click must arrive');
+    await wait(() => shell.tabs.all.length > beforePopup);
+    const popup = shell.tabs.active!;
+    await wait(async () => !popup.contents.isLoading() && await js<boolean>(popup.contents, 'window.done===true'));
+    assert.equal(await js(popup.contents, 'window.firstHasAd'), false); assert.equal(fixture.seen('popup-initial'), false);
+    assert.equal(popup.openerId, tab.id); assert.equal(tab.contents.isCurrentlyAudible(), true);
+    await shell.tabs.closeTab(popup.id); shell.tabs.activate(tab.id);
+    pass('native user-initiated popup receives the same early player protection before first scripts and preserves opener audio');
+    const saved = shell.tabs.createTab(normal, { activate: false, restore: { url: `${fixture.origin()}/watch?t=restore`, title: 'Player fixture' } });
+    assert.equal(fixture.seen('restore', '/youtubei/v1/player'), false); shell.tabs.activate(saved.id);
+    await wait(async () => !saved.contents.isLoading() && await js<boolean>(saved.contents, 'window.done===true'));
+    assert.equal(await js(saved.contents, 'window.firstHasAd'), false); assert.equal(fixture.seen('restore-initial'), false);
+    shell.tabs.activate(tab.id); assert.equal(tab.contents.isCurrentlyAudible(), true);
+    await shell.tabs.closeTab(saved.id);
+    pass('dormant restored tabs install the early policy before first scripts; background audio continues across activation/close');
+    const unowned = new WebContentsView({ webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: normal.session } });
+    try {
+      await unowned.webContents.loadURL(`${fixture.origin()}/watch?t=unowned`); await delay(200);
+      assert.equal(await js(unowned.webContents, 'window.firstHasAd'), true); assert.ok(fixture.seen('unowned-initial'));
+    } finally { unowned.webContents.close(); }
+    const other = shell.tabs.createTab(normal); await shell.tabs.navigate(other, `${fixture.origin('other.localhost')}/watch?t=other`); await delay(300);
+    assert.equal(await js(other.contents, 'window.firstHasAd'), true); assert.ok(fixture.seen('other-initial'));
+    pass('unowned contents, embedded and other-origin pages cannot acquire the fixed player hook');
+    await shell.tabs.closeTab(other.id); shell.tabs.activate(tab.id);
+    tab.contents.stop(); assert.equal(tab.contents.isCurrentlyAudible(), true);
+    await tab.contents.executeJavaScript("document.getElementById('tone').pause();true"); await wait(() => !tab.contents.isCurrentlyAudible());
+    await tab.contents.executeJavaScript("document.getElementById('tone').play()", true); await wait(() => tab.contents.isCurrentlyAudible());
+    await shell.tabs.closeTab(tab.id); assert.equal(tab.contents.isDestroyed(), true);
+    pass('Stop/pause/play/close retain media control and destroy playback with the document');
+  } catch (error: unknown) { console.error('Player fixture failure:', error); throw error; } finally {
+    for (const owner of [shell, privateShell]) {
+      const contents = owner.tabs.all.map((tab) => tab.contents), ui = owner.ui.webContents;
+      owner.window.destroy(); await wait(() => ui.isDestroyed() && contents.every((item) => item.isDestroyed()));
+    }
+    await disposePrivateProfile(privateProfile); await fixture.stop(); await audio.stop();
+  }
+  fs.writeFileSync(path.join(ROOT, 'test-results/youtube-player-results.json'), JSON.stringify({ passed: results.length, results }, null, 2));
+  console.log(`Player fixture summary: ${results.length} PASS`); app.exit(0);
+}
+const timer = setTimeout(() => app.exit(1), 90_000);
+void run().catch((error: unknown) => { clearTimeout(timer); console.error(error); app.exit(1); });

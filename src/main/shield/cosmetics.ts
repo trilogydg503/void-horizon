@@ -1,4 +1,5 @@
-import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { isPlayerOrigin } from './youtube-policy';
 import { isWebUrl } from '../navigation-policy';
 import { COSMETIC_CHANNELS } from './ghostery';
 import { PolicyPipeline } from './pipeline';
@@ -11,20 +12,48 @@ const MAX_FEATURE_LENGTH = 1024;
 let installed = false;
 
 /**
- * Install the single, global handler pair for Ghostery's cosmetic preload.
+ * Install Ghostery's cosmetic handlers and the fixed early player's read-only policy gate.
  *
  * Unlike `ElectronBlocker.enableBlockingInSession`, this handler:
  * - answers only website tabs (`isWebsiteTab`), never trusted UI;
  * - answers only the top-level frame and uses that frame's real URL, ignoring
  *   the URL the renderer claims;
  * - validates and bounds the DOM feature payload;
- * - injects CSS only and never executes scriptlets.
+ * - injects CSS only for cosmetics; never executes downloaded scriptlets;
+ * - returns only boolean/null player policy after actual origin/ownership checks.
  */
-export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => boolean): void {
+export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => boolean, fixturePlayerOrigins: readonly string[] = []): void {
   if (installed) {
     throw new Error('Cosmetic IPC is already installed');
   }
   installed = true;
+  const subscribed = new WeakSet<WebContents>();
+  const playerEnabled = (contents: WebContents, url: string): boolean => {
+    const pipeline = PolicyPipeline.forSession(contents.session);
+    return pipeline !== undefined && isPlayerOrigin(url, fixturePlayerOrigins) &&
+      pipeline.shieldEngine.lists.includes('EasyList') && !pipeline.exceptions.has(siteOf(url));
+  };
+  ipcMain.on('horizon:youtube-player-policy', (event: IpcMainEvent) => {
+    let reply: boolean | null = null;
+    try {
+      const url = trustedTopFrameUrl(event, isWebsiteTab);
+      if (url === undefined || !isPlayerOrigin(url, fixturePlayerOrigins) ||
+          event.senderFrame?.origin !== new URL(url).origin) return;
+      const pipeline = PolicyPipeline.forSession(event.sender.session);
+      if (!pipeline) return;
+      const contents = event.sender;
+      if (!subscribed.has(contents)) {
+        subscribed.add(contents);
+        const update = (): void => {
+          if (!contents.isDestroyed()) contents.send('horizon:youtube-player-state', playerEnabled(contents, contents.mainFrame.url));
+        };
+        const mode = pipeline.addModeObserver(update);
+        const exception = pipeline.exceptions.addObserver(update);
+        contents.once('destroyed', () => { mode(); exception(); subscribed.delete(contents); });
+      }
+      reply = playerEnabled(contents, url);
+    } catch { /* A frame can disappear during validation. */ } finally { event.returnValue = reply; }
+  });
 
   ipcMain.handle(COSMETIC_CHANNELS.inject, (event: IpcMainInvokeEvent, _claimedUrl: unknown, message: unknown) => {
     const url = trustedTopFrameUrl(event, isWebsiteTab);
@@ -58,7 +87,7 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
 }
 
 function trustedTopFrameUrl(
-  event: IpcMainInvokeEvent,
+  event: IpcMainInvokeEvent | IpcMainEvent,
   isWebsiteTab: (contents: WebContents) => boolean,
 ): string | undefined {
   if (!isWebsiteTab(event.sender)) {

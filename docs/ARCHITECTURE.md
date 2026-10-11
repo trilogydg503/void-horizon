@@ -6,6 +6,20 @@
 
 ## YouTube first slice — 2026-10-11
 
+Continuation: a fixed early top-frame player-data behavior is now implemented in
+`youtube-preload.ts`. Main validates actual origin/ownership and returns one boolean
+or null; the isolated preload installs a self-contained unprivileged page function
+before inline scripts, with no persistent page app API. Initial global, JSON.parse
+and exact same-origin Response.json player/next paths remove only bounded recognized
+ad arrays. Mode/list/exception observers update future decisions without reload;
+subscriptions dispose with contents. General downloaded scriptlets remain disabled.
+Timing and fixture ad-selection prevention are verified; BUG-053 real-site acceptance
+remains open. The intermediate sync-reply timing defect is BUG-054. See the detailed
+behavior limits, licensing and current validation in [YOUTUBE-ADS.md](YOUTUBE-ADS.md).
+Continuation results: typecheck/lint/build, full source **582/582** and rebuilt
+Windows packages **31/31** PASS, including actual ASAR early-hook execution and
+production module readback. BUG-054 is closed; real YouTube acceptance remains open.
+
 See [YOUTUBE-ADS.md](YOUTUBE-ADS.md) for the actual rule audit, owner's screenshot
 findings, implementation/extension/scriptlet tradeoffs, licensing and verification.
 BUG-053 stays Investigating: supported network and sponsored CSS cases are tested,
@@ -807,7 +821,9 @@ including one after a clean `npm ci`).
   `initiatorOrigin`, then the referrer. Verified by the `source-context` spike scenario.
   Remaining: `$csp` injection still goes through Ghostery's referrer-based
   `onHeadersReceived` (document responses only).
-- **Scriptlets and extended selectors:** disabled. They need a separate security review.
+- **Downloaded scriptlets and extended selectors:** disabled. The local YouTube
+  continuation supports a fixed, reviewed player-data behavior independently; it
+  does not execute engine/downloaded script bodies or arbitrary path expressions.
 - **`contextIsolation`** is set in configuration. Its effect is verified only indirectly
   (no Node/Electron globals). Electron 44 has no public API to read effective
   webPreferences.

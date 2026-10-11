@@ -313,7 +313,7 @@ function renderDownloads(state: BrowserState): void {
     if (download.total > 0) { meter.max = download.total; meter.value = download.received; } else meter.removeAttribute('value');
     row.querySelector<HTMLButtonElement>('[data-action="download-cancel"]')!.hidden = !download.active;
     const retry = row.querySelector<HTMLButtonElement>('[data-action="download-retry"]')!;
-    retry.hidden = !!download.active || download.status === 'completed'; retry.disabled = download.retryPending;
+    retry.hidden = !!download.active || download.status === 'completed' || !download.retryable; retry.disabled = download.retryPending;
     row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!.hidden = download.status !== 'completed' || download.choosing || !download.path;
   }
 

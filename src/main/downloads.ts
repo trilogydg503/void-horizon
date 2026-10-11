@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, dialog, shell, type BaseWindow, type DownloadItem, type SaveDialogReturnValue, type Session, type WebContents } from 'electron';
 import type { DownloadState } from '../shared/browser';
-import { chosenDestination, destinationKind, downloadSource, placeDownload, reserveDownload, safeDownloadName } from './download-path';
+import { chosenDestination, destinationKind, downloadKind, downloadSource, pageSource, placeDownload, reserveDownload, safeDownloadName } from './download-path';
 import { errorCode } from './json-file';
 import { isWebUrl } from './navigation-policy';
 
@@ -53,10 +53,12 @@ export class DownloadManager {
       if (!owner) { event.preventDefault(); return; }
       const [ownerId, handlers] = owner;
       const url = item.getURL();
-      const entry: Entry = { owner: ownerId, url, state: {
-        id: this.nextId++, name: safeDownloadName(item.getFilename()), source: downloadSource(url),
+      // Page-generated files keep no URL: a data: URL can be large, and Retry cannot use it.
+      const kind = downloadKind(url);
+      const entry: Entry = { owner: ownerId, url: kind === 'web' ? url : '', state: {
+        id: this.nextId++, name: safeDownloadName(item.getFilename()), source: kind === 'page' ? pageSource(url) : downloadSource(url),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),
-        status: 'progressing', path: '', detail: '', retryPending: false, choosing: false,
+        status: 'progressing', path: '', detail: '', retryPending: false, retryable: kind === 'web', choosing: false,
       } };
       for (const previous of this.entries.values()) {
         if (previous.owner === ownerId && previous.url === url && previous.state.retryPending) {
@@ -67,7 +69,8 @@ export class DownloadManager {
       this.prune(ownerId);
       this.entries.set(entry.state.id, entry);
       try {
-        if (!isWebUrl(url) || url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))) throw new Error('Only HTTP and HTTPS downloads are supported');
+        if (kind === undefined || kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
+          throw new Error('Only web downloads and files made by the page are supported');
         if (active >= 8) throw new Error('Eight downloads are already active; wait or cancel one');
         if (this.ask) {
           // As in Chromium, the transfer starts into a reserved staging file while the owner chooses.
@@ -89,7 +92,9 @@ export class DownloadManager {
       const updated = (_event: Electron.Event, status: string): void => {
         entry.state.received = item.getReceivedBytes(); entry.state.total = item.getTotalBytes();
         entry.state.status = status === 'interrupted' ? 'interrupted' : 'progressing';
-        entry.state.detail = status === 'interrupted' ? 'Transfer interrupted. Cancel, then Retry to start again.' : this.pendingDetail(entry);
+        entry.state.detail = status === 'interrupted'
+          ? entry.state.retryable ? 'Transfer interrupted. Cancel, then Retry to start again.' : 'Transfer interrupted. Cancel, then download it again from the page.'
+          : this.pendingDetail(entry);
         handlers.changed();
       };
       const done = (_event: Electron.Event, status: string): void => {
@@ -98,7 +103,7 @@ export class DownloadManager {
         if (entry.choice) this.transferEnded(entry, status);
         else {
           entry.state.status = status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'interrupted';
-          entry.state.detail = status === 'interrupted' ? 'Transfer failed. Retry starts a new download.' : '';
+          entry.state.detail = status === 'interrupted' ? this.failed(entry) : '';
         }
         handlers.changed();
       };
@@ -152,6 +157,7 @@ export class DownloadManager {
 
   retry(owner: number, id: number, contents: WebContents): void {
     const entry = this.owned(owner, id);
+    if (!entry.state.retryable) throw new Error('This file cannot be requested again; download it again from the page');
     if (entry.item || entry.state.status === 'completed' || entry.state.retryPending || !isWebUrl(entry.url)) throw new Error('This download cannot be retried');
     if (contents.isDestroyed() || !this.owners.get(owner)?.owns(contents.id)) throw new Error('Retry needs a tab in this window');
     entry.state.retryPending = true;
@@ -223,6 +229,11 @@ export class DownloadManager {
     }
   }
 
+  /** How to get a failed file again: Retry for web sources, the page otherwise (BUG-047). */
+  private failed(entry: Entry): string {
+    return entry.state.retryable ? 'Transfer failed. Retry starts a new download.' : 'Transfer failed. Download it again from the page.';
+  }
+
   private pendingDetail(entry: Entry): string {
     const choice = entry.choice;
     if (!choice) return '';
@@ -242,7 +253,7 @@ export class DownloadManager {
     this.discard(entry);
     entry.state.status = status === 'interrupted' ? 'interrupted' : 'cancelled';
     entry.state.choosing = false;
-    entry.state.detail = choice.phase === 'declined' ? DECLINED : status === 'interrupted' ? 'Transfer failed. Retry starts a new download.' : '';
+    entry.state.detail = choice.phase === 'declined' ? DECLINED : status === 'interrupted' ? this.failed(entry) : '';
     entry.choice = { phase: choice.phase === 'declined' ? 'declined' : 'ended' };
   }
 

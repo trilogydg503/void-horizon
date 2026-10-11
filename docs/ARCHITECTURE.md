@@ -963,7 +963,9 @@ it without changing it. Show in folder is stubbed, not a manual Explorer verific
 The UI-only panel screenshot was inspected for layout; it does not prove composed
 native-window appearance. The development shortcut launches/closes normally.
 
-**Limits:** no Save As (added in Phase 3d, below), pause/resume, blob/data downloads, restored download records,
+**Limits:** no Save As (added in Phase 3d, below), pause/resume, blob/data downloads (added by BUG-046:
+`downloadKind()` accepts `blob:` from a web origin and `data:`; Chromium transfers them
+locally, so there is no network request for Shield to decide; they are unretryable), restored download records,
 file-opening UI or packaged metadata verification. Cancelled/failed transfers can
 leave an empty reservation/partial file. HTTPS fixtures, alternative filesystems,
 keyboard/screen-reader/DPI checks and packaged Windows verification are NOT RUN.

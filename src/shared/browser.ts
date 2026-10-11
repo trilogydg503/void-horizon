@@ -74,6 +74,8 @@ export interface DownloadState {
   id: number; name: string; source: string; initiator: string; received: number; total: number;
   status: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
   path: string; detail: string; retryPending: boolean; active?: boolean;
+  /** A web source Retry can request again; false for page-generated or refused files. */
+  retryable: boolean;
   /** Ask mode: waiting for the owner's Save As answer; `path` stays empty until the file is placed. */
   choosing: boolean;
 }

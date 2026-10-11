@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3f development preview — bounded Horizon Shield request inspector.** Tabs, address/search
+> **Status: Phase 3g development preview — measured performance baseline.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -22,6 +22,8 @@ tracker blocking (**Horizon Shield**).
 > Downloads can optionally ask where to save each file (native Windows Save As).
 > Panels now keep keyboard focus reachable, with contrast-theme and reduced-motion styles.
 > Shield now offers opt-in, redacted request capture with pause/clear and a 200-entry memory limit.
+> `npm run bench` records local startup, memory, tab and Shield-overhead measurements
+> ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)); they are not a Brave comparison.
 > Not yet: scheduled list updates, permission prompts or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -80,7 +82,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Scheduled (automatic) list updates; bookmark
 folders and export, address-bar suggestions from bookmarks/history, permission prompts,
-further media/DRM/suspend verification, manual screen-reader/DPI checks, measured performance and packaging.
+further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison and packaging.
 Changing the default download folder, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
@@ -123,6 +125,9 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm test` | Build + unit + spike + shell + downloads + Strict + preferences + updates + library + restore + page tools + media + import + Save As + accessibility + inspector + instance |
+| `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
+| `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
+| `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
@@ -663,7 +668,18 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 ## Current verification
 
 Windows 11 Pro 10.0.26300; Node 24.19.0; Electron 44.7.0 / Chromium 152.0.7977.130.
-Typecheck, lint and build pass; unit tests **113/113**, architecture spike **87/87**
+Phase 3g (Claude Code): typecheck, lint and build pass; final full `npm test` exit 0 with
+**418 automated checks** (unit **117/117**, including 4 new benchmark statistics/privacy
+tests; every other suite unchanged and passing as listed below). `npm run bench` ran at
+`f12dcb1`. Every timed load in both benchmarks was server-verified as protected, and started
+audio stayed playing the same document. Local baseline: production launch about 0.82 s to the
+first website request and 0.92 s to page loaded; about 864 MiB working set / 556 MiB private
+for the one-tab process tree; protected fixture loads about 53–55 ms p50 in every
+Balanced/Strict × inspector configuration; tab activation 5.5 ms p50; Shield decisions
+3.7 µs p50 per request. Method, distributions and limits are in
+[`docs/PERFORMANCE.md`](docs/PERFORMANCE.md). Cold boot, real-network/HTTPS pages, paint
+timing, packaged builds and any Brave comparison are NOT RUN.
+Phase 3f record: unit tests **113/113**, architecture spike **87/87**
 (0 INCONCLUSIVE), shell checks **26/26**, download checks **13/13**, Strict checks
 **12/12**, preference checks **5/5**, list-update checks **5/5**, bookmark/history checks
 **7/7**, restore checks **9/9**, page-tools checks **8/8**, media checks **13/13**,
@@ -797,6 +813,7 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 - [`HANDOFF.md`](HANDOFF.md): current session state and the next task
 - [`Bug Tracker.md`](Bug%20Tracker.md): defects
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture, spike evidence, gaps
+- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md): benchmark method, local baseline, limits
 
 ## Licensing notes
 

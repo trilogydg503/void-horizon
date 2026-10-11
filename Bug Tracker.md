@@ -11,10 +11,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
-Last review: Phase 3f bounded request inspector (Codex, 2026-10-10). No new product
-defect identified in targeted inspector checks or the final 414-check full suite.
-BUG-026 through BUG-029 remain Verified/Closed. BUG-004 did not recur and remains
-Investigating; BUG-021 remains upstream/Blocked.
+Last review: Phase 3g measured performance baseline (Claude Code, 2026-10-10). No new
+product defect identified; final full suite 418 checks PASS. One unexplained single
+2,077 ms page-load sample (Strict + inspector capturing) occurred in one development
+benchmark run and did not recur in about 240 later timed loads. It is recorded as an
+observation in `docs/PERFORMANCE.md`, not a bug: there is no evidence it is a product defect.
+Allocate an ID if it recurs; raw samples are now kept for attribution.
+BUG-004 did not recur and remains Investigating; BUG-021 remains upstream/Blocked.
 Next free ID remains BUG-030.
 
 

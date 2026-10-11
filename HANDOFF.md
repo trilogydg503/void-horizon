@@ -1,5 +1,67 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 14 (Claude Code): Phase 3g measured performance baseline
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `f12dcb1`
+  `feat: add measured performance benchmark`. This handoff is in the ensuing docs commit;
+  its own hash is not embedded. Incoming tree was clean at `a3a2e97`; no owner edits.
+- **Inspection:** read AGENTS/CLAUDE/README/Bug Tracker/HANDOFF/ARCHITECTURE and the relevant
+  source. Local identity verified (`jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`); no global
+  change. Node 24.19.0, npm 11.17.0, Git 2.55.0.windows.3, Python 3.14.7; Electron 44.7.0 /
+  Chromium 152.0.7977.130. Baseline before edits: typecheck/lint PASS, full `npm test`
+  exit 0 with exactly the documented 414 checks. No doc/code discrepancy found.
+- **Delivered:** `npm run bench` (= build + `bench:runtime` + `bench:startup`), not part of
+  `npm test`. `test/perf/startup.ts` launches production `main.js` with isolated `%TEMP%`
+  `--user-data-dir` profiles (fresh vs. reused, alternated; one discarded warm-up). It times
+  spawn → first request / load signal at the server and reads process-tree memory via CIM
+  (`scripts/process-tree-memory.ps1`). `test/perf/run.ts` (Electron) uses the production
+  `initializeShield` with bundled lists and a real `BrowserShell` with normal-profile stores.
+  It measures init, `decide()` per request, page loads for Balanced/Strict × inspector
+  closed/capturing/paused, trusted-UI activation round trips and memory by process type.
+  `test/perf/checks.ts` makes every timed load a server-judged protection check;
+  `test/fixtures/perf-page.ts` uses paths probed against the **real bundled lists**. A started
+  PCM tab must survive the run. `test/perf/stats.ts`: nearest-rank stats plus a non-personal
+  environment record; `test/unit/perf-stats.test.ts` adds 4 unit tests, including a
+  no-hostname/username/home/temp check.
+- **Integration:** `FixtureServer` now records `ObservedRequest.time` (`performance.now()`)
+  and serves `site/perf.html` and `cdn/perf-frame.html`; existing suites are unaffected. Patch:
+  `python tools/patches/phase3g_performance.py` reports 0 applied / 5 already present on
+  replay. **No production `src/` change**; no dependency, lockfile, list, hook, IPC or schema
+  change. Inspector-open loads use `TabManager.navigate`, because the `navigate` command closes
+  the Shield panel.
+- **Verification — automated PASS:** typecheck, lint, build; final full `npm test` exit 0:
+  **117 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 13 downloads, 12 Strict, 5 preferences,
+  5 updates, 7 library, 9 restore, 8 page tools, 13 media, 15 import, 15 Save As,
+  70 accessibility, 10 inspector, 6 instance — 418 total**. Expected IPC-rejection log lines
+  are identical to the baseline (14). `npm run bench` PASS at `f12dcb1` (results record
+  `uncommittedChanges: true`; only README/ARCHITECTURE were modified).
+  Baseline: startup p50 828 ms to first request / 922 ms loaded; one-tab production tree
+  864 MiB working set / 556 MiB private; loads 53–55 ms p50 in all five configurations;
+  activation 5.5 ms; decisions 3.7 µs p50. Full tables are in `docs/PERFORMANCE.md`.
+- **Findings, not bugs:** production main process holds both engines plus list texts; GPU
+  process 250–530 MiB private at 200% scale; runtime-harness Browser memory is inflated
+  by the fixture/harness (documented). One single 2,077 ms load in one dev run never recurred
+  in about 240 later loads, so no bug was allocated and raw samples are now kept.
+  BUG-004 Investigating (did not recur), BUG-021 Blocked/upstream. **Next free ID BUG-030.**
+- **Safety/artifacts:** only fresh `%TEMP%\void-horizon-perf-*` / `-perf-startup-*` profiles
+  and loopback fixtures, left for inspection; no owner/Brave profile, Downloads, clipboard
+  or OS setting touched. Ignored results: `test-results\perf-results.json`,
+  `perf-startup-results.json`. Windows open, and the test tone plays during runs.
+- **NOT RUN / limits:** cold boot, HTTPS/real-network/heavy sites, paint/input latency,
+  long-session growth, suspend, power state, packaged builds, Brave comparison. Timings come
+  from a non-isolated desktop. No daily-driver recommendation.
+- **Next coherent slice (recommended): trusted HTTPS fixtures.** This gate keeps recurring in
+  every NOT RUN list. Add a test-only local CA/certificate scoped to the test session (never
+  a global certificate bypass or production TLS change). Then repeat first-request blocking,
+  frames, redirects, WebSockets (wss), service workers, HTTPS-preferred address parsing and
+  certificate-error UX against HTTPS origins with server-observed requests. Alternatives
+  that remain open: scheduled list updates, permission prompts, private-window launch
+  controls, a main-process memory review (engine/list-text residency) using `npm run bench`
+  to measure before/after.
+- **Reproduce:** from `C:\Void Horizon`, run `npm run typecheck`, `npm run lint` and `npm test`,
+  then `npm run bench`. Compare against `docs/PERFORMANCE.md` on the same machine only, and
+  repeat runs before drawing conclusions.
+
 ## 2026-10-10 — Session 13 (Codex): Phase 3f bounded request inspector
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `b493678`

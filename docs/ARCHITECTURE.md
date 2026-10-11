@@ -1,8 +1,54 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3f bounded request-inspector implementation** (2026-10-10). This document records only what
+> Status: **Phase 3g measured performance baseline** (2026-10-10). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3g measured performance baseline (Claude Code)
+
+`npm run bench` builds, then runs two harnesses. Both live under `test/perf/`. No production
+source, dependency, list, hook or schema changes. Methodology, the recorded baseline and its
+limits are in [`docs/PERFORMANCE.md`](PERFORMANCE.md).
+
+- `test/perf/startup.ts` (plain Node) launches the **production entry point** with isolated
+  `%TEMP%` `--user-data-dir` profiles. It times spawn → first website request and spawn →
+  the page's `load` signal, both as observed by the loopback server. `BrowserShell.open`
+  awaits the trusted UI document before navigating, so the first request implies Shield
+  initialized, the UI loaded and protected navigation began. Two seconds after load it reads
+  the production process tree's working set and private bytes through CIM
+  (`scripts/process-tree-memory.ps1`). A refused query is reported as unavailable.
+- `test/perf/run.ts` (Electron) uses the production `initializeShield` with bundled lists,
+  a real `BrowserShell` with normal-profile stores, and measures: engine initialization;
+  `HorizonShield.decide` per request; protected page loads for Balanced/Strict × inspector
+  closed/capturing/paused; trusted-UI tab-activation round trips; `app.getAppMetrics()`
+  memory by process type.
+
+Every timed load is also a protection check judged at the server
+(`test/perf/checks.ts`). Bundled-list-blocked requests never arrive, the Strict-only
+annoyance request arrives only in Balanced, all allowed resources arrive exactly once, and
+the per-tab blocked counter equals the blocked count. The page (`test/fixtures/perf-page.ts`)
+uses paths probed against the real bundled lists, not the fixture-only `ads.localhost` rules.
+A PCM audio tab started first must still be audible, unpaused and the same document at the
+end. Measuring loads with the inspector open uses `TabManager.navigate`, since the
+`navigate` command closes the Shield panel (and so the inspector).
+
+The fixture server now records `performance.now()` arrival times (`ObservedRequest.time`);
+existing suites ignore the field. Results go to ignored `test-results\perf-results.json` /
+`perf-startup-results.json` with summaries plus bounded raw samples. The environment record
+holds OS/CPU/memory/runtime/commit only; a unit test rejects host name, user name, home and
+temp paths. Numbers are local measurements, not pass/fail budgets, so `npm test` does not
+run the benchmark (its four statistics/privacy unit tests are in `npm test`).
+
+Findings worth carrying forward: the production one-tab process tree is about 864 MiB
+working set / 556 MiB private. The main process keeps Balanced and Strict engines plus the
+bundled list texts for rollback, and the GPU process is 250–530 MiB private at 200% scale.
+Neither was optimized in this slice. Inspector capture and Strict showed no load-time cost
+beyond run-to-run spread at this page size.
+
+Verification: typecheck/lint/build PASS; final full `npm test` PASS, exit 0, **418 checks**
+(117 unit, every other suite unchanged). `npm run bench` PASS at `f12dcb1`, with every timed
+load server-verified and audio continuity held. Six runtime and three startup full-count
+runs were compared for variance.
 
 ## Phase 3f bounded Horizon Shield request inspector (Codex)
 

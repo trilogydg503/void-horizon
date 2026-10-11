@@ -9,15 +9,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-034 | Medium | Fixed — awaiting verification | Permission UI module missing from trusted asset allowlist |
-| BUG-035 | Low | Fixed — awaiting verification | Permission file read limit smaller than a valid bounded set |
-| BUG-036 | Medium | Fixed — awaiting verification | Permission state throws during renderer crash/fullscreen cleanup |
-| BUG-037 | Medium | Fixed — awaiting verification | Collapsed permission choices remain in focus inventory |
 
-Last review: permission controls (Codex, 2026-10-11). BUG-034/035/036/037 are fixed,
-awaiting final full-suite verification. Typecheck/lint/build, 8 permission unit,
-10 native permission, 13 media and 75 accessibility checks PASS. The first full run exposed BUG-036
-and exited 1; the corrected full rerun is in progress. BUG-021 remains upstream/Blocked.
+Last review: permission controls (Codex, 2026-10-11). BUG-034/035/036/037 are
+Verified/Closed. Typecheck/lint/build and full `npm test` PASS, exit 0, 489 checks
+(135 unit, 87 spike / zero inconclusive, 267 other native checks). First-run failures
+are retained in the evidence below. BUG-021 remains upstream/Blocked.
 Next free ID BUG-038.
 
 
@@ -26,7 +22,7 @@ Next free ID BUG-038.
 ## BUG-034 — Permission UI module missing from trusted asset allowlist
 
 - **Severity:** Medium (trusted browser renderer fails to initialize)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, native permission milestone verification
 - **Environment/build:** Windows 11 / Electron 44.7.0; uncommitted permission controls on `8cfc597`
 - **Reproduction:** Load the shell with browser.js importing permissions.js, then open
@@ -38,14 +34,15 @@ Next free ID BUG-038.
 - **Root cause:** New renderer import/stylesheet were added without the explicit asset map.
 - **Fix:** Add only the two known assets to the existing restricted map; retain CSP,
   host/path/credentials/query restrictions and remote-session separation.
-- **Verification:** Pending native UI/keyboard and full-suite verification; asset unit
-  regression checks exact paths and rejects query/path escapes.
-- **Fixing commit(s):** Pending.
+- **Verification:** Asset unit regression checks exact paths and rejects query/path
+  escapes; native permission suite 10/10 and five-scale accessibility 75/75 PASS.
+  Typecheck/lint/build and full `npm test` PASS, exit 0, 489 checks.
+- **Fixing commit(s):** `8e19c5f` (`feat: add origin-scoped site permission controls`).
 
 ## BUG-035 — Permission file read limit smaller than a valid bounded set
 
 - **Severity:** Low (persistence of unusually long canonical origin choices)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, permission storage review
 - **Environment/build:** Windows 11 / Node 24.19.0; uncommitted permission controls on `8cfc597`
 - **Reproduction:** Store 500 valid choices with two long canonical origins each,
@@ -57,14 +54,15 @@ Next free ID BUG-038.
 - **Root cause:** Count/origin limits and serialized-file limit were chosen independently.
 - **Fix:** Bound reads to 4 MiB, covering 500 pairs of 2048-character canonical origins
   plus JSON overhead, while retaining strict count/type/origin validation.
-- **Verification:** Pending unit regression loading a >1 MiB valid set, revoking one
-  choice, saving and reopening it; ordinary native permission tests unchanged.
-- **Fixing commit(s):** Pending.
+- **Verification:** Permission unit suite 8/8 PASS, including a >1 MiB valid set,
+  revoke/save/reopen with all remaining grants intact. Native permissions 10/10,
+  typecheck/lint/build and full `npm test` PASS, exit 0, 489 checks.
+- **Fixing commit(s):** `8e19c5f` (`feat: add origin-scoped site permission controls`).
 
 ## BUG-036 — Permission state throws during renderer crash/fullscreen cleanup
 
 - **Severity:** Medium (crash/fullscreen recovery can fail to publish browser state)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, full permission-milestone media suite
 - **Environment/build:** Windows 11 / Electron 44.7.0; uncommitted permission controls on `8cfc597`
 - **Reproduction:** Enter page fullscreen, crash its renderer and let fullscreen leave
@@ -78,14 +76,16 @@ Next free ID BUG-038.
 - **Root cause:** `mainFrame.origin` was accessed without guarding disposed-frame errors.
 - **Fix:** Guard top-origin reads and ambiguous-frame traversal; unavailable contexts
   publish empty origins/top and deny requests or choice changes until navigation recovers.
-- **Verification:** Pending native forced-renderer crash/recovery and media fullscreen
-  cleanup, then typecheck/lint/build and full-suite rerun.
-- **Fixing commit(s):** Pending.
+- **Verification:** Native forced-renderer crash publishes empty context, refuses a
+  stale choice and recovers grants on owned navigation; permissions 10/10 and media
+  fullscreen/crash cleanup 13/13 PASS. Typecheck/lint/build and full `npm test` PASS,
+  exit 0, 489 checks. Physical power events and packaged behavior remain unverified.
+- **Fixing commit(s):** `8e19c5f` (`feat: add origin-scoped site permission controls`).
 
 ## BUG-037 — Collapsed permission choices remain in focus inventory
 
 - **Severity:** Medium (keyboard focus restoration can target collapsed controls)
-- **Status:** Fixed — awaiting verification
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, permission accessibility checks at 100% scale
 - **Environment/build:** Windows 11 / Electron 44.7.0; uncommitted permission controls on `8cfc597`
 - **Reproduction:** Open Shield with Site permissions collapsed; enumerate focusable
@@ -99,8 +99,11 @@ Next free ID BUG-038.
 - **Root cause:** Closed-details layout rectangles do not establish keyboard visibility.
 - **Fix:** Explicitly display:none all non-summary direct children while closed;
   retain native summary operation and expanded layout.
-- **Verification:** Pending collapsed/expanded native focus order at all five DPI scales.
-- **Fixing commit(s):** Pending.
+- **Verification:** Accessibility 75/75 PASS at 100/125/150/175/200% scale, including
+  collapsed summary order and expanded keyboard grant/revoke/focus containment.
+  Typecheck/lint/build and full `npm test` PASS, exit 0, 489 checks. Manual screen
+  readers/mixed-monitor DPI remain NOT RUN.
+- **Fixing commit(s):** `8e19c5f` (`feat: add origin-scoped site permission controls`).
 
 ## BUG-033 — Successful list checks report their start time as completion
 

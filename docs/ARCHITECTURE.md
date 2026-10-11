@@ -59,7 +59,10 @@ crash/navigation recovery and media fullscreen cleanup pass. Accessibility inven
 includes native summaries and adds expanded permission keyboard/focus coverage at five
 scales. BUG-037 closed native details exposed child rectangles to that inventory;
 explicitly hiding non-summary children while closed makes focus restoration and
-geometry honest. Full-suite final verification is in progress.
+geometry honest. Automated PASS: typecheck/lint/build, permission unit 8/8, native
+permissions 10/10, media 13/13 and accessibility 75/75. Final full `npm test` PASS,
+exit 0, 489 checks (135 unit, 87 spike / zero inconclusive, 267 other native checks).
+BUG-034/035/036/037 are Verified/Closed; physical/provider/manual/packaged limits above remain.
 
 ## Phase 3j scheduled Shield updates (Codex, 2026-10-11)
 

@@ -7,7 +7,10 @@
   and toolchain reviewed. Node 24.19.0/npm 11.17.0, Python 3.14.7, Git 2.55.0.windows.3;
   Electron 44.7.0 / Chromium 152.0.7977.130 / embedded Node 24.21.0 on Windows 11 Pro
   10.0.26300. Repository-local identity configured/verified as `jass3n1337` /
-  `53981802+trilogydg503@users.noreply.github.com`. Implementation hash/clean tree will be recorded after verified commits.
+  `53981802+trilogydg503@users.noreply.github.com`. **Latest implementation HEAD:** `8e19c5f`
+  `feat: add origin-scoped site permission controls`. Tree clean after the implementation
+  commit; this handoff/hash record belongs to the ensuing docs commit, whose own hash
+  is not embedded. Recheck Git at next startup.
 - **Delivered:** Horizon Shield → Site permissions: exact top/requesting origin Camera,
   Microphone, Location, Notifications and Read clipboard choices, initially Block.
   Real requests/checks consult the same controller; combined media needs both grants.
@@ -43,8 +46,8 @@
   access during fullscreen leave publication; guarded reads publish empty deny-only
   context until navigation recovers. BUG-037 collapsed native details still exposed
   child rectangles to the focus inventory; explicit display:none on closed children
-  restores honest visible-control enumeration. All are fixed, awaiting final full verification.
-- **Verification to date — automated PASS:** incoming typecheck/lint/build and native
+  restores honest visible-control enumeration. All four are Verified/Closed.
+- **Exact verification — automated PASS:** incoming typecheck/lint/build and native
   `npm run test:spike` 87/87 / zero INCONCLUSIVE. Final typecheck/lint/build,
   `node --test out/test/unit/permissions.test.js` 8/8,
   `npm run test:permissions` 10/10, `npm run test:media` 13/13; `git diff --check` PASS.
@@ -59,7 +62,14 @@
   the new native details summary. Test inventory now includes it and adds keyboard
   grant/revoke/focus checks at every scale; that targeted run then exposed BUG-037's
   hidden-child rectangles, which were corrected. `npm run test:accessibility` now PASS
-  75/75 (15 checks × 100/125/150/175/200% scales). Full final rerun is underway.
+  75/75 (15 checks × 100/125/150/175/200% scales). Final full `npm test` PASS, exit 0:
+  **135 unit, 87 spike / 0 INCONCLUSIVE, 26 shell, 5 beforeunload, 12 private,
+  13 downloads, 12 Strict, 5 preferences, 5 updates, 7 scheduled, 10 permissions,
+  7 library, 9 restore, 8 page tools, 13 media, 15 import, 15 Save As,
+  75 accessibility, 10 inspector, 14 HTTPS, 6 instance — 489 total**.
+  Full final fixture log is ignored `test-results/permissions-milestone-complete.log`;
+  expected negative IPC/CSP/certificate refusals are not failures. No code changed
+  during that final run; only final documentation/hash records follow its success.
 - **Safety:** disposable `%TEMP%\void-horizon-permissions-*` profiles and fixtures only;
   ignored test-results log/JSON/UI capture. No owner/Brave profile, Downloads, clipboard,
   location, physical capture device, proxy/DNS/certificates/default browser, secrets or
@@ -71,7 +81,7 @@
   fresh offline baseline, actual network/cosmetic scope checks, failed update retention
   and unchanged started audio. Keep third-party-cookie verification, device choosers
   and packaged release as separate gates. BUG-021 remains upstream/Blocked; next free
-  ID BUG-038 (034/035/036/037 awaiting final verification).
+  ID BUG-038; BUG-034/035/036/037 Verified/Closed.
 
 ## 2026-10-11 — Session 18 (Codex): Phase 3j scheduled Shield updates
 

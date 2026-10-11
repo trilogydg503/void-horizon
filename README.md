@@ -819,9 +819,14 @@ permission unit regressions **8/8**, native `npm run test:permissions` **10/10**
 notification requests and location/clipboard checks are real, without displaying a
 notification, locating the owner or reading the clipboard. Embedded scopes, private
 cleanup, opaque denial, popup ownership, persistence, revocation and crash recovery are
-verified. Minimum-size/200% control capture was visually inspected. The first full run
-exposed BUG-036; it is fixed and a complete rerun is underway. Physical devices,
-Windows privacy/provider/notification delivery, manual accessibility and packaging remain NOT RUN.
+verified. Minimum-size/200% control capture was visually inspected. Full `npm test`
+PASS, exit 0, **489 checks**: 135 unit, 87 spike / 0 INCONCLUSIVE, 26 shell,
+5 beforeunload, 12 private, 13 downloads, 12 Strict, 5 preferences, 5 updates,
+7 scheduled, 10 permissions, 7 library, 9 restore, 8 page tools, 13 media, 15 import,
+15 Save As, 75 accessibility, 10 inspector, 14 HTTPS and 6 instance. BUG-034/035/036/037
+are Verified/Closed; initial UI/crash/focus failures and their fixes remain recorded.
+Physical devices, Windows privacy/provider/notification delivery, manual accessibility
+and packaging remain NOT RUN.
 
 Scheduled-update milestone (Codex, 2026-10-11): typecheck/lint/build PASS; targeted
 schedule/timestamp/preference unit checks **23/23**, native `npm run test:scheduled`

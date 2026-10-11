@@ -37,7 +37,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   fetch and text-XHR fixture ad selections; live Off/on and isolation work.
   Typecheck/lint/build PASS. Logs `youtube-player-full.log`,
   `youtube-player-packaged.log`, `youtube-player-timing.log` (ignored).
-- **Fixing commit(s):** Pending verified milestone.
+- **Fixing commit(s):** `f95a159` (single validated reply, fixed player behavior and regressions).
 
 ## BUG-053 — YouTube player ad and sponsored card survive Strict protection
 
@@ -92,6 +92,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Investigating, with no claim of a complete player fix.
   Player-data continuation: final source 582/582 (168 unit, 87 spike, 327 other native)
   and rebuilt package 31/31 (5 archive/cookie, 7 production instance, 19 native) PASS.
+  Implementation `f95a159`; the real-site report is not closed by that commit.
   Seven player policy/data units and eleven native player cases cover first-inline
   timing, actual ad-selection absence, native responses, site/list policy, popup,
   private, restore, SPA and audio. Original source baseline 564/564 also passed.

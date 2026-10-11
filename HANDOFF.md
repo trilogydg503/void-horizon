@@ -4,8 +4,10 @@
 
 - Branch `main`, incoming `54e75f3`, initially clean. No owner edits; the supplied
   phase prompt remains unchanged; screenshot was not copied into the repo. Local identity verified
-  from the actual repository. Implementation hash is recorded in the ensuing
-  final evidence commit, separately from this milestone. Nothing pushed.
+  from the actual repository. Implementation HEAD **`f95a159`** (`feat: add bounded
+  early YouTube player-data filtering`). Tree was clean after that commit; only this
+  final hash/evidence documentation is dirty now. This handoff is included in the
+  ensuing docs commit; its own hash is omitted. Nothing pushed. Next agent rechecks Git.
 - Added authored `shield/youtube-preload.ts` and `youtube-policy.ts`. The existing
   `cosmetics.ts` installer owns one read-only sync policy channel: registered website
   top frame, real origin equals URL origin, exact HTTPS www/m.youtube.com, protected

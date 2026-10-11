@@ -164,6 +164,7 @@ Off/on; fifteen production modules byte-match compiled source. The timing spike
 also passed under sandbox/CSP. Results: `youtube-player-full.log`,
 `youtube-player-packaged.log`, `youtube-player-timing.log`, `youtube-player-results.json`.
 BUG-054's development sync-reply defect is closed; BUG-053 real-site acceptance stays open.
+Implementation: `f95a159` (first frame-CSS slice: `2a12004`).
 The continuation's signed-out probe at 22:36 UTC also loaded a paused readyState 4
 video with no sampled ad elements. It is INCONCLUSIVE for real ads; no playback was
 started and no signed-in account/network payload was captured.

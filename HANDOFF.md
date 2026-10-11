@@ -1,5 +1,51 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Claude Code: BUG-052 attributed to harness OS-activation dependency; closed
+
+- Branch `main`, incoming `ba47a28`, initially clean; no unrelated owner edits.
+  Implementation HEAD **`74b6e8d`** (`test: BUG-052 …`). This handoff and the tracker
+  hash record are in the ensuing docs commit; its own hash is omitted. Local identity
+  verified (jass3n1337 / repository-local email). Nothing pushed. Next agent rechecks Git.
+- Cause: the outline in the trusted UI comes only from `:focus-visible`. Chromium stops
+  matching `:focus`/`:focus-visible` while the window is not OS-active, but
+  `document.activeElement` is unchanged. So if Windows activated any other window
+  between the keystroke and the measurement, the check got "focus contained, outline
+  none". A scratch probe (same shell/fixture, TEMP profile) proved it: after keyboard
+  Block, focus lands on `inspector-toggle` (top 669 / bottom 700 / viewport 729, outline
+  solid). Activating a second window gives `:focus` false, `hasFocus` false and outline
+  `none` with focus and geometry unchanged. Re-activation restores it, and CDP focus
+  emulation keeps it. Evidence `test-results/bug052-activation-probe.json` (ignored;
+  probe script was scratch, not committed). The window that took activation in the
+  original run is unidentified because that run captured no activation state.
+- Product cleared: replacement focus in `PanelFocus.update` is deterministic. Main
+  focuses the website view only on navigate/activate/fullscreen-exit commands, not on
+  permission revoke. No product file changed.
+- Fix (test-only): `emulateFocusedPageForTests()` in `test/harness.ts`, called once in
+  the accessibility suite. The forced-colors check reuses the session (detaching would
+  end the emulation). Website-view focus theft stays detectable: the BUG-041 loop and the
+  BUG-052 check assert `tab.contents.isFocused() === false`. Diagnostics add
+  `focusVisible`, `hasFocus`, window/UI/website focus. Patches
+  `tools/patches/BUG-052_activation_regression.py` (red), `BUG-052_focus_emulation.py`.
+- Verification on Windows 11 / Node 24.19.0 / Electron 44.7.0:
+  - Baseline typecheck/lint/build PASS before changes; PASS again after.
+  - Red: `node node_modules/electron/cli.js out/test/accessibility/run.js --test-scale=1`
+    16 PASS / 1 FAIL, new regression `{"ok":false,"id":"panel-toggle","outline":"none",
+    "hasFocus":false}` (`test-results/bug052-red.log`). Green: 17/17 (`bug052-green.log`).
+  - Full `npm test`: PASS, exit 0, **550/550** (159 unit, 87 spike / 0 inconclusive,
+    304 native; accessibility 85/85, launcher 6/6). Log `test-results/bug052-full.log`.
+  - Patch scripts rerun idempotently. Packaged build unchanged; `test:packaged` NOT
+    rerun (no product/packaged-test change), and prior 29/29 stays the package evidence.
+- **BUG-052 Verified/Closed** (test harness). **BUG-041 Fixed — awaiting verification**:
+  same assertion shape and mechanism, but its failure captured no outline/activation
+  data, so the link rests on the mechanism alone. Still open: **BUG-021 upstream/Blocked**.
+  **Next free BUG-053.**
+- Safety: TEMP fixture profiles only; the probe's extra window was test-owned and closed.
+  No owner profile, Desktop shortcut, clipboard, downloads or system settings touched.
+- Next task: the owner decides on BUG-041 closure, then runs the manual RC gates in
+  `docs/RC-CHECKLIST.md` (real dialogs/icons/SmartScreen, devices, suspend/wake,
+  Narrator, real-site compatibility). Optionally rebuild the package and rerun
+  `npm run test:packaged` to put the candidate on the current HEAD.
+
 ## 2026-10-11 — Codex: BUG-049/051 verified; BUG-052 remains investigating
 
 - Branch `main`, incoming `b115fae`, initially clean; no unrelated owner edits.

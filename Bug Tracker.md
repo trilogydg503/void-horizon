@@ -94,8 +94,7 @@ call-path evidence and has no claimed live owner-profile run.
   log `test-results/bug052-full.log`. Typecheck/lint/build PASS; patches rerun idempotently.
   Earlier evidence retained: first failure `bug049-051-full.log` /
   `bug052-first-accessibility-1.json`, three isolated 16/16 runs, full repeat 545/545.
-- **Fixing commit(s):** Diagnostics `bce1d61`; harness fix and regression in the
-  `test: BUG-052` commit recorded in the following docs commit.
+- **Fixing commit(s):** Diagnostics `bce1d61`; harness fix and regression `74b6e8d`.
 
 ## BUG-051 — Launcher regression uses the owner's normal profile instead of a disposable fixture
 

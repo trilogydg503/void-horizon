@@ -56,7 +56,7 @@ async function main(): Promise<void> {
   const library = { bookmarks: BookmarkStore.open(app.getPath('userData')), history: HistoryStore.open(app.getPath('userData')) };
   const savedSession = SessionStore.open(app.getPath('userData'));
   app.on('before-quit', () => { library.history.flush(); savedSession.flush(); });
-  const profile = createNormalProfile(startup.shield);
+  const profile = createNormalProfile(startup.shield, 'persist:horizon', app.getPath('userData'));
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
   profile.downloads.setAskWhereToSave(preferences.values.askDownloadDestination);

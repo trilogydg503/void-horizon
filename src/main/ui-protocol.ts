@@ -12,6 +12,8 @@ const ASSETS: Record<string, [string, string]> = {
   '/accessibility.js': ['out/ui/src/ui/accessibility.js', 'text/javascript'],
   '/inspector.js': ['out/ui/src/ui/inspector.js', 'text/javascript'],
   '/inspector.css': ['src/ui/inspector.css', 'text/css'],
+  '/permissions.js': ['out/ui/src/ui/permissions.js', 'text/javascript'],
+  '/permissions.css': ['src/ui/permissions.css', 'text/css'],
 };
 
 export function registerUiScheme(): void {

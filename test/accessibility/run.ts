@@ -95,7 +95,7 @@ async function run(): Promise<void> {
       await evaluate(ui, `document.getElementById('${trigger}').focus()`);
       await command({ action, open: true });
       await check(`${trigger}: Tab and Shift+Tab contain focus; Escape returns to trigger`, async () => {
-        const selector = `#${panel} button:not(:disabled), #${panel} input:not(:disabled), #${panel} select:not(:disabled)`;
+        const selector = `#${panel} button:not(:disabled), #${panel} input:not(:disabled), #${panel} select:not(:disabled), #${panel} summary`;
         const ids = await evaluate<string[]>(ui, `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).filter(el => el.getClientRects().length).map(el => el.id || '')`);
         assert.ok(ids.length > 0);
         await evaluate(ui, `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).filter(el => el.getClientRects().length)[0].focus()`);
@@ -116,6 +116,20 @@ async function run(): Promise<void> {
       });
     }
     await command({ action: 'shield-panel', open: false });
+    await check('Site permissions summary and choices support keyboard grant/revoke with contained focus', async () => {
+      await command({ action: 'shield-panel', open: true });
+      await evaluate(ui, "document.querySelector('#site-permissions summary').focus()"); await key(ui, 'Enter');
+      await wait(async () => evaluate(ui, "document.getElementById('site-permissions').open"));
+      await evaluate(ui, "document.getElementById('permission-camera').focus()"); await key(ui, 'End'); await key(ui, 'Enter');
+      await wait(() => shell.state().permissions.grants.some((g) => g.kind === 'camera'));
+      await key(ui, 'Home'); await key(ui, 'Enter');
+      await wait(() => !shell.state().permissions.grants.some((g) => g.kind === 'camera'));
+      await evaluate(ui, "document.querySelectorAll('#shield-panel button:not(:disabled)').item(0).focus()");
+      await key(ui, 'Tab', true);
+      assert.ok(await evaluate(ui, "document.getElementById('shield-panel').contains(document.activeElement)"));
+      await key(ui, 'Escape'); assert.equal(await evaluate(ui, 'document.activeElement.id'), 'shield');
+      await evaluate(ui, "document.getElementById('site-permissions').open=false");
+    });
     await check('browser tab focus has accurate roles and manual arrow-key navigation', async () => {
       shell.tabs.createTab(profile, { activate: false }); shell.refresh(); await delay(120);
       assert.equal(await evaluate(ui, "document.querySelector('#tabs [role=tab]').tagName"), 'BUTTON');
@@ -182,7 +196,7 @@ async function run(): Promise<void> {
         for (const [, panel, action] of panels) {
           await command({ action, open: true });
           assert.equal(await evaluate(ui, `(() => {const p=document.getElementById('${panel}');const r=p.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=126&&r.bottom<=innerHeight&&p.scrollWidth<=p.clientWidth})()`), true, `${panel} geometry`);
-          await evaluate(ui, `Array.from(document.querySelectorAll('#${panel} button,#${panel} input,#${panel} select')).filter(el=>!el.disabled&&el.getClientRects().length).at(-1).focus()`);
+          await evaluate(ui, `Array.from(document.querySelectorAll('#${panel} button,#${panel} input,#${panel} select,#${panel} summary')).filter(el=>!el.disabled&&el.getClientRects().length).at(-1).focus()`);
           assert.equal(await evaluate(ui, '(() => {const r=document.activeElement.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=126&&r.bottom<=innerHeight})()'), true, 'last control scrolls into view');
         }
       }

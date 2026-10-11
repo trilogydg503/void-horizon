@@ -1,5 +1,78 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 19 (Codex): Phase 3k permission controls
+
+- **Branch / incoming state:** `main`, clean at `8cfc597`; no owner edits and nothing
+  pushed. Shared contract/docs, relevant architecture/source, lockfile, root-only AGENTS
+  and toolchain reviewed. Node 24.19.0/npm 11.17.0, Python 3.14.7, Git 2.55.0.windows.3;
+  Electron 44.7.0 / Chromium 152.0.7977.130 / embedded Node 24.21.0 on Windows 11 Pro
+  10.0.26300. Repository-local identity configured/verified as `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`. Implementation hash/clean tree will be recorded after verified commits.
+- **Delivered:** Horizon Shield → Site permissions: exact top/requesting origin Camera,
+  Microphone, Location, Notifications and Read clipboard choices, initially Block.
+  Real requests/checks consult the same controller; combined media needs both grants.
+  Choices are explicit ahead of retrying a website action; no automatic prompt or
+  pending callback. Top origin + live frame + active owned tab are revalidated by IPC.
+  Contents register before navigation/popup adoption and detach on destruction. Only
+  HTTPS/trustworthy loopback HTTP is eligible; opaque/inherited blank/blob and ambiguous
+  opaque URL contexts deny. 64 displayed origins/500 retained grants are the caps.
+- **Persistence/privacy:** separate schema-1 `permissions.json` and previous-valid backup,
+  4 MiB bounded strict JSON and atomic saves. Invalid data is preserved then default
+  deny; older backups are never restored because they can contain revoked Allows.
+  Future schemas stay unchanged and disable Allow. Failed saves apply only this run,
+  warning that old choices may return after restart. Normal storage loads before tabs;
+  private controllers have no directory, start empty and clear after contents destruction.
+  Retained private sessions keep deny handlers. Shell observers detach when closed.
+- **Limits / decisions:** revoking blocks future requests; existing capture may continue
+  until its tracks stop or the tab closes. No reload/forced stop interrupts unrelated
+  audio. Embedded notifications are denied; null-content notification checks (including
+  workers) require a self grant and an open matching registered top frame. Device
+  choosers/MIDI/screen capture and unknown types stay denied. Existing fullscreen and
+  sanitized clipboard-write policy remain. Real devices, OS location provider/privacy,
+  toast delivery, screen readers/mixed DPI, packaged Windows remain NOT RUN.
+- **Key files:** `permission-store.ts`, `permissions.ts`, `shared/permissions.ts`, profile/
+  tab/main/shell wiring, strict shared IPC, new local renderer/styles and explicit trusted
+  protocol assets. No dependency/lockfile/filter/icon changes. Python exact-anchor scripts
+  `permission_controls.py`, `permission_attribution.py`, `permission_assets.py`,
+  `permission_crash.py`, `permission_accessibility.py` replay 0 applied / 27, 5, 1, 5, 3 already present; UTF-8/newlines and
+  atomic/idempotent behavior retained. New files used patch creation.
+- **Defects:** BUG-034 missing permission renderer assets caused initial UI module 404;
+  explicit map entries repair initialization without widening protocol/CSP. BUG-035
+  initial 1 MiB read limit could reject its own valid 500-long-origin set; 4 MiB covers
+  the schema maximum. BUG-036 first full-suite media crash failed on disposed `mainFrame`
+  access during fullscreen leave publication; guarded reads publish empty deny-only
+  context until navigation recovers. BUG-037 collapsed native details still exposed
+  child rectangles to the focus inventory; explicit display:none on closed children
+  restores honest visible-control enumeration. All are fixed, awaiting final full verification.
+- **Verification to date — automated PASS:** incoming typecheck/lint/build and native
+  `npm run test:spike` 87/87 / zero INCONCLUSIVE. Final typecheck/lint/build,
+  `node --test out/test/unit/permissions.test.js` 8/8,
+  `npm run test:permissions` 10/10, `npm run test:media` 13/13; `git diff --check` PASS.
+  Native checks use real loopback network/pages and Chromium consent policy, synthetic
+  devices (no fake permission UI), notification requests (no toast), location/clipboard
+  checks (no owner reads), embedded/popup/opaque scope, normal pre-navigation reload,
+  foreign/stale IPC and unregistered contents, private immutable normal files and four
+  disposal cycles, Shield server-observed blocking, advancing unchanged PCM, native
+  keyboard/minimum-size control capture, force-crash/recovery. Screenshot visually
+  inspected at 200% Windows scaling. First full exit 1 is retained in BUG-036 evidence.
+  Second full passed media but stopped at an obsolete accessibility selector excluding
+  the new native details summary. Test inventory now includes it and adds keyboard
+  grant/revoke/focus checks at every scale; that targeted run then exposed BUG-037's
+  hidden-child rectangles, which were corrected. `npm run test:accessibility` now PASS
+  75/75 (15 checks × 100/125/150/175/200% scales). Full final rerun is underway.
+- **Safety:** disposable `%TEMP%\void-horizon-permissions-*` profiles and fixtures only;
+  ignored test-results log/JSON/UI capture. No owner/Brave profile, Downloads, clipboard,
+  location, physical capture device, proxy/DNS/certificates/default browser, secrets or
+  remote Git touched. Restricted Node tests hit spawn EPERM; approved test runs pass
+  without changing ACLs. User edits left untouched: none. No daily-driver recommendation.
+- **Next task:** per-list enabled/source controls and provenance, sharing the existing
+  bounded updater/recovery pipeline. Acceptance: truthful active/disabled list state,
+  explicit saved normal choices, private isolation, reviewed approved sources only,
+  fresh offline baseline, actual network/cosmetic scope checks, failed update retention
+  and unchanged started audio. Keep third-party-cookie verification, device choosers
+  and packaged release as separate gates. BUG-021 remains upstream/Blocked; next free
+  ID BUG-038 (034/035/036/037 awaiting final verification).
+
 ## 2026-10-11 — Session 18 (Codex): Phase 3j scheduled Shield updates
 
 - **Branch / incoming state:** `main`, clean at `1d878af`; no owner edits. Nothing

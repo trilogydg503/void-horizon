@@ -48,6 +48,7 @@ export class BrowserShell {
   private readonly bookmarkImporter: BookmarkImporter | undefined;
   private readonly pageTools = new PageTools(() => this.publish());
   private readonly unregisterDownloads: () => void;
+  private readonly stopPermissionObserving: () => void;
   private readonly downloadOwner: number;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
@@ -76,6 +77,7 @@ export class BrowserShell {
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
+    this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());
     this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
     this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
@@ -98,7 +100,7 @@ export class BrowserShell {
     });
     this.window.on('closed', () => {
       this.bookmarkImporter?.dispose(); this.inspector.dispose();
-      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
+      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); this.stopPermissionObserving(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
       this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
@@ -137,7 +139,7 @@ export class BrowserShell {
     this.inspector.retain(new Set(this.tabs.all.map((tab) => tab.id)));
     return {
       revision: ++this.stateRevision, profile: this.profile.kind, privateWindowsAvailable: this.windows.openPrivate !== undefined,
-      inspector: this.inspector.state(),
+      inspector: this.inspector.state(), permissions: this.profile.permissions.state(this.tabs.active?.contents),
       fullscreen: this.tabs.fullscreen.state(),
       bookmarkImport: this.bookmarkImporter?.state() ?? null,
       pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
@@ -238,6 +240,12 @@ export class BrowserShell {
         this.preferences?.update({ siteExceptions: this.profile.pipeline.exceptions.list() });
         break;
       }
+      case 'permission-set':
+        if (!tab || tab.id !== command.id || !this.tabs.has(command.id) || this.openPanel() !== 'shield') throw new Error('Open the active page permissions first');
+        this.profile.permissions.set(tab.contents, command.top, command.origin, command.kind, command.allowed); break;
+      case 'permissions-clear':
+        if (this.openPanel() !== 'shield') throw new Error('Open Horizon Shield first');
+        this.profile.permissions.clear(); break;
       case 'shield-mode': this.profile.pipeline.setMode(command.mode); this.preferences?.update({ shieldMode: command.mode }); break;
       // Downloads take seconds: start them and publish progress, never hold the IPC call open.
       case 'shield-auto-update':

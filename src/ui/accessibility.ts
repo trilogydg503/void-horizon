@@ -1,6 +1,6 @@
 /** Trusted-UI focus only. No website injection, IPC bridge or persisted state. */
 export function visibleControls(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>('button, input, select, [tabindex="0"]')]
+  return [...root.querySelectorAll<HTMLElement>('button, input, select, summary, [tabindex="0"]')]
     .filter((control) => !control.matches(':disabled') && control.getClientRects().length > 0 && !control.closest('[hidden]'));
 }
 

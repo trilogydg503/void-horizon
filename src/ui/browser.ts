@@ -1,4 +1,5 @@
 import { renderInspector } from './inspector.js';
+import { renderPermissions } from './permissions.js';
 import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
 
 type BrowserCommand = import('../shared/browser').BrowserCommand;
@@ -77,6 +78,7 @@ function render(state: BrowserState): void {
   element<HTMLSelectElement>('provider').value = state.provider;
   renderShield(state, active);
   renderInspector(state.inspector);
+  renderPermissions(state, command);
   renderDownloads(state);
   renderLibrary(state);
   renderPageTools(state);

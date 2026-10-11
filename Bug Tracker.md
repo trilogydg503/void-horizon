@@ -2,21 +2,105 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-034**
+**Next free ID: BUG-038**
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
+| BUG-034 | Medium | Fixed — awaiting verification | Permission UI module missing from trusted asset allowlist |
+| BUG-035 | Low | Fixed — awaiting verification | Permission file read limit smaller than a valid bounded set |
+| BUG-036 | Medium | Fixed — awaiting verification | Permission state throws during renderer crash/fullscreen cleanup |
+| BUG-037 | Medium | Fixed — awaiting verification | Collapsed permission choices remain in focus inventory |
 
-Last review: scheduled Shield updates (Codex, 2026-10-11). BUG-033 completion-time
-accuracy is Verified/Closed. Typecheck/lint/build and full `npm test` PASS, exit 0,
-466 checks, including 127 unit and 7 scheduled native checks.
-BUG-004/031/032 remain closed; BUG-021 remains upstream/Blocked. Next free ID BUG-034.
+Last review: permission controls (Codex, 2026-10-11). BUG-034/035/036/037 are fixed,
+awaiting final full-suite verification. Typecheck/lint/build, 8 permission unit,
+10 native permission, 13 media and 75 accessibility checks PASS. The first full run exposed BUG-036
+and exited 1; the corrected full rerun is in progress. BUG-021 remains upstream/Blocked.
+Next free ID BUG-038.
 
 
 ---
+
+## BUG-034 — Permission UI module missing from trusted asset allowlist
+
+- **Severity:** Medium (trusted browser renderer fails to initialize)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, native permission milestone verification
+- **Environment/build:** Windows 11 / Electron 44.7.0; uncommitted permission controls on `8cfc597`
+- **Reproduction:** Load the shell with browser.js importing permissions.js, then open
+  Site permissions and focus the Camera choice.
+- **Expected:** Trusted permission module and stylesheet load through the bounded UI protocol.
+- **Actual/evidence:** `uiAsset()` has no new asset entries; module import gets 404 and
+  the renderer never initializes. Native focus script fails because no choice exists.
+- **Affected files:** `src/main/ui-protocol.ts`, permission UI and native regression.
+- **Root cause:** New renderer import/stylesheet were added without the explicit asset map.
+- **Fix:** Add only the two known assets to the existing restricted map; retain CSP,
+  host/path/credentials/query restrictions and remote-session separation.
+- **Verification:** Pending native UI/keyboard and full-suite verification; asset unit
+  regression checks exact paths and rejects query/path escapes.
+- **Fixing commit(s):** Pending.
+
+## BUG-035 — Permission file read limit smaller than a valid bounded set
+
+- **Severity:** Low (persistence of unusually long canonical origin choices)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, permission storage review
+- **Environment/build:** Windows 11 / Node 24.19.0; uncommitted permission controls on `8cfc597`
+- **Reproduction:** Store 500 valid choices with two long canonical origins each,
+  then reopen the resulting JSON. A valid bounded set can exceed 1 MiB.
+- **Expected:** Every set accepted by the schema/count/origin limits survives a save/reload.
+- **Actual/evidence:** The writer's maximum valid set exceeds the initial 1 MiB reader
+  limit; reopening treats that valid output as oversized and defaults to Block.
+- **Affected files:** `src/main/permission-store.ts`, permission unit regression.
+- **Root cause:** Count/origin limits and serialized-file limit were chosen independently.
+- **Fix:** Bound reads to 4 MiB, covering 500 pairs of 2048-character canonical origins
+  plus JSON overhead, while retaining strict count/type/origin validation.
+- **Verification:** Pending unit regression loading a >1 MiB valid set, revoking one
+  choice, saving and reopening it; ordinary native permission tests unchanged.
+- **Fixing commit(s):** Pending.
+
+## BUG-036 — Permission state throws during renderer crash/fullscreen cleanup
+
+- **Severity:** Medium (crash/fullscreen recovery can fail to publish browser state)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, full permission-milestone media suite
+- **Environment/build:** Windows 11 / Electron 44.7.0; uncommitted permission controls on `8cfc597`
+- **Reproduction:** Enter page fullscreen, crash its renderer and let fullscreen leave
+  publish shell state; also inspect permission state immediately after a renderer crash.
+- **Expected:** An unavailable frame produces no eligible origins, denies choices and
+  allows shell/crash/fullscreen cleanup to complete.
+- **Actual/evidence:** Full `npm test` exited 1 in media crash coverage with
+  `Render frame was disposed before WebFrameMain could be accessed`, from
+  `PermissionController.state()` through fullscreen leave publication.
+- **Affected files:** `src/main/permissions.ts`, native permission/media regressions.
+- **Root cause:** `mainFrame.origin` was accessed without guarding disposed-frame errors.
+- **Fix:** Guard top-origin reads and ambiguous-frame traversal; unavailable contexts
+  publish empty origins/top and deny requests or choice changes until navigation recovers.
+- **Verification:** Pending native forced-renderer crash/recovery and media fullscreen
+  cleanup, then typecheck/lint/build and full-suite rerun.
+- **Fixing commit(s):** Pending.
+
+## BUG-037 — Collapsed permission choices remain in focus inventory
+
+- **Severity:** Medium (keyboard focus restoration can target collapsed controls)
+- **Status:** Fixed — awaiting verification
+- **Discovered:** 2026-10-11, permission accessibility checks at 100% scale
+- **Environment/build:** Windows 11 / Electron 44.7.0; uncommitted permission controls on `8cfc597`
+- **Reproduction:** Open Shield with Site permissions collapsed; enumerate focusable
+  controls by DOM rectangles, then Tab past its summary.
+- **Expected:** Collapsed choices are absent from the focus/geometry inventory.
+- **Actual/evidence:** Even after adding the summary to the test inventory, expected
+  control 4 was the hidden origin selector while native focus moved to the inspector.
+  Chromium exposes its rectangles inside the closed native details subtree, so the
+  existing focus-recovery code could select an invisible choice.
+- **Affected files:** `src/ui/permissions.css`, accessibility keyboard regressions.
+- **Root cause:** Closed-details layout rectangles do not establish keyboard visibility.
+- **Fix:** Explicitly display:none all non-summary direct children while closed;
+  retain native summary operation and expanded layout.
+- **Verification:** Pending collapsed/expanded native focus order at all five DPI scales.
+- **Fixing commit(s):** Pending.
 
 ## BUG-033 — Successful list checks report their start time as completion
 

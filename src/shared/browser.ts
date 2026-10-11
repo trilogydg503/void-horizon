@@ -1,4 +1,5 @@
 import type { InspectorState } from './inspector';
+import { isPermissionKind, isPermissionOrigin, type PermissionKind, type PermissionsState } from './permissions';
 
 export const UI_URL = 'void://browser/index.html';
 export const COMMAND_CHANNEL = 'horizon:command';
@@ -22,7 +23,9 @@ export type BrowserCommand =
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
   | { action: 'page-find-next'; id: number; forward: boolean }
-  | { action: 'page-zoom'; id: number; direction: 'in' | 'out' | 'reset' };
+  | { action: 'page-zoom'; id: number; direction: 'in' | 'out' | 'reset' }
+  | { action: 'permissions-clear' }
+  | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean };
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
@@ -102,6 +105,7 @@ export interface BookmarkImportState {
 }
 export interface FullscreenState { window: boolean; pageId: number | null; origin: string }
 export interface BrowserState {
+  permissions: PermissionsState;
   profile: 'normal' | 'private';
   privateWindowsAvailable: boolean;
   /** Monotonic per-window snapshot order, in-memory only. */
@@ -137,6 +141,13 @@ export function parseCommand(value: unknown): BrowserCommand {
   switch (record['action']) {
     case 'state': case 'new-private-window': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
       if (keys === 'action') return { action: record['action'] };
+      break;
+    case 'permission-set':
+      if (keys === 'action,allowed,id,kind,origin,top' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && isPermissionOrigin(record['top']) && isPermissionOrigin(record['origin']) && isPermissionKind(record['kind']) && typeof record['allowed'] === 'boolean')
+        return { action: 'permission-set', id: record['id'] as number, top: record['top'], origin: record['origin'], kind: record['kind'], allowed: record['allowed'] };
+      break;
+    case 'permissions-clear':
+      if (keys === 'action') return { action: 'permissions-clear' };
       break;
     case 'inspector-clear':
       if (keys === 'action') return { action: 'inspector-clear' };

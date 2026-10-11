@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3j development preview — scheduled Shield updates.** Tabs, address/search
+> **Status: Phase 3k development preview — origin-specific permission controls.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -30,7 +30,10 @@ tracker blocking (**Horizon Shield**).
 > certificate refusal with trust scoped to disposable test sessions.
 > **Private + / Ctrl+Shift+N** opens a visibly private window with its own in-memory
 > session. Closing it clears site storage and session handlers; saved downloads remain.
-> Not yet: permission prompts or bookmark folders/export. This is a
+> **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
+> location, notifications and clipboard reads for an exact origin on the current page.
+> Normal choices are saved; private choices disappear with their window.
+> Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
 ## Implemented (spike level, verified by automated tests)
@@ -81,13 +84,14 @@ tracker blocking (**Horizon Shield**).
 - Popups: unsolicited ones denied; user-initiated ones open as tabs with `window.opener`
   kept
 - Navigation policy: website tabs cannot navigate to `file:`, `chrome:` and similar
-- Default-deny permissions (except active top-frame web fullscreen and gesture-gated clipboard write)
+- Default-deny permissions with explicit, origin-scoped controls in the Shield panel;
+  active top-frame fullscreen and Chromium gesture-gated clipboard writes retain their policy.
 
 Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Bookmark folders and export, address-bar suggestions from bookmarks/history, permission prompts,
+Bookmark folders and export, address-bar suggestions from bookmarks/history, automatic permission prompts/device choosers,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison and packaging.
 Changing the default download folder, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
@@ -126,6 +130,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
+| `npm run test:permissions` | Native camera/microphone requests with synthetic devices, checks/notification requests, embedded/popup scopes, revocation, normal storage, private cleanup, IPC refusals, Shield/audio and minimum-size keyboard controls; no owner clipboard/location/device access, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
@@ -135,7 +140,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
-| `npm test` | Build + unit + spike + shell + beforeunload + private + downloads + Strict + preferences + updates + scheduled + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
+| `npm test` | Build + unit + spike + shell + beforeunload + private + downloads + Strict + preferences + updates + scheduled + permissions + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
@@ -334,7 +339,8 @@ first-request blocking are checked throughout.
 `%APPDATA%\VOID HORIZON` (verified), outside the repository. The normal profile is the
 `persist:horizon` partition. Private profiles are in-memory only.
 Use **Private +** or **Ctrl+Shift+N** (see below). Normal profile files: `preferences.json` (see "Saved preferences"),
-`bookmarks.json` and `history.json` (see "Bookmarks and history"), and `filters\` (see
+`permissions.json` (see "Site permissions"), `bookmarks.json` and `history.json`
+(see "Bookmarks and history"), and `filters\` (see
 "List updates"), plus `session.json` (see "Session restore"). Saved downloads
 remain on disk; private mode cannot hide traffic from websites, networks or ISPs.
 
@@ -359,7 +365,8 @@ private windows may be open or completing cleanup at once.
   never restore. Closing the normal window leaves private windows running.
 - **Saved downloads remain on disk**, including Windows origin metadata. Private mode
   does not hide traffic from websites, your network or ISP. Permissions remain default
-  deny with the existing fullscreen/clipboard exceptions. No third-party-cookie switch
+  deny until explicitly allowed in that window's Site permissions; grants are cleared
+  with its session. The existing fullscreen/clipboard-write exceptions remain. No third-party-cookie switch
   or anonymity claim is provided.
 
 `npm run test:private` uses disposable `%TEMP%\void-horizon-private-*` profiles and
@@ -489,13 +496,51 @@ covers the very first request. Changing a choice never reloads a page.
   when the list is available again.
 - If a save fails, the change still applies for this run and the panel says it was not saved.
 - Private windows never read or write this file. Their panel says choices are not saved.
-- To reset everything, close VOID HORIZON and delete `preferences.json` and
+- To reset these preferences, close VOID HORIZON and delete `preferences.json` and
   `preferences.backup.json`. The defaults return on the next start.
 - Only one VOID HORIZON process uses the profile (see "Launch and controls").
-Permissions remain default-deny except active top-frame web fullscreen and gesture-gated
-sanitized clipboard write; no camera/microphone/location prompts or grant controls yet. Third-party-cookie
-blocking is unsupported/unverified; no working switch is advertised.
+Permissions use the separate controls below. Third-party-cookie blocking is
+unsupported/unverified; no working switch is advertised.
 Downloads are managed as described below; private windows have independent records.
+
+## Site permissions
+
+Open **Horizon Shield → Site permissions** on a loaded page. Select its requesting
+origin, including a live embedded page, and choose **Allow** or **Block (default)**
+for Camera, Microphone, Location, Notifications or Read clipboard. Requests without
+an existing Allow are denied immediately; no automatic prompt opens. Retry the website
+action after changing a choice. An Allow does not start capture or reload any page.
+
+Choices use the exact scheme/host/port pair: the top page and requesting origin must
+both match. Granting an embedded camera does not grant it on another top page or when
+opened directly. HTTPS and trustworthy loopback HTTP are eligible; ordinary HTTP,
+credentials, opaque/sandboxed origins and unsupported capabilities are blocked. Browser
+ownership and committed frames are checked again when a choice is submitted. At most
+64 live origins are shown and 500 Allow choices retained per profile; remaining requests
+deny. Camera and Microphone are independent; combined capture needs both. Chromium's
+Permissions Policy, secure-context and user-activation requirements still apply.
+
+**Block** prevents future requests. Existing capture may continue until the website
+stops it or you close the affected tab; controls do not reload or pause your pages.
+**Block all permissions in this profile** clears every Allow choice, including sites
+currently closed. Normal choices live in app-data `permissions.json`, schema 1, with
+atomic writes and a previous-file backup. They load before tab navigation. Invalid or
+oversized files are retained and default to Block; older backup grants are never
+automatically restored because they could include revoked choices. A newer schema is
+left unchanged and disables Allow. Save failures are visible: choices apply to this
+run, and older disk choices may return after restart. Private windows never read or
+write these files; each has its own grants, cleared after its contents are destroyed.
+
+Embedded notifications are unsupported and remain blocked. Electron sometimes reports
+notification checks without document identity; a self grant is honored only while an
+owned top-level page of that exact origin is open, including checks originating from
+workers. Background notifications after its last top-level page closes are denied.
+USB/HID/serial/Bluetooth/MIDI device choosers and screen capture remain unavailable and
+denied. Fullscreen retains active top-frame ownership; sanitized clipboard writes
+retain Chromium's gesture policy. Granting clipboard reads lets a website access its
+contents; no test reads or changes the owner's clipboard. Real devices, Windows privacy
+settings, notification delivery and the OS/network location provider remain unverified;
+Allow does not guarantee those services work.
 
 ## Downloads
 
@@ -766,6 +811,17 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Permission-control milestone (Codex, 2026-10-11): typecheck/lint/build PASS; targeted
+permission unit regressions **8/8**, native `npm run test:permissions` **10/10** and
+`npm run test:media` **13/13**, and strengthened `npm run test:accessibility` **75/75**
+(15 checks at 100/125/150/175/200% scales). Actual camera/microphone requests use synthetic devices;
+notification requests and location/clipboard checks are real, without displaying a
+notification, locating the owner or reading the clipboard. Embedded scopes, private
+cleanup, opaque denial, popup ownership, persistence, revocation and crash recovery are
+verified. Minimum-size/200% control capture was visually inspected. The first full run
+exposed BUG-036; it is fixed and a complete rerun is underway. Physical devices,
+Windows privacy/provider/notification delivery, manual accessibility and packaging remain NOT RUN.
 
 Scheduled-update milestone (Codex, 2026-10-11): typecheck/lint/build PASS; targeted
 schedule/timestamp/preference unit checks **23/23**, native `npm run test:scheduled`

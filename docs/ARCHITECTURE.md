@@ -1,8 +1,65 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3j scheduled Shield updates** (2026-10-11). This document records only what
+> Status: **Phase 3k origin-specific permission controls** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 3k permission controls (Codex, 2026-10-11)
+
+Each protected profile owns a `PermissionController` before any navigation. Tabs and
+adopted popups register contents before loading; destruction detaches frame/crash
+listeners and removes ownership. Both [Electron Session request/check handlers](https://www.electronjs.org/docs/latest/api/session)
+consult the same store. Unknown capabilities/media types deny. Combined media requests
+need distinct Camera and Microphone grants; approximate/precise location share Location.
+There are no pending page callbacks, automatic prompts, general page bridges, request
+pipeline changes, tab reloads or forced capture stops.
+
+Grants key exact canonical `[top origin, requesting origin, capability]`, retaining
+ports and denying credentials and non-HTTPS/non-loopback HTTP. The trusted boolean-only
+IPC binds the active owned tab and current top origin, then checks the live frame set
+again. [WebFrameMain.origin](https://www.electronjs.org/docs/latest/api/web-frame-main)
+is checked against URL origin to exclude opaque/sandboxed and inherited blank/blob
+contexts. Request callbacks lack a frame ID: if an opaque frame shares a URL origin
+with a non-opaque frame, requests for that origin fail closed. Enumeration is capped at
+64 origins; the store caps 500 explicit Allows. The UI renders origins as text.
+
+Normal schema-1 `permissions.json` is separate from general preferences: bounded 4 MiB
+strict JSON, exact keys/types, no paths/query strings/capability payloads, atomic saves
+and prior-valid backup. Invalid data is retained and starts deny-only. Backup Allows
+are never automatically restored, avoiding reversal of a prior revoke. Future schemas
+remain readonly/deny-only. Failed saves keep run-only decisions with an explicit warning
+that old choices may return after restart. Private controllers use no directory and
+clear grants after every contents destruction, retaining deny handlers on Electron's
+empty session. Shell observer disposal prevents dead-window publications.
+
+Notifications with null contents cannot be attributed to an embedding page. Embedded
+notification grants are refused in UI and main; null checks admit only self grants
+while an owned matching top frame remains open (this can include worker checks).
+Non-notification null checks deny. Device handlers and display-media callbacks remain
+deny-only. Bluetooth has no selection listener; Electron's documented
+[default cancels Bluetooth requests](https://www.electronjs.org/docs/latest/api/web-contents#event-select-bluetooth-device).
+Active top-frame fullscreen ownership and sanitized clipboard-write policy
+are preserved. Blocking revokes future requests; active capture can continue until its
+tracks stop or its tab closes. This limitation is explicit in the product.
+
+Eight unit cases cover canonical/hostile origins, exact IPC, media splitting, storage
+restart/revoke/corruption/future/oversize/write failures, caps/private memory and BUG-034
+asset registration and BUG-035 full-set read/write bounds. Ten native checks use actual Chromium checks/requests, synthetic
+camera/microphone devices without fake consent UI, multiple real loopback origins,
+embedded scoping, opaque ambiguity, display denial, popup ownership, repeated private
+cleanup, normal pre-navigation load, foreign/stale/unknown owners, first-request Shield,
+advancing unchanged PCM, native keyboard and minimum-size controls. Clipboard reads,
+OS geolocation and notification display never run. Capture was visually inspected at
+200% Windows scale. Physical devices/provider/OS privacy, manual accessibility and
+packaged Windows remain NOT RUN. BUG-034's missing trusted asset map initially broke
+renderer initialization; explicit module/CSS entries preserve the restricted CSP and
+asset path boundary. BUG-036 disposed-frame access failed the first full media run;
+guarded origin/frame reads now publish empty deny-only context during crashes. Forced
+crash/navigation recovery and media fullscreen cleanup pass. Accessibility inventory
+includes native summaries and adds expanded permission keyboard/focus coverage at five
+scales. BUG-037 closed native details exposed child rectangles to that inventory;
+explicitly hiding non-summary children while closed makes focus restoration and
+geometry honest. Full-suite final verification is in progress.
 
 ## Phase 3j scheduled Shield updates (Codex, 2026-10-11)
 
@@ -461,11 +518,11 @@ network-blocked by the engine.
   the target must be http(s) or `about:blank`. Allowed popups become tabs via
   `createWindow`, keeping `window.opener` (for OAuth-style flows) and the opener's
   protected session.
-- **Permissions:** everything denied except active/visible/nonminimized owned HTTP(S)
-  top-frame `fullscreen` and `clipboard-sanitized-write`; Chromium still requires the
-  corresponding gesture. Embedded-frame fullscreen and trusted UI fullscreen are denied.
-  `automatic-fullscreen`, keyboard/pointer lock, device and display-media remain denied.
-  Request/check handlers are synchronous and coordinated through fullscreen ownership.
+- **Permissions:** default deny plus Phase 3k explicit exact-origin Camera/Microphone/
+  Location/Notifications/Clipboard-read controls above. Active/visible/nonminimized
+  owned HTTP(S) top-frame fullscreen and sanitized clipboard writes retain their policy.
+  Embedded/trusted UI fullscreen, automatic-fullscreen, keyboard/pointer lock, device
+  and display-media remain denied. Synchronous request/check handlers share one policy.
 - **Private profiles:** in-memory partition with a unique name per profile, never
   reused. On dispose, storage, cache, auth cache and host cache are cleared.
 
@@ -536,7 +593,7 @@ including one after a clean `npm ci`).
   combined regex for several Google Analytics rules), not always the original list line.
   Phase 3f labels unavailable/withheld information explicitly.
 - **Not implemented:**
-  third-party cookie policy, permission grant controls,
+  third-party cookie policy, automatic permission prompts/device choosers,
   packaged release verification. Private-window controls are implemented in Phase 3i;
   history/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).

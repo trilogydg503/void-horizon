@@ -1,0 +1,40 @@
+/** Trusted local UI. Hostile origins remain text, never HTML or selectors. */
+type State = import('../shared/browser').BrowserState;
+type Command = import('../shared/browser').BrowserCommand;
+const KINDS: readonly [import('../shared/permissions').PermissionKind, string][] = [
+  ['camera', 'Camera'], ['microphone', 'Microphone'], ['location', 'Location'],
+  ['notifications', 'Notifications'], ['clipboard-read', 'Read clipboard'],
+];
+let page = '';
+let selected = '';
+const node = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+export function renderPermissions(state: State, command: (value: Command) => Promise<void>): void {
+  const p = state.permissions; const select = node<HTMLSelectElement>('permission-origin');
+  const identity = `${state.activeId}:${p.top}`;
+  if (page !== identity) { page = identity; selected = p.top; }
+  if (!p.origins.includes(selected)) selected = p.origins[0] ?? '';
+  node('permission-top').textContent = p.top ? `On page: ${p.top}` : 'Permissions require a loaded HTTPS page or loopback origin.';
+  if ([...select.options].map((o) => o.value).join('\n') !== p.origins.join('\n')) {
+    select.replaceChildren(...p.origins.map((origin) => { const option = document.createElement('option'); option.value = origin; option.textContent = origin; return option; }));
+  }
+  select.value = selected; select.disabled = !p.origins.length;
+  select.onchange = () => { selected = select.value; renderPermissions(state, command); };
+  const choices = node('permission-choices');
+  for (const [kind, name] of KINDS) {
+    let input = document.getElementById(`permission-${kind}`) as HTMLSelectElement | null;
+    if (!input) {
+      const label = document.createElement('label'); label.htmlFor = `permission-${kind}`; label.textContent = name;
+      input = document.createElement('select'); input.id = label.htmlFor;
+      for (const [value, text] of [['block', 'Block (default)'], ['allow', 'Allow']]) { const o = document.createElement('option'); o.value = value!; o.textContent = text!; input.append(o); }
+      choices.append(label, input);
+    }
+    input.value = p.grants.some((g) => g.top === p.top && g.origin === selected && g.kind === kind) ? 'allow' : 'block';
+    input.disabled = !selected;
+    input.options[1]!.disabled = !p.canAllow || kind === 'notifications' && selected !== p.top;
+    input.onchange = () => { if (state.activeId) void command({ action: 'permission-set', id: state.activeId, top: p.top, origin: selected, kind, allowed: input.value === 'allow' }); };
+  }
+  node('permission-status').textContent = [state.profile === 'private' ? 'Choices are private and disappear when this window closes.' : p.saved ? 'Choices are saved for this normal profile.' : 'Choices apply only to this run.',
+    `${p.grants.length} allowed choice(s) in this profile.`, p.notice].filter(Boolean).join(' ');
+  node<HTMLButtonElement>('permissions-clear').disabled = !p.grants.length;
+  node('permissions-clear').onclick = () => { void command({ action: 'permissions-clear' }); };
+}

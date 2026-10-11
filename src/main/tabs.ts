@@ -195,6 +195,7 @@ export class TabManager {
     const contents = view.webContents;
     const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, restore: undefined, restorePending: false };
     websiteContents.add(contents);
+    profile.permissions.track(contents);
     this.tabs.set(tab.id, tab);
 
     contents.on('before-input-event', (event, input) => { if (this.options.onInput?.(input)) event.preventDefault(); });

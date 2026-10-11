@@ -1,5 +1,6 @@
 import { session as electronSession, webContents, type Session } from 'electron';
-import { applyDefaultDenyPermissions } from './permissions';
+import { PermissionController } from './permissions';
+import { PermissionStore } from './permission-store';
 import { DownloadManager } from './downloads';
 import { COSMETIC_PRELOAD_PATH } from './shield/ghostery';
 import { PolicyPipeline } from './shield/pipeline';
@@ -14,6 +15,7 @@ export interface BrowsingProfile {
   readonly session: Session;
   readonly pipeline: PolicyPipeline;
   readonly downloads: DownloadManager;
+  readonly permissions: PermissionController;
 }
 
 const protectedProfiles = new WeakSet<BrowsingProfile>();
@@ -24,11 +26,11 @@ export function isProtectedProfile(profile: BrowsingProfile): boolean {
   return protectedProfiles.has(profile);
 }
 
-export function createNormalProfile(shield: HorizonShield, partition = 'persist:horizon'): BrowsingProfile {
+export function createNormalProfile(shield: HorizonShield, partition = 'persist:horizon', permissionDirectory?: string): BrowsingProfile {
   if (!partition.startsWith('persist:')) {
     throw new Error('Normal profiles must use a persistent partition');
   }
-  return protect('normal', partition, shield);
+  return protect('normal', partition, shield, permissionDirectory);
 }
 
 /** Each private window gets its own in-memory partition. */
@@ -61,16 +63,17 @@ export async function disposePrivateProfile(profile: BrowsingProfile): Promise<v
   await profile.session.clearAuthCache();
   await profile.session.clearHostResolverCache();
   // Keep request protection active while service workers/storage are being cleared.
+  profile.permissions.dispose();
   profile.downloads.dispose();
   profile.pipeline.uninstall();
 }
 
-function protect(kind: ProfileKind, partition: string, shield: HorizonShield): BrowsingProfile {
+function protect(kind: ProfileKind, partition: string, shield: HorizonShield, permissionDirectory?: string): BrowsingProfile {
   const session = electronSession.fromPartition(partition);
-  applyDefaultDenyPermissions(session);
+  const permissions = new PermissionController(session, PermissionStore.open(kind === 'normal' ? permissionDirectory : undefined));
   const pipeline = PolicyPipeline.install(session, shield);
   session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH });
-  const profile: BrowsingProfile = { kind, partition, session, pipeline, downloads: DownloadManager.install(session, kind) };
+  const profile: BrowsingProfile = { kind, partition, session, pipeline, permissions, downloads: DownloadManager.install(session, kind) };
   protectedProfiles.add(profile);
   return profile;
 }

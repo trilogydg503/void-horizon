@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"><link rel="stylesheet" href="accessibility.css"><link rel="stylesheet" href="inspector.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOID HORIZON</title><link rel="stylesheet" href="browser.css"><link rel="stylesheet" href="accessibility.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="permissions.css"></head>
 <body>
   <div id="fullscreen-strip"><span id="fullscreen-origin" role="status"></span><button id="fullscreen-exit" type="button">Exit fullscreen</button></div>
   <header>
@@ -25,6 +25,17 @@
     <p id="schedule-status" class="muted" role="status"></p>
     <p id="lists-status" class="muted" role="status"></p>
     <p id="prefs-note" class="muted" role="status"></p>
+    <details id="site-permissions">
+      <summary>Site permissions</summary>
+      <p id="permission-top" class="muted"></p>
+      <label for="permission-origin">Requesting origin (including embedded pages)</label>
+      <select id="permission-origin" aria-describedby="permission-note"></select>
+      <div id="permission-choices"></div>
+      <p id="permission-note" class="muted">Blocked by default. Allow applies to this exact origin on the page shown above. Retry the website action after changing a choice. Blocking prevents future requests; existing capture may continue until its tab closes.</p>
+      <p class="muted">USB, HID, serial, Bluetooth, MIDI, embedded notifications and screen capture remain blocked. Clipboard writes keep Chromium's user-gesture policy. Location may need an OS/network provider; Allow does not guarantee availability.</p>
+      <p id="permission-status" class="muted" role="status"></p>
+      <button id="permissions-clear" type="button">Block all permissions in this profile</button>
+    </details>
     <button id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-content">Open request inspector</button>
     <section id="inspector-content" aria-labelledby="inspector-title" hidden>
       <h3 id="inspector-title">Request inspector</h3>

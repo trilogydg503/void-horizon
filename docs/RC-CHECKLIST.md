@@ -47,8 +47,9 @@ npm view electron version
 | Full `npm test` | PASS, exit 0, 527 checks (149 unit, 87 spike / 0 inconclusive, 291 native); log `test-results/codex-download-package-full.log` |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
 | `node scripts/package-windows.mjs`, `node scripts/package-windows.mjs --fixture`, final `npm run package:fixture` | PASS (after `npm run build`; fresh outputs, older outputs preserved) |
-| `npm run test:packaged` | PASS 22/22 (archive/fuses/notices, instance/cookies, native fixture including blob/data, Save As/cancel and real HTTP Retry) |
-| Fixes inside `resources\app.asar` | BUG-043/044/045 retained; BUG-046/047 production download modules byte-match compiled source |
+| `npm run test:packaged` | PASS 26/26 (previous gates plus actual private-backend population/isolation/retired-session inspection, retained downloads and normal audio/data) |
+| `npm run test:private` | PASS 12/12 for the packaged-privacy follow-up |
+| Fixes inside `resources\app.asar` | BUG-043/044/045 retained; production download/profile/pipeline modules byte-match compiled source |
 | `npm audit` (online, includes dev dependencies) | Prior same-day PASS, 0 advisories in 157 packages; not repeated, dependencies/lockfile unchanged |
 | Pinned versions vs `npm view` | Prior same-day check: electron 44.7.0, Ghostery 2.20.1, tldts 7.4.18, htmlparser2 12.0.0, packager 20.3.0; no upgrade in this slice |
 

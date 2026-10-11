@@ -1,5 +1,55 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: packaged private-storage backend verification
+
+- Branch `main`, incoming `a7285e9` (owner closure docs), clean before this slice.
+  Product implementation remains `6be07c2`; prior packaged verification `1c4411f`.
+  No owner edits, profile reads, owner-download writes or remote Git actions.
+- Added `test/packaged/private-storage.ts`: positively populate and read cookies,
+  local storage, IndexedDB records, Cache Storage response bytes and service workers.
+  Prove same-origin isolation among normal and two private windows. Close/destroy,
+  call production disposal, and read the retired session with a sandboxed fixture-
+  only view, avoiding new DB/cache creation during the empty check. Cookie/handler/
+  private-row removal, saved file/ZoneId retention, other-window storage and normal
+  media/document continuity are checked. Second private session clears independently.
+- Wired into `test/packaged/native.ts` and its expected result count in `run.ts`.
+  `scripts/package-windows.mjs` copies the helper only into the explicit companion
+  staging branch. Archive verification now byte-compares production profile/pipeline
+  modules as well as download modules with compiled source. No production source,
+  runtime, dependency or profile-schema change; no new privileged bridge or probe IPC.
+- Exact verification (automated PASS):
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS after final changes.
+  - `npm run test:private`: 12/12; real window/keyboard, storage, cleanup and media.
+  - `npm run package:fixture`: PASS; `npm run test:packaged`: final PASS, exit 0,
+    26/26 (5 archive/cookie, 6 production instance, 15 native companion).
+    `test-results/packaged-results.json` identifies the successful disposable paths.
+  - `python tools/patches/packaged_private_storage.py`: replay 0 applied / 6 present.
+    `git diff --check`: PASS.
+  - Full source `npm test` NOT repeated: preceding source baseline 527/527 and
+    unchanged product modules, with relevant private/packaged checks rerun here.
+    Clean install/audit NOT repeated: unchanged dependency lockfile/runtime.
+- Harness mistakes retained: first new probe referred to `view.webContents` after
+  destruction, which Electron clears; capture the contents first. Second run passed
+  empty-storage checks but compared looped audio currentTime across a wrap; replace
+  that comparison with advancing timeupdate count, unpaused/audible state and stable
+  document identity. Both corrected before final PASS; no product cause attributed.
+- Preserved prior companions as `release\rc-1c4411f-fixture`,
+  `private-storage-first-fixture` and `private-storage-loop-fixture`. Resolved move
+  paths were checked under `C:\Void Horizon\release`; matching processes were checked
+  before every move. No overwrite or deletion. Production `release\0.0.1` stayed
+  untouched and can remain running. Fixtures use only `%TEMP%\void-horizon-*` and
+  loopback sites; no Windows certificates, proxy, owner files or settings changed.
+- Bugs: BUG-046/047 Verified/Closed on the owner's 11:50 confirmation; BUG-021
+  upstream/Blocked; BUG-041 Investigating (accessibility case not rerun). No new
+  product defect; next free ID BUG-048. README/ARCHITECTURE/RELEASE/RC evidence updated.
+- Next concrete task: finish remaining manual RC checks with the owner: M5 overwrite
+  and Ask off; M6 mode change during real media and close-stops-sound; M7 origin-strip
+  visibility/F11; M9 Windows scaling; M10 Narrator; M11 normal-history check after
+  private close; M12 backed-up ordinary profile. Public licensing, installer/signing,
+  DRM and a documented Brave comparison remain separate unresolved release gates.
+  Do not imply daily-driver sign-off. Reproduce automated gate with a build, fresh
+  preserved companion output, `npm run package:fixture`, then `npm run test:packaged`.
+
 ## 2026-10-11 — Codex: owner closes BUG-046/047; next packaged privacy gate
 
 - Branch `main`, incoming `89d414f`, clean; latest implementation/verification

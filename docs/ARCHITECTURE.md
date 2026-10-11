@@ -6,6 +6,20 @@
 
 ## Phase 4a packaging
 
+Packaged privacy follow-up (2026-10-11): `test/packaged/private-storage.ts` seeds and
+reads real cookie/local-storage values, IndexedDB records, Cache Storage responses
+and a service worker. The same origin is isolated across normal and two private
+sessions. Closing/destroying each private window precedes the production
+`disposePrivateProfile()` call; a sandboxed companion-only probe then reads the
+retired session and confirms those five backends are empty. Normal and other-private
+data, advancing normal audio/document identity and saved private files remain intact;
+session pipeline/download handlers and private download records are removed.
+This applies the [Electron storage-clearing API](https://www.electronjs.org/docs/latest/api/session#sesclearstoragedataoptions)
+through the existing production helper; no disposal implementation changed.
+Production profile/pipeline/download modules byte-match compiled fixture counterparts.
+The explicit fixture staging allowlist includes this test helper; the production ASAR
+continues to reject test files. Packaged checks PASS 26/26; development private 12/12.
+
 The packaged runtime preserves the same production `main.ts`, trusted protocol,
 preloads, view isolation and coordinated Shield pipeline. An explicit staging
 allowlist includes compiled app code, local UI/assets and the locked runtime module

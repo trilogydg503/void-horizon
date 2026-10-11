@@ -157,7 +157,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run package:windows` | Build an unsigned Windows x64 folder with ASAR, the icon, bundled lists and dependency notices; refuses existing output |
 | `npm run licenses:refresh` | Maintainer-only network check: record exact published upstream source revisions for shipped MPL dependencies; review/commit after dependency changes |
 | `npm run package:fixture` | After a build, package a separate native test companion; never distribute it |
-| `npm run test:packaged` | Archive/fuse/license readback, actual production launches/cookie choices and companion worker/media/download/private smoke checks; requires both packages |
+| `npm run test:packaged` | Archive/fuse/license readback, actual production launches/cookie choices and companion worker/media/download checks, plus positively populated private cookies/local storage/IndexedDB/cache/service-worker isolation and post-close inspection; requires both packages |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
 
 After `npm ci`, `npm run test:unit` installs Electron once before parallel Node test
@@ -940,6 +940,22 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Latest packaged privacy gate (Codex, 2026-10-11): **26/26 PASS**, plus development
+`test:private` **12/12**, typecheck/lint/build and patch replay PASS. The companion
+stores actual cookie/local-storage values, IndexedDB records, Cache Storage bytes
+and service workers in two private windows and a normal session on the same origin.
+After close and production disposal, a sandboxed test-only probe reads the retired
+private session and finds all five backends empty. Download rows/handlers are gone;
+saved files remain, the other windows' data stays intact and normal audio advances.
+Production profile/pipeline modules byte-match the tested compiled modules; the
+production executable and owner profile were not replaced or opened for this slice.
+The full source baseline remains the preceding **527/527 PASS**; it was not rerun
+for changes confined to packaged tests and companion staging.
+
+Owner download confirmation at 11:50 closes BUG-046/047. Current remaining release
+checks are listed in [`docs/RC-CHECKLIST.md`](docs/RC-CHECKLIST.md); M5 is partial PASS.
+The earlier records below describe their own builds.
 
 Phase 4a (Codex, 2026-10-11): incoming baseline and final full `npm test` both PASS,
 exit 0, **517 checks** (147 unit, 87 spike / zero inconclusive, 283 other native

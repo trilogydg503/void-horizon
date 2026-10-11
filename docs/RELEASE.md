@@ -100,11 +100,18 @@ isolation, started audio through mode/tab/worker changes, real NTFS downloads wi
 `ZoneId=3`, and private cookie blocking/cleanup. Download checks now include page
 `blob:`/`data:` links, page-file Save As/cancellation with no misleading Retry,
 and a cancelled HTTP transfer followed by an actual Retry button click and a
-second server-observed request. Production download modules must byte-match the
+second server-observed request. Production download, profile and pipeline modules must byte-match the
 compiled files used by the companion, so a stale production ASAR fails the gate.
-The bookmark picker and Save As answers are stubbed; all parsing/saving and downloads are real. Private cookies are inspected
-after destruction/disposal; this slice does not independently inspect every
-private storage backend.
+The bookmark picker and Save As answers are stubbed; all parsing/saving and downloads are real.
+`test/packaged/private-storage.ts` positively stores cookies, local-storage values,
+IndexedDB records, Cache Storage bytes and a service worker before comparing normal
+and two private windows on the same origin. After each private window's contents
+are destroyed, it calls the production disposal helper and checks cookies/handlers/
+download rows. A sandboxed companion-only view then inspects the retired in-memory
+session: all five backends must be empty without creating new databases or caches.
+Normal and second-private data remain intact; started normal audio/document identity
+and saved private downloads with `ZoneId=3` are retained. The helper exists only in
+the companion ASAR; production never reuses retired sessions or exposes a probe IPC.
 
 Tests use fresh `%TEMP%\void-horizon-instance-*` and
 `%TEMP%\void-horizon-packaged-*` profiles/destinations, with only loopback sites.
@@ -113,8 +120,10 @@ it before app ready. Results are ignored under `test-results\packaged-*.json`.
 Source regression tests remain separate: packaging does not stand in for their
 broader HTTPS, permission, lifecycle or accessibility coverage.
 
-Latest download-fix candidate (2026-10-11): full source suite PASS **527/527**;
-packaged checks PASS **22/22**, including BUG-046/047. Production product code is
+Latest packaged privacy gate (2026-10-11): packaged checks PASS **26/26**,
+development private checks PASS **12/12**, typecheck/lint/build and patch replay PASS.
+The preceding full source suite passed **527/527**; production modules are unchanged,
+so it was not repeated for the companion-only additions. Production product code is
 from fix `6be07c2`; current candidate/test commit is recorded in `RC-CHECKLIST.md`.
 Owner confirmed the ChatGPT generated download with Ask on (11:50, 2026-10-11),
 closing BUG-046/047. Full M5 remains partial: overwrite/marking, Ask off and claude.ai

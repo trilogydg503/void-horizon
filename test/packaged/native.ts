@@ -10,7 +10,7 @@ import { BookmarkStore } from '../../src/main/bookmarks';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyThirdPartyCookiePolicy } from '../../src/main/cookie-policy';
 import { applyAppHardening } from '../../src/main/hardening';
-import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
+import { createNormalProfile, createPrivateProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { parseOffThread } from '../../src/main/shield/parse-off-thread';
 import { initializeShield } from '../../src/main/shield/startup';
@@ -19,6 +19,7 @@ import { registerUiScheme } from '../../src/main/ui-protocol';
 import { CookieServer } from '../fixtures/cookie-server';
 import { FixtureServer } from '../fixtures/server';
 import { disableNativeOcclusionForTests } from '../harness';
+import { verifyPrivateStorage } from './private-storage';
 
 const ROOT = path.join(__dirname, '../../..');
 const DATA = process.argv.find((arg) => arg.startsWith('--fixture-dir='))?.slice(14) ?? '';
@@ -187,13 +188,7 @@ async function run(): Promise<void> {
     await wait(() => cookies.cookies('packaged-private', '/frame').length === 1 && cookies.cookies('packaged-private', '/pixel').length === 1);
     assert.deepEqual(cookies.cookies('packaged-private', '/frame'), ['']);
     assert.deepEqual(cookies.cookies('packaged-private', '/pixel'), ['']);
-    await js(privateTab.contents, 'localStorage.setItem("packaged", "fixture")');
-    assert.equal(privateProfile.session.isPersistent(), false);
-    const privateContents = privateTab.contents; const privateUi = privateShell.ui.webContents;
-    privateShell.window.close();
-    await wait(() => privateShell.window.isDestroyed() && privateContents.isDestroyed() && privateUi.isDestroyed());
-    await disposePrivateProfile(privateProfile);
-    assert.deepEqual(await privateProfile.session.cookies.get({}), []);
+    await verifyPrivateStorage(ROOT, shell, privateShell, fixture, pass);
     pass('packaged private session honors cookie blocking and clears cookies on disposal');
     shell.window.close(); await wait(() => shell.window.isDestroyed());
   } finally { await fixture.stop(); await cookies.stop(); server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }

@@ -18,6 +18,12 @@ browser-command error is shown. BUG-046/047 are **Verified/Closed**, combining t
 real-site evidence with the 527 source and 22 packaged automated checks. Full M5
 overwrite, Ask-off, other-filesystem and claude.ai checks are not inferred from this image.
 
+Packaged privacy follow-up (2026-10-11): all 26 packaged checks and 12 development
+private checks PASS. Positive stored-data and retired-session inspection covers
+cookies, local storage, IndexedDB, Cache Storage and service workers. Normal/other-
+private data, saved downloads and normal audio survive cleanup. No new product
+defect found; BUG-041's accessibility case was not rerun in this slice. Next BUG-048.
+
 Earlier owner failure (2026-10-11, screenshot 11:32): ChatGPT's generated `AGENTS.md`
 download uses `blob:https://chatgpt.com/…`, is interrupted at zero bytes with
 "Only HTTP and HTTPS downloads are supported", and offers a failing Retry button.

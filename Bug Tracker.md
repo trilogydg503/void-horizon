@@ -43,7 +43,7 @@ BUG-004 remains closed; BUG-021 remains upstream/Blocked. Next free ID BUG-033.
   fixed typecheck/lint/build PASS. Strengthened native suite 5/5; ten consecutive
   launches PASS (240 immediate tab Stay→Leave cycles plus window races per run).
   Final full `npm test` PASS, exit 0, 451 checks. Manual prompt appearance NOT RUN.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `054e971`.
 
 ## BUG-031 — Private disposal retains request/download handlers and site exceptions
 
@@ -68,7 +68,7 @@ BUG-004 remains closed; BUG-021 remains upstream/Blocked. Next free ID BUG-033.
   pipelineInstalled=false`, exit 0. New private regression PASS 12/12 including
   actual storage removal, protected cleanup request and six repeated destruction cycles.
   Typecheck/lint/build and final full `npm test` PASS, exit 0, 451 checks.
-- **Fixing commit(s):** Pending.
+- **Fixing commit(s):** `054e971`.
 
 ## BUG-030 — Raw performance samples fail type-aware lint
 

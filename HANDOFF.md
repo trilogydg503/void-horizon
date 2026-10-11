@@ -3,8 +3,9 @@
 ## 2026-10-11 — Session 17 (Codex): Phase 3i private-window controls
 
 - **Branch:** `main`; nothing pushed. Incoming clean HEAD `af3d979`; no owner edits.
-  Implementation hash will be recorded after the milestone commit in the ensuing docs
-  commit. Final verification is complete; current tree contains only this session's changes.
+  **Latest implementation HEAD:** `054e971` `feat: add isolated private-window controls`.
+  Tree clean after that implementation commit; this handoff/hash record is included in
+  the ensuing docs commit, whose own hash is not embedded. Recheck Git at next startup.
 - **Toolchain:** Windows 11 Pro 10.0.26300; Node 24.19.0, npm 11.17.0,
   Git 2.55.0.windows.3, Python 3.14.7; Electron 44.7.0 / Chromium 152.0.7977.130 /
   embedded Node 24.21.0. Repository-local identity verified as `jass3n1337` /
@@ -49,7 +50,8 @@
   13 media, 15 import, 15 Save As, 70 accessibility, 10 inspector, 14 HTTPS, 6 instance
   — 451 total**. Expected negative-control IPC/CSP/certificate refusals are not failures.
   All three patch replays PASS, 0 applied / 32+5+1 present; `git diff --check` PASS.
-  BUG-031 and BUG-032 Verified/Closed; implementation hashes recorded after commit.
+  BUG-031 and BUG-032 Verified/Closed, fixing commit `054e971`. Staged diff check PASS;
+  specific files committed, with no generated artifacts or owner data.
 - **Evidence/safety:** actual server-observed cold/popup blocking and cosmetics;
   separate cookies/local storage/IndexedDB/Cache Storage/service workers and explicit
   cleared-session probe; unchanged normal app files, separate defaults/IPC/downloads,

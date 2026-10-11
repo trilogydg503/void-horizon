@@ -4,6 +4,11 @@
 
 - Branch `main`; incoming HEAD `7649dfe`, clean tree. No owner edits, profile reads,
   owner-download writes, remote Git actions or runtime/dependency changes.
+- **Latest verification implementation HEAD:** `1c4411f`
+  `test: verify BUG-046/047 in rebuilt Windows package`. Tree clean after that commit.
+  This hash record and the candidate update are in the ensuing documentation commit;
+  its own hash is deliberately not embedded here. At this handoff edit, only those
+  intended docs are dirty. Next agent rechecks Git; nothing was pushed.
 - Owner screenshot 11:32 reproduces BUG-046/047 on ChatGPT: web-origin blob attachment
   refused by the old HTTP(S)-only manager; unusable Retry shown. These are already
   tracked, not new IDs. Product source fix remains `6be07c2`. Next free ID BUG-048.
@@ -54,6 +59,8 @@
   build and packaged checks ran afterwards. No additional full source rerun was needed.
 - Open: BUG-046/047 Fixed — awaiting owner recheck; BUG-021 upstream/Blocked;
   BUG-041 Investigating. No new product defect found in the download paths.
+  The packaged app remains an unsigned development preview; broader RC manual gates,
+  DRM, screen readers, mixed-DPI checks and public-release decisions remain incomplete.
 - Next concrete owner check: close the old browser, launch production `release\0.0.1`,
   download the ChatGPT `AGENTS.md` attachment again from the page with Ask on, then off;
   also retry a claude.ai generated file. Expect completed nonempty files and no page-file

@@ -23,7 +23,7 @@ Retry button. Owner confirmation on a rebuilt package is still pending.
 Codex verification (2026-10-11): rebuilt production download modules byte-match the
 current compiled source. Full `npm test` PASS 527/527; packaged checks PASS 22/22,
 now including real blob/data saves, page-file Save As/cancel and HTTP Cancel→Retry
-through native trusted controls. BUG-046/047 remain awaiting real-site owner
+through native trusted controls (verification commit `1c4411f`). BUG-046/047 remain awaiting real-site owner
 confirmation. BUG-041 did not recur. Next free ID remains BUG-048.
 
 Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline full

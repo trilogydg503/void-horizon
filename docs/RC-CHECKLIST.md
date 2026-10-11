@@ -12,6 +12,7 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
 | Product source fix | `6be07c2` (`fix: BUG-046/047 save page-generated downloads; Retry only for web files`) |
+| Verification commit | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); same production modules, expanded companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
 | Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |
 | Package | `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder) |
@@ -45,7 +46,7 @@ npm view electron version
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
 | Full `npm test` | PASS, exit 0, 527 checks (149 unit, 87 spike / 0 inconclusive, 291 native); log `test-results/codex-download-package-full.log` |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
-| `npm run package:windows` and `npm run package:fixture` | PASS (fresh outputs) |
+| `node scripts/package-windows.mjs`, `node scripts/package-windows.mjs --fixture`, final `npm run package:fixture` | PASS (after `npm run build`; fresh outputs, older outputs preserved) |
 | `npm run test:packaged` | PASS 22/22 (archive/fuses/notices, instance/cookies, native fixture including blob/data, Save As/cancel and real HTTP Retry) |
 | Fixes inside `resources\app.asar` | BUG-043/044/045 retained; BUG-046/047 production download modules byte-match compiled source |
 | `npm audit` (online, includes dev dependencies) | Prior same-day PASS, 0 advisories in 157 packages; not repeated, dependencies/lockfile unchanged |

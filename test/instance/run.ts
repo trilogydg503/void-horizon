@@ -13,7 +13,8 @@ import { FixtureServer } from '../fixtures/server';
 import { SESSION_FILE, type SavedSession } from '../../src/main/session-restore';
 
 const ROOT = path.join(__dirname, '../../..');
-const ELECTRON = path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe');
+const PACKAGED = process.argv.find((arg) => arg.startsWith('--packaged-exe='))?.slice(15);
+const ELECTRON = PACKAGED ?? path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe');
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-instance-'));
 const results: string[] = [];
 let stage = 'startup';
@@ -27,7 +28,7 @@ function pass(name: string): void { results.push(name); console.log(`PASS [insta
 
 interface Launched { readonly child: ChildProcess; readonly started: number; exitCode: number | null; exited: boolean; output: string }
 function launch(target?: string): Launched {
-  const args = [ROOT, `--user-data-dir=${DATA}`, ...(target === undefined ? [] : [target])];
+  const args = [...(PACKAGED ? [] : [ROOT]), `--user-data-dir=${DATA}`, ...(target === undefined ? [] : [target])];
   const child = spawn(ELECTRON, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
   const launched: Launched = { child, started: Date.now(), exitCode: null, exited: false, output: '' };
   child.stdout?.on('data', (chunk: Buffer) => { launched.output += chunk.toString(); });
@@ -118,7 +119,7 @@ const timer = setTimeout(() => { console.error(`Instance suite timeout: ${stage}
 void run().then(() => {
   clearTimeout(timer);
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'test-results/instance-results.json'), JSON.stringify({ results, passed: results.length, profile: DATA }, null, 2));
+  fs.writeFileSync(path.join(ROOT, PACKAGED ? 'test-results/packaged-instance-results.json' : 'test-results/instance-results.json'), JSON.stringify({ results, passed: results.length, profile: DATA }, null, 2));
   console.log(`Instance summary: ${results.length} PASS`);
   process.exit(0);
 }).catch((error: unknown) => { console.error(`Failure during ${stage}:`, error); process.exit(1); });

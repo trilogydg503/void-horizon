@@ -1,0 +1,153 @@
+# Phase 4a — unsigned Windows package
+
+This is a local Windows 11 x64 development preview. It is not a signed release,
+installer, daily-driver recommendation or Brave security equivalence claim.
+
+## Build and launch
+
+From PowerShell in `C:\Void Horizon`:
+
+```powershell
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run package:windows
+& ".\release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+```
+
+The package runs without Node, npm or this repository installed on the destination
+computer. Keep the entire `VOID HORIZON-win32-x64` folder together, including its
+`resources`, DLLs, locales and license files. Launching normally uses
+`%APPDATA%\VOID HORIZON`, the same normal profile as development launches. Tests
+always override it; they never open the owner's profile. Only one process owns a
+profile at a time. There is no portable-profile mode, installer, default-browser
+registration, signing or automatic binary updater in this slice.
+
+The builder refuses an existing output. Preserve the prior folder under a distinct
+name before rebuilding; it never overwrites an earlier build. Old generated outputs
+are ignored by Git. Do not commit them, test profiles or download files.
+
+## What the builder includes
+
+`scripts/package-windows.mjs` uses pinned `@electron/packager` 20.3.0,
+`@electron/asar` 4.3.1 and `@electron/fuses` 2.1.3 (Node ≥22.12). Its fresh staging
+directory includes only compiled app JS, the local UI HTML/CSS, the supplied icon,
+the three filter lists and their provenance, and the locked runtime dependency
+closure. Installed package versions must match the lockfile. Tests, source maps
+for app code, patch tools, profiles, logs and development packages are excluded.
+
+The npm `electron` installer and its dependencies are deliberately excluded even
+though Ghostery's Electron peer makes npm mark them as production. `electron` is
+the packaged runtime's builtin module; shipping another Electron binary/installer
+inside the app would be unnecessary. Unmodified npm dependencies retain their
+own files, including any upstream source maps and notices.
+
+The application is archived in `resources/app.asar`; both filter and bookmark
+workers execute from that archive. The executable embeds `void-horizon.ico` and
+uses `asInvoker`. Windows fuse readback verifies disabled RunAsNode, NODE_OPTIONS,
+Node inspect arguments and extra file-protocol privileges, plus ASAR-only app
+loading and embedded archive-integrity validation. Chromium behavior, TLS and
+remote-page sandbox preferences are not weakened. No production test bridge is added.
+
+## Notices and provenance
+
+Keep these with the complete folder:
+
+- `LICENSE` and `LICENSES.chromium.html`: Electron and its runtime components.
+- `resources/THIRD-PARTY-NOTICES.txt`: full installed license/notice texts for every
+  shipped npm dependency, with its exact npm archive URL and preferred-source
+  links at the published commit for each MPL dependency. This includes
+  unmodified Ghostery/MPL-2.0, tldts and htmlparser2 and their runtime dependencies.
+- `resources/DEPENDENCIES.json`: shipped names, versions, license identifiers,
+  source URLs and lockfile integrity records.
+- `resources/filter-notices/NOTICE.md` and `PROVENANCE.json`: EasyList author
+  attribution, dual-license terms, source versions, upstream commits and hashes.
+  Unmodified filter texts and headers are inside the ASAR.
+
+Missing dependency license text fails the build. The app itself remains
+`UNLICENSED`; these notices do not grant a public distribution license. Review the
+filter license choice and full redistribution obligations before public release.
+Preferred-source metadata is checked in at `assets/licenses/MPL-SOURCES.json`.
+Run `npm run licenses:refresh` explicitly after MPL dependency changes; this uses
+the npm registry's exact-version `gitHead` and repository metadata. Review and
+commit the result. Ordinary packaging reads that snapshot and refuses missing or
+version-mismatched MPL source entries; it never silently substitutes compiled npm
+archives for the preferred source code.
+
+## Verification boundaries
+
+```powershell
+npm run package:fixture
+npm run test:packaged
+```
+
+Run after building the production package. The fixture build also refuses existing
+output (`release\fixture`); move that output aside before another fixture build.
+The companion package changes only its entry point and adds compiled fixture files;
+it uses the same runtime, ASAR, fuses and production modules. It is test evidence,
+never the app to ship. The production archive check refuses test contents.
+
+The plain Node runner launches the actual production executable for first-request
+blocking, forwarding, dormant restore, crash recovery and saved cookie-off/on
+checks. Server-observed requests are the evidence. Separately, the native fixture
+checks bundled offline initialization, both workers, cosmetic hiding, page
+isolation, started audio through mode/tab/worker changes, real NTFS downloads with
+`ZoneId=3`, and private cookie blocking/cleanup. The bookmark picker answer is
+stubbed; all parsing/saving and downloads are real. Private cookies are inspected
+after destruction/disposal; this slice does not independently inspect every
+private storage backend.
+
+Tests use fresh `%TEMP%\void-horizon-instance-*` and
+`%TEMP%\void-horizon-packaged-*` profiles/destinations, with only loopback sites.
+The fixture checks the default app-data path without reading it, then overrides
+it before app ready. Results are ignored under `test-results\packaged-*.json`.
+Source regression tests remain separate: packaging does not stand in for their
+broader HTTPS, permission, lifecycle or accessibility coverage.
+
+Automated evidence (2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0,
+Electron 44.7.0 / Chromium 152.0.7977.130): clean install, typecheck/lint/build,
+final full source suite **517/517**, packaged checks **19/19**, online audit **0
+advisories**. A prior clean-install run demonstrated BUG-042; its fixed run passed
+unit checks but later saw private HTTPS `ERR_NETWORK_CHANGED`. The final full run
+passed that suite without relaxing TLS or hiding errors. Two launches of an earlier
+rebuilt companion executable returned Node `spawn UNKNOWN`; direct diagnostics
+produced no JavaScript output. A fresh output rebuilt and ran successfully; cause
+was not attributed. Keep earlier ignored build/test artifacts for that evidence.
+
+Manual executable/taskbar icon appearance, SmartScreen prompts, real Save As UI,
+real services/DRM, actual suspend/resume, mixed-monitor DPI, physical permissions,
+screen readers, other filesystem types and public distribution remain NOT RUN.
+The original bounded request inspector has no persistent export; release work
+does not add telemetry or remote diagnostics.
+
+## Maintenance and rollback
+
+- Before an Electron upgrade, check upstream stable releases and supported APIs,
+  then pin versions and update the lockfile. Re-run typecheck/lint, clean-install
+  `npm test` and these packaged checks. Specifically reverify BUG-004's internal
+  beforeunload completion marker and the experimental cookie switch.
+- Run an online `npm audit` and review advisories; a zero-advisory result is not a
+  security certification. Audit again for every release candidate. Review the
+  packager/ASAR/fuse tools too; they are development dependencies.
+- Refresh bundled filters through `tools/update_baseline.py`, retaining unmodified
+  licensed texts and updated provenance. Run blocking/cosmetic/update/rollback
+  tests. App startup stays offline; scheduled filter checks require opt-in.
+- Runtime/application replacement is manual: close all VOID HORIZON processes,
+  retain the previous complete folder, and use the tested new folder. Do not replace
+  a running executable or its archive. There is no background binary updater.
+- Before a version/schema change, explicitly back up the closed normal profile to
+  a location the owner chooses. Never copy private sessions. Switching back to the
+  prior app folder must respect schema compatibility; newer files are readonly in
+  older builds. Do not delete profiles or silently restore grants/history. Restoring
+  a profile backup can restore old site Allows and removed history, so it is a
+  separate, explicit owner action. Filter rollback remains the Shield panel's
+  tested **Use previous lists** path.
+
+Upstream APIs reviewed for this slice: [Electron Packager options](https://electron.github.io/packager/main/interfaces/Options.html),
+[Electron ASAR integrity](https://www.electronjs.org/docs/latest/tutorial/asar-integrity),
+[Electron fuses](https://www.electronjs.org/docs/latest/tutorial/fuses).
+
+Next Phase 4 slice: manual packaged Windows acceptance (including ordinary
+profile launch and download dialogs), release licensing review and a reproducible
+candidate checklist. Signing/installer/auto-update need a separate scope decision.

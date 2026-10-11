@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-> **Status: Phase 3k development preview — origin-specific permission controls.** Tabs, address/search
+> **Status: Phase 4a development preview — unsigned Windows x64 packaging.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
 > Shield panel shows blocked-request counts and can turn Shield off for one site.
@@ -96,7 +96,8 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Planned (not implemented)
 
 Bookmark folders and export, address-bar suggestions from bookmarks/history, automatic permission prompts/device choosers,
-further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison and packaging.
+further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison,
+installer/signing and further packaged Windows acceptance.
 Changing the default download folder, pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
@@ -152,6 +153,10 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
 | `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
+| `npm run package:windows` | Build an unsigned Windows x64 folder with ASAR, the icon, bundled lists and dependency notices; refuses existing output |
+| `npm run licenses:refresh` | Maintainer-only network check: record exact published upstream source revisions for shipped MPL dependencies; review/commit after dependency changes |
+| `npm run package:fixture` | After a build, package a separate native test companion; never distribute it |
+| `npm run test:packaged` | Archive/fuse/license readback, actual production launches/cookie choices and companion worker/media/download/private smoke checks; requires both packages |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
 
 After `npm ci`, `npm run test:unit` installs Electron once before parallel Node test
@@ -208,7 +213,19 @@ and handles `C:\Void Horizon` with spaces. Run `npm run build` after source chan
 It depends on this repository and `node_modules`; it is not a packaged app. The script
 refuses to overwrite an existing shortcut. To move the repository, explicitly remove
 the old shortcut and recreate it from the new location. No terminal appears on launch.
-There is no packaged executable or packaged launch command yet.
+An unsigned packaged preview now launches directly:
+
+```powershell
+npm run package:windows
+& ".\release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+```
+
+Keep the entire folder together; it runs without this repository or Node/npm on
+the destination Windows x64 machine. It shares `%APPDATA%\VOID HORIZON` with the
+development launcher. Build output is preserved: move an existing version folder
+aside before rebuilding. There is no installer, signing or binary auto-update.
+See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
+maintenance/rollback and remaining release gates.
 
 VOID HORIZON runs **one process per profile**. If it is already running, launching it
 again (shortcut, `npm start`, or `electron . <address>`) brings the existing window to
@@ -619,8 +636,8 @@ memory for that window and forgotten when it closes. Private profiles have separ
 records, but saved files remain on disk. Source labels omit credentials, query strings
 and fragments; Chromium's Windows origin metadata may retain the original download URL.
 The original `Zone.Identifier` is preserved unchanged and verified as `ZoneId=3` for
-completed NTFS fixture downloads in this development build. Packaged Windows verification
-and other filesystem types are **NOT RUN**.
+completed NTFS fixture downloads in development and the separate packaged native
+companion. Actual production Save As dialogs and other filesystem types are **NOT RUN**.
 
 ### Ask where to save each file
 
@@ -879,7 +896,7 @@ updates with the import security/persistence tests and keep the notices current.
 128, 256 px; verified). It is used by:
 
 - the main window icon (`src\main\browser-shell.ts`, also the spike window) — **in use now**,
-- the Windows packager `icon` setting — planned (Phase 4),
+- the Windows packager `icon` setting — **in use now** (`scripts\package-windows.mjs`),
 - the desktop shortcut — **in use now** (`scripts\create-desktop-launcher.ps1`).
 
 The `.ico` is the only icon asset; its former generator script and preview image were
@@ -898,6 +915,23 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Phase 4a (Codex, 2026-10-11): incoming baseline and final full `npm test` both PASS,
+exit 0, **517 checks** (147 unit, 87 spike / zero inconclusive, 283 other native
+checks). Typecheck/lint/build PASS; `npm ci` reproducibility verified. BUG-042 fixes
+concurrent lazy Electron extraction after clean install; unit setup is now serialized.
+An intermediate full run later hit private HTTPS `ERR_NETWORK_CHANGED`; the final
+run passed HTTPS 14/14 and the full chain without a production TLS change.
+Packaged Windows x64 smoke checks PASS **19/19**, with actual production launches,
+cookie choices, archive/fuse/notices checks and the separate native companion's
+workers, cosmetics, isolation, audio, NTFS download marking and private cleanup.
+The online `npm audit --json` reports **0 advisories**; Electron 44.7.0 remains the
+registry's current stable runtime. Source and packaged evidence are distinct; see
+[`docs/RELEASE.md`](docs/RELEASE.md). BUG-021 remains upstream/Blocked and BUG-041
+Investigating with no recurrence in this session's full accessibility runs.
+Manual packaged Windows acceptance, signing/installer, public licensing review,
+real services/DRM/suspend and screen readers remain NOT RUN. Earlier records below
+describe their own builds and retain their original limitations.
 
 Opt-in third-party cookie blocking (Claude Code, 2026-10-11):
 
@@ -1181,6 +1215,7 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 - [`Bug Tracker.md`](Bug%20Tracker.md): defects
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture, spike evidence, gaps
 - [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md): benchmark method, local baseline, limits
+- [`docs/RELEASE.md`](docs/RELEASE.md): unsigned Windows build, packaged evidence, notices, maintenance and rollback
 
 ## Licensing notes
 

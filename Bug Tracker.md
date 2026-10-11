@@ -13,6 +13,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean install.
 
+- BUG-042 is Verified/Closed (`5ff376a`): serial runtime setup eliminates the clean-install race.
+- Final Phase 4a full `npm test` PASS: 517 checks; packaged Windows smoke PASS: 19 checks.
+- BUG-041 did not recur; BUG-021 remains upstream/Blocked. Next free ID BUG-043.
+
 - BUG-038 and BUG-039 are Verified/Closed (fix `f09d054`). BUG-040 is Verified/Closed.
 - BUG-041 is Investigating: one full-suite failure, then three consecutive full passes.
 - Typecheck/lint/build and the final full `npm test` PASS, exit 0, **517 checks**
@@ -52,7 +56,9 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   then stopped at an unrelated private HTTPS `ERR_NETWORK_CHANGED` fixture load.
   That later environment failure does not reproduce the extraction defect.
   Log: `test-results/phase4a-clean-fixed.log`. Patch replay: 0 hunks applied.
-- **Fixing commit(s):** Pending implementation commit.
+  Final full rerun PASS, exit 0, 517 checks including HTTPS 14/14:
+  `test-results/phase4a-final-full.log`. Earlier failing logs remain for review.
+- **Fixing commit(s):** `5ff376a` (`fix: BUG-042 serialize clean-install Electron test setup`).
 
 ## BUG-041 — Intermittent Shield-panel focus geometry failure in the full suite at 100%
 

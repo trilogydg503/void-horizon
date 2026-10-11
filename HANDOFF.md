@@ -1,5 +1,68 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex Phase 4a: unsigned Windows x64 package and verification
+
+- Branch `main`; incoming tree clean at `9d36676`; no owner edits or remote Git actions.
+  Repository-local identity was set and its effective values verified.
+- Latest committed implementation at this milestone: `5ff376a` (BUG-042).
+  Phase 4a implementation is in the ensuing feature commit; the final docs handoff
+  will record that implementation HEAD, without self-referential hash churn.
+- Delivered `scripts/package-windows.mjs`: pinned Packager 20.3.0 / ASAR 4.3.1 /
+  fuses 2.1.3, explicit staging allowlist, no output overwrites, supplied icon and
+  `asInvoker`, offline bundled filters, full dependency/runtime/filter notices.
+  Production ASAR excludes fixtures, app source maps, profiles and development tools.
+  Electron npm installer dependencies are excluded from the shipped runtime closure.
+- Executable fuses disable RunAsNode, NODE_OPTIONS, Node inspect arguments and extra
+  file-protocol privileges; enable ASAR-only loading and embedded integrity validation.
+  The production entry, sandbox/TLS, permission defaults and request-hook ownership
+  are preserved. Workers work directly inside ASAR; no privileged test bridge added.
+- Exact preferred-source commits for 12 unmodified MPL modules are checked in at
+  `assets/licenses/MPL-SOURCES.json`. `npm run licenses:refresh` explicitly queries
+  registry metadata; builds use the reviewed snapshot and fail on missing/version
+  mismatches. Compiled npm archives alone are not described as preferred source.
+- Artifact: `release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe`, unsigned;
+  keep the entire folder together. No installer, signing, publishing or binary updater.
+  Normal default profile is `%APPDATA%\VOID HORIZON`, shared with development.
+- Tests: `test/packaged/run.ts` / `production-cookies.ts` use the actual production
+  executable for 6 instance/blocking/restore/crash checks and 2 saved-cookie checks.
+  `native.ts` is in a separate companion package, with 8 worker/isolation/cosmetic/
+  audio/download/private checks. Archive/fuse/license checks add 3: **19 total**.
+- Verification (automated PASS unless marked):
+  - `npm ci`: clean install succeeds, 157 packages installed.
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS.
+  - Incoming `npm test`: PASS, 517 checks. Final `npm test`: PASS, exit 0, 517 checks
+    (147 unit, 87 spike / 0 INCONCLUSIVE, 283 other native checks), after serialized
+    setup. Log `test-results\phase4a-final-full.log`.
+  - `npm run package:windows`, `npm run package:fixture`: PASS on Windows x64.
+  - Final `npm run test:packaged`: PASS 19/19, including all preferred-source notices.
+    Results `test-results\packaged-results.json` and `packaged-instance-results.json`;
+    companion results are under its fresh temporary fixture directory.
+  - Online `npm audit --json`: 0 advisories, including dev dependencies.
+    `npm view electron version`: 44.7.0 (no runtime upgrade required).
+  - All current patch scripts replay with 0 hunks; `git diff --check` PASS.
+- Failures retained, with no fabricated fixes: clean-install BUG-042 extraction race
+  fixed/verified; a later private HTTPS `ERR_NETWORK_CHANGED` failed one full run,
+  then final HTTPS 14/14 and full chain passed unchanged. A rebuilt companion twice
+  returned Windows Node `spawn UNKNOWN`; no JS output on direct diagnostics, matching
+  archive-integrity hashes on readback, fresh output rebuilt successfully. Only
+  diagnostic fixture PIDs 2104 and 31612 were stopped. No product cause established.
+- Profile/fixture safety: all launches override user data before browsing; only local
+  fixture sites and `%TEMP%\void-horizon-instance-*` / `void-horizon-packaged-*` data.
+  Downloads use disposable destinations and preserve NTFS `ZoneId=3`; no owner
+  profile, Downloads, clipboard, devices, Windows trust store or network settings used.
+  Normal default-path readback does not open that profile. Generated packages and logs
+  remain ignored; earlier build outputs were moved aside, not deleted.
+- Remaining: BUG-021 upstream/Blocked; BUG-041 Investigating (no recurrence here);
+  next free ID BUG-043. Manual icon/taskbar/SmartScreen/Save As, screen readers,
+  mixed-DPI, real services/DRM/suspend/devices, full private backend reinspection and
+  public licensing/distribution gates remain NOT RUN. No daily-driver recommendation.
+- Next concrete slice: manual packaged Windows acceptance and release-candidate
+  checklist. Verify ordinary closed-profile launch without changing existing data,
+  native Save As/overwrite appearance, taskbar icon and mixed-DPI, user-started media
+  through actual suspend/resume; record PASS/NOT RUN honestly. Review license choice
+  and source availability before any public distribution. See `docs/RELEASE.md` for
+  exact build/launch/fixture commands, non-overwrite behavior and rollback strategy.
+
 ## 2026-10-11 — Codex catch-up and BUG-042 (Phase 4a in progress)
 
 - Incoming `main` was clean at `9d36676`; repository-local identity matches the owner.

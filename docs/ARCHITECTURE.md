@@ -1,8 +1,29 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3m opt-in third-party cookie blocking** (2026-10-11). This document records only what
+> Status: **Phase 4a unsigned Windows x64 packaging** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Phase 4a packaging
+
+The packaged runtime preserves the same production `main.ts`, trusted protocol,
+preloads, view isolation and coordinated Shield pipeline. An explicit staging
+allowlist includes compiled app code, local UI/assets and the locked runtime module
+closure. Electron's npm installer is excluded: the packaged executable supplies
+the builtin Electron module. The ASAR contains no test entry or general test bridge.
+Filter and bookmark workers run from ASAR without unpacking privileged code.
+
+Pinned Electron Packager/ASAR/fuse tools produce an unsigned Windows x64 folder,
+embed the supplied icon and set `asInvoker`. Archive-only loading and embedded ASAR
+integrity fuses are on; RunAsNode, Node options/inspect and extra file-protocol
+privileges are off. Archive contents, fuse readback and full dependency/runtime
+notices are checked before launch. Versions and full validation boundaries,
+including the separate native test companion, are in [`RELEASE.md`](RELEASE.md).
+
+BUG-042 exposed concurrent Electron npm binary extraction after `npm ci`; unit
+tests now install the runtime serially before starting parallel subprocesses.
+Packaging tools remain dev dependencies, pinned in the lockfile. No signing,
+installer, publishing, automatic binary updater or new networking service is added.
 
 ## Third-party cookie opt-in (Claude Code, 2026-10-11)
 

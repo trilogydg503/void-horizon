@@ -17,7 +17,11 @@ Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline f
 `npm test` PASS 517/517. BUG-043 found by code review and probe; fixed in `6100a81`,
 Verified/Closed. After `npm ci`, the final full `npm test` PASS 518/518 (148 unit,
 87 spike / 0 inconclusive, 283 native); packaged 19/19. BUG-041 did not recur in
-either full run. BUG-021 remains upstream/Blocked. Next free ID BUG-044.
+either full run. BUG-021 remains upstream/Blocked.
+The owner's run of packaged `6100a81` found BUG-044 and BUG-045; both fixed in `b4ee3bf`.
+Full `npm test` PASS 523/523; rebuilt package 19/19 with all three fixes inside the
+ASAR. They stay Fixed — awaiting verification until the owner sees them in the new
+package. BUG-041 did not recur. Next free ID BUG-046.
 
 Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean install.
 
@@ -68,8 +72,10 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
   minimum-width toolbar geometry); shell 26/26, preferences 5/5, strict 12/12,
   private 12/12, restore 9/9 (exact full-label assertions unchanged).
   `test-results/accessibility-1.25.png` inspected: "Horizon Shield · On" fully visible
-  at 640 px. Packaged re-check by the owner pending (RC M-list).
-- **Fixing commit(s):** Pending.
+  at 640 px. Full `npm test` PASS 523/523; rebuilt package `npm run test:packaged`
+  19/19 with the fix present in `app.asar`. Owner re-check in the packaged app pending
+  (RC M3).
+- **Fixing commit(s):** `b4ee3bf` (`fix: BUG-044/045 blank restored tabs and readable Shield state`).
 
 ## BUG-044 — A saved blank tab restarts as a "Saved" tab with an Open saved tab button
 
@@ -93,9 +99,10 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 - **Verification:** Red first: `npm run test:restore` failed in lazy restart (the blank
   tab reported `deferred: true`). Green after the fix: restore 9/9, including unchanged
   server-observed proof that no saved website is requested at restart. Two existing
-  assertions that treated the blank tab as dormant now expect a fresh tab. Packaged
-  re-check by the owner pending.
-- **Fixing commit(s):** Pending.
+  assertions that treated the blank tab as dormant now expect a fresh tab. Full
+  `npm test` PASS 523/523; rebuilt package 19/19 with the fix present in `app.asar`.
+  Owner re-check in the packaged app pending (RC M12).
+- **Fixing commit(s):** `b4ee3bf` (`fix: BUG-044/045 blank restored tabs and readable Shield state`).
 
 ## BUG-043 — Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching
 

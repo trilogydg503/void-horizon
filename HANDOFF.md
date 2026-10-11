@@ -1,5 +1,38 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 21, part 2 (Claude Code): owner RC run, BUG-044/045, rebuilt candidate
+
+- **State:** `main`, nothing pushed. **Latest implementation HEAD:** `b4ee3bf`
+  `fix: BUG-044/045 blank restored tabs and readable Shield state`. This entry and the
+  tracker/checklist updates are in the ensuing docs commit.
+- **Owner run of packaged `6100a81`:** launched by double-clicking the exe, so with the
+  real `%APPDATA%\VOID HORIZON` profile (no backup taken first; nothing destructive
+  happened). The screenshot showed the correct icon in Explorer, title bar and taskbar
+  (M1 still for the owner to record, including Alt+Tab), and two defects:
+  - **BUG-044 (Low):** a saved blank tab restarted as "Saved · New tab" with Open saved
+    tab. Fix: `BrowserShell` recreates `about:blank` entries as fresh tabs. Red-first
+    regression in `test/restore/run.ts`.
+  - **BUG-045 (Medium):** at ≤800 px the Shield button read "Horizon Shield · O…". Fix:
+    state span + detail span; narrow windows hide only the detail. New accessibility
+    check measures the state glyphs plus an ellipsis at 640 px. Its first version
+    ignored the ellipsis and passed on the old UI; corrected, then red at every scale.
+  - Both: Fixed — awaiting verification (owner re-check in the new package, M3/M12).
+- **Verification (automated PASS):** typecheck/lint/build; restore 9/9; accessibility
+  80/80; shell 26/26, preferences 5/5, strict 12/12, private 12/12; full `npm test`
+  exit 0, **523/523** (148 unit, 87 spike / 0 INCONCLUSIVE, 288 native). Log
+  `test-results\claude-s21-bug044-045-full.log`. One intermediate accessibility run was
+  invalid (my TypeScript name clash broke the build); fixed before any recorded result.
+- **Rebuilt candidate `b4ee3bf`:** previous outputs renamed to `release\rc-6100a81` and
+  `release\rc-6100a81-fixture` (not deleted; no packaged process running).
+  `package:windows`, `package:fixture` PASS; `test:packaged` **19/19**; BUG-043/044/045
+  code confirmed inside `resources\app.asar`. `docs/RC-CHECKLIST.md` updated to this
+  candidate; M3 and M12 now also cover BUG-045 and BUG-044.
+- **Bugs:** BUG-044/045 Fixed — awaiting verification; BUG-041 Investigating (no
+  recurrence); BUG-021 Blocked. **Next free ID BUG-046.**
+- **Next:** the owner runs RC checks M1–M12 on `release\0.0.1` (built from `b4ee3bf`), using
+  the throwaway `--user-data-dir` profile except M12. Then close BUG-044/045 or reopen
+  with evidence. Agent fallback task unchanged: `blob:`/`data:` downloads.
+
 ## 2026-10-11 — Session 21 (Claude Code): BUG-043 address bar, Phase 4b release-candidate checklist
 
 - **State:** `main`, nothing pushed. Incoming clean at `d191e37`; no owner edits.

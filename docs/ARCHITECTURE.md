@@ -14,8 +14,9 @@ and exact same-origin Response.json/native JSON-XHR player/next paths remove onl
 ad arrays. Mode/list/exception observers update future decisions without reload;
 subscriptions dispose with contents. General downloaded scriptlets remain disabled.
 Timing and fixture ad-selection prevention are verified. The owner confirmed a
-successful signed-in Strict attempt at 15:54; BUG-053 private/mid-roll acceptance
-remains open. The intermediate sync-reply timing defect is BUG-054. See the detailed
+successful signed-in Strict attempt at 15:54 and long normal/private playback at
+16:29. BUG-053 is Verified/Closed for the reported watch-page behavior. The
+intermediate sync-reply timing defect is BUG-054. See the detailed
 behavior limits, licensing and current validation in [YOUTUBE-ADS.md](YOUTUBE-ADS.md).
 JSON-XHR continuation: typecheck/lint/build and full source **586/586** PASS.
 Twelve native player cases and three additional units verify request prevention,
@@ -29,7 +30,7 @@ production module readback. BUG-054 is closed; real YouTube acceptance remains o
 
 See [YOUTUBE-ADS.md](YOUTUBE-ADS.md) for the actual rule audit, owner's screenshot
 findings, implementation/extension/scriptlet tradeoffs, licensing and verification.
-BUG-053 stays Investigating: supported network and sponsored CSS cases are tested,
+The initial investigation established that supported network/sponsored CSS exist,
 but ordinary player responses can carry ads and no approved list has YouTube scriptlets.
 `TabManager.adopt()` now attaches bounded HTTP(S) hostname/base frame CSS through
 a fixed unprivileged CSSOM operation, with real frame/top URLs and top-site exceptions.

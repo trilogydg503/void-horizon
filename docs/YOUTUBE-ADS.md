@@ -6,8 +6,12 @@ YouTube cases. The continuation adds a fixed early player-data behavior that pre
 supported fixture ad selections. The owner confirmed “no more ads” on 2026-10-11
 at 15:54 local time; their screenshot shows signed-in Strict playback, normal video,
 an audio indicator and no visible sponsored card. **Owner manual PASS for this
-attempt.** Private/signed-out and later mid-roll opportunities remain unverified;
-BUG-053 stays Investigating for that remaining acceptance matrix.
+attempt.** At 16:29 the owner confirmed long playback in both normal and private
+windows with “no ads at all”. The screenshots show signed-out private playback at
+17:26/28:49 and signed-in Strict playback at 18:11/27:41, normal content and audio
+indicators. **BUG-053 Verified/Closed:** owner acceptance of the original symptom.
+Exact running hashes/list versions and individual ad opportunities were not captured;
+this does not establish universal blocking or unsupported embedded/stitched coverage.
 
 ## Early player-data continuation
 
@@ -251,5 +255,6 @@ For the owner: close the old build, launch the rebuilt production package, open 
 same video in Strict, and observe both the sponsored card and any pre/mid-roll with
 sound/picture. Repeat in Private + (signed out). Record the mode/list versions and
 whether video and background audio work; the blocked count alone is insufficient.
-The 15:54 owner confirmation establishes this signed-in attempt; later mid-roll
-and private opportunities remain the next manual checks. No universal claim.
+The 16:29 owner long-play confirmation completes acceptance of the original report
+in normal/private windows. Recheck these cases after runtime/blocker changes, and
+record regressions with the next bug ID. No universal claim.

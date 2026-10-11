@@ -43,8 +43,9 @@ and **31/31 rebuilt Windows package checks** PASS. YouTube support now includes
 frame CSS and a fixed early player-data behavior with server-observed fixture ad
 selection prevention. The owner confirmed ad-free signed-in Strict playback on
 2026-10-11 at 15:54; normal video/audio and no visible sponsored card are shown.
-**BUG-053 remains Investigating** for private/signed-out and later mid-roll
-acceptance. [Details and manual test](docs/YOUTUBE-ADS.md).
+The owner then confirmed long ad-free playback in both normal and signed-out private
+windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page behavior.
+[Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
 Launch the latest [VOID HORIZON executable](release/youtube-xhr-2026-10-11/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
@@ -840,7 +841,7 @@ on one NTFS volume).
   (`#?#`) are not run. The fixed local player-data support below is separate.
   Frame CSS does not prevent player ad decisions. The owner's YouTube player ad and
   sponsored-card report has an owner-confirmed successful signed-in attempt;
-  **BUG-053 Investigating** tracks the remaining private/mid-roll acceptance.
+  **BUG-053 Verified/Closed** follows owner-confirmed long normal/private playback.
   No universal YouTube pre-roll/mid-roll claim is made.
   [Diagnosis, implementation and manual test](docs/YOUTUBE-ADS.md).
 - **YouTube player data:** when EasyList is enabled and Shield is on for the site,
@@ -853,7 +854,7 @@ on one NTFS volume).
   unsupported shapes and server-inserted/creator-integrated advertising
   remain gaps. No Skip clicking, speed/seek trick or media endpoint blanket block.
   Existing consumed data needs an explicit reload after a policy change. **BUG-053
-  stays open for the remaining private/mid-roll acceptance matrix.**
+  is closed with owner long-play acceptance; unsupported paths remain documented.**
 - **List updates:** open the Shield panel and click **Check for list updates**, or
   explicitly enable **Check lists automatically (daily)** (off by default; see below).
   - The browser downloads the approved lists named in `assets\filters\PROVENANCE.json`

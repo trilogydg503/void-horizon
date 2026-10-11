@@ -10,7 +10,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-053 | Medium | Investigating | YouTube player ad and sponsored card visible with Strict Shield and current downloaded lists |
 
 ## BUG-054 — Player-policy sync IPC sends the default reply before the validated result
 
@@ -42,7 +41,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-053 — YouTube player ad and sponsored card survive Strict protection
 
 - **Severity:** Medium (flagship blocking capability gap; no security certification implied).
-- **Status:** Investigating
+- **Status:** Verified/Closed — owner acceptance of the reported watch-page behavior, 2026-10-11 16:29 local.
 - **Discovered:** 2026-10-11, owner screenshot supplied with the YouTube phase.
 - **Environment/build:** Windows 11, packaged VOID HORIZON development preview;
   screenshot runtime/hash not established. Incoming source `e70d73b`, Electron 44.7.0,
@@ -73,7 +72,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Continuation adds an authored, fixed document-start player-data behavior for owned
   exact HTTPS www/m.youtube.com top frames while EasyList is enabled and the site is
   protected. It removes only configurable own ad arrays from recognized player data:
-  initial global, JSON.parse and same-origin player/next Response.json paths. Native
+  initial global, JSON.parse and same-origin player/next Response.json paths.
   The next slice also covers native JSON responseType XHR at the exact same-origin
   player/next endpoints. Embedded players and server-stitched media remain gaps.
   No downloaded JavaScript, arbitrary path interpreter or privileged page bridge.
@@ -114,6 +113,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Logs `youtube-xhr-full.log`, `youtube-xhr-packaged.log` (ignored).
   Native JSON-XHR implementation: `adf5f82`; owner signed-in confirmation and the
   remaining private/mid-roll acceptance are recorded above. Status stays Investigating.
+  **Owner closure, 16:29:** The owner reports long play times in normal and private
+  windows with “no ads at all”. Two supplied screenshots at 16:29:35/16:29:46 show
+  signed-out Private (`Horizon Shield · On`) at 17:26/28:49 and signed-in normal
+  Strict playback at 18:11/27:41, normal video content and audio tab indicators.
+  This completes manual acceptance of the original report; BUG-053 Verified/Closed.
+  Exact running hash/list versions and individual ad opportunities were not measured.
+  This is owner-observed success, not universal prevention or proof of server-stitched
+  ad coverage. Screenshots were viewed in place, not copied; no account/profile data
+  collected. Embedded/unsupported player schemas remain documented capability gaps.
 
 ## Earlier verification records
 

@@ -8,8 +8,8 @@ focused player **12/12** and side-by-side Windows packages **31/31** PASS. Nativ
 JSON player/next responses use the same bounded ad-array pruning and site/list
 controls. Fifteen production modules byte-match source; actual ASAR JSON-XHR
 requests are absent under protection and present under site Off. The owner confirmed
-successful signed-in Strict playback at 15:54; private/signed-out and later mid-roll
-acceptance remain open. New production path is
+successful signed-in Strict playback at 15:54 and long normal/private playback at
+16:29. BUG-053 is Verified/Closed for that report. New production path is
 `release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
 Older outputs remain unchanged; no owner playback was restarted.
 

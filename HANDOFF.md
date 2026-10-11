@@ -1,5 +1,31 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: owner normal/private long-play acceptance
+
+- Branch `main`, incoming `c636af9`, clean; local identity verified. No owner source
+  edits. Viewed both supplied screenshot paths in place; images not copied into repo.
+- Owner confirms long normal and private playback with no ads. Screenshots at
+  16:29:35/16:29:46 show signed-out Private, Shield On, at 17:26/28:49 and signed-in
+  normal Strict at 18:11/27:41, normal content and audio indicators. **BUG-053
+  Verified/Closed** for the original watch-page report. Specific ad opportunities,
+  running commit/list versions and universal prevention were not established.
+- Current code/package remains `adf5f82`, source 586/586 and package 31/31 evidence
+  from the prior milestone. This turn startup typecheck/lint/build and isolated
+  player fixture **12/12 PASS**, log `youtube-acceptance-baseline.log`. No production
+  code change or new package required for this acceptance update. Phase prompt intact.
+- Continuing into release readiness: RC checklist is stale (550/29 vs current
+  586/31). Online npm audit returns zero advisories/157 packages; pinned runtime,
+  Ghostery, parser/site engine and package-tool versions match registry latest.
+  Dev-only TypeScript 7.0.2 and @types/node 26.6.5 are available; pinned TypeScript
+  6.0.3 and Node 24 types remain unchanged pending a separate toolchain review.
+- Release verification currently compares only 15 selected app files. Next coherent
+  slice extends byte/membership checks to all shipped application modules/assets,
+  updates the RC ledger and records actual package proof. No browser/profile changes.
+- Open BUG-021 upstream/Blocked and BUG-041 Fixed — awaiting verification; next
+  BUG-055. Embedded/unsupported player shapes and stitched/creator ads remain gaps.
+  No login automation, profile import, owner playback control, data capture or push.
+  This acceptance record is committed separately before the next verified milestone.
+
 ## 2026-10-11 — Codex: owner confirmation and native JSON-XHR coverage
 
 - Branch `main`, incoming `fd03ae4`, clean; local identity verified. No incoming

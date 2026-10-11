@@ -41,6 +41,11 @@ export class PermissionController {
     if (allowed && kind === 'notifications' && origin !== top) throw new Error('Embedded notifications are unsupported');
     this.store.set(top, origin, kind, allowed); this.changed();
   }
+  /** Block one saved Allow. Needs no live page: it can only remove an existing exact choice. */
+  revoke(top: string, origin: string, kind: PermissionKind): void {
+    if (this.disposed || !this.store.allows(top, origin, kind)) throw new Error('No such permission choice');
+    this.store.set(top, origin, kind, false); this.changed();
+  }
   clear(): void { this.store.clear(); this.changed(); }
   dispose(): void {
     if (this.contents.size) throw new Error('Close permission owners before disposal');

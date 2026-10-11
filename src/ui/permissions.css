@@ -3,6 +3,11 @@
 #site-permissions:not([open]) > :not(summary), #filter-lists:not([open]) > :not(summary) { display: none; }
 #site-permissions p, #filter-lists p { overflow-wrap: anywhere; }
 .list-choice p { margin: 2px 0 10px 26px; }
+#site-permissions h3 { font-size: 12px; font-weight: 600; margin: 12px 0 4px; }
+#permission-grants { list-style: none; margin: 0; padding: 0; }
+#permission-grants li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 0; border-top: 1px solid #24383c; }
+#permission-grants span { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+#permission-grants button { flex: none; }
 #permission-origin { display: block; width: 100%; max-width: 100%; margin: 8px 0; }
 #permission-choices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 #permission-choices select { max-width: 100%; width: 100%; }

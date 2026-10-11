@@ -528,8 +528,13 @@ Permissions Policy, secure-context and user-activation requirements still apply.
 
 **Block** prevents future requests. Existing capture may continue until the website
 stops it or you close the affected tab; controls do not reload or pause your pages.
-**Block all permissions in this profile** clears every Allow choice, including sites
-currently closed. Normal choices live in app-data `permissions.json`, schema 1, with
+
+**Allowed in this profile** lists every saved Allow as plain text, for example
+`https://cdn.example embedded on https://news.example · Camera`. This includes sites
+that are not open. Each entry has its own **Block** button, which needs no live page.
+Granting still requires the page to be open and active. **Block all permissions in this
+profile** clears every Allow choice at once. Private windows list only their own
+in-memory choices. Normal choices live in app-data `permissions.json`, schema 1, with
 atomic writes and a previous-file backup. They load before tab navigation. Invalid or
 oversized files are retained and default to Block; older backup grants are never
 automatically restored because they could include revoked choices. A newer schema is
@@ -851,6 +856,18 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+BUG-040 saved-permission review (Claude Code, 2026-10-11):
+
+- **Automated PASS:** typecheck, lint and build.
+  - Red: the new native regression timed out with no list.
+  - Green: `npm run test:permissions` **12/12** (off-page embedded revoke by keyboard,
+    then a real request denies; refusals; other grants intact).
+  - Permission unit tests 8/8; `npm run test:accessibility` **75/75**, including
+    keyboard Block with visible focus recovery.
+- **Full `npm test`:** PASS, exit 0, **508 checks** (12 permissions; otherwise as below).
+  This is the second consecutive full pass since BUG-041 was logged.
+- **NOT RUN:** packaged Windows and manual screen readers.
 
 Per-list Shield choices (Claude Code, 2026-10-11):
 

@@ -243,6 +243,9 @@ export class BrowserShell {
       case 'permission-set':
         if (!tab || tab.id !== command.id || !this.tabs.has(command.id) || this.openPanel() !== 'shield') throw new Error('Open the active page permissions first');
         this.profile.permissions.set(tab.contents, command.top, command.origin, command.kind, command.allowed); break;
+      case 'permission-revoke':
+        if (this.openPanel() !== 'shield') throw new Error('Open Horizon Shield first');
+        this.profile.permissions.revoke(command.top, command.origin, command.kind); break;
       case 'permissions-clear':
         if (this.openPanel() !== 'shield') throw new Error('Open Horizon Shield first');
         this.profile.permissions.clear(); break;

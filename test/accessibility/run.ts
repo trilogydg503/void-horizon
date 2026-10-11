@@ -125,6 +125,14 @@ async function run(): Promise<void> {
       await wait(() => shell.state().permissions.grants.some((g) => g.kind === 'camera'));
       await key(ui, 'Home'); await key(ui, 'Enter');
       await wait(() => !shell.state().permissions.grants.some((g) => g.kind === 'camera'));
+      // BUG-040: the saved-Allow list revokes by keyboard and keeps a visible focus in the panel.
+      await evaluate(ui, "document.getElementById('permission-camera').focus()"); await key(ui, 'End'); await key(ui, 'Enter');
+      await wait(() => shell.state().permissions.grants.some((g) => g.kind === 'camera'));
+      await wait(async () => evaluate(ui, "!!document.querySelector('#permission-grants button')"));
+      await evaluate(ui, "document.querySelector('#permission-grants button').focus()"); await key(ui, 'Enter');
+      await wait(() => !shell.state().permissions.grants.some((g) => g.kind === 'camera'));
+      await wait(async () => evaluate(ui, "document.getElementById('shield-panel').contains(document.activeElement) && document.activeElement !== document.getElementById('shield-panel')"));
+      assert.equal(await evaluate(ui, "(() => {const r=document.activeElement.getBoundingClientRect();return r.top>=126&&r.bottom<=innerHeight&&getComputedStyle(document.activeElement).outlineStyle!=='none'})()"), true, 'focus after Block is visible');
       await evaluate(ui, "document.querySelectorAll('#shield-panel button:not(:disabled)').item(0).focus()");
       await key(ui, 'Tab', true);
       assert.ok(await evaluate(ui, "document.getElementById('shield-panel').contains(document.activeElement)"));

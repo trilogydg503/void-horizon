@@ -26,7 +26,8 @@ export type BrowserCommand =
   | { action: 'page-zoom'; id: number; direction: 'in' | 'out' | 'reset' }
   | { action: 'permissions-clear' }
   | { action: 'shield-list-enabled'; name: string; enabled: boolean }
-  | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean };
+  | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean }
+  | { action: 'permission-revoke'; top: string; origin: string; kind: PermissionKind };
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
@@ -159,6 +160,10 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'permissions-clear':
       if (keys === 'action') return { action: 'permissions-clear' };
+      break;
+    case 'permission-revoke':
+      if (keys === 'action,kind,origin,top' && isPermissionOrigin(record['top']) && isPermissionOrigin(record['origin']) && isPermissionKind(record['kind']))
+        return { action: 'permission-revoke', top: record['top'], origin: record['origin'], kind: record['kind'] };
       break;
     case 'shield-list-enabled':
       if (keys === 'action,enabled,name' && isListName(record['name']) && typeof record['enabled'] === 'boolean')

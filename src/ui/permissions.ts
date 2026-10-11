@@ -7,6 +7,8 @@ const KINDS: readonly [import('../shared/permissions').PermissionKind, string][]
 ];
 let page = '';
 let selected = '';
+let listed = '';
+const NAMES = new Map(KINDS);
 const node = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 export function renderPermissions(state: State, command: (value: Command) => Promise<void>): void {
   const p = state.permissions; const select = node<HTMLSelectElement>('permission-origin');
@@ -35,6 +37,21 @@ export function renderPermissions(state: State, command: (value: Command) => Pro
   }
   node('permission-status').textContent = [state.profile === 'private' ? 'Choices are private and disappear when this window closes.' : p.saved ? 'Choices are saved for this normal profile.' : 'Choices apply only to this run.',
     `${p.grants.length} allowed choice(s) in this profile.`, p.notice].filter(Boolean).join(' ');
+  // Every saved Allow, also for pages that are not open. Origins stay plain text.
+  const grants = [...p.grants].sort((a, b) => a.top.localeCompare(b.top) || a.origin.localeCompare(b.origin) || a.kind.localeCompare(b.kind));
+  const key = JSON.stringify(grants);
+  if (listed !== key) {
+    listed = key;
+    node('permission-grants').replaceChildren(...grants.map((g) => {
+      const item = document.createElement('li'); const text = document.createElement('span'); const block = document.createElement('button');
+      const name = NAMES.get(g.kind) ?? g.kind;
+      text.textContent = g.origin === g.top ? `${g.top} · ${name}` : `${g.origin} embedded on ${g.top} · ${name}`;
+      block.type = 'button'; block.textContent = 'Block'; block.setAttribute('aria-label', `Block ${name} for ${g.origin} on ${g.top}`);
+      block.onclick = () => { void command({ action: 'permission-revoke', top: g.top, origin: g.origin, kind: g.kind }); };
+      item.append(text, block); return item;
+    }));
+  }
+  node('permission-grants-empty').hidden = grants.length > 0;
   node<HTMLButtonElement>('permissions-clear').disabled = !p.grants.length;
   node('permissions-clear').onclick = () => { void command({ action: 'permissions-clear' }); };
 }

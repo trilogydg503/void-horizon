@@ -27,6 +27,10 @@ test('permission IPC accepts only a boolean choice for an exact origin/capabilit
   assert.deepEqual(parseCommand(command), command); assert.deepEqual(parseCommand({ action: 'permissions-clear' }), { action: 'permissions-clear' });
   for (const patch of [{ id: 0 }, { id: 1.5 }, { top: TOP + '/' }, { origin: 'file:///x' }, { kind: 'usb' }, { allowed: 'true' }, { partition: 'persist:horizon' }, { path: 'permissions.json' }, { origin: FRAME + '?token=x' }]) assert.throws(() => parseCommand({ ...command, ...patch }));
   assert.throws(() => parseCommand({ action: 'permissions-clear', profile: 'normal' }));
+  // BUG-040: revoke names one exact saved choice; no tab, partition or page payload.
+  const revoke = { action: 'permission-revoke', top: TOP, origin: FRAME, kind: 'camera' };
+  assert.deepEqual(parseCommand(revoke), revoke);
+  for (const patch of [{ id: 1 }, { allowed: false }, { top: 'javascript:alert(1)' }, { origin: FRAME + '/' }, { kind: 'usb' }, { partition: 'persist:horizon' }]) assert.throws(() => parseCommand({ ...revoke, ...patch }));
 });
 test('media requests need known separate capabilities; unsupported permissions never map to a grant', () => {
   assert.deepEqual(permissionKinds('media', ['audio', 'video', 'audio']), ['microphone', 'camera']);

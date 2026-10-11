@@ -9,15 +9,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-040 | Low | Open | Saved permission Allows cannot be reviewed or revoked individually off-page |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 
-Last review: Phase 3l per-list Shield choices (Claude Code, 2026-10-11).
+Last review: BUG-040 saved-permission review (Claude Code, 2026-10-11).
 
-- BUG-038 and BUG-039 are Verified/Closed (fix `f09d054`).
-- BUG-040 is Open. BUG-041 is Investigating: one full-suite failure, then passes.
-- Typecheck/lint/build and the final full `npm test` PASS, exit 0, **507 checks**
-  (144 unit, 87 spike / zero inconclusive, 276 other native checks).
+- BUG-038 and BUG-039 are Verified/Closed (fix `f09d054`). BUG-040 is Verified/Closed.
+- BUG-041 is Investigating: one full-suite failure, then two consecutive full passes.
+- Typecheck/lint/build and the final full `npm test` PASS, exit 0, **508 checks**
+  (144 unit, 87 spike / zero inconclusive, 277 other native checks).
 - Earlier failing full runs are retained in the evidence below.
 - BUG-021 remains upstream/Blocked.
 - Next free ID BUG-042.
@@ -51,8 +50,8 @@ Last review: Phase 3l per-list Shield choices (Claude Code, 2026-10-11).
 - **Fix:** None to product code. `tools/patches/BUG-041_focus_diagnostics.py` makes the
   assertion report the control index, id, rectangle, viewport height and outline style;
   the check itself is unchanged.
-- **Verification:** With the diagnostics, the next full `npm test` passed, exit 0, 507
-  checks, including accessibility 75/75. A recurrence will now name the control. It stays
+- **Verification:** With the diagnostics, the next two full `npm test` runs passed
+  (exit 0: 507 checks, then 508 with BUG-040), including accessibility 75/75 each time. A recurrence will now name the control. It stays
   Investigating until it is attributed or repeated full runs stay green.
 - **Fixing commit(s):** Diagnostics only, in the Phase 3l implementation commit.
 
@@ -60,7 +59,7 @@ Last review: Phase 3l per-list Shield choices (Claude Code, 2026-10-11).
 
 - **Severity:** Low (control gap; the default stays Block, and an Allow cannot be used
   unless its exact top/requesting origins are live)
-- **Status:** Open
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, Claude Code session 20 code review of incoming `152c9dc`
 - **Environment/build:** Windows 11 Pro 10.0.26300 / Electron 44.7.0; `152c9dc`
 - **Reproduction:** Allow Camera for an embedded origin, such as a video widget on page A.
@@ -76,10 +75,26 @@ Last review: Phase 3l per-list Shield choices (Claude Code, 2026-10-11).
 - **Affected files:** `src/ui/permissions.ts`, `src/main/permissions.ts`, `src/main/browser-shell.ts`.
 - **Root cause:** Revocation is bound to live-frame validation, which is correct for
   granting but unnecessary for revoking.
-- **Fix:** Pending. Proposed: a bounded, plain-text list of saved Allows with per-entry
-  Block that needs no live frame. Granting still requires the live page.
-- **Verification:** Pending.
-- **Fixing commit(s):** Pending.
+- **Fix:** Site permissions → **Allowed in this profile** lists every saved Allow (≤500,
+  the store cap) as plain text with a per-entry **Block**. The new exact IPC
+  `permission-revoke {top, origin, kind}` is accepted only while the Shield panel is
+  open. It can only remove an existing choice and needs no live frame. Granting remains
+  page-bound. `tools/patches/BUG-040_saved_permission_review.py`; regression
+  `tools/patches/BUG-040_regression.py`.
+- **Verification:**
+  - Red: the new native regression timed out (`Timed out: BUG-040 off-page revoke`):
+    no list existed.
+  - Green: `npm run test:permissions` 12/12. A keyboard Enter on Block revokes an
+    embedded Camera grant from a page without that frame; the file no longer contains
+    it; a later real camera request in the re-embedded frame returns `NotAllowedError`;
+    the other grant stays. Missing choices, extra fields, non-origins and a closed panel
+    are refused.
+  - Unit: the permission unit test (8/8) covers the exact revoke shape.
+  - Accessibility: 75/75, including keyboard Block with visible focus recovery at
+    five scales.
+  - `test-results\permissions-grants.png` was visually inspected.
+  - Full `npm test` PASS, exit 0, 508 checks.
+- **Fixing commit(s):** Pending (recorded in the next docs commit).
 
 ## BUG-038 — New-tab Shield notice misstates list origin and offers absent list controls
 

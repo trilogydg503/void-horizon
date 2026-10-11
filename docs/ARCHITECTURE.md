@@ -4,6 +4,34 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## BUG-040 saved-permission review (Claude Code, 2026-10-11)
+
+Granting stays bound to the live, active page (`permission-set` revalidates the owned
+tab, top origin and live frames). Revoking does not need that binding. It can only
+remove an existing exact `[top, origin, kind]` Allow, so it cannot widen access.
+
+**Change path.**
+
+- The new IPC `permission-revoke` takes exactly `{top, origin, kind}`:
+  canonical-origin and kind checks, no tab ID, and extra keys are refused.
+- Main requires an open Shield panel.
+- `PermissionController.revoke()` refuses when the controller is disposed or the choice
+  doesn't exist, then saves through the existing atomic store and notifies observers.
+
+**UI.** Site permissions renders the sorted grant list (≤500, the store cap) with
+`textContent` only. It rebuilds only when the set changes, so focus survives unrelated
+publications. When a row's button disappears, the existing `PanelFocus` index recovery
+moves focus to the next visible control.
+
+**Verification.**
+
+- Red: a native regression timed out with no list.
+- Green: `test:permissions` 12/12. A keyboard Enter on Block revokes an embedded grant
+  from a page that no longer embeds it; a later real camera request denies; the other
+  grant stays; raw IPC with an extra field, a non-origin or a closed panel is refused.
+- Unit: the IPC shape check is added to the existing permission unit test.
+- Accessibility: keyboard Block with visible focus recovery at 100–200%.
+
 ## Phase 3l per-list Shield choices (Claude Code, 2026-10-11)
 
 **Model.** `FilterUpdater` keeps every approved `ListRecord` (bundled or verified

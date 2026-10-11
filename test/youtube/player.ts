@@ -56,14 +56,14 @@ async function run(): Promise<void> {
       owner.tabs.active!.profile.pipeline.setMode(mode);
       const tab = await load(owner, token);
       assert.equal(await js(tab.contents, 'window.firstHasAd'), false, 'hook must precede the first inline script');
-      for (const phase of ['initial', 'fetch', 'xhr']) assert.equal(fixture.seen(`${token}-${phase}`), false);
+      for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.equal(fixture.seen(`${token}-${phase}`), false);
       assert.ok(fixture.seen(`${token}-fetch`, '/video-control'));
       assert.equal(fixture.seen(token, '/youtubei/v1/player/ad_break'), false);
       // Embedded frames retain isolation and network/CSS, but deliberately have no player hook.
       assert.ok(fixture.seen(`${token}-frame-initial`));
       assert.equal(await js(tab.contents, "getComputedStyle(document.getElementById('sponsor')).display"), 'none');
       assert.deepEqual(await js(tab.contents, '[typeof require,typeof process,typeof ipcRenderer,typeof window.horizon]'), ['undefined','undefined','undefined','undefined']);
-      pass(`${token}: initial/fetch/text-XHR ad decisions prevent actual slot requests; legitimate content, CSS and network protection remain`);
+      pass(`${token}: initial/fetch/text-XHR/JSON-XHR ad decisions prevent actual slot requests; legitimate content, CSS and network protection remain`);
     }
     const tab = shell.tabs.active!;
     const fetchResult = await js<{ hasAd: boolean; status: number; header: string; bodyUsed: boolean; legitimate: string; caption: string }>(tab.contents, "window.decide('/youtubei/v1/player','preserve')");
@@ -71,9 +71,29 @@ async function run(): Promise<void> {
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/unrelated','unrelated')")).hasAd, true);
     assert.ok(fixture.seen('unrelated'));
     pass('Response metadata/body consumption/captions remain real; unrelated JSON endpoints are untouched');
+    // Native Chromium can return different JSON objects across asynchronous reads.
+    // Establish that behavior independently with no player hook before comparing.
+    const nativeControl = new WebContentsView({ webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: normal.session } });
+    let nativeIdentity: boolean;
+    try {
+      await nativeControl.webContents.loadURL(`${fixture.origin()}/frame?t=json-native-control`);
+      const result = await js<{ same: boolean; hasAd: boolean }>(nativeControl.webContents, "window.jsonXhr('/youtubei/v1/player','json-native-control')");
+      assert.equal(result.hasAd, true); assert.ok(fixture.seen('json-native-control'));
+      nativeIdentity = result.same;
+    } finally { nativeControl.webContents.close(); }
+    const jsonResult = await js(tab.contents, "window.jsonXhr('/youtubei/v1/player','json-preserve')");
+    assert.deepEqual(jsonResult, { hasAd: false, early: null, same: nativeIdentity, status: 200, header: 'application/json', textError: 'InvalidStateError', legitimate: 'legitimate', caption: 'caption' });
+    assert.equal(fixture.seen('json-preserve'), false); assert.ok(fixture.seen('json-preserve', '/video-control'));
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.jsonXhr('/unrelated','json-unrelated',window.lastXhr)")).hasAd, true);
+    assert.ok(fixture.seen('json-unrelated'));
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.jsonXhr('/youtubei/v1/next','json-reuse',window.lastXhr)")).hasAd, false);
+    assert.equal(fixture.seen('json-reuse'), false);
+    assert.equal(await js(tab.contents, "(()=>{const x=new XMLHttpRequest();x.open('GET','/youtubei/v1/player');x.responseType='json';x.send();x.abort();return x.readyState===0&&x.response===null;})()"), true);
+    assert.equal(await js(tab.contents, "(()=>{try{Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype,'response').get.call({});return false;}catch(error){return error instanceof TypeError;}})()"), true);
+    pass('native JSON-XHR preserves identity, loading/abort nulls, receiver/text errors, headers and captions; unrelated endpoints and reused requests stay native');
     normal.pipeline.exceptions.set('youtube.localhost', true);
     await load(shell, 'cold-off'); assert.equal(await js(tab.contents, 'window.firstHasAd'), true);
-    assert.ok(fixture.seen('cold-off-initial')); assert.ok(fixture.seen('cold-off-fetch')); assert.ok(fixture.seen('cold-off-xhr'));
+    assert.ok(fixture.seen('cold-off-initial')); assert.ok(fixture.seen('cold-off-fetch')); assert.ok(fixture.seen('cold-off-xhr')); assert.ok(fixture.seen('cold-off-json-xhr'));
     normal.pipeline.exceptions.set('youtube.localhost', false); await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','cold-on')")).hasAd, false);
     pass('cold site Off retains initial/fetch/text-XHR ad decisions; enabling resumes future pruning without reload');
@@ -82,8 +102,10 @@ async function run(): Promise<void> {
     const marker = await js<number>(tab.contents, 'window.pageMarker'), before = await js<number>(tab.contents, "document.getElementById('tone').currentTime");
     normal.pipeline.exceptions.set('youtube.localhost', true); await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','off-live')")).hasAd, true); assert.ok(fixture.seen('off-live'));
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.jsonXhr('/youtubei/v1/player','json-off-live')")).hasAd, true); assert.ok(fixture.seen('json-off-live'));
     normal.pipeline.exceptions.set('youtube.localhost', false); await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','on-live')")).hasAd, false); assert.equal(fixture.seen('on-live'), false);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.jsonXhr('/youtubei/v1/player','json-on-live')")).hasAd, false); assert.equal(fixture.seen('json-on-live'), false);
     normal.pipeline.replaceEngines({ shield: disabled, status: startup.status }); await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','list-off')")).hasAd, true);
     normal.pipeline.replaceEngines({ shield: balanced, status: startup.status }, { shield: strict, status: startup.strict.status }); await delay(100);

@@ -10,13 +10,20 @@ Continuation: a fixed early top-frame player-data behavior is now implemented in
 `youtube-preload.ts`. Main validates actual origin/ownership and returns one boolean
 or null; the isolated preload installs a self-contained unprivileged page function
 before inline scripts, with no persistent page app API. Initial global, JSON.parse
-and exact same-origin Response.json player/next paths remove only bounded recognized
+and exact same-origin Response.json/native JSON-XHR player/next paths remove only bounded recognized
 ad arrays. Mode/list/exception observers update future decisions without reload;
 subscriptions dispose with contents. General downloaded scriptlets remain disabled.
-Timing and fixture ad-selection prevention are verified; BUG-053 real-site acceptance
+Timing and fixture ad-selection prevention are verified. The owner confirmed a
+successful signed-in Strict attempt at 15:54; BUG-053 private/mid-roll acceptance
 remains open. The intermediate sync-reply timing defect is BUG-054. See the detailed
 behavior limits, licensing and current validation in [YOUTUBE-ADS.md](YOUTUBE-ADS.md).
-Continuation results: typecheck/lint/build, full source **582/582** and rebuilt
+JSON-XHR continuation: typecheck/lint/build and full source **586/586** PASS.
+Twelve native player cases and three additional units verify request prevention,
+native getters/errors/nulls, reuse and site policy; the independent unowned native
+control confirms Chromium's asynchronous response-identity behavior.
+Side-by-side Windows package checks **31/31** PASS, with actual ASAR native
+JSON-XHR server absence/Off controls and fifteen production-module byte comparisons.
+Prior continuation results: typecheck/lint/build, full source **582/582** and rebuilt
 Windows packages **31/31** PASS, including actual ASAR early-hook execution and
 production module readback. BUG-054 is closed; real YouTube acceptance remains open.
 

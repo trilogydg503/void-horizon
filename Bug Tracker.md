@@ -74,10 +74,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   exact HTTPS www/m.youtube.com top frames while EasyList is enabled and the site is
   protected. It removes only configurable own ad arrays from recognized player data:
   initial global, JSON.parse and same-origin player/next Response.json paths. Native
-  JSON responseType XHR, embedded players and server-stitched media remain gaps.
+  The next slice also covers native JSON responseType XHR at the exact same-origin
+  player/next endpoints. Embedded players and server-stitched media remain gaps.
   No downloaded JavaScript, arbitrary path interpreter or privileged page bridge.
   Live site/list policy updates preserve audio and affect future data. The screenshot's
-  exact playback/card path is still unestablished; BUG-053 remains Investigating.
+  exact playback/card path is still unestablished. On 2026-10-11 at 15:54 local,
+  the owner reported “confirmed no more ads”; their screenshot shows signed-in
+  Strict normal video playback with an audio indicator and no sponsored card.
+  **Owner manual PASS for this attempt.** Later mid-roll/private/signed-out
+  acceptance is not established, so BUG-053 remains Investigating for those gates.
 - **Verification:** Incoming full baseline PASS 550/550. Typecheck/lint/build PASS;
   final full source PASS 564/564 (161 unit, 87 spike, 316 other native). YouTube
   fixtures 12/12, CSS-as-data/race units 2/2; rebuilt packages 30/30, including a
@@ -87,7 +92,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Logs: `test-results/youtube-full.log`, `youtube-packaged.log`; audits are ignored
   `youtube-rule-audit*.json`. Live signed-out structural probe loaded a player with
   paused/unready video and no sampled ad elements: INCONCLUSIVE. Signed-in/out
-  owner-observed sound/picture and pre/mid-roll acceptance NOT RUN.
+  owner-observed sound/picture and pre/mid-roll acceptance were NOT RUN at that
+  milestone; the subsequent 15:54 signed-in owner confirmation is recorded above.
 - **Fixing commit(s):** First-slice implementation `2a12004`; BUG-053 remains
   Investigating, with no claim of a complete player fix.
   Player-data continuation: final source 582/582 (168 unit, 87 spike, 327 other native)
@@ -96,6 +102,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Seven player policy/data units and eleven native player cases cover first-inline
   timing, actual ad-selection absence, native responses, site/list policy, popup,
   private, restore, SPA and audio. Original source baseline 564/564 also passed.
+  Native JSON-XHR continuation: typecheck/lint/build PASS, focused player 12/12,
+  full source 586/586 (171 unit, 87 spike, 328 other native). Actual JSON-XHR ad-slot
+  requests stay absent in normal/private Balanced/Strict and occur under site Off;
+  native errors/headers/captions, abort/nulls, reuse and advancing audio are preserved.
+  An independent unmodified Chromium control reproduces distinct response objects
+  across asynchronous reads; the final compatibility assertion compares native
+  behavior rather than imposing stable identity. No app defect/new ID established.
+  Side-by-side Windows production/companion package verification 31/31 PASS,
+  including actual ASAR JSON-XHR absence/Off controls and 15-module byte readback.
+  Logs `youtube-xhr-full.log`, `youtube-xhr-packaged.log` (ignored).
 
 ## Earlier verification records
 

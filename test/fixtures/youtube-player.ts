@@ -37,7 +37,16 @@ export class PlayerFixture {
       window.xhrDecision=(tag)=>new Promise((resolve,reject)=>{const x=new XMLHttpRequest();
         x.open('GET','/youtubei/v1/player?t='+tag);x.onload=()=>{const value=JSON.parse(x.responseText);
           if(Object.hasOwn(value,'adPlacements'))fetch('/player-slot?t='+tag).then(()=>resolve(true));else resolve(false);};x.onerror=reject;x.send();});
+      window.jsonXhr=(route,tag,reuse)=>new Promise((resolve,reject)=>{const x=reuse||new XMLHttpRequest();
+        x.open('GET',route+'?t='+tag);x.responseType='json';const early=x.response;
+        x.onload=async()=>{try{const value=x.response;const hasAd=Object.hasOwn(value,'adPlacements');
+          if(hasAd)await fetch('/player-slot?t='+tag);await fetch('/video-control?t='+tag);
+          let textError='';try{x.responseText;}catch(error){textError=error.name;}
+          window.lastXhr=x;resolve({hasAd,early,same:value===x.response,status:x.status,
+            header:x.getResponseHeader('content-type'),textError,legitimate:value.streamingData.fixture,caption:value.captions.fixture});
+        }catch(error){reject(error);}};x.onerror=()=>reject(Error('fixture XHR failed'));x.send();});
       Promise.all([window.decide('/youtubei/v1/player','${token}-fetch'),window.xhrDecision('${token}-xhr'),
+        window.jsonXhr('/youtubei/v1/player','${token}-json-xhr'),
         fetch('/youtubei/v1/player/ad_break?t=${token}').catch(()=>null)]).then(()=>window.done=true);
     </script><div class="ytd-watch-flexy"><div class="ytd-watch-next-secondary-results-renderer"><ytd-ad-slot-renderer id="sponsor" class="ytd-watch-next-secondary-results-renderer">Sponsored</ytd-ad-slot-renderer></div></div>
       <button id="legitimate">Video control</button><button id="pop">Popup fixture</button>${child ? '' : `<iframe src="${this.origin('m.youtube.localhost')}/frame?t=${token}-frame"></iframe>`}`);

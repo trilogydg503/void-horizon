@@ -3,8 +3,11 @@
 This follows the owner's [phase prompt](PHASE-YOUTUBE-ADS.md). It establishes
 rule evidence, adds hostname CSS inside owned web frames, and adds deterministic
 YouTube cases. The continuation adds a fixed early player-data behavior that prevents
-supported fixture ad selections. **Real YouTube pre-roll/mid-roll acceptance remains
-unresolved (BUG-053); the owner's exact sponsored-card path is still unknown.**
+supported fixture ad selections. The owner confirmed “no more ads” on 2026-10-11
+at 15:54 local time; their screenshot shows signed-in Strict playback, normal video,
+an audio indicator and no visible sponsored card. **Owner manual PASS for this
+attempt.** Private/signed-out and later mid-roll opportunities remain unverified;
+BUG-053 stays Investigating for that remaining acceptance matrix.
 
 ## Early player-data continuation
 
@@ -19,7 +22,8 @@ production flag, downloaded script body/path parameter or page-accessible app AP
 
 Supported data paths are initial `ytInitialPlayerResponse`, objects returned by
 `JSON.parse`, and `Response.json()` from exact same-origin `/youtubei/v1/player`
-or `/youtubei/v1/next` endpoints. Text-mode XHR followed by `JSON.parse` is covered.
+or `/youtubei/v1/next` endpoints. Text-mode XHR followed by `JSON.parse` and native
+`XMLHttpRequest.responseType='json'` at these same endpoints are covered.
 Recognizable player objects need an own data `videoDetails.videoId` with the normal
 11-character shape and an own data `playabilityStatus.status`. Only configurable
 own **array** fields `adPlacements`, `playerAds` and `adSlots` are removed. The same
@@ -31,9 +35,22 @@ streams, captions, video details and playability errors stay intact.
 `JSON.parse` preserves arguments, revivers and native exceptions. The Response hook
 uses the real response's URL and does not replace fetch/Response, clone or reread its
 body, alter headers/status, forge responses or broaden endpoint blocks. Pruning is
-checked when data resolves. Native JSON-responseType XHR, nonstandard player shapes,
+checked when data resolves. Nonstandard player shapes,
 embedded players, other clients, anti-blocker changes and server-stitched ads remain
 gaps. Page code can overwrite the hooks: no adversarial resilience is claimed.
+
+The JSON-XHR hook wraps only the native `response` getter, using captured native
+responseType/readyState/responseURL getters. Completed JSON responses must qualify
+by actual same-origin endpoint before pruning. Constructor/open/send, events,
+credentials, headers, status, responseText and cancellation remain native; no
+cloning, replacement response, request cache or timers. Receiver errors propagate,
+loading/abort nulls pass through, and policy is checked on each read. The
+[XHR standard](https://xhr.spec.whatwg.org/#the-response-attribute) supplies the
+native lifecycle reference. An independent unowned Chromium control established
+that repeated JSON reads across awaits can return distinct objects in this runtime;
+the regression compares protected behavior with that control rather than promising
+stable identity. Three VM units and actual normal/private fixture requests cover
+scope, policy, getter semantics, reuse, native errors and preserved video/captions.
 
 The returned state function is held by the isolated preload, with no persistent
 window control or privileged closure in the page. Main sends booleans on mode/list
@@ -48,7 +65,7 @@ script under the current sandbox flags. The first production handshake draft rep
 null too early (BUG-054): assigning `returnValue` sends the sync response immediately.
 The corrected handler computes its answer first and sends once in finally. The native
 regression was red on the prior integration and now prevents actual fixture ad-slot
-requests from initial/fetch/text-XHR decisions. Those are **data-selection prevention**,
+requests from initial/fetch/text-XHR/JSON-XHR decisions. Those are **data-selection prevention**,
 separate from network cancellations and cosmetic hiding; existing Shield counters
 continue to count only network-rule blocks.
 
@@ -126,7 +143,7 @@ Constructed stylesheets are described in [CSSOM](https://drafts.csswg.org/cssom/
 | Existing pipeline + native CSS | Implemented for the supported first slice; same rules/sessions/exception model |
 | Generic store extension | Rejected as the default: Electron supports only part of Chrome APIs, unpacked loading and persistent sessions; private sessions would lose coverage |
 | Broad execution of Ghostery scriptlet bodies | Rejected: no YouTube rules in the approved set and no resources are loaded; accepting downloaded code is outside the trust boundary |
-| Small reviewed player-data behaviors | Implemented first subset: initial/global/JSON.parse and exact-endpoint Response.json; embedded and native JSON-XHR paths remain gaps |
+| Small reviewed player-data behaviors | Initial/global/JSON.parse, exact-endpoint Response.json and native JSON-XHR implemented; embedded/unsupported schemas remain gaps |
 | Player endpoint/media blanket blocks or Skip/speed loops | Rejected: breakage/audio risk and no reliable prevention evidence |
 
 [Electron's extension contract](https://www.electronjs.org/docs/latest/api/extensions)
@@ -156,7 +173,20 @@ bytes/dependencies. No new third-party code/rules, dependency or license is intr
 
 ## Reproduction and verification
 
-Continuation verification: typecheck/lint/build PASS; full source **582/582**
+JSON-XHR continuation: typecheck/lint/build PASS; full source **586/586** (171 unit,
+87 spike / 0 inconclusive, 328 other native), focused player **12/12** PASS.
+Logs: `youtube-xhr-green.log`, `youtube-xhr-full.log`; initial sandbox invocation
+could not launch Chromium/Node workers, and the first identity assertion failed.
+The independent unmodified Chromium control reproduced the identity behavior;
+final regression compares against native behavior and passes. Neither failed run
+is counted as PASS. No product defect was established by that control.
+Side-by-side production/companion builds and
+`npm run test:packaged -- --build-label=youtube-xhr-2026-10-11` passed **31/31**.
+Fifteen production modules byte-match compiled source; actual ASAR JSON-XHR
+ad-slot requests are absent with protection and present under site Off. Previous
+packages remain untouched. Log: `youtube-xhr-packaged.log`.
+
+Prior continuation verification: typecheck/lint/build PASS; full source **582/582**
 (168 unit, 87 spike with no inconclusive, 327 other native), player-native **11/11**,
 and rebuilt Windows packages **31/31** PASS. ASAR validation actually executes the
 production early preload and checks initial/fetch/text-XHR server absence and live
@@ -178,6 +208,7 @@ npm run test:youtube
 npm run test:youtube-player
 node --test out/test/unit/frame-css.test.js
 node --test out/test/unit/youtube-player.test.js
+node --test out/test/unit/youtube-xhr.test.js
 node node_modules/electron/cli.js out/test/youtube/timing.js
 ```
 
@@ -219,4 +250,5 @@ For the owner: close the old build, launch the rebuilt production package, open 
 same video in Strict, and observe both the sponsored card and any pre/mid-roll with
 sound/picture. Repeat in Private + (signed out). Record the mode/list versions and
 whether video and background audio work; the blocked count alone is insufficient.
-The player-ad bug remains open even if one attempt shows no ad.
+The 15:54 owner confirmation establishes this signed-in attempt; later mid-roll
+and private opportunities remain the next manual checks. No universal claim.

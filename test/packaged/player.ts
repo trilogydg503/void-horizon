@@ -21,16 +21,18 @@ export async function verifyPackagedPlayer(root: string, startup: ShieldStartup,
     await shell.tabs.navigate(tab, `${fixture.origin()}/watch?t=packaged-player`);
     await wait(async () => !tab.contents.isLoading() && await tab.contents.executeJavaScript('window.done===true') as boolean);
     assert.equal(await tab.contents.executeJavaScript('window.firstHasAd'), false);
-    for (const phase of ['initial', 'fetch', 'xhr']) assert.equal(fixture.seen(`packaged-player-${phase}`), false);
+    for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.equal(fixture.seen(`packaged-player-${phase}`), false);
     assert.ok(fixture.seen('packaged-player-fetch', '/video-control'));
     assert.equal(fixture.seen('packaged-player', '/youtubei/v1/player/ad_break'), false);
     assert.deepEqual(await tab.contents.executeJavaScript('[typeof require,typeof process,typeof window.horizon]'), ['undefined','undefined','undefined']);
     profile.pipeline.exceptions.set('youtube.localhost', true); await delay(100);
     assert.equal((await tab.contents.executeJavaScript("window.decide('/youtubei/v1/player','packaged-off')") as { hasAd: boolean }).hasAd, true);
     assert.ok(fixture.seen('packaged-off'));
+    assert.equal((await tab.contents.executeJavaScript("window.jsonXhr('/youtubei/v1/player','packaged-json-off')") as { hasAd: boolean }).hasAd, true); assert.ok(fixture.seen('packaged-json-off'));
     profile.pipeline.exceptions.set('youtube.localhost', false); await delay(100);
     assert.equal((await tab.contents.executeJavaScript("window.decide('/youtubei/v1/player','packaged-on')") as { hasAd: boolean }).hasAd, false);
     assert.equal(fixture.seen('packaged-on'), false);
+    assert.equal((await tab.contents.executeJavaScript("window.jsonXhr('/youtubei/v1/player','packaged-json-on')") as { hasAd: boolean }).hasAd, false); assert.equal(fixture.seen('packaged-json-on'), false);
   } finally {
     const contents = shell.tabs.all.map((tab) => tab.contents), ui = shell.ui.webContents;
     shell.window.destroy(); await wait(() => ui.isDestroyed() && contents.every((item) => item.isDestroyed()));

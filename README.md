@@ -38,15 +38,18 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
-2026-10-11 latest verification: typecheck/lint/build PASS, **582/582 source checks**
+2026-10-11 latest verification: typecheck/lint/build PASS, **586/586 source checks**
 and **31/31 rebuilt Windows package checks** PASS. YouTube support now includes
 frame CSS and a fixed early player-data behavior with server-observed fixture ad
-selection prevention. **BUG-053 remains Investigating:** real pre-roll/mid-roll and
-the reported sponsored card still need owner acceptance. [Details and manual test](docs/YOUTUBE-ADS.md).
+selection prevention. The owner confirmed ad-free signed-in Strict playback on
+2026-10-11 at 15:54; normal video/audio and no visible sponsored card are shown.
+**BUG-053 remains Investigating** for private/signed-out and later mid-roll
+acceptance. [Details and manual test](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the rebuilt [VOID HORIZON executable](release/0.0.1/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/youtube-xhr-2026-10-11/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
+The older `release\0.0.1` package remains available and unchanged.
 
 Audit of `4601e9c` (2026-10-11) found three product defects despite passing tests.
 The follow-up fixes preserve files when Save As sanitization changes the selected
@@ -192,6 +195,20 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run package:fixture` | After a build, package a separate native test companion; never distribute it |
 | `npm run test:packaged` | Archive/fuse/license readback, actual production launches/cookie choices and companion worker/media/download checks, plus positively populated private cookies/local storage/IndexedDB/cache/service-worker isolation and post-close inspection; requires both packages |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1 -IsolationOnly` | Shortcut creation, overwrite refusal and isolation checks without starting the app; the full launcher test runs in `npm test` |
+
+To verify a new build while keeping an existing package available, use a fresh
+build label after `npm run build`:
+
+```powershell
+node scripts/package-windows.mjs --build-label=my-preview
+node scripts/package-windows.mjs --fixture --build-label=my-preview
+npm run test:packaged -- --build-label=my-preview
+```
+
+These outputs live in `release\my-preview` and `release\my-preview-fixture`.
+Labels contain 1–48 lowercase letters/digits/hyphens, starting with a letter;
+existing outputs are refused. Keep each complete package folder. This does not
+move or replace older packages or restart playing pages.
 
 After `npm ci`, `npm run test:unit` installs Electron once before parallel Node test
 processes start. The same step runs in `npm test`; it prevents concurrent lazy binary
@@ -822,19 +839,21 @@ on one NTFS volume).
   was intended. General downloaded scriptlets (`##+js`) and extended selectors
   (`#?#`) are not run. The fixed local player-data support below is separate.
   Frame CSS does not prevent player ad decisions. The owner's YouTube player ad and
-  sponsored-card report remains **BUG-053 Investigating**, even with Strict/current
-  lists and blocked requests. No universal YouTube pre-roll/mid-roll claim is made.
+  sponsored-card report has an owner-confirmed successful signed-in attempt;
+  **BUG-053 Investigating** tracks the remaining private/mid-roll acceptance.
+  No universal YouTube pre-roll/mid-roll claim is made.
   [Diagnosis, implementation and manual test](docs/YOUTUBE-ADS.md).
 - **YouTube player data:** when EasyList is enabled and Shield is on for the site,
   exact HTTPS www/m.youtube.com top frames get a fixed early behavior that removes
   supported ad arrays from recognized initial/parsed player data and exact same-origin
-  player/next JSON responses. This works in normal/private/restored/popup tabs and
+  player/next JSON responses, including native JSON-mode XHR. This works in
+  normal/private/restored/popup tabs and
   follows site Off and list changes for future data without reloading playing pages.
-  Data pruning does not increment the network-block count. Embedded players, native
-  JSON-mode XHR, unsupported shapes and server-inserted/creator-integrated advertising
+  Data pruning does not increment the network-block count. Embedded players,
+  unsupported shapes and server-inserted/creator-integrated advertising
   remain gaps. No Skip clicking, speed/seek trick or media endpoint blanket block.
   Existing consumed data needs an explicit reload after a policy change. **BUG-053
-  stays open until real-site sound/picture and ad-opportunity acceptance.**
+  stays open for the remaining private/mid-roll acceptance matrix.**
 - **List updates:** open the Shield panel and click **Check for list updates**, or
   explicitly enable **Check lists automatically (daily)** (off by default; see below).
   - The browser downloads the approved lists named in `assets\filters\PROVENANCE.json`

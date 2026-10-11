@@ -1,5 +1,76 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: owner confirmation and native JSON-XHR coverage
+
+- Branch `main`, incoming `fd03ae4`, clean; local identity verified. No incoming
+  owner edits. The phase prompt and supplied screenshot files remain untouched.
+  This implementation and its docs are currently uncommitted; implementation
+  hash will be recorded in the ensuing evidence/handoff docs commit. Nothing pushed.
+- Owner supplied a 15:54 local screenshot and said “confirmed no more ads”. It
+  shows signed-in Strict normal video playback, an audio tab indicator and no
+  visible sponsored card. Record **owner manual PASS for this attempt**; no copied
+  image or owner profile access. BUG-053 remains Investigating for private/signed-out
+  playback and later mid-roll opportunities. No universal blocking claim.
+- `shield/youtube-preload.ts` now wraps only the native XHR `response` getter.
+  Captured native responseType/readyState/responseURL getters require completed
+  JSON at the same-origin exact player/next endpoint. It reuses bounded recognized
+  player-field pruning and the existing top-frame origin/ownership/EasyList/site
+  policy. No constructor/open/send/event changes, response cloning/cache, new
+  listener, page bridge, payload logging, dependencies or downloaded code. Loading,
+  abort/nulls, invalid receivers, native text errors, headers/status and captions
+  stay native. EasyList/site policy still affects future reads without reloading.
+- `test/unit/youtube-xhr.test.ts`: three self-contained function/VM cases for
+  endpoint/type/state scope, current policy, frozen data, request reuse and native
+  getter/method semantics. Fixture adds actual native JSON-XHR decisions and server
+  evidence in normal/private Balanced/Strict, cold/live Off/on, plus compatibility.
+  The packaged companion verifies server absence and live Off/on from actual ASAR.
+- The initial compatibility assertion expected stable JSON identity across awaits.
+  An independent unmodified Chromium control reproduced distinct objects, so the
+  final native regression compares with an unowned control rather than asserting a
+  stronger contract. No app defect established, no new bug ID allocated. Diagnostic
+  probe source was removed; logs remain ignored, no private data. Initial command
+  sandbox blocked Chromium/Node workers; approved unsandboxed commands allowed the
+  normal Chromium renderer sandbox to run. No production security flags/ACL changed.
+- `scripts/package-windows.mjs` and `test/packaged/run.ts` accept the same optional
+  `--build-label`; 1–48 lowercase letters/digits/hyphens starting with a letter.
+  Default paths/refusal behavior unchanged. Invalid traversal labels rejected in
+  both. New production/companion outputs are `release/youtube-xhr-2026-10-11` and
+  `release/youtube-xhr-2026-10-11-fixture`; older packages were neither moved nor
+  overwritten and no owner process was killed or reloaded.
+- Verification on Windows 11 / Node 24.19.0 / Electron 44.7.0:
+  - Startup typecheck/lint PASS; native baseline launch BLOCKED by command sandbox
+    (`youtube-xhr-baseline.log`). Previous `582/582` is historical, not a new baseline.
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS.
+  - Focused `node --test out/test/unit/youtube-player.test.js out/test/unit/youtube-xhr.test.js`:
+    10/10 PASS; `npm run test:youtube-player`: 12/12 PASS (`youtube-xhr-green.log`).
+  - `npm test *> test-results/youtube-xhr-full.log`: exit 0, **586/586** (171 unit,
+    87 spike / 0 inconclusive, 328 other native). Includes audio/media, private
+    cleanup, Windows DPI scales, HTTPS blocking/isolation, instance and launcher.
+  - `node scripts/package-windows.mjs --build-label=youtube-xhr-2026-10-11` and the
+    same command with `--fixture`: PASS (`youtube-xhr-package-build.log`).
+  - `npm run test:packaged -- --build-label=youtube-xhr-2026-10-11`: exit 0,
+    **31/31** (5 archive/cookie, 7 production instance, 19 native), log
+    `youtube-xhr-packaged.log`. Fifteen production modules byte-match compiled
+    source, including the updated preload. Actual ASAR JSON-XHR server absence,
+    live Off/on, audio, download and private cleanup gates PASS.
+  - Python patches use exact anchors, preserve UTF-8/newlines, atomic writes and
+    rerun idempotently; all four rerun PASS. `git diff --check` PASS.
+- Open bugs unchanged: BUG-021 upstream/Blocked, BUG-041 Fixed — awaiting
+  verification, BUG-053 Investigating. BUG-054 closed; next **BUG-055**. Embedded
+  player hooks, unsupported schemas and server/creator-integrated ads remain gaps;
+  the experimental main-world Electron API needs timing/media retesting on upgrades.
+- Safety: disposable TEMP fixture/test profiles, synthetic player data and ignored
+  logs only. No owner login automation/import, account/cookie/body capture, profile
+  wipe, Desktop/Downloads/proxy/DNS/certificate change or publishing. Runtime,
+  dependency lock and licensed filter baseline unchanged. Keep complete packages.
+- Next: at a convenient playback stop, close older browser builds and launch the
+  new labeled production executable. Test a longer video signed in and in Private +
+  with actual sound/picture, background audio and any later ad opportunities. Record
+  absent opportunities as INCONCLUSIVE. If playback breaks, use explicit site Off
+  and an explicit Reload; never silently disable Shield or reload started audio.
+  Do not broaden pruning or add embedded support without isolated origin/frame,
+  site-policy and media evidence. Owner confirmation covers the one supplied attempt.
+
 ## 2026-10-11 — Codex: early player-data behavior and BUG-054 sync-reply repair
 
 - Branch `main`, incoming `54e75f3`, initially clean. No owner edits; the supplied

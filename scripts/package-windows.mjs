@@ -13,7 +13,10 @@ if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Thi
 const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
 const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'));
 const mplSources = JSON.parse(await fs.readFile(path.join(root, 'assets/licenses/MPL-SOURCES.json'), 'utf8'));
-const destination = path.join(root, 'release', fixture ? 'fixture' : pkg.version);
+const labelArgument = process.argv.find((argument) => argument.startsWith('--build-label='));
+const label = labelArgument?.slice('--build-label='.length);
+if (label !== undefined && !/^[a-z][a-z0-9-]{0,47}$/.test(label)) throw new Error('Invalid build label; use 1-48 lowercase letters, digits or hyphens, starting with a letter.');
+const destination = path.join(root, 'release', label === undefined ? (fixture ? 'fixture' : pkg.version) : `${label}${fixture ? '-fixture' : ''}`);
 await fs.mkdir(destination, { recursive: true });
 const output = path.join(destination, 'VOID HORIZON-win32-x64');
 try { await fs.access(output); throw new Error(`Output exists: ${output}. Move it aside before rebuilding; it is never overwritten.`); }

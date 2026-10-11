@@ -9,9 +9,12 @@ import { productionCookies } from './production-cookies';
 
 const ROOT = path.join(__dirname, '../../..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
-const directory = path.join(ROOT, 'release', pkg.version, 'VOID HORIZON-win32-x64');
+const labelArgument = process.argv.find((argument) => argument.startsWith('--build-label='));
+const label = labelArgument?.slice('--build-label='.length);
+if (label !== undefined && !/^[a-z][a-z0-9-]{0,47}$/.test(label)) throw new Error('Invalid build label');
+const directory = path.join(ROOT, 'release', label ?? pkg.version, 'VOID HORIZON-win32-x64');
 const exe = path.join(directory, 'VOID HORIZON.exe');
-const fixture = path.join(ROOT, 'release/fixture/VOID HORIZON-win32-x64/VOID HORIZON.exe');
+const fixture = path.join(ROOT, 'release', label === undefined ? 'fixture' : `${label}-fixture`, 'VOID HORIZON-win32-x64', 'VOID HORIZON.exe');
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-packaged-'));
 const results: string[] = [];
 function pass(name: string): void { results.push(name); console.log(`PASS [packaged] ${name}`); }

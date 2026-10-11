@@ -3,7 +3,17 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-2026-10-11 player-data continuation: source **582/582**, rebuilt Windows package
+2026-10-11 native JSON-XHR continuation: typecheck/lint/build, source **586/586**,
+focused player **12/12** and side-by-side Windows packages **31/31** PASS. Native
+JSON player/next responses use the same bounded ad-array pruning and site/list
+controls. Fifteen production modules byte-match source; actual ASAR JSON-XHR
+requests are absent under protection and present under site Off. The owner confirmed
+successful signed-in Strict playback at 15:54; private/signed-out and later mid-roll
+acceptance remain open. New production path is
+`release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+Older outputs remain unchanged; no owner playback was restarted.
+
+Prior player-data continuation: source **582/582**, rebuilt Windows package
 **31/31**, typecheck/lint/build PASS. The production ASAR includes the authored
 early player preload and validated read-only/live policy path; the native companion
 verifies actual ad-selection absence and Off/on. Fifteen production modules
@@ -110,6 +120,21 @@ version-mismatched MPL source entries; it never silently substitutes compiled np
 archives for the preferred source code.
 
 ## Verification boundaries
+
+Side-by-side builds accept the same bounded `--build-label` in the packager and
+package verifier. This session uses `youtube-xhr-2026-10-11`, without moving older
+production/fixture directories or touching the owner's profile/playback:
+
+```powershell
+npm run build
+node scripts/package-windows.mjs --build-label=youtube-xhr-2026-10-11
+node scripts/package-windows.mjs --fixture --build-label=youtube-xhr-2026-10-11
+npm run test:packaged -- --build-label=youtube-xhr-2026-10-11
+```
+
+The folders are `release\youtube-xhr-2026-10-11` and
+`release\youtube-xhr-2026-10-11-fixture`. Only the production folder is for normal
+browsing. Use a fresh valid label for a repeat build; no output is overwritten.
 
 ```powershell
 npm run package:fixture

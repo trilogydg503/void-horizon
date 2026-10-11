@@ -79,6 +79,30 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
       },
     }) });
   }
+  // Read the actual native JSON response; do not replace XHR/open/send/events.
+  if (typeof XMLHttpRequest !== 'undefined') {
+    const prototype = XMLHttpRequest.prototype;
+    const response = descriptor(prototype, 'response');
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- Captured native getters receive the XHR via Reflect.apply.
+    const type = descriptor(prototype, 'responseType')?.get;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- Captured native getters receive the XHR via Reflect.apply.
+    const url = descriptor(prototype, 'responseURL')?.get;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- Captured native getters receive the XHR via Reflect.apply.
+    const state = descriptor(prototype, 'readyState')?.get;
+    if (response?.configurable && response.get && type && url && state) {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- Proxy.apply supplies the original native getter receiver.
+      define(prototype, 'response', { ...response, get: new Proxy(response.get, {
+        apply(target, receiver: XMLHttpRequest, args: []): unknown {
+          // Preserve native receiver errors, null while loading, and response identity.
+          const value: unknown = apply(target, receiver, args);
+          if (enabled) try {
+            if (apply(type, receiver, []) === 'json' && apply(state, receiver, []) === 4 && endpoint(apply(url, receiver, []))) return prune(value);
+          } catch { /* Native result remains usable if inspection fails. */ }
+          return value;
+        },
+      }) });
+    }
+  }
   return (next: boolean): void => { if (typeof next === 'boolean') enabled = next; };
 }
 

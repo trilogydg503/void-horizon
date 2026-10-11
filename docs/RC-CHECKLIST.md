@@ -17,7 +17,7 @@ See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md). Native picker answers remain s
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
 | Product source fixes | `784f8e2` (BUG-048 sanitized Save As consent), `da26a3c` (BUG-050 saved library capacity); retains BUG-046/047 |
-| Download verification commit | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); same production modules |
+| Earlier download verification milestone | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); regressions retained and rerun in this candidate |
 | Privacy verification milestone | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); retained and rerun in current companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
 | Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |

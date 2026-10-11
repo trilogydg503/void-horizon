@@ -1,6 +1,7 @@
 /** VOID HORIZON — trusted browser shell with the bundled Horizon Shield baseline. */
 import path from 'node:path';
 import { app, BaseWindow, dialog, powerMonitor, session } from 'electron';
+import { applyThirdPartyCookiePolicy } from './cookie-policy';
 import { applyAppHardening } from './hardening';
 import { BookmarkStore } from './bookmarks';
 import { BrowserWindows } from './browser-windows';
@@ -24,11 +25,16 @@ import { registerUiScheme } from './ui-protocol';
 const target = launchTarget(process.argv, app.isPackaged);
 const primary = app.requestSingleInstanceLock(forwardedLaunch(target));
 let windows: BrowserWindows | undefined;
+let preferenceStore: PreferenceStore | undefined;
 const pending: (string | undefined)[] = [];
 
 if (primary) {
   applyAppHardening();
   registerUiScheme();
+  // Normal-profile preferences load before app ready: the third-party cookie choice is a
+  // process-wide Chromium switch, and they also apply before any window or navigation.
+  preferenceStore = PreferenceStore.open(app.getPath('userData'));
+  applyThirdPartyCookiePolicy(preferenceStore.values.blockThirdPartyCookies);
   app.on('second-instance', (_event, _argv, _directory, data) => {
     // Untrusted: an exact shape and the address bar's own parsing (launch.ts).
     const forwarded = parseForwardedLaunch(data).target;
@@ -43,9 +49,8 @@ async function main(): Promise<void> {
   // Bundled or previously downloaded, hash-verified lists; no network at startup.
   // A failure needs an explicit choice (default: quit).
   const cacheDir = path.join(app.getPath('userData'), 'filters');
-  // Normal-profile preferences load before Shield, so turned-off lists are never parsed,
-  // and apply before any window or navigation.
-  const preferences = PreferenceStore.open(app.getPath('userData'));
+  // Loaded before app ready (above), so turned-off lists are never parsed either.
+  const preferences = preferenceStore!;
   const startup = await initializeShield(root, (error) => dialog.showMessageBoxSync({
     type: 'error', title: 'VOID HORIZON', message: 'Horizon Shield could not load its filter lists.',
     detail: `${error}\n\nIf you continue, ads and trackers will not be blocked in this session.`,

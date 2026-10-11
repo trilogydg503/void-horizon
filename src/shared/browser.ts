@@ -19,7 +19,7 @@ export type BrowserCommand =
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
   | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
-  | { action: 'download-ask' | 'shield-auto-update'; enabled: boolean }
+  | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
   | { action: 'page-find-next'; id: number; forward: boolean }
@@ -140,6 +140,8 @@ export interface BrowserState {
   listSchedule: ListScheduleState | null;
   /** Approved lists with provenance and choices; null without a list updater (private windows). */
   listCatalog: ListCatalogEntry[] | null;
+  /** Third-party cookie blocking: the saved choice (normal profile) and this launch's actual state. */
+  cookies: { available: boolean; saved: boolean; active: boolean };
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;
@@ -182,7 +184,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))
         return { action: 'bookmark-import-confirm', token: record['token'] };
       break;
-    case 'download-ask': case 'shield-auto-update':
+    case 'download-ask': case 'shield-auto-update': case 'block-third-party-cookies':
       if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: record['action'], enabled: record['enabled'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':

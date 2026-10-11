@@ -149,10 +149,10 @@ async function run(): Promise<void> {
     await evaluate(ui, "document.getElementById('download-ask').click()");
     await wait(() => browser.state().downloadAsk);
     assert.equal(other.state().downloadAsk, true);
-    assert.deepEqual(savedPrefs(), { schema: 4, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: true, autoUpdateLists: false, disabledLists: [] });
+    assert.deepEqual(savedPrefs(), { schema: 5, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: true, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
     await wait(async () => (await evaluate<string>(ui, "document.getElementById('download-ask-note').textContent")).includes('Saved for this profile.'));
     assert.equal(await evaluate(ui, "document.getElementById('download-ask').checked"), true);
-    pass('the real checkbox enables Ask for the profile, saves schema 4 and updates every window');
+    pass('the real checkbox enables Ask for the profile, saves schema 5 and updates every window');
 
     stage = 'chosen folder';
     const hostile = '<img src=x onerror=alert(1)>.txt';

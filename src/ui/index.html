@@ -15,6 +15,8 @@
     <label for="shield-mode">Mode for this profile</label>
     <select id="shield-mode"><option value="balanced">Balanced · ads and trackers</option><option value="strict">Strict · adds annoyances</option></select>
     <p id="mode-note" class="muted"></p>
+    <label id="cookie-row" class="case-option"><input id="cookie-block" type="checkbox" aria-describedby="cookie-status"> Block third-party cookies (experimental)</label>
+    <p id="cookie-status" class="muted" role="status"></p>
     <div class="panel-row"><button id="panel-toggle" type="button"></button><button id="panel-reload" type="button">Reload page</button></div>
     <p id="panel-note" class="muted"></p>
     <dl class="counts"><div><dt>Blocked on this page</dt><dd id="count-page">0</dd></div><div><dt>Blocked in this window</dt><dd id="count-total">0</dd></div></dl>

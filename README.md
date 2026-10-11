@@ -86,6 +86,8 @@ tracker blocking (**Horizon Shield**).
 - Popups: unsolicited ones denied; user-initiated ones open as tabs with `window.opener`
   kept
 - Navigation policy: website tabs cannot navigate to `file:`, `chrome:` and similar
+- Optional third-party cookie blocking (experimental, off by default, applies at next
+  launch, no per-site exceptions; see "Third-party cookies")
 - Default-deny permissions with explicit, origin-scoped controls in the Shield panel;
   active top-frame fullscreen and Chromium gesture-gated clipboard writes retain their policy.
 
@@ -133,6 +135,7 @@ npm run setup:electron   # optional: Electron 44 otherwise downloads its binary 
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
 | `npm run test:lists` | Native Filter lists choices: provenance text, keyboard off/on, server-observed effect, refusals (last ads/tracker list, unknown names, closed panel, private windows), no download of lists that are off, Strict follow-up, audio continuity, restart before the first request and minimum-size controls, after a build |
+| `npm run test:cookies` | Two native launches over one fixture profile: default cookies reach a cross-site embed; the keyboard opt-in saves and says "after restart"; the next launch blocks embedded frame/subresource cookies at the server in normal and private sessions, keeps top-level cookies and truthfully reports opt-out until restart, after a build |
 | `npm run test:permissions` | Native camera/microphone requests with synthetic devices, checks/notification requests, embedded/popup scopes, revocation, normal storage, private cleanup, IPC refusals, Shield/audio and minimum-size keyboard controls; no owner clipboard/location/device access, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
@@ -369,8 +372,9 @@ private windows may be open or completing cleanup at once.
 - **Saved downloads remain on disk**, including Windows origin metadata. Private mode
   does not hide traffic from websites, your network or ISP. Permissions remain default
   deny until explicitly allowed in that window's Site permissions; grants are cleared
-  with its session. The existing fullscreen/clipboard-write exceptions remain. No third-party-cookie switch
-  or anonymity claim is provided.
+  with its session. The existing fullscreen/clipboard-write exceptions remain. Optional
+  third-party cookie blocking (see "Third-party cookies") follows the normal window's
+  choice at launch; private windows cannot change it. No anonymity claim is provided.
 
 `npm run test:private` uses disposable `%TEMP%\void-horizon-private-*` profiles and
 download folders, never the owner profile or Downloads. It checks actual server requests,
@@ -471,20 +475,24 @@ never read or write these files.
 
 ## Saved preferences
 
-The normal profile saves six explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+The normal profile saves seven explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
 the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
-off for, **Ask where to save each file**, **Check lists automatically (daily)** and the
-**Filter lists** you turned off. Nothing is written until you change one of them. They
-are loaded and applied at startup **before the first page loads**, so a restored site
-exception, Strict mode or list choice covers the very first request. Changing a choice
-never reloads a page.
+off for, **Ask where to save each file**, **Check lists automatically (daily)**, the
+**Filter lists** you turned off and **Block third-party cookies (experimental)**.
+Nothing is written until you change one of them. They are loaded at startup **before the
+first page loads**, so a restored site exception, Strict mode or list choice covers the
+very first request. The cookie choice applies at the next launch. Changing a choice never
+reloads a page.
 
-- The file is versioned (`"schema": 4`), at most 256 KiB and validated field by field.
-  Schema-1/2/3 files load unchanged with every filter list on; schema 1/2 also start
-  automatic checks off, schema 1 starts Ask off, and schema 2 preserves its Ask choice.
-  Your next change writes schema 4 and keeps the original as the backup. Older builds
-  treat schema 4 as newer and leave it untouched. `disabledLists` holds at most eight
-  list names such as `easyprivacy`; anything else is dropped and explained.
+- The file is versioned (`"schema": 5`), at most 256 KiB and validated field by field.
+  - Older files load unchanged: schema 1–4 keep third-party cookie blocking off, and
+    schema 1–3 keep every filter list on.
+  - Schema 1/2 also start automatic checks off; schema 1 starts Ask off, and schema 2
+    preserves its Ask choice.
+  - Your next change writes schema 5 and keeps the original as the backup. Older builds
+    treat schema 5 as newer and leave it untouched.
+  - `disabledLists` holds at most eight list names such as `easyprivacy`; anything else
+    is dropped and explained.
   Site entries must be exact registrable-domain keys, such as `bbc.co.uk`; look-alikes,
   paths and other text are dropped. At most 1000 site exceptions are kept.
 - Writes are atomic (temporary file, flush, rename). The previous valid file is kept as
@@ -505,9 +513,39 @@ never reloads a page.
 - To reset these preferences, close VOID HORIZON and delete `preferences.json` and
   `preferences.backup.json`. The defaults return on the next start.
 - Only one VOID HORIZON process uses the profile (see "Launch and controls").
-Permissions use the separate controls below. Third-party-cookie blocking is
-unsupported/unverified; no working switch is advertised.
+Permissions use the separate controls below.
 Downloads are managed as described below; private windows have independent records.
+
+## Third-party cookies
+
+By default, embedded sites on other domains (frames, images, scripts) receive and can set
+their cookies, as in Chromium. Their other site storage, such as local storage, is
+already kept separate per site you visit. Same-site (`SameSite=Lax`) cookies are never
+sent to embeds.
+
+**Block third-party cookies (experimental)** in the Horizon Shield panel (normal window,
+keyboard operable, off by default) changes that:
+
+- **On:** embedded content on another site sends no cookies and cannot set any, in every
+  window, including private ones.
+- **Unchanged:** opening a site itself, by link, address bar or sign-in redirect, is
+  first-party and keeps its cookies.
+- **Next launch:** the choice is saved now and takes effect the next time VOID HORIZON
+  starts. The panel always says whether this launch is actually blocking:
+  - **On in every window since this launch**
+  - **Takes effect after you restart**
+  - **Still on until you restart**
+- **No per-site exceptions:** embedded sign-ins, comments or payment frames can break.
+  Turn the option off and restart if a site you need breaks.
+- **Private windows:** they show the launch state read-only.
+
+Why experimental: Electron 44 has no supported API for this. VOID HORIZON uses Chromium's
+process-wide `--test-third-party-cookie-phaseout` switch, the only mechanism verified to
+block at the server on this runtime. The feature flag `ForceThirdPartyCookieBlocking`
+had no effect, and Storage Access grants do not restore cookies. Chromium may change or
+remove the switch. Every runtime upgrade must rerun `npm run test:cookies`, which fails
+if cookies reach the fixture server again. Cookie headers are never stripped by
+VOID HORIZON itself.
 
 ## Site permissions
 
@@ -856,6 +894,27 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Opt-in third-party cookie blocking (Claude Code, 2026-10-11):
+
+- **Automated PASS:** typecheck, lint and build.
+  - Unit: cookie preference/IPC cases **3/3**, all unit tests 147/147.
+  - Native: `npm run test:cookies`, off **2/2** then on **4/4**, using server-observed
+    Cookie headers.
+  - `npm run test:instance` 6/6 covers the production launch, which now loads
+    preferences before app ready.
+  - The capture was visually inspected.
+- **Full `npm test`:** PASS, exit 0, **517 checks**: 147 unit, 87 spike / 0 INCONCLUSIVE,
+  26 shell, 5 beforeunload, 12 private, 13 downloads, 12 Strict, 5 preferences,
+  5 updates, 7 scheduled, 8 lists, 12 permissions, 6 cookies, 7 library, 9 restore,
+  8 page tools, 13 media, 15 import, 15 Save As, 75 accessibility, 10 inspector,
+  14 HTTPS and 6 instance.
+- **Not verified:**
+  - real-site breakage, such as embedded sign-in or payment frames;
+  - HTTPS cross-site embeds, though the fixture's `SameSite=None; Secure` cookies are
+    covered on loopback;
+  - the switch's behavior on future runtimes;
+  - packaged Windows.
 
 BUG-040 saved-permission review (Claude Code, 2026-10-11):
 

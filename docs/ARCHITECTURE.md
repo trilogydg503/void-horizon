@@ -1,8 +1,54 @@
 # VOID HORIZON — Architecture
 
-> Status: **Phase 3l per-list Shield choices** (2026-10-11). This document records only what
+> Status: **Phase 3m opt-in third-party cookie blocking** (2026-10-11). This document records only what
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
+
+## Third-party cookie opt-in (Claude Code, 2026-10-11)
+
+**Probe (Electron 44.7.0 / Chromium 152.0.7977.130).** A throwaway Electron script ran
+against a loopback server that records received `Cookie` headers. `site.localhost` and
+`embed.localhost` are cross-site: a `SameSite=Lax` cookie is never sent to the embed.
+
+| Configuration | Frame/pixel `Cookie` | Frame sets cookie | Storage-access grant | Top-level cross-site |
+| --- | --- | --- | --- | --- |
+| default | `none=1` sent | yes | (already sent) | sent |
+| `--enable-features=ForceThirdPartyCookieBlocking` | sent | yes | — | — |
+| `--test-third-party-cookie-phaseout` | **empty** | **no** | granted, still empty | sent |
+
+The same blocking held in an in-memory partition, and storage in the embed (local
+storage) was already partitioned by default. Electron 44 exposes no session API for
+third-party cookies. `storage-access`/`top-level-storage-access` exist only as
+permission names, and a grant does not restore cookies under the switch.
+
+**Decision (owner, 2026-10-11).** An opt-in, off-by-default, experimental toggle using
+the switch. No per-site exceptions are claimed, and no header stripping is done.
+
+**Implementation.**
+
+- **Preferences:** schema 5 adds `blockThirdPartyCookies`; schema 1–4 files load it as
+  off without a rewrite.
+- **Launch order:** `main.ts` opens `PreferenceStore` before app ready and calls
+  `applyThirdPartyCookiePolicy()` (`src/main/cookie-policy.ts`). That function refuses
+  to run after ready and appends the switch when the choice is on.
+- **State:** `thirdPartyCookiesBlocked()` reports this launch's real state from
+  `app.commandLine.hasSwitch`.
+- **IPC:** `block-third-party-cookies {enabled}` uses exact boolean parsing and needs the
+  normal profile, preferences and an open Shield panel. It saves only; nothing reloads.
+- **UI:** `BrowserState.cookies = {available, saved, active}`. The UI derives four honest
+  statuses; private windows are read-only.
+- **Maintenance:** like BUG-004's internal completion marker, the switch is a runtime
+  maintenance item. `npm run test:cookies` must pass after every Electron upgrade.
+
+**Verification.**
+
+- Unit `test/unit/cookie-preference.test.ts`, 3 cases.
+- Native `npm run test:cookies`: two launches sharing one fixture profile, off 2/2
+  then on 4/4, using server-observed headers. The keyboard opt-in and opt-out never
+  reload a page. The off launch proves the fixture sends cookies without the switch.
+- `npm run test:instance` 6/6 covers the production launch with preferences loaded
+  before ready.
+- The capture `cookies-panel.png` was visually inspected.
 
 ## BUG-040 saved-permission review (Claude Code, 2026-10-11)
 
@@ -694,7 +740,8 @@ including one after a clean `npm ci`).
   combined regex for several Google Analytics rules), not always the original list line.
   Phase 3f labels unavailable/withheld information explicitly.
 - **Not implemented:**
-  third-party cookie policy, automatic permission prompts/device choosers,
+  per-site third-party cookie exceptions (opt-in global blocking exists, see "Third-party
+  cookie opt-in"), automatic permission prompts/device choosers,
   packaged release verification. Private-window controls are implemented in Phase 3i;
   history/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).

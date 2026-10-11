@@ -11,12 +11,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 
-Last review: BUG-040 saved-permission review (Claude Code, 2026-10-11).
+Last review: opt-in third-party cookie blocking (Claude Code, 2026-10-11). No new defect.
 
 - BUG-038 and BUG-039 are Verified/Closed (fix `f09d054`). BUG-040 is Verified/Closed.
-- BUG-041 is Investigating: one full-suite failure, then two consecutive full passes.
-- Typecheck/lint/build and the final full `npm test` PASS, exit 0, **508 checks**
-  (144 unit, 87 spike / zero inconclusive, 277 other native checks).
+- BUG-041 is Investigating: one full-suite failure, then three consecutive full passes.
+- Typecheck/lint/build and the final full `npm test` PASS, exit 0, **517 checks**
+  (147 unit, 87 spike / zero inconclusive, 283 other native checks).
 - Earlier failing full runs are retained in the evidence below.
 - BUG-021 remains upstream/Blocked.
 - Next free ID BUG-042.
@@ -50,8 +50,9 @@ Last review: BUG-040 saved-permission review (Claude Code, 2026-10-11).
 - **Fix:** None to product code. `tools/patches/BUG-041_focus_diagnostics.py` makes the
   assertion report the control index, id, rectangle, viewport height and outline style;
   the check itself is unchanged.
-- **Verification:** With the diagnostics, the next two full `npm test` runs passed
-  (exit 0: 507 checks, then 508 with BUG-040), including accessibility 75/75 each time. A recurrence will now name the control. It stays
+- **Verification:** With the diagnostics, the next three full `npm test` runs passed
+  (exit 0: 507, then 508 with BUG-040, then 517 with the cookie opt-in), including
+  accessibility 75/75 each time. A recurrence will now name the control. It stays
   Investigating until it is attributed or repeated full runs stay green.
 - **Fixing commit(s):** Diagnostics only, in the Phase 3l implementation commit.
 

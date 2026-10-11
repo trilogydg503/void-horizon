@@ -18,6 +18,7 @@ import { siteOf } from './shield/site';
 import { isFreshTab, TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
+import { thirdPartyCookiesBlocked } from './cookie-policy';
 
 const DEFAULT_MESSAGE = 'Development preview';
 type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools';
@@ -160,6 +161,7 @@ export class BrowserShell {
       bookmarksPanelOpen: panel === 'bookmarks', historyPanelOpen: panel === 'history', library: this.libraryState(panel),
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null, listCatalog: this.updater?.catalog ?? null,
+      cookies: { available: this.profile.kind === 'normal' && this.preferences !== undefined, saved: this.preferences?.values.blockThirdPartyCookies ?? false, active: thirdPartyCookiesBlocked() },
       restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
       message: [this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE, this.savedSession?.notice].filter(Boolean).join(' '),
     };
@@ -257,6 +259,10 @@ export class BrowserShell {
         this.windows.schedule.setEnabled(command.enabled); break;
       case 'shield-lists-check': if (!this.updater) throw new Error('List updates are not available'); void this.updater.check(); break;
       case 'shield-lists-revert': if (!this.updater) throw new Error('List updates are not available'); void this.updater.revert(); break;
+      case 'block-third-party-cookies':
+        if (!this.preferences || this.profile.kind !== 'normal' || this.openPanel() !== 'shield') throw new Error('Cookie choices are not available');
+        // A process-wide Chromium switch: saved now, applied at the next launch. Nothing reloads.
+        this.preferences.update({ blockThirdPartyCookies: command.enabled }); break;
       case 'shield-list-enabled':
         if (!this.updater || this.profile.kind !== 'normal' || this.openPanel() !== 'shield') throw new Error('Filter list choices are not available');
         // Refusals throw here; the off-thread rebuild publishes its own progress.

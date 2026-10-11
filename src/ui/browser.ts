@@ -95,6 +95,20 @@ type TabView = BrowserState['tabs'][number];
 const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : version;
 const stamped = (version: string): string => /^\d{12}$/.test(version) ? `${dated(version)} ${version.slice(8, 10)}:${version.slice(10, 12)} UTC` : dated(version);
 
+/** The saved choice and what this launch actually does are shown separately; nothing is implied. */
+function renderCookies(cookies: BrowserState['cookies']): void {
+  const box = element<HTMLInputElement>('cookie-block');
+  box.checked = cookies.available ? cookies.saved : cookies.active;
+  box.disabled = !cookies.available;
+  const effect = 'Embedded sites on other domains get no cookies, which can break embedded sign-ins, comments or payment frames. There are no per-site exceptions; turn it off and restart if a site breaks.';
+  element('cookie-status').textContent = !cookies.available
+    ? `${cookies.active ? 'On' : 'Off'} for this launch, as chosen in the normal window.`
+    : cookies.active && cookies.saved ? `On in every window since this launch. ${effect}`
+    : cookies.saved ? `Takes effect after you restart VOID HORIZON, in every window. ${effect}`
+    : cookies.active ? 'Still on until you restart VOID HORIZON.'
+    : 'Off. Embedded sites can use their cookies; their other site storage is already kept separate per site you visit.';
+}
+
 /** Approved lists with provenance. Names and metadata stay plain text, never HTML. */
 function renderListChoices(catalog: ListCatalogEntry[] | null, busy: boolean): void {
   element('filter-lists').hidden = !catalog?.length;
@@ -162,6 +176,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('mode-note').textContent = shield.strictAvailable
     ? `Balanced blocks ads and trackers. Strict adds social widgets, popups and cookie-banner hiding. Hiding is not consent rejection; no consent buttons are clicked. ${saving}`
     : `Strict unavailable: ${shield.strictError || 'annoyance filters are not loaded'}.`;
+  renderCookies(state.cookies);
   const toggle = element<HTMLButtonElement>('panel-toggle');
   toggle.hidden = !protecting || site === null;
   toggle.textContent = siteOff ? `Turn back on for ${site}` : `Turn off for ${site ?? ''}`;
@@ -209,6 +224,9 @@ document.addEventListener('keydown', (event) => {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
   } else if (current?.tabs.some((tab) => tab.id === id && tab.loading)) void command({ action: 'stop' });
 }, true);
+element('cookie-block').addEventListener('change', (event) => {
+  void command({ action: 'block-third-party-cookies', enabled: (event.target as HTMLInputElement).checked });
+});
 element('auto-update').addEventListener('change', (event) => {
   void command({ action: 'shield-auto-update', enabled: (event.target as HTMLInputElement).checked });
 });

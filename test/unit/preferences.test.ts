@@ -36,30 +36,30 @@ test('choices round-trip as versioned JSON and the replaced valid file becomes t
   const directory = folder();
   const store = PreferenceStore.open(directory);
   assert.equal(store.update({ searchProvider: 'bing' }), true);
-  assert.deepEqual(read(mainFile(directory)), { schema: 4, searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(read(mainFile(directory)), { schema: 5, searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   assert.equal(fs.existsSync(backupFile(directory)), false);
   assert.equal(store.update({ shieldMode: 'strict', siteExceptions: ['example.com', 'bbc.co.uk', 'example.com'] }), true);
-  assert.deepEqual(read(mainFile(directory)), { schema: 4, searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
-  assert.deepEqual(read(backupFile(directory)), { schema: 4, searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(read(mainFile(directory)), { schema: 5, searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
+  assert.deepEqual(read(backupFile(directory)), { schema: 5, searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   // No temporary file is left behind; a reopened store sees exactly the saved choices.
   assert.deepEqual(fs.readdirSync(directory).sort(), [PREFERENCES_BACKUP, PREFERENCES_FILE]);
   const reopened = PreferenceStore.open(directory);
   assert.equal(reopened.outcome, 'loaded');
-  assert.deepEqual(reopened.values, { searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(reopened.values, { searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   assert.equal(reopened.notice, '');
 });
 
-test('a schema-1 file loads with Ask off; the first save writes schema 4 and keeps schema 1 as the backup', () => {
+test('a schema-1 file loads with Ask off; the first save writes schema 5 and keeps schema 1 as the backup', () => {
   const directory = folder();
   write(directory, VALID);
   const original = fs.readFileSync(mainFile(directory));
   const store = PreferenceStore.open(directory);
   assert.equal(store.outcome, 'loaded');
   assert.equal(store.notice, '');
-  assert.deepEqual(store.values, { searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(store.values, { searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   assert.deepEqual(fs.readFileSync(mainFile(directory)), original); // loading never rewrites
   assert.equal(store.update({ askDownloadDestination: true }), true);
-  assert.deepEqual(read(mainFile(directory)), { schema: 4, searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: true, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(read(mainFile(directory)), { schema: 5, searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['bbc.co.uk', 'example.com'], askDownloadDestination: true, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   assert.deepEqual(fs.readFileSync(backupFile(directory)), original);
   assert.equal(PreferenceStore.open(directory).values.askDownloadDestination, true);
   // A damaged schema-2 file recovers from the schema-1 backup with Ask off.
@@ -97,14 +97,14 @@ test('hostile or invalid fields are dropped, the original is kept aside and Bala
   const original = fs.readFileSync(mainFile(directory));
   const store = PreferenceStore.open(directory);
   assert.equal(store.outcome, 'repaired');
-  assert.deepEqual(store.values, { searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(store.values, { searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   assert.match(store.notice, /unknown setting/);
   assert.match(store.notice, /Shield mode reset to Balanced/);
   assert.match(store.notice, /6 invalid, duplicate or excess site exception/);
   const kept = aside(directory, 'repaired');
   assert.equal(kept.length, 1);
   assert.deepEqual(fs.readFileSync(path.join(directory, kept[0]!)), original);
-  assert.deepEqual(read(mainFile(directory)), { schema: 4, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(read(mainFile(directory)), { schema: 5, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   // The damaged file never becomes the "known-good" backup.
   assert.equal(fs.existsSync(backupFile(directory)), false);
   assert.equal(PreferenceStore.open(directory).notice, '');
@@ -130,12 +130,12 @@ test('an unreadable file restores the previous saved copy and keeps the unreadab
   write(directory, '{"schema":1,"searchProvider":"bing"'); // truncated write
   const reopened = PreferenceStore.open(directory);
   assert.equal(reopened.outcome, 'restored-backup');
-  assert.deepEqual(reopened.values, { searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(reopened.values, { searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   assert.match(reopened.notice, /could not be read \(not valid UTF-8 JSON\)\. The previous saved copy was restored/);
   const kept = aside(directory, 'unreadable');
   assert.equal(kept.length, 1);
   assert.equal(fs.readFileSync(path.join(directory, kept[0]!), 'utf8'), '{"schema":1,"searchProvider":"bing"');
-  assert.deepEqual(read(mainFile(directory)), { schema: 4, searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+  assert.deepEqual(read(mainFile(directory)), { schema: 5, searchProvider: 'bing', shieldMode: 'balanced', siteExceptions: ['example.com'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
 });
 
 test('unreadable file and backup reset to protected defaults and explain it', () => {
@@ -148,19 +148,19 @@ test('unreadable file and backup reset to protected defaults and explain it', ()
     assert.deepEqual(store.values, DEFAULT_PREFERENCES);
     assert.match(store.notice, /no usable backup exists\. Defaults are in use: Balanced protection, no site exceptions/);
     assert.equal(aside(directory, 'unreadable').length, 1);
-    assert.deepEqual(read(mainFile(directory)), { schema: 4, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [] });
+    assert.deepEqual(read(mainFile(directory)), { schema: 5, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false });
   }
 });
 
 test('a file from a newer schema is left untouched and nothing is saved', () => {
   const directory = folder();
-  const future = JSON.stringify({ schema: 5, searchProvider: 'bing', newThing: true });
+  const future = JSON.stringify({ schema: 6, searchProvider: 'bing', newThing: true });
   write(directory, future);
   const store = PreferenceStore.open(directory);
   assert.equal(store.outcome, 'newer');
   assert.deepEqual(store.values, DEFAULT_PREFERENCES);
   assert.equal(store.persistent, false);
-  assert.match(store.notice, /newer VOID HORIZON \(schema 5\)/);
+  assert.match(store.notice, /newer VOID HORIZON \(schema 6\)/);
   assert.equal(store.update({ shieldMode: 'strict' }), false);
   assert.equal(store.values.shieldMode, 'strict'); // applies for this session only
   assert.equal(fs.readFileSync(mainFile(directory), 'utf8'), future);

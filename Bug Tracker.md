@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-044**
+**Next free ID: BUG-046**
 
 ## Open bug summary
 
@@ -10,6 +10,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
+| BUG-044 | Low | Fixed — awaiting verification | A saved blank tab restarts as a "Saved" tab with an Open saved tab button |
+| BUG-045 | Medium | Fixed — awaiting verification | Narrow windows truncate the Shield button to "Horizon Shield · O…", hiding On/OFF |
 
 Last review: Session 21 (Claude Code, 2026-10-11). Incoming `d191e37` baseline full
 `npm test` PASS 517/517. BUG-043 found by code review and probe; fixed in `6100a81`,
@@ -33,6 +35,67 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 
 
 ---
+
+## BUG-045 — Narrow windows truncate the Shield button to "Horizon Shield · O…", hiding On/OFF
+
+- **Severity:** Medium (the toolbar's protection state is not readable; AGENTS truthfulness)
+- **Status:** Investigating
+- **Discovered:** 2026-10-11, owner screenshot of packaged candidate `6100a81` (RC run)
+- **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, window about
+  800 CSS px wide
+- **Reproduction:** Make the window 800 CSS px wide or less (e.g. half a 1080p screen at
+  125%). Look at the Horizon Shield button below the address bar.
+- **Expected:** The protection state (On, Strict, Off for a site, OFF) is always visible;
+  only the list or site detail may shorten.
+- **Actual/evidence:** The owner's screenshot shows `Horizon Shield · O…`. At ≤800 px the
+  button is capped at 120 px with an ellipsis, so On, OFF and Off for a site all read as
+  `O…`. Only the colour and the hover tooltip differ.
+- **Affected files:** `src/ui/browser.ts`, `src/ui/browser.css`.
+- **Root cause:** One text string for state plus detail, with a fixed `max-width` and
+  `text-overflow: ellipsis` in the narrow-window media rule. "Horizon Shield · On" fits
+  the 102 px content box by 7 px, but the ellipsis needs 8 px, so Chromium cut to "O…".
+- **Fix:** The label is a state span (`On`, `Strict`, `Off`, `OFF`) plus a detail span
+  (lists, ` for <site>`, failure reason). Full text, tooltip and accessible name are
+  unchanged. At ≤800 px only the detail is hidden and the button no longer shrinks.
+  Patch `tools/patches/BUG-045_shield_state_label.py`; regression
+  `tools/patches/BUG-045_regression.py`.
+- **Verification:** New accessibility check measures the laid-out state glyphs plus one
+  ellipsis width against the button's content box at the 640 px minimum window. Red on
+  the old UI at every scale once the ellipsis was counted (first version of the check
+  ignored it and passed; corrected before the fix): `{"right":239,"limit":246,
+  "ellipsis":8,"overflows":true}` at 125%. Green after the fix: typecheck/lint/build;
+  `npm run test:accessibility` 80/80 (16 checks × 5 scales, including the existing
+  minimum-width toolbar geometry); shell 26/26, preferences 5/5, strict 12/12,
+  private 12/12, restore 9/9 (exact full-label assertions unchanged).
+  `test-results/accessibility-1.25.png` inspected: "Horizon Shield · On" fully visible
+  at 640 px. Packaged re-check by the owner pending (RC M-list).
+- **Fixing commit(s):** Pending.
+
+## BUG-044 — A saved blank tab restarts as a "Saved" tab with an Open saved tab button
+
+- **Severity:** Low (confusing first screen and an extra click; no request is made)
+- **Status:** Investigating
+- **Discovered:** 2026-10-11, owner screenshot of packaged candidate `6100a81` (RC run)
+- **Environment/build:** Windows 11 Pro 10.0.26300, packaged `release\0.0.1`, normal profile
+- **Reproduction:** Leave a new (blank) tab open, close the window, start VOID HORIZON.
+- **Expected:** The blank tab returns as an ordinary new tab with the new-tab surface.
+- **Actual/evidence:** The tab strip shows `Saved · New tab`, the status row
+  `Saved tab · not loaded` / `about:blank`, the page "Your tab is ready." and an
+  **Open saved tab** button for a page that has nothing to load.
+- **Affected files:** `src/main/browser-shell.ts`, `test/restore/run.ts`.
+- **Root cause:** Session restore keeps blank entries (correctly, for tab order), but the
+  shell recreated every entry as a dormant restore, including `about:blank`.
+- **Fix:** `BrowserShell` recreates a saved `about:blank` entry without restore metadata,
+  so it is an ordinary fresh tab (new-tab surface; a launch address can reuse it).
+  Storage format and website-tab dormancy are unchanged.
+  Patch `tools/patches/BUG-044_blank_restore.py`; regression
+  `tools/patches/BUG-044_regression.py`.
+- **Verification:** Red first: `npm run test:restore` failed in lazy restart (the blank
+  tab reported `deferred: true`). Green after the fix: restore 9/9, including unchanged
+  server-observed proof that no saved website is requested at restart. Two existing
+  assertions that treated the blank tab as dormant now expect a fresh tab. Packaged
+  re-check by the owner pending.
+- **Fixing commit(s):** Pending.
 
 ## BUG-043 — Address bar opens `3.14`, `node.js` or `index.html` as websites instead of searching
 

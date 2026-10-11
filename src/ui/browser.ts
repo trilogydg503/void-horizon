@@ -144,8 +144,14 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   const site = active?.site ?? null;
   const siteOff = protecting && site !== null && active?.shieldOff === true;
   const label = element('shield');
-  label.textContent = !protecting ? 'Horizon Shield · OFF · filter lists failed to load'
-    : siteOff ? `Horizon Shield · Off for ${site}` : shield.mode === 'strict' ? 'Horizon Shield · Strict' : `Horizon Shield · On · ${names}`;
+  // The state never truncates; narrow windows drop only the list or site detail (BUG-045).
+  const [stateLabel, detailLabel] = !protecting ? ['Horizon Shield · OFF', ' · filter lists failed to load']
+    : siteOff ? ['Horizon Shield · Off', ` for ${site}`] : shield.mode === 'strict' ? ['Horizon Shield · Strict', ''] : ['Horizon Shield · On', ` · ${names}`];
+  if (label.textContent !== stateLabel + detailLabel) {
+    const stateText = document.createElement('span'); stateText.className = 'shield-state'; stateText.textContent = stateLabel;
+    const detailText = document.createElement('span'); detailText.className = 'shield-detail'; detailText.textContent = detailLabel;
+    label.replaceChildren(stateText, detailText);
+  }
   label.title = label.textContent;
   label.classList.toggle('off', !protecting);
   label.classList.toggle('site-off', siteOff);

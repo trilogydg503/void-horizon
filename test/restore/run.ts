@@ -78,6 +78,8 @@ async function run(): Promise<void> {
     await delay(350);
     assert.equal(b.shell.tabs.active!.restorePending, true);
     assert.equal(b.shell.tabs.active!.contents.getURL(), '');
+    // BUG-044: the saved blank tab returns as an ordinary new tab, not a dormant "Saved" one.
+    assert.equal(b.shell.state().tabs[3]!.deferred, false); assert.equal(isFreshTab(b.shell.tabs.all[3]!), true);
     assert.equal(fixture.seen('restored-basic').filter((request) => request.path === '/basic.html').length, 1);
     assert.equal(b.shell.state().tabs.every((tab) => !tab.audible && !tab.loading), true);
     assert.equal(await evaluate<boolean>(b.shell.ui.webContents, "document.getElementById('open-saved').hidden"), false);
@@ -126,7 +128,8 @@ async function run(): Promise<void> {
     await b.shell.command({ action: 'close', id: pending.id });
     b.store.flush(); assert.equal(b.store.snapshot.tabs.length, 3);
     await b.shell.command({ action: 'close', id: b.shell.tabs.active!.id });
-    assert.equal(b.shell.tabs.active!.restorePending, true); // Closing a neighbor isn't consent to open this saved tab.
+    // Closing a neighbor isn't consent to open a saved tab. The successor is the restored blank tab (BUG-044).
+    assert.equal(isFreshTab(b.shell.tabs.active!) || b.shell.tabs.active!.restorePending, true);
     assert.equal(b.shell.tabs.active!.contents.getURL(), '');
     await destroyed(b.shell, true);
     pass('closing a tab updates the saved snapshot and keeps its dormant successor unrequested');
@@ -135,7 +138,7 @@ async function run(): Promise<void> {
     const c = open(); await c.shell.open(`${fixture.origin('site')}/nav.html?t=explicit-target`);
     await wait(() => !c.shell.tabs.active!.contents.isLoading());
     assert.equal(c.shell.tabs.all.at(-1)!.contents.getURL().includes('explicit-target'), true);
-    assert.ok(c.shell.tabs.all.slice(0, -1).every((tab) => tab.restorePending));
+    assert.equal(c.shell.tabs.all[0]!.restorePending, true); assert.equal(isFreshTab(c.shell.tabs.all[1]!), true);
     assert.equal(fixture.seen('restored-media').filter((request) => request.path === '/media.html').length, 2);
     await destroyed(c.shell, true);
     pass('an explicit launch target opens beside dormant restored tabs; shutdown never wakes them');

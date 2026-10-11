@@ -107,7 +107,8 @@ export class BrowserShell {
       uiSession.protocol.unhandle('void');
     });
     const restored = this.savedSession?.snapshot.tabs ?? [];
-    if (restored.length) for (const restore of restored) this.tabs.createTab(profile, { activate: false, restore });
+    // A saved blank tab has nothing to load: it returns as an ordinary new tab, not a dormant one.
+    if (restored.length) for (const restore of restored) this.tabs.createTab(profile, { activate: false, restore: restore.url === 'about:blank' ? undefined : restore });
     else this.tabs.createTab(profile);
   }
 

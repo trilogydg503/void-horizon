@@ -417,7 +417,8 @@ NOT RUN. Results: `test-results\private-results.json`; UI capture: `private-prev
 Normal-profile tabs are saved automatically in `%APPDATA%\VOID HORIZON\session.json`:
 their URLs, sanitized titles, order and selected tab. Duplicate URLs and new tabs are
 preserved. **All saved tabs stay unloaded after restart**, including the selected one.
-Click **Open saved tab**, select a saved tab, or use Reload to open it. Shield and saved
+Click **Open saved tab**, select a saved tab, or use Reload to open it. A saved new
+(blank) tab has nothing to load, so it returns as an ordinary new tab. Shield and saved
 site choices are attached before that first request. An address supplied at launch opens
 a new tab alongside the saved tabs, without loading them.
 
@@ -699,7 +700,9 @@ on one NTFS volume).
   unparsable, VOID HORIZON shows an error with **Quit** (default) or **Browse without
   protection**. In the second case, the toolbar shows **Horizon Shield · OFF** in red
   for the whole session. Protection is never silently dropped.
-- Toolbar button: **Horizon Shield · On · EasyList + EasyPrivacy**. Click it (Escape or
+- Toolbar button: **Horizon Shield · On · EasyList + EasyPrivacy**. In windows 800 px
+  wide or less it shortens to the state alone (**On**, **Strict**, **Off** for a site,
+  **OFF**); the state itself is never cut off. Click it (Escape or
   a click outside closes it) to open the **Shield panel**:
   - **Mode for this profile:** Balanced or Strict. Strict adds supported social-widget,
     popup, notification and cookie-banner rules and shows **Horizon Shield · Strict**

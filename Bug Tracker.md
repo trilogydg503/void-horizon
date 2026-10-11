@@ -11,6 +11,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-004 | Medium | Investigating | Intermittent shell-suite hang at the beforeunload close step |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 
+Last review: Phase 3d download Save As (Claude Code, 2026-10-10, `ecdc275`). No new product
+defects were found. One intermittent failure during development was an inverted condition
+in the new test's own wait expression, diagnosed from recorded main/renderer evidence and
+fixed in the test before commit; it is not an app bug. BUG-004 did not recur.
+
 
 ---
 

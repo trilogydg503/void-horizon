@@ -1,5 +1,87 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-10 — Session 11 (Claude Code): Phase 3d download Save As
+
+- **Branch:** `main`; nothing pushed. **Implementation HEAD:** `ecdc275`
+  `feat: ask where to save downloads with owner-bound Save As`. This handoff and the
+  tracker note are in the ensuing docs commit (its own hash is not embedded). The tree
+  was clean before that commit and is clean after it. The next agent must recheck Git.
+- **Incoming tree:** clean at `09b0241`; no owner edits. Local identity verified as
+  `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`; no global changes. Baseline typecheck/
+  lint/full `npm test` PASS (104 unit plus all 12 browser suites, matching Session 10).
+  No dependency, lockfile, runtime or icon changes.
+- **Delivered:** Downloads panel option **Ask where to save each file**, off by default.
+  When it is on, `will-download` still synchronously reserves a path: an exclusive staging
+  file `Unconfirmed <id>.vhpart` in the default folder. Shield, redirects and Chromium's
+  quarantine are unchanged. The transfer starts there, and an owner-bound async
+  `dialog.showSaveDialog(window)` opens, at most one per window, in order. Choice and
+  transfer finish in either order; the file is placed when both are done. Cancel, a
+  failed transfer, or the window closing keeps nothing, and late answers are ignored.
+  Rows show "destination not chosen"; reveal is refused until the file is placed.
+- **Why staging:** verified upstream that `setSavePath` only works synchronously in
+  `will-download`. Electron's own fallback dialog cannot be validated or stubbed, and it
+  bypasses `download-path.ts`. Electron's Windows save dialog always sets
+  `FOS_OVERWRITEPROMPT`, which is the explicit overwrite consent this design relies on.
+- **Safety:** the answer is revalidated in main (`chosenDestination`). Only drive-letter
+  paths in existing real folders are accepted; UNC/`\\?\`/`\\.\` are refused, and
+  names go through `safeDownloadName` (streams/reserved names rewritten and reported).
+  Folders, links and other entries' reserved files are refused. Refusals or a thrown
+  dialog fall back to the default folder with the reason in the row. `placeDownload`
+  replaces only a file that was regular at answer time and still is. Otherwise it uses an
+  exclusive hard link (same volume, Zone.Identifier travels) or an exclusive copy, numbering
+  on `EEXIST`. Copies re-check and copy the zone stream and report `zoneKept`. Staging
+  deletion checks the 64-bit file ID. IPC gains only `download-ask {enabled: boolean}`
+  (exact keys); no path crosses IPC. No `webRequest` hooks were touched.
+- **Persistence:** preferences **schema 2** adds `askDownloadDestination`. A schema-1 file
+  loads with Ask off and is not rewritten on load. The first save writes schema 2 and the
+  existing backup step keeps schema 1 as `preferences.backup.json`. Older builds see
+  schema 2 as newer and leave it untouched. `main.ts` applies the choice before the first
+  window. Private managers (`DownloadManager.install(session, 'private')`) are runtime-only,
+  pass `dontAddToRecent` and never save. The last chosen folder is kept in memory per
+  profile session.
+- **Key files:** `src/main/downloads.ts`, `download-path.ts`, `preferences.ts`,
+  `browser-shell.ts`, `profiles.ts`, `main.ts`, `src/shared/browser.ts`, `src/ui/*`,
+  new `test/save-as/run.ts`, unit tests, `package.json` (`test:save-as` in the chain).
+  Patch script: `python tools/patches/phase3d_save_as.py`, 48 anchored hunks against
+  `09b0241`. Applied once; the rerun reports `0 applied, 48 already present`. The new suite
+  file is checked in directly.
+- **Verification (Windows 11 Pro 10.0.26300, Node 24.19.0, npm 11.17.0, Python 3.14.7,
+  Electron 44.7.0 / Chromium 152.0.7977.130):** `npm run typecheck`, `npm run lint`
+  PASS. Final full `npm test` PASS, exit 0: **107 unit, 87 spike / 0 INCONCLUSIVE,
+  26 shell, 13 downloads, 12 Strict, 5 preferences, 5 updates, 7 library, 9 restore,
+  8 page tools, 13 media, 15 import, 15 Save As, 6 instance**. Standalone
+  `npm run test:save-as` passed 5 consecutive runs after the final test fix.
+  `git diff --check` PASS. UI-only `test-results\save-as-panel.png` was inspected.
+- **Development history:** early Save As runs failed intermittently. First, renderer
+  queries for rows that were not rendered yet; publishes are batched at 200 ms. Second,
+  a text substitution of mine produced `!el?.hidden === false`, which waits for the
+  wrong state. Failure diagnostics, now kept in the suite, showed main and renderer
+  state both correct. Both were test defects, fixed before commit; no product code
+  changed for them.
+- **Bugs:** no new product defects. BUG-004 Investigating (did not recur); BUG-021
+  Blocked/upstream. **Next free ID: BUG-026.**
+- **NOT RUN:** real Save As dialog appearance and its overwrite prompt; true cross-volume
+  and non-NTFS (FAT/exFAT) destinations, since the copy path is forced on one NTFS volume;
+  mapped network drives; DPI/high contrast/screen readers; packaged builds; trusted HTTPS
+  fixtures; Brave comparison. No daily-driver recommendation.
+- **Safety notes:** tests use `%TEMP%\void-horizon-save-as-*` (with a `chosen` folder) and
+  `%TEMP%\void-horizon-place-*`; fixture files are left for inspection. No owner profile,
+  Downloads folder, clipboard, Explorer, proxy/DNS/default-browser, ACL or certificate
+  changes. The desktop launcher smoke was not repeated against owner data.
+- **Next coherent slice:** Phase 3 accessibility/DPI pass. Keyboard order and focus return
+  for every panel (including the new checkbox), visible focus rings, `prefers-reduced-motion`,
+  forced-colors/high-contrast styles and 125–200% scale geometry at the 640×400 minimum.
+  Add automated geometry/focus checks per panel. Record screen-reader/DPI manual checks
+  separately as NOT RUN until done by the owner. After that: bounded request
+  diagnostics (inspector) and measured performance. Phase 2 scheduled list updates,
+  grant-permission UI, private-window controls and HTTPS fixtures remain outstanding
+  before daily-driver gates. An optional small follow-up is a "Change default folder"
+  control reusing `chosenDestination`.
+- **Reproduce:** from `C:\Void Horizon`: `npm ci`, `npm run typecheck`, `npm run lint`,
+  `npm test`. Targeted: `npm run build`, then `npm run test:save-as` (opens native fixture
+  windows; dialog answers are stubbed). Manual: `npm start`, then Downloads (Ctrl+J) → tick
+  **Ask where to save each file** → download any file → choose or cancel in Save As.
+
 ## 2026-10-10 — Session 10 (Codex): Phase 3c explicit bookmark HTML import
 
 - **Branch:** `main`; nothing pushed. **Implementation HEAD:** `917a1d9`

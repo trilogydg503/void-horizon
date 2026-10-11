@@ -1,5 +1,147 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Session 20 (Claude Code): catch-up review, BUG-038..041, Phase 3l per-list Shield choices
+
+### Branch, incoming state and commits
+
+- **Branch / incoming state:** `main`, clean at `152c9dc`; no owner edits. Nothing pushed.
+- **Reviewed:** AGENTS, CLAUDE, README, tracker, the Codex Session 15–19 handoffs,
+  ARCHITECTURE, the relevant source (permissions, schedule, updater/transport,
+  private windows, preferences, UI), the lockfile and the toolchain.
+- **Toolchain:** Node 24.19.0 / npm 11.17.0, Python 3.14.7, Git 2.55.0.windows.3 on
+  Windows 11 Pro 10.0.26300.
+- **Identity:** repository-local identity verified as `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`.
+- **Baseline:** typecheck/lint PASS; full `npm test` PASS, exit 0, 489 checks. This
+  matches Codex's Session 19 record; no doc/code discrepancy found.
+- **Commits:**
+  - `f09d054` `fix: BUG-038/039 truthful Shield notice and refused-command controls`
+  - `7a4ab8e` `feat: add per-list Horizon Shield choices with provenance` (latest
+    implementation HEAD)
+
+  The tree was clean after `7a4ab8e`. This handoff is in the ensuing docs commit, whose
+  own hash is not embedded.
+
+### New bugs
+
+- **BUG-038 (Low, Verified/Closed, `f09d054`).**
+  - Defect: the new-tab notice said "bundled" after a downloaded update, and it offered
+    list checks in private windows, which have none.
+  - Red evidence: `test:updates` and `test:private` failed first.
+  - Fix: the notice now names each list with its date and real origin.
+- **BUG-039 (Medium, Verified/Closed, `f09d054`).**
+  - Defect: after main refused a command, the UI kept the unapplied control value. The
+    red case: Camera showed `allow` while the store at its 500-choice limit kept Block.
+  - Fix: `command()` re-renders the last authoritative state, then shows the failure.
+  - Regression: the new 11th check in `test:permissions`.
+- **BUG-040 (Low, Open).** A saved Allow can only be revoked individually while its
+  exact origin is live on the current page; otherwise only **Block all** works. Found by
+  code reading. Proposed fix: a bounded list of saved Allows with per-entry Block.
+- **BUG-041 (Low, Investigating).**
+  - Symptom: in one full run, `shield: Tab… focus` failed once at 100% scale with "visible
+    ring and scrolls into view".
+  - Not reproduced: 10/10 standalone runs at 100%, standalone 75/75, and the final full
+    run all pass.
+  - The assertion now names the control index, id, rectangle and outline
+    (`tools/patches/BUG-041_focus_diagnostics.py`).
+  - Not attributed: neither product code nor test timing is established as the cause.
+
+### Phase 3l: per-list Shield choices
+
+**Delivered.** Shield panel → **Filter lists** (collapsed `<details>`, normal window only):
+
+- A checkbox per approved list, with plain-text purpose, version, bundled/downloaded
+  origin, approved source URL, license and attribution.
+- The last ads/tracker list cannot be turned off; this is enforced in UI and main.
+- Turned-off lists are neither parsed nor downloaded.
+- Turning off the annoyance list makes Strict unavailable with that reason. A saved
+  Strict choice returns via `applyEngineSet` when the list is on again.
+- Private windows snapshot the normal choice at open and have no controls.
+
+**Persistence.** Preferences schema 4 adds `disabledLists` (≤8 validated names).
+
+- Schema 1–3 files load with every list on and are not rewritten on load.
+- `main.ts` now opens preferences **before** `initializeShield`.
+
+**Key files.**
+
+- New: `src/main/shield/list-selection.ts`.
+- Changed: updater (`setListEnabled`, `catalog`, per-list probes), startup, cache
+  record provenance, schedule (ignores `select`), preferences, shared IPC/state, shell,
+  UI html/ts/css.
+- Tests: `test/lists/run.ts`, `test/unit/list-selection.test.ts`.
+- `npm run test:lists` is in `npm test` after `test:scheduled`.
+
+**Patch script.** `tools/patches/phase3l_list_controls.py` has 62 hunks plus a
+count-checked migration of 13 test lines from the schema-3 shape.
+
+- Applied to a pristine `f09d054` worktree, it reproduces the committed tree
+  byte-for-byte. Replay: 0 applied.
+- A first version was not replay-safe: a later refactor hunk rewrote an earlier hunk's
+  output, and the migration clobbered hunk edits. Both were found by that worktree
+  check and fixed before commit.
+
+**Decisions.**
+
+- EasyPrivacy gets its own compatibility probe (`google-analytics.com/analytics.js`).
+  Checked against the bundled lists: each list blocks only its own probe. An
+  EasyPrivacy update that stops blocking it is now refused.
+- No custom subscriptions or source changes: the catalog stays the bundled
+  `PROVENANCE.json` (easylist.to only). `PROVENANCE.json` names must now match
+  `^[a-z0-9][a-z0-9-]{0,63}$`.
+
+### Exact verification (automated PASS unless stated)
+
+- `npm run typecheck`, `npm run lint`, `npm run build`.
+- `node --test out/test/unit/list-selection.test.js`: 9/9. `npm run test:unit`: 144/144.
+- `npm run test:lists`: 8/8 on its first run. Capture `test-results\lists-panel.png` was
+  visually inspected at 640×400.
+- Targeted after fixes: permissions 11/11, private 12/12, updates 5/5, shell 26/26,
+  accessibility 75/75, scheduled 7/7, Save As 15/15.
+- Accessibility loop: 10 standalone runs at 100% with 0 failures. The script is in the
+  session scratchpad, not committed.
+- **Full `npm test`, three runs:**
+  1. exit 1 at `test:scheduled` (stale `schema, 3` expectation; test updated);
+  2. exit 1 with the single BUG-041 accessibility failure;
+  3. exit 0, **507 checks** (144 unit, 87 spike / 0 INCONCLUSIVE, 26 shell,
+     5 beforeunload, 12 private, 13 downloads, 12 Strict, 5 preferences, 5 updates,
+     7 scheduled, 8 lists, 11 permissions, 7 library, 9 restore, 8 page tools,
+     13 media, 15 import, 15 Save As, 75 accessibility, 10 inspector, 14 HTTPS,
+     6 instance).
+
+  Logs are ignored: `test-results\claude-s20-{baseline,final,final2,final3}.log`.
+- **NOT RUN:** packaged Windows, manual screen readers/mixed DPI, physical devices.
+
+### Safety
+
+- Only `%TEMP%\void-horizon-*` fixture profiles and a scratch git worktree (removed) were
+  used.
+- No owner or Brave profile, Downloads, clipboard, certificates, proxy/DNS, default
+  browser, icon, dependency/lockfile, filter asset or remote Git was touched.
+- Two shell slips were caught and stopped: an accidental stdin-waiting `python -` and one
+  empty heredoc invocation that violated the NO HEREDOC rule. Neither changed any file;
+  the remaining edits used Write/Edit/patch scripts.
+- User edits left untouched: none.
+
+### Next concrete task
+
+**BUG-040: saved-permission review/revoke list.**
+
+- In Site permissions, show a bounded plain-text list (≤500) of saved Allows:
+  top → requesting origin · capability.
+- Each entry gets a Block button with exact IPC `{top, origin, kind}`. Main revokes
+  without needing a live frame; granting still requires the live page.
+- Private windows: memory-only entries.
+- Acceptance:
+  - revoke of an off-page embedded grant denies a later real request;
+  - hostile origins render as text;
+  - keyboard/focus at five scales;
+  - a full `npm test`.
+
+**Then:** watch BUG-041 for a recurrence with the new diagnostics. Keep third-party
+cookies, device choosers and packaged release as separate gates. BUG-021 remains
+upstream/Blocked. Next free ID **BUG-042**. No daily-driver recommendation.
+
 ## 2026-10-11 — Session 19 (Codex): Phase 3k permission controls
 
 - **Branch / incoming state:** `main`, clean at `8cfc597`; no owner edits and nothing

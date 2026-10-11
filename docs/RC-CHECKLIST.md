@@ -8,6 +8,13 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
 ## Current candidate
 
+**Acceptance blocked by the 2026-10-11 audit.** Existing source 527/527 and packaged
+26/26 gates pass again on the current product, but new isolated probes reproduce
+BUG-048 (unconfirmed Save As replacement), BUG-049 (disk history retention) and
+BUG-050 (oversized saved libraries reopen empty). Fix/rebuild and extend the gates
+before acceptance. BUG-051 separately affects launcher-test profile isolation.
+See [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md). No newer package was built in the audit.
+
 | Field | Value |
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |

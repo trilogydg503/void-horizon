@@ -38,6 +38,15 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
+Audit of `4601e9c` (2026-10-11) found three new product defects despite a passing
+527-check source suite and 26-check packaged suite. **BUG-048:** changing a Save As
+filename through sanitization can overwrite a different existing file without its
+replacement prompt. **BUG-050:** ordinary bookmark/history saves can exceed their
+reader limits and reopen empty. **BUG-049:** expired history can remain on disk after
+an otherwise idle restart. These are open and block acceptance; details and
+reproductions are in [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
+[`Bug Tracker.md`](Bug%20Tracker.md). The audit changed no production behavior.
+
 - Separate trusted local UI with a restricted `void://browser/` protocol, CSP,
   sandboxed preload and sender/frame/payload/ownership-validated IPC
 - Tab strip, new/close/switch tabs, live titles/loading/audio state; hostile titles
@@ -158,7 +167,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run licenses:refresh` | Maintainer-only network check: record exact published upstream source revisions for shipped MPL dependencies; review/commit after dependency changes |
 | `npm run package:fixture` | After a build, package a separate native test companion; never distribute it |
 | `npm run test:packaged` | Archive/fuse/license readback, actual production launches/cookie choices and companion worker/media/download checks, plus positively populated private cookies/local storage/IndexedDB/cache/service-worker isolation and post-close inspection; requires both packages |
-| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Verify a fixture shortcut, launch it and close its window normally (after build) |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Legacy launcher regression: currently opens the normal owner profile (BUG-051); defer until profile isolation is fixed |
 
 After `npm ci`, `npm run test:unit` installs Electron once before parallel Node test
 processes start. The same step runs in `npm test`; it prevents concurrent lazy binary
@@ -469,7 +478,9 @@ never read or write these files.
   page load in a normal tab, including in-page address changes. Frames inside a page,
   failed loads, `about:` pages and addresses with credentials are not recorded. Reloading
   the same address in the same tab updates its time instead of adding a row. History
-  keeps at most 5000 visits for 90 days.
+  displays at most 5000 visits for 90 days. **BUG-049:** startup expiry/count pruning
+  currently changes memory only; expired visits can remain in `history.json` until
+  another save or explicit Clear. This is not guaranteed 90-day deletion from disk.
 - **Clear history…** asks for confirmation, then deletes `history.json` and any damaged
   copies set aside earlier. History keeps no backup copy, so removed visits do not
   linger on disk.
@@ -481,6 +492,11 @@ never read or write these files.
 - Recording and saving never reload or pause a page. History is written at most once a
   second and when the window closes. Bookmarks are written immediately, and the previous
   valid file is kept as `bookmarks.backup.json`.
+- **BUG-050:** ordinary saves currently check count/field bounds but not serialized
+  size. Large valid libraries can exceed the 4 MiB bookmark / 8 MiB history reader
+  caps and reopen empty, even when shown as saved. Bookmark import alone enforces
+  its write-size cap. Recovery keeps original oversized bytes aside; this defect
+  needs a fix before relying on large saved libraries.
 - **Damaged files:** an unreadable file is copied aside (`bookmarks.unreadable-<time>.json`
   or `history.unreadable-<time>.json`). Bookmarks then restore the backup or start
   empty; history starts empty. A notice on the new-tab page and in the panel explains
@@ -678,8 +694,11 @@ and its dialog keeps the file out of Windows' recent documents.
   marking is copied too. The panel says if that marking could not be kept.
 - **Cancel** in the dialog stops the transfer or deletes the received data. No file is kept.
   The panel shows "destination not chosen" until you answer, and Show in folder stays hidden.
-- An existing file is replaced only after Windows' own "replace?" prompt. A file with the
-  chosen name that appears *after* you answered is kept, and the download gets a numbered name.
+- Windows shows its "replace?" prompt for the selected filename. **BUG-048:** if
+  sanitization changes that filename (for example fullwidth letters to ASCII), the
+  application can replace a different existing target without confirming that target.
+  Exact unchanged selections and tested late placement collisions retain the existing
+  behavior; filename changes need a fix before Save As replacement is accepted.
 - The answer is checked again in the main process. Network shares (`\\server\…`), device
   paths, folders, links, missing folders and another download's reserved file are refused.
   A failed dialog is also handled. In these cases the file is saved in the default folder,
@@ -940,6 +959,17 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Full audit (Codex, 2026-10-11, incoming `4601e9c`): typecheck/lint/build PASS;
+full `npm test` PASS **527/527**, including accessibility **80/80** and no BUG-041
+recurrence; existing `npm run test:packaged` PASS **26/26**. Online `npm audit --json`
+reports zero advisories in 157 packages. Registry versions match pinned Electron
+44.7.0, Ghostery 2.20.1, tldts 7.4.18 and htmlparser2 12.0.0. New probes reproduce
+BUG-048/049/050; a successful reproduction is not a fixed-behavior PASS.
+BUG-051 records that the legacy launcher regression is not profile-isolated, so
+it was NOT RUN. No production code, lockfile or packages changed. Clean install,
+performance remeasurement and new manual checks were not run; prior evidence stays
+historical. The audit report prioritizes the remaining fixes and RC gates.
 
 Latest packaged privacy gate (Codex, 2026-10-11): **26/26 PASS**, plus development
 `test:private` **12/12**, typecheck/lint/build and patch replay PASS. The companion
@@ -1258,6 +1288,7 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 - [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md): benchmark method, local baseline, limits
 - [`docs/RELEASE.md`](docs/RELEASE.md): unsigned Windows build, packaged evidence, notices, maintenance and rollback
 - [`docs/RC-CHECKLIST.md`](docs/RC-CHECKLIST.md): release-candidate gates and the owner's manual acceptance checks
+- [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md): full audit results, new defects and prioritized remaining work
 
 ## Licensing notes
 

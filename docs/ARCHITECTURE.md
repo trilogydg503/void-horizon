@@ -6,6 +6,12 @@
 
 ## Phase 4a packaging
 
+2026-10-11 full audit of incoming `4601e9c`: current source suite 527/527 and
+packaged suite 26/26 PASS again; production code/runtime unchanged. Newly reproduced
+BUG-048/049/050 invalidate the earlier universal Save As consent, disk-retention and
+library-write/read compatibility claims. BUG-051 is a launcher-test isolation gap.
+These findings and prioritized next work are in [`AUDIT-2026-10-11.md`](AUDIT-2026-10-11.md).
+
 Packaged privacy follow-up (2026-10-11): `test/packaged/private-storage.ts` seeds and
 reads real cookie/local-storage values, IndexedDB records, Cache Storage responses
 and a service worker. The same origin is isolated across normal and two private
@@ -777,7 +783,8 @@ including one after a clean `npm ci`).
 - **Not implemented:**
   per-site third-party cookie exceptions (opt-in global blocking exists, see "Third-party
   cookie opt-in"), automatic permission prompts/device choosers,
-  packaged release verification. Private-window controls are implemented in Phase 3i;
+  remaining manual packaged acceptance (automated package verification is implemented).
+  Private-window controls are implemented in Phase 3i;
   history/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
@@ -788,7 +795,10 @@ including one after a clean `npm ci`).
 - **Media:** Phase 3b verifies native/window and top-frame fullscreen, VP8/Opus decoding,
   audio/background/minimize/restore/teardown. Other codecs, DRM, physical suspend/resume
   and manual native fullscreen appearance remain NOT RUN.
-- **Manual Windows checks:** taskbar/window icon rendering, DPI scaling: NOT RUN.
+- **Manual Windows checks:** owner evidence includes Explorer/title/taskbar icons,
+  YouTube audio/tab continuity and paused-media sleep/wake on a prior candidate.
+  Current-candidate remaining checks, mixed-monitor scaling and Narrator are tracked
+  in `RC-CHECKLIST.md`; historical NOT RUN notes below are not the current aggregate.
 
 ## Phase 1a trusted shell
 

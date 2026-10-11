@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-048**
+**Next free ID: BUG-052**
 
 ## Open bug summary
 
@@ -10,6 +10,136 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
+| BUG-048 | High | Open | Save As sanitization can overwrite a different existing file without its replacement prompt |
+| BUG-049 | Medium | Open | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
+| BUG-050 | High | Open | Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart |
+| BUG-051 | Medium | Open | Launcher regression uses the owner's normal profile instead of a disposable fixture |
+
+2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
+compiled production methods with isolated synthetic files. Reproduction command:
+`node tools/audit-2026-10-11.mjs` after a build. Exit 0 means **REPRODUCED**, not
+fixed or an acceptance PASS. Evidence: `test-results/audit-2026-10-11-findings.json`.
+No production changes or owner-profile access. Current release acceptance is blocked
+by BUG-048/050 as well as the remaining manual gates. Historical results below remain
+dated evidence, not closure of these new findings.
+
+Additional verification defect BUG-051 established by launcher/main source review;
+the launcher regression was deliberately NOT RUN because it opens the owner profile.
+The three product findings above have executable reproductions; BUG-051 is static
+call-path evidence and has no claimed live owner-profile run.
+
+## BUG-051 — Launcher regression uses the owner's normal profile instead of a disposable fixture
+
+- **Severity:** Medium (test isolation/owner-profile safety; not a shipped browsing defect).
+- **Status:** Open
+- **Discovered:** 2026-10-11, full audit before running the extra launcher regression.
+- **Environment/build:** Windows 11, incoming `4601e9c`, development launcher test.
+- **Reproduction:** Inspect `test/launcher/run.ps1`: it creates a shortcut in a test
+  folder then launches it with `Start-Process -FilePath $linkPath -PassThru`. The
+  shortcut's arguments in `scripts/create-desktop-launcher.ps1` contain only the
+  project root. No `--user-data-dir` is supplied. `main.ts` then opens preferences,
+  bookmarks, history, permissions, filter cache and saved tabs at default app-data.
+- **Expected:** Automated launcher verification should create/read only a disposable
+  profile, without reading or changing the owner's live profile or attaching to it.
+- **Actual/evidence:** The test explicitly comments that it launches in the normal
+  profile. A test-folder `.lnk` does not isolate application data. The current product
+  can restore the owner's saved tab metadata, start opted-in list checks, and write
+  normal-profile state. If an owner process is running, forwarding also invalidates
+  the test's primary-process assumption. Source-established; live run NOT RUN.
+- **Affected files:** `test/launcher/run.ps1`, `scripts/create-desktop-launcher.ps1`
+  if a fixture-only parameter is needed, README launcher verification guidance.
+- **Root cause:** Only shortcut placement is isolated; launch/profile arguments are not.
+- **Fix:** Not implemented. Keep the real desktop shortcut unchanged; give the fixture
+  shortcut an explicit fresh profile and assert its resolved arguments before launch.
+- **Verification:** Static call-path audit. Add profile-path/argument assertions and
+  rerun creation/readback, overwrite refusal, actual launch and normal close in isolation.
+- **Fixing commit(s):** None.
+
+## BUG-048 — Save As sanitization can overwrite a different existing file without its replacement prompt
+
+- **Severity:** High (unconfirmed replacement of an unrelated existing file).
+- **Status:** Open
+- **Discovered:** 2026-10-11, full source audit.
+- **Environment/build:** Windows 11, Node 24.19.0, compiled incoming `4601e9c`;
+  product modules unchanged from `6be07c2`.
+- **Reproduction:** In an isolated folder create ASCII `report.txt`, select the
+  nonexistent fullwidth name `ｒｅｐｏｒｔ.txt` in Ask mode. The native answer is passed
+  to the actual compiled `DownloadManager.decide()` and `placeDownload()` methods
+  by `tools/audit-2026-10-11.mjs`; both filenames are fixture-only.
+- **Expected:** A changed/sanitized name must never inherit overwrite consent for
+  a different file. Preserve that file, number the destination or obtain confirmation
+  for the exact final path.
+- **Actual/evidence:** `chosenDestination()` normalizes to `report.txt`; `decide()`
+  finds that sanitized target and sets `replace: true`. Placement overwrites its
+  bytes. The original selected path did not exist, so its native dialog would not
+  establish consent to replace the ASCII target. Deterministic product-method
+  reproduction confirmed; real native-dialog presentation NOT RUN in this audit.
+- **Affected files:** `src/main/downloads.ts`, `src/main/download-path.ts`,
+  `test/save-as/run.ts`, `test/unit/download-path.test.ts`.
+- **Root cause:** Overwrite consent is inferred from filesystem existence *after*
+  filename sanitization, without binding it to the native dialog's original path.
+- **Fix:** Not implemented in this audit. Disable replacement when the final
+  filename/path differs from the approved selection; review late target appearance
+  before inferring consent as part of the fix.
+- **Verification:** REPRODUCED, audit probe exit 0, unrelated fixture file overwritten.
+  Add failing regression, then verify exact-target replacement, renamed selection,
+  collisions, Save As cancellation, Windows metadata and packaged behavior.
+- **Fixing commit(s):** None.
+
+## BUG-049 — History expiry prunes the panel but leaves expired visits on disk after an idle restart
+
+- **Severity:** Medium (documented 90-day retention is not enforced on disk).
+- **Status:** Open
+- **Discovered:** 2026-10-11, full source audit.
+- **Environment/build:** Windows 11 / Node 24.19.0, compiled incoming `4601e9c`.
+- **Reproduction:** Seed fixture `history.json` with valid visits aged 91 days and
+  zero days. Open `HistoryStore` with the controlled time, make no new visit, then
+  call `flush()` as normal close does. Inspect the fixture JSON.
+- **Expected:** Expired history is removed from saved data when startup pruning
+  succeeds, including a run that only shows dormant/new tabs.
+- **Actual/evidence:** Live store/panel contains one recent visit; `history.json`
+  still contains both visits after flush. The old visit persists indefinitely across
+  idle restarts until another save or explicit Clear. Existing retention unit test
+  checks memory only. Reproduced by `tools/audit-2026-10-11.mjs`.
+- **Affected files:** `src/main/history.ts`, `test/unit/library.test.ts`, README.
+- **Root cause:** `load()` calls `prune()` without marking the store dirty;
+  `open()` saves only invalid-entry repairs. Expired/excess *valid* records do not
+  trigger a write and `flush()` sees no pending changes.
+- **Fix:** Not implemented. Persist startup pruning atomically when writable;
+  report failed pruning saves and preserve future-schema/read-only behavior.
+- **Verification:** REPRODUCED, visible entries 1, disk entries after flush 2.
+  Acceptance must inspect disk after expiry/count pruning and an otherwise idle close.
+- **Fixing commit(s):** None.
+
+## BUG-050 — Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart
+
+- **Severity:** High (valid saved data becomes unavailable; bookmark backup can also
+  become unreadable). Original bytes are set aside, so manual recovery remains possible.
+- **Status:** Open
+- **Discovered:** 2026-10-11, full source audit.
+- **Environment/build:** Windows 11 / Node 24.19.0, compiled incoming `4601e9c`.
+- **Reproduction:** Use valid 2048-character distinct HTTPS URLs and 300-character
+  ASCII titles, staying below 5000 entries. Seed each fixture just below its reader
+  size cap, then call ordinary bookmark `toggle()` twice or history `record()`/`flush()`
+  once. Reopen each store. Command: `node tools/audit-2026-10-11.mjs`.
+- **Expected:** Every successful saved file must be readable on the next launch.
+  Refuse a size-exceeding bookmark addition before changing memory/disk, or choose
+  compatible caps; history should prune before writing to remain readable.
+- **Actual/evidence:** Bookmarks reports saved with 1730 entries / 4,197,019 bytes
+  (reader cap 4,194,304). Two toggles also make its backup oversized. Reopen returns
+  **0 bookmarks**, with an oversized-file/no-usable-backup notice. History reports
+  saved with 3455 visits / 8,388,777 bytes (reader cap 8,388,608), then reopens with
+  **0 visits** and a recovery notice. No malformed input or count-limit violation.
+- **Affected files:** `src/main/bookmarks.ts`, `src/main/history.ts`,
+  `test/unit/library.test.ts`, README; shared atomic writes currently accept any size.
+- **Root cause:** Readers enforce byte caps but ordinary bookmark/history writers
+  enforce only entry counts/field lengths. Import alone checks bookmark serialization
+  size. Maximum valid field lengths exceed these disk caps well before 5000 entries.
+- **Fix:** Not implemented. Align writer/reader bounds without silent loss, preserve
+  known-good backups, and provide a recoverable route for already oversized stores.
+- **Verification:** REPRODUCED for both stores by the audit probe. Add boundary tests
+  for toggle/title changes/history visits, import, UTF-8 expansion, restart and recovery.
+- **Fixing commit(s):** None.
 
 Owner confirmation (2026-10-11, screenshot 11:50): "confirmed working". Rebuilt
 browser completes ChatGPT's generated `AGENTS.md`, 29,993/29,993 bytes, with Ask

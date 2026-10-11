@@ -1,4 +1,10 @@
+param([switch]$IsolationOnly)
 $ErrorActionPreference = 'Stop'
+$results = [Collections.Generic.List[string]]::new()
+function Pass([string]$label) {
+    $results.Add($label)
+    Write-Output ('PASS [launcher] ' + $label)
+}
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $destination = Join-Path $projectRoot ('test-results\launcher-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $destination | Out-Null
@@ -7,22 +13,82 @@ $refusedOverwrite = $false
 try { & (Join-Path $projectRoot 'scripts\create-desktop-launcher.ps1') -Destination $destination }
 catch { $refusedOverwrite = $_.Exception.Message -like 'Shortcut already exists:*' }
 if (-not $refusedOverwrite) { throw 'Existing shortcut overwrite was not refused.' }
+Pass 'shortcut creation/readback and existing-shortcut overwrite refusal'
 $linkPath = Join-Path $destination 'VOID HORIZON.lnk'
-# This launches only the new fixture shortcut, with about:blank in the normal profile.
-$browserProcess = Start-Process -FilePath $linkPath -PassThru
+# No launch is permitted until exact shortcut arguments bind it to this fresh profile.
+$profileDirectory = Join-Path $env:TEMP ('void-horizon-launcher ' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $profileDirectory | Out-Null
+$expectedArguments = '"' + $projectRoot + '" "--user-data-dir=' + $profileDirectory + '"'
+$shortcutShell = New-Object -ComObject WScript.Shell
+function Assert-IsolatedShortcut {
+    $verified = $shortcutShell.CreateShortcut($linkPath)
+    if ($verified.TargetPath -ne (Join-Path $projectRoot 'node_modules\electron\dist\electron.exe') -or
+        $verified.WorkingDirectory -ne $projectRoot -or
+        $verified.IconLocation -ne ((Join-Path $projectRoot 'assets\icons\void-horizon.ico') + ',0') -or
+        $verified.Arguments -cne $expectedArguments) {
+        throw 'Unsafe launcher fixture: explicit isolated profile arguments or shortcut metadata do not match.'
+    }
+}
+# Prove that the default shortcut and extra navigation arguments fail closed.
+foreach ($unsafeArguments in @(('"' + $projectRoot + '"'), ($expectedArguments + ' "https://must-not-open.example/"'))) {
+    $fixtureShortcut = $shortcutShell.CreateShortcut($linkPath)
+    $fixtureShortcut.Arguments = $unsafeArguments
+    $fixtureShortcut.Save()
+    $refused = $false
+    try { Assert-IsolatedShortcut }
+    catch { $refused = $_.Exception.Message -like 'Unsafe launcher fixture:*' }
+    if (-not $refused) { throw 'An unsafe fixture shortcut passed the prelaunch guard.' }
+}
+Pass 'prelaunch guard refuses missing profile isolation and extra navigation arguments'
+# Alter only this test-results shortcut. The real desktop launcher is never read or changed.
+$fixtureShortcut = $shortcutShell.CreateShortcut($linkPath)
+$fixtureShortcut.Arguments = $expectedArguments
+$fixtureShortcut.Save()
+Assert-IsolatedShortcut
+Pass 'exact fixture profile arguments and metadata read back correctly with spaces in paths'
+function Write-Results {
+    $report = @{ passed = $results.Count; results = @($results.ToArray()); shortcut = $linkPath; profile = $profileDirectory; arguments = $expectedArguments }
+    [IO.File]::WriteAllText((Join-Path $projectRoot 'test-results\launcher-results.json'), ($report | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
+}
+if ($IsolationOnly) { Write-Results; exit 0 }
+$now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$recent = @{ url = 'https://recent-fixture.example/'; title = 'Recent fixture'; visitedAt = $now }
+$historyFile = Join-Path $profileDirectory 'history.json'
+$historySeed = @{ schema = 1; entries = @(
+    @{ url = 'https://expired-fixture.example/'; title = 'Expired fixture'; visitedAt = $now - 91 * 86400000L },
+    $recent
+) }
+[IO.File]::WriteAllText($historyFile, ($historySeed | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
+# Guard again immediately before launching; the shortcut must contain no address.
+Assert-IsolatedShortcut
+Add-Type -Path (Join-Path $PSScriptRoot 'WindowProbe.cs')
+$browserProcess = Start-Process -FilePath $linkPath -WindowStyle Hidden -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
     do {
         Start-Sleep -Milliseconds 100
         $browserProcess.Refresh()
         if ($browserProcess.HasExited) { throw 'Launcher process exited before opening its window.' }
-    } while ($browserProcess.MainWindowTitle -ne 'VOID HORIZON' -and [DateTime]::UtcNow -lt $deadline)
-    if ($browserProcess.MainWindowTitle -ne 'VOID HORIZON') { throw 'Launcher did not open the expected window.' }
-    Write-Output 'PASS: shortcut creation/readback, overwrite refusal, and actual Windows launch.'
+    } while (-not [VoidHorizon.LauncherFixture.WindowProbe]::HasWindow($browserProcess.Id) -and [DateTime]::UtcNow -lt $deadline)
+    if (-not [VoidHorizon.LauncherFixture.WindowProbe]::HasWindow($browserProcess.Id)) { throw 'Launcher did not open the expected window.' }
+    Pass 'fixture shortcut actually launches the Windows browser in its own profile'
+    $history = Get-Content -LiteralPath $historyFile -Raw | ConvertFrom-Json
+    if ($history.entries.Count -ne 1 -or $history.entries[0].url -ne $recent.url) {
+        throw 'Idle fixture launch did not prune its expired history on disk.'
+    }
+    Pass 'idle launcher profile prunes expired history without opening any website'
 } finally {
     if (-not $browserProcess.HasExited) {
-        if (-not $browserProcess.CloseMainWindow()) { throw 'Unable to close launcher test window.' }
-        if (-not $browserProcess.WaitForExit(10000)) { throw 'Launcher test window did not exit after normal close.' }
+        $normalClose = [VoidHorizon.LauncherFixture.WindowProbe]::CloseWindow($browserProcess.Id)
+        if (-not $normalClose -or -not $browserProcess.WaitForExit(10000)) {
+            # Only the process returned by our guarded, fresh-profile fixture launch.
+            Stop-Process -Id $browserProcess.Id -Force -ErrorAction SilentlyContinue
+            throw 'Fixture required forced cleanup instead of normal window close.'
+        }
     }
 }
-Write-Output 'PASS: normal window close exits the launched browser.'
+$history = Get-Content -LiteralPath $historyFile -Raw | ConvertFrom-Json
+if ($history.entries.Count -ne 1 -or $history.entries[0].url -ne $recent.url) { throw 'Idle close did not preserve pruned fixture history.' }
+Pass 'normal window close exits the fixture process and preserves pruned history'
+Write-Results
+Write-Output ('Launcher summary: ' + $results.Count + ' PASS')

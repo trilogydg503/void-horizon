@@ -11,7 +11,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Investigating | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-049 | Medium | Fixed — awaiting verification | History expiry prunes the panel but leaves expired visits on disk after an idle restart |
-| BUG-051 | Medium | Open | Launcher regression uses the owner's normal profile instead of a disposable fixture |
 
 2026-10-11 full audit of incoming `4601e9c`: three new defects reproduced against
 compiled production methods with isolated synthetic files. Reproduction command:
@@ -34,7 +33,7 @@ call-path evidence and has no claimed live owner-profile run.
 ## BUG-051 — Launcher regression uses the owner's normal profile instead of a disposable fixture
 
 - **Severity:** Medium (test isolation/owner-profile safety; not a shipped browsing defect).
-- **Status:** Open
+- **Status:** Verified/Closed
 - **Discovered:** 2026-10-11, full audit before running the extra launcher regression.
 - **Environment/build:** Windows 11, incoming `4601e9c`, development launcher test.
 - **Reproduction:** Inspect `test/launcher/run.ps1`: it creates a shortcut in a test
@@ -49,13 +48,22 @@ call-path evidence and has no claimed live owner-profile run.
   can restore the owner's saved tab metadata, start opted-in list checks, and write
   normal-profile state. If an owner process is running, forwarding also invalidates
   the test's primary-process assumption. Source-established; live run NOT RUN.
-- **Affected files:** `test/launcher/run.ps1`, `scripts/create-desktop-launcher.ps1`
-  if a fixture-only parameter is needed, README launcher verification guidance.
+- **Affected files:** `test/launcher/run.ps1`, new `test/launcher/WindowProbe.cs`,
+  `package.json` test commands, README. The real launcher-creation script is unchanged.
 - **Root cause:** Only shortcut placement is isolated; launch/profile arguments are not.
-- **Fix:** Not implemented. Keep the real desktop shortcut unchanged; give the fixture
-  shortcut an explicit fresh profile and assert its resolved arguments before launch.
-- **Verification:** Static call-path audit. Add profile-path/argument assertions and
-  rerun creation/readback, overwrite refusal, actual launch and normal close in isolation.
+- **Fix:** Only the fixture `.lnk` receives a fresh TEMP-profile argument. An exact
+  prelaunch readback guard rejects missing isolation, extra navigation arguments or
+  changed runtime/directory/icon. A PID-bound native probe finds/closes the hidden
+  fixture window. The real desktop shortcut and creation script remain unchanged.
+  Added `npm run test:launcher` to the complete regression chain.
+- **Verification:** New guard failed against the old shortcut before any launch;
+  corrected preflight 3/3 and actual Windows launcher 6/6 PASS. Includes overwrite
+  refusal, space-containing paths, negative argument cases, actual idle production
+  launch, expiry removed from fixture disk and normal close. First hidden launch
+  failed because .NET only exposed visible main windows; a test-only native probe
+  resolved that, and the orphaned fixture was GUID-identified and closed normally.
+  Logs: `test-results/bug051-red.log`, `bug051-preflight.log`, `bug051-green.log`.
+  No live owner-profile or real desktop shortcut access. Visible icon/manual UI NOT RUN.
 - **Fixing commit(s):** None.
 
 ## BUG-048 — Save As sanitization can overwrite a different existing file without its replacement prompt
@@ -125,7 +133,7 @@ call-path evidence and has no claimed live owner-profile run.
   after shutdown, restart without opening websites, inspect disk before/after idle
   close. Logs `test-results/bug049-red.log`, `bug049-green.log`, `bug049-instance.log`.
   Full-suite and rebuilt-package verification pending.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `d6c19b2`.
 
 ## BUG-050 — Bookmark/history writers exceed their reader limits; valid saved libraries disappear on restart
 

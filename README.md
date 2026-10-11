@@ -47,7 +47,8 @@ Audit of `4601e9c` (2026-10-11) found three product defects despite passing test
 The follow-up fixes preserve files when Save As sanitization changes the selected
 name (**BUG-048**) and let valid 5,000-entry libraries survive restart (**BUG-050**).
 The BUG-049 source fix now saves startup history pruning and retries failed writes.
-BUG-051 launcher isolation is being verified in the same follow-up.
+BUG-051 is fixed: launcher verification uses a guarded disposable profile and no
+longer opens the owner's profile. Full-suite/rebuilt-package follow-up is in progress.
 Release acceptance also requires the remaining manual gates. Evidence is in
 [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md) and
 [`Bug Tracker.md`](Bug%20Tracker.md).
@@ -148,6 +149,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
+| `npm run test:launcher` | Guarded Windows fixture shortcut with a fresh TEMP profile; rejects unsafe arguments before launch, verifies real launch, idle history pruning and normal window close; never changes the real desktop shortcut |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
 | `npm run test:lists` | Native Filter lists choices: provenance text, keyboard off/on, server-observed effect, refusals (last ads/tracker list, unknown names, closed panel, private windows), no download of lists that are off, Strict follow-up, audio continuity, restart before the first request and minimum-size controls, after a build |
@@ -162,7 +164,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
-| `npm test` | Build + unit + spike + shell + beforeunload + private + downloads + Strict + preferences + updates + scheduled + permissions + library + restore + page tools + media + import + Save As + accessibility + inspector + HTTPS + instance |
+| `npm test` | Build, unit tests, all local native browser suites, production instance/restart tests and guarded Windows launcher verification |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
@@ -172,7 +174,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run licenses:refresh` | Maintainer-only network check: record exact published upstream source revisions for shipped MPL dependencies; review/commit after dependency changes |
 | `npm run package:fixture` | After a build, package a separate native test companion; never distribute it |
 | `npm run test:packaged` | Archive/fuse/license readback, actual production launches/cookie choices and companion worker/media/download checks, plus positively populated private cookies/local storage/IndexedDB/cache/service-worker isolation and post-close inspection; requires both packages |
-| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1` | Legacy launcher regression: currently opens the normal owner profile (BUG-051); defer until profile isolation is fixed |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1 -IsolationOnly` | Shortcut creation, overwrite refusal and isolation checks without starting the app; the full launcher test runs in `npm test` |
 
 After `npm ci`, `npm run test:unit` installs Electron once before parallel Node test
 processes start. The same step runs in `npm test`; it prevents concurrent lazy binary
@@ -221,6 +223,14 @@ Results: `test-results\strict-results.json`; `strict-panel.png` captures only th
 not the composed native window. Fixture profiles remain for inspection.
 
 ## Launch and controls
+
+Launcher tests create a new `.lnk` under ignored `test-results\launcher-<id>` and a
+fresh `%TEMP%\void-horizon-launcher <id>` profile. Only that fixture shortcut receives
+`--user-data-dir`; its exact arguments, runtime, working directory and icon must pass
+readback before launch. Missing isolation or added navigation arguments are refused.
+The test launches hidden and finds/closes its own titled native window by process ID;
+normal close is required for PASS. Results: `test-results\launcher-results.json`.
+This verifies launch and cleanup, not the owner's visible icon/taskbar appearance.
 
 Use `npm start`, or double-click **VOID HORIZON** on your Desktop after creating the
 launcher. The shortcut runs the compiled local build directly, uses the supplied `.ico`,

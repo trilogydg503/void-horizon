@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: BUG-051 safe launcher verification milestone
+
+- History implementation HEAD **`d6c19b2`**; full source chain running. BUG-051
+  test fix gives only the disposable `.lnk` exact quoted fresh-profile arguments.
+  Prelaunch guard rejects default unisolated/extra-navigation args and altered
+  runtime/working-directory/icon. No production launcher-creation changes.
+- Preflight 3/3 and full launcher 6/6 PASS; proof of actual fixture launch/pruned
+  history and normal close. Added `test:launcher` npm command and full-chain gate.
+  Scripts only changed; dependencies and lockfile unchanged.
+- A hidden launch cannot rely on .NET MainWindowTitle/CloseMainWindow. New test-only
+  WindowProbe.cs enumerates only the launched PID's titled window, even when hidden,
+  and posts normal WM_CLOSE. Forced cleanup would fail the test, not count as PASS.
+- BUG-051 Verified/Closed; fixing hash will be recorded in final evidence commit.
+  BUG-049 awaiting full/package verification. BUG-041 Investigating, BUG-021
+  upstream/Blocked; next BUG-052. No additional product defect. Fixtures/logs ignored;
+  no owner profile/desktop shortcut/clipboard touched. Ensuing focused test commit.
+
 ## 2026-10-11 — Codex: BUG-049 source milestone
 
 - Branch main, incoming `b115fae`, initially clean. History startup pruning now marks

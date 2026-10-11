@@ -6,6 +6,14 @@
 
 ## Phase 4a packaging
 
+Current follow-up: BUG-049 history source fix (`d6c19b2`) marks startup pruning dirty
+and saves it atomically, without navigation. Failed writes retain pending changes for
+flush/close retry and explain possible retained disk entries. Five retention tests
+and actual production-entry idle restart pass. BUG-051 fixture-only launcher isolation
+passes preflight and real launch/normal close; no production launcher change. Exact
+shortcut metadata/arguments are guarded before launch, and a test-only PID-bound
+probe supports hidden window verification. Full/rebuilt-package follow-up is running.
+
 Audit follow-up: BUG-048 source fix (`784f8e2`) binds replacement to unchanged
 selected filenames; transformed collisions use exclusive numbered placement.
 BUG-050 aligns bookmark/history readers and writers at 32 MiB. This covers the
@@ -15,7 +23,8 @@ now load, without interpreting arbitrary set-aside files as automatic imports.
 Full source 533/533 and rebuilt-package 28/28 PASS, including Unicode library
 restart and actual normalized download collisions. Production modules byte-match
 compiled source. Picker answers are stubbed; native presentation NOT RUN. BUG-049
-startup disk retention and BUG-051 launcher-test isolation still require fixes.
+startup disk retention and BUG-051 launcher-test isolation were the next findings;
+their current repairs and verification are described above.
 
 2026-10-11 full audit of incoming `4601e9c`: current source suite 527/527 and
 packaged suite 26/26 PASS again; production code/runtime unchanged. Newly reproduced

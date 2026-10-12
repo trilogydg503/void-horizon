@@ -56,8 +56,33 @@ request direct navigation; an unavailable local host may show a connection/DNS
 error. It does not silently fall back to HTTP. No address-bar defect is established
 by this screenshot.
 
-No new product defect is established. BUG-021 remains upstream/Blocked; BUG-041
+At the 17:52 follow-up no new product defect was established. BUG-021 remains upstream/Blocked; BUG-041
 remains Fixed — awaiting verification of its probable harness attribution. Generic
 Narrator/Shield success is not explicit acceptance of that historical attribution.
 Next bug ID remained BUG-055 at 17:10; the 17:45 follow-up allocated it to the
 backup-guide defect, so the next free ID is BUG-056. Browser code, profile, package and dependencies unchanged.
+
+## Follow-up, 21:47 (recorded by Codex)
+
+The supplied screenshot shows PowerShell's corrected `. { ... }` backup block with
+`>>` continuation prompts, one successful backup result, the Explorer command and
+the production executable launch without a profile override. VOID HORIZON shows
+several `Saved · …` tabs, the Bookmarks panel and Shield On. The owner reports that
+bookmarks and history are all there. No screenshot or personal page/library details
+were copied into the repository.
+
+- **BUG-055 owner manual PASS / Verified/Closed:** interactive grouped paste is now
+  established; earlier throwaway refusal/copy checks remain the guard evidence.
+- **M12 owner PASS for backup/reopen and saved tabs/bookmarks/history/Shield state:**
+  the saved-tab evidence resolves the earlier single-New-tab question. Saved sites
+  deliberately remain unloaded until explicit opening. Website cookies/logins and
+  byte-for-byte backup completeness were not inspected. The phrase "no user data
+  loaded" is ambiguous; clarification requested, with no login-loss claim inferred.
+- **BUG-056 Investigating:** console shows disk/GPU cache access denied at startup.
+  Browser is running; this does not establish lost data or failed playback. Fresh
+  isolated restore 9/9 and packaged production instance/restart 7/7 checks pass;
+  they do not resolve the owner-profile error. No cache or profile changes applied.
+
+Current manual tally: **11 PASS, 2 partial** (M2 and M5). BUG-021 remains Blocked,
+BUG-041 awaiting verification; next free ID **BUG-057**. Browser code, dependencies
+and production package remain unchanged.

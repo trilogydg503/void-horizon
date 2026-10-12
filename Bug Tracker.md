@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-056**
+**Next free ID: BUG-057**
 
 ## Open bug summary
 
@@ -10,11 +10,44 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-055 | Low | Fixed — awaiting verification | Profile backup guard does not stop the copy when PowerShell runs pasted lines one by one |
+| BUG-056 | Low | Investigating | Packaged startup reports disk/GPU cache access denied |
+
+## BUG-056 — Packaged startup reports disk/GPU cache access denied
+
+- **Severity/status:** Low; Investigating. Startup succeeds; functional impact and
+  recurrence are not established. This is a reported runtime error, not evidence
+  that bookmarks, history or website sign-in data were erased.
+- **Discovered:** 2026-10-11, owner's 21:47 screenshot of the normal-profile reopen.
+- **Environment/build:** Windows 11, packaged `youtube-xhr-2026-10-11`; launch path
+  visible in PowerShell. Executable hash not independently established.
+- **Reproduction:** Owner closed the browser, completed the guarded profile backup,
+  then launched the production executable with no profile override. The browser
+  reopened with Saved tabs, bookmarks and Shield On. Repeatability unknown.
+- **Expected/actual:** Chromium initializes writable caches without access errors.
+  Console instead reports `Unable to move the cache: Access is denied. (0x5)`,
+  `Unable to create cache` and `Gpu Cache Creation failed: -2`.
+- **Evidence:** Supplied 21:47 screenshot, viewed in conversation only; no screenshot,
+  account details, bookmark contents or owner-profile files copied into the repo.
+- **Affected files/root cause:** Startup/session lifecycle (`src/main/main.ts`,
+  `src/main/profiles.ts`) and Chromium cache initialization are investigation areas,
+  not identified faulty files. Exact cache path, lock holder and ACL unknown; do not
+  attribute this to a concurrent build or corruption without evidence. Electron
+  documents session cache/storage paths in its [app API](https://www.electronjs.org/docs/latest/api/app#appgetpathname).
+- **Fix:** None yet. No cache deletion, profile migration, permission changes,
+  GPU-disabling switch or suppression of the error applied.
+- **Verification:** Fresh `npm run test:restore` 9/9 PASS and production packaged
+  `npm run test:instance -- "--packaged-exe=C:\Void Horizon\release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe"`
+  7/7 PASS on separate disposable profiles. These establish working isolated
+  startup/restart, not resolution of the owner's cache error. Restore log has no
+  cache error; the instance harness does not expose successful-launch stderr.
+- **Next:** Reproduce with bounded startup stderr on disposable reused profiles,
+  checking whether it happens on cold launch, immediate restart or overlapping
+  launches. Identify the actual cache path and file-access failure before a fix.
+- **Fixing commit(s):** None.
 
 ## BUG-055 — Profile backup guard does not stop the copy when pasted lines run one by one
 
-- **Severity/status:** Low; Fixed — awaiting verification (documentation defect in
+- **Severity/status:** Low; Verified/Closed (documentation defect in
   owner-facing commands; no browser code involved; no data was lost).
 - **Discovered:** 2026-10-11, Claude Code catch-up review of `4505643`; confirmed by
   the owner's 17:45 M12 screenshot.
@@ -41,8 +74,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   PowerShell parsing, wrapper and no blank lines: PASS. With `APPDATA`/`USERPROFILE`
   pointed at throwaway folders, a missing profile throws and creates nothing: PASS; a
   fake profile copies a probe file and `$vhBackup` survives: PASS. The owner's actual
-  profile was not touched. Interactive paste in the owner's console: **NOT RUN** —
-  owner should see `>>` continuation lines and a single result on the next backup.
+  profile was not touched. **Owner manual PASS, 21:47 screenshot:** the corrected
+  `. { ... }` block shows `>>` continuation lines through its closing brace, then
+  one `Backup created at:` result. The subsequent `$vhBackup` Explorer command and
+  production relaunch are shown. Combined with the prior throwaway refusal/copy
+  checks, this closes the interactive-paste verification gap. No failure was forced
+  against the owner's profile and backup completeness was not audited by the agent.
 - **Fixing commit(s):** `9b67346` (`fix: BUG-055 run profile backup guards and copy as one block`).
 
 ## BUG-054 — Player-policy sync IPC sends the default reply before the validated result

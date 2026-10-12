@@ -38,7 +38,7 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
-2026-10-11 latest verification: typecheck/lint/build PASS, **586/586 source checks**
+2026-10-11 latest full verification (Claude catch-up): typecheck/lint/build PASS, **590/590 source checks**
 and **31/31 rebuilt Windows package checks** PASS. YouTube support now includes
 frame CSS and a fixed early player-data behavior with server-observed fixture ad
 selection prevention. The owner confirmed ad-free signed-in Strict playback on
@@ -1046,6 +1046,13 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   passing test result. Electron suites open real Windows windows.
 - **Page fails to load**: check the actual URL and connection. HTTPS failures have no
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
+- **Saved tabs show no website yet**: after restart this is expected. Close any open
+  panel and use **Open saved tab**, select the saved tab, or Reload to load it. This
+  keeps websites and media dormant until you choose to open them.
+- **`Gpu Cache Creation failed` / cache access denied on startup**: BUG-056 is
+  investigating the owner's packaged reopen report. Isolated restore/restart checks
+  pass, but the cause is unknown. Preserve the profile and backup; report recurrence
+  and any visible page/playback failure. No cache wipe is prescribed.
 
 ## Current verification
 
@@ -1054,10 +1061,19 @@ paused video, display scaling and fullscreen exit routes reported working. Shiel
 and address behavior have supporting screenshots; VOID HORIZON ZIP download with
 Ask on completed at 5,216,156/5,216,156 bytes and appeared in Explorer. Remaining
 steps are recorded individually in [manual acceptance notes](docs/MANUAL-ACCEPTANCE-2026-10-11.md)
-and are now reconciled into the [RC checklist](docs/RC-CHECKLIST.md). After the 17:52
-follow-up: 10 PASS and 3 partial (M2 prompt type, M5 Ask off/ZoneId/claude.ai, M12
-saved-tab question), no FAIL. Save As overwrite asks before replacing (17:48). The profile backup
-guide now runs as one block so its safety checks really stop the copy (BUG-055).
+and are now reconciled into the [RC checklist](docs/RC-CHECKLIST.md). The 21:47
+follow-up establishes saved tabs after the guarded backup/reopen, alongside the
+owner's bookmarks/history report: **11 PASS, 2 partial** (M2 prompt type and M5
+Ask off/ZoneId/claude.ai). Website login/cookie survival is not inferred from dormant
+tabs. Save As overwrite asks before replacing (17:48). The corrected backup block's
+interactive paste is now owner-verified; **BUG-055 closed**. Startup cache access
+errors are separately tracked as **BUG-056 Investigating**.
+
+Catch-up verification: fresh typecheck/lint/build PASS, **175/175 units**, **9/9
+restore** and **7/7 production packaged instance/restart checks** PASS on disposable
+profiles. No browser code, dependency, package or owner-profile changes. Claude's
+preceding full `npm test` is **590/590** (`claude-catchup-full.log`); the earlier
+586 count below describes the production implementation slice before four verifier units.
 
 Release-verifier follow-up (2026-10-11): typecheck/lint/build, **175/175 unit tests**
 and **31/31 package checks** PASS. Package readback now compares **all 56 compiled

@@ -10,6 +10,15 @@ ZIP download with Ask on completed and is visible in Explorer. See the
 steps and the clearer [normal-profile backup guide](PROFILE-BACKUP.md). Those results
 are now reconciled into [`RC-CHECKLIST.md`](RC-CHECKLIST.md) section B.
 
+21:47 profile follow-up: Saved tabs, bookmarks/history and Shield state return
+after the guarded backup/reopen; M12 is owner PASS for this recorded state.
+BUG-055's grouped interactive paste is closed. Manual tally is **11 PASS, 2
+partial** (M2 prompt type; M5 Ask off/ZoneId/claude.ai). The console cache access
+error is **BUG-056 Investigating**, with cause/functional impact unknown. No profile
+or cache changes made. Fresh catch-up units 175/175, restore 9/9 and production
+packaged startup/restart 7/7 PASS; preceding Claude full suite 590/590. Dormant tabs
+do not establish cookie/login survival.
+
 Release-verifier follow-up: **175/175 units and 31/31 package checks PASS**. All
 **56 compiled app modules and 12 curated assets** now byte-match current build/source,
 with missing/extra/stale files rejected. Fresh audit: 0 advisories/157 packages;

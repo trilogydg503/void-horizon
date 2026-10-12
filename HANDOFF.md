@@ -1,5 +1,60 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: 21:47 backup/reopen evidence and cache-error triage
+
+- Branch `main`, incoming **`042507a`**, initially clean. Latest implementation
+  **`6fb5121`** (package verifier); production code/package **`adf5f82`**. This
+  handoff is included in the ensuing docs commit; its own hash is omitted. Only
+  README, Bug Tracker, this handoff and three release/acceptance docs changed.
+  No incoming saved edits, push, dependency, runtime or package change.
+- Repository-local identity reapplied and verified: `jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`; no global change. `.git` writes needed escalation.
+  Toolchain: Node 24.19.0, npm 11.17.0, Git 2.55.0.windows.3, Python 3.14.7.
+- Supplied screenshot shows grouped `. { ... }` profile backup with `>>` prompts,
+  one backup success, Explorer command, production launch without profile override,
+  Saved tabs, Bookmarks and Shield On. Owner reports bookmarks/history all there.
+  **BUG-055 closed** with this interactive evidence plus prior disposable refusal/
+  copy checks. **M12 PASS for recorded saved state**; tally **11 PASS, 2 partial**
+  (M2 prompt type and M5 Ask off/ZoneId/claude.ai). No backup completeness or website
+  cookie/login inspection. "No user data loaded" is ambiguous; optional clarification
+  requested, no reply received at handoff. Saved websites are deliberately dormant;
+  open a saved tab explicitly to navigate. If the owner means missing logins, treat
+  that as new evidence to investigate, not as already verified cookie survival.
+- **BUG-056 Investigating (Low):** screenshot console reports disk cache access
+  denied and GPU cache creation failure while the app runs. Root cause, exact path,
+  recurrence and functional impact unknown. Reviewed production startup/single-instance
+  lock, persistent `horizon` partition and Electron's documented sessionData paths.
+  No cache deletion/relocation, GPU switch, ACL change or stderr suppression.
+- Documentation discrepancy corrected: README/RC latest full count was still 586;
+  preceding Claude handoff/log records **590/590** on `4505643` (four verifier units
+  added). Historical 586 production-slice evidence remains labeled. Full suite was
+  not rerun this turn; source/package unchanged.
+- Fresh automated verification:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: **PASS**.
+  - `npm run test:unit *> test-results/catchup-2026-10-11-unit.log`: **175/175 PASS**.
+  - `npm run test:restore *> test-results/catchup-2026-10-11-restore.log`: **9/9 PASS**,
+    including zero automatic restored-page requests, explicit protected navigation,
+    media activation, corrupt-file recovery, private exclusion and Stay behavior.
+  - `npm run test:instance -- "--packaged-exe=C:\Void Horizon\release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe" *> test-results/catchup-2026-10-11-instance.log`:
+    **7/7 PASS**, production startup/forwarding/idle pruning/normal restart/crash recovery.
+  - Initial sandbox runs: unit `spawn EPERM`, native Electron install-dir ACL refusal.
+    Same commands rerun with escalation PASS; no ACL mutation. NOT product regressions.
+  - `git diff --check`: **PASS**. Full package gate, clean install, online audit and
+    new manual device/download/prompt checks **NOT REPEATED**.
+- Safety: tests use their own TEMP profiles and local fixture server; no owner
+  profile read/write, backup execution, process termination or playback control.
+  Read process IDs/names only during test execution; that snapshot does not prove
+  which processes were running at the screenshot's earlier cache failure. Screenshot
+  stays in place; no personal bookmark/page/account data copied or committed.
+- Open: **BUG-021 Blocked**, **BUG-041 Fixed — awaiting verification**, **BUG-056
+  Investigating**. Next free **BUG-057**. Prior YouTube/DRM/filter limitations unchanged.
+- Next concrete task: add bounded successful-launch stderr capture to a disposable
+  production startup probe; compare cold/reused/immediate/overlapping launches for
+  BUG-056, identify actual cache path and failure before changing storage. Acceptance:
+  reproducible evidence or clearly labeled no-reproduction, no owner-profile mutation,
+  preserved cookies/local storage, Shield before first request and media continuity.
+  Owner M2/M5 steps remain in `docs/RC-CHECKLIST.md`; do not repeat M12 backup.
+
 ## 2026-10-11 — Claude Code: owner 17:48–17:52 results
 
 - Branch `main`, incoming `5e728a3`, clean. Docs-only; this handoff is in the ensuing

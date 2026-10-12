@@ -9,11 +9,13 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 ## Current candidate
 
 **General release acceptance remains blocked by incomplete manual gates.**
-Owner results to 17:52 are reconciled into section B: **10 PASS** (M1, M3, M4, M6,
-M7, M8, M9, M10, M11, M13) and **3 partial** (M2, M5, M12); none NOT RUN, no FAIL.
+Owner results to 21:47 are reconciled into section B: **11 PASS** (M1, M3, M4, M6,
+M7, M8, M9, M10, M11, M12, M13) and **2 partial** (M2, M5). The new startup cache
+error is tracked separately as **BUG-056 Investigating**; no gate is declared failed
+from that console message alone. BUG-055's corrected interactive backup paste is closed.
 The YouTube watch-page report **BUG-053 is Verified/Closed** with owner-confirmed
 long normal/private playback at 16:29. Latest full production-source verification
-is **586/586**, Windows package **31/31**. The subsequent release-test slice adds
+is **590/590** in Claude's catch-up run, Windows package **31/31**. The release-test slice adds
 four archive freshness units and compares **all 56 app modules and 12 curated
 assets**, replacing the former 15-file subset. Browser code and package are unchanged.
 BUG-041 remains Fixed — awaiting verification; its attribution needs owner acceptance.
@@ -57,7 +59,7 @@ npm view electron version
 | Gate | Current evidence (2026-10-11) |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Full `npm test` | PASS 586/586 on the production slice (171 unit, 87 spike / 0 inconclusive, 328 other native); `youtube-xhr-full.log`. Not repeated for this verifier-only change; all unit and package gates rerun separately |
+| Full `npm test` | PASS 590/590 in Claude's catch-up on `4505643` (175 unit + 415 other PASS checks, 0 FAIL/INCONCLUSIVE); `claude-catchup-full.log`. Earlier production slice 586/586 remains historical. Not repeated for this docs-only continuation |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
 | Labeled production/fixture builds | PASS for `youtube-xhr-2026-10-11`; older outputs preserved, `youtube-xhr-package-build.log`. No rebuild needed for verifier-only code; existing packages read and launched with isolated profiles |
 | `npm run test:packaged -- --build-label=youtube-xhr-2026-10-11` | PASS 31/31 with complete freshness gate; `release-full-freshness-packaged.log`. Retains production restart/cookie, native player/frame/audio/download/private storage cases |
@@ -68,12 +70,13 @@ npm view electron version
 | Entire `npm run test:unit` | PASS 175/175 (four new freshness cases plus 171 retained); `release-full-freshness-unit.log` |
 | `npm audit --json` (online, includes dev dependencies) | PASS, 0 advisories in 157 packages, freshly queried; ignored `release-2026-10-11-audit.json`. Advisory absence does not prove browser security |
 | Pinned versions vs `npm view` / `npm outdated --json` | Runtime, Ghostery, tldts, htmlparser2 and packager/ASAR/fuses match registry latest. Only dev TypeScript 7.0.2 and Node types 26.6.5 are newer; no install/migration performed |
+| 21:47 catch-up baseline | Fresh typecheck/lint/build PASS; units 175/175, restore 9/9, production packaged instance/restart 7/7 PASS. Logs `catchup-2026-10-11-{unit,restore,instance}.log`. Owner-profile cache error not resolved by these isolated tests |
 
 ## B. Manual checks (owner, at the Windows machine)
 
 Results in the table come from the owner's 2026-10-11 reports and screenshots:
 the 11:50 ChatGPT download recheck on the BUG-046/047 rebuild, then 16:29 long play
-and the 16:52–17:10, 17:26–17:45 and 17:48–17:52 manual runs on the current
+and the 16:52–17:10, 17:26–17:45, 17:48–17:52 and 21:47 manual runs on the current
 `youtube-xhr-2026-10-11` package.
 Screenshots were viewed in place, not copied; the running executable's hash was not
 independently established. Evidence per gate is in
@@ -82,9 +85,9 @@ candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
 **Still to do (owner):** M2 say which prompt appears on a new build (SmartScreen
 "Windows protected your PC" or a Windows Defender Firewall "Allow access" box); M5
-one download with Ask off, the `Zone.Identifier` check and the claude.ai attachment;
-M12 confirm whether tabs were open when you closed the browser before the 17:52
-reopen (it showed a single New tab).
+one download with Ask off, the `Zone.Identifier` check and the claude.ai attachment.
+The 21:47 screenshot now establishes restored Saved tabs for M12. BUG-056 needs
+a separate reproducible cache-path/access investigation before any cache change.
 
 Automated fixtures do not establish taskbar/SmartScreen appearance, real native
 dialogs, devices or physical sleep/wake. Owner reports and supplied screenshots
@@ -122,7 +125,7 @@ Remove-Item -LiteralPath $rcCleanup -Recurse -Force
 | M9 | Display scaling | Move the window between monitors with different scaling (if you have them), or change Windows scaling. | Text and controls stay sharp and reachable; nothing is clipped at the minimum window size. | **Owner PASS** (16:56): owner confirms scaling works; two screenshots show readable browser and video at clearly different sizes. Exact scaling percentages not captured. |
 | M10 | Screen reader | Start Narrator (Ctrl+Win+Enter). Tab through the toolbar, tabs and Shield panel. | Tabs, the address bar and the Shield button state are announced with readable names. | **Owner PASS** by report (16:52 screenshot shows Narrator running over the browser). Exact announcements not transcribed; this does not accept BUG-041's harness attribution. |
 | M11 | Private window | Ctrl+Shift+N, open a site, close the private window. | Private badge and title; afterwards the normal window's History has no entry for that site. | **Owner PASS**: Ctrl+Shift+N opens a private window (17:39 screenshot shows the Private badge and "Private window" title); owner reports it leaves no history after closing. No screenshot of the History check. Automated five-backend cleanup also passes. |
-| M12 | Ordinary profile (your real profile) | Follow [`PROFILE-BACKUP.md`](PROFILE-BACKUP.md): close every VOID HORIZON window, back up the profile, then launch the production executable with no `--user-data-dir`. | Your saved tabs, bookmarks, history and Shield choices appear unchanged; nothing is lost or reset. A saved blank tab returns as a plain new tab, not "Saved · New tab" (BUG-044). | **Partial owner PASS**: backup completed 17:44 (`VOID HORIZON profile backup 20261011-174410455`, 22 items, guards passed). 17:52 reopen with the real profile: History shows 112 of 112 visits, bookmarks are present and Shield is On in Balanced, the mode last chosen at 17:39. The window showed a single New tab; earlier screenshots today show saved tabs restoring ("Saved · …"), so whether tabs were open at close is the one open question. The pasted guards ran line by line (BUG-055, guide fixed). |
+| M12 | Ordinary profile (your real profile) | Follow [`PROFILE-BACKUP.md`](PROFILE-BACKUP.md): close every VOID HORIZON window, back up the profile, then launch the production executable with no `--user-data-dir`. | Your saved tabs, bookmarks, history and Shield choices appear unchanged; nothing is lost or reset. A saved blank tab returns as a plain new tab, not "Saved · New tab" (BUG-044). | **Owner PASS for recorded saved state**: 17:52 showed history 112/112, bookmarks and Balanced Shield On. The 21:47 screenshot shows the corrected backup block grouped with `>>` prompts, one backup success, then production relaunch with several Saved tabs, bookmarks and Shield On; owner reports bookmarks/history all there. BUG-055 closed. Saved websites deliberately remain dormant. Website cookies/logins and backup completeness not independently inspected. Console cache error separately logged as BUG-056; no data-loss inference. |
 | M13 | YouTube watch-page ads | Play a longer video signed in and signed out in Private, with Shield enabled. Observe ordinary playback, sponsored content and ads through the play interval. | Supported ads prevented without disrupting normal playback. Record actual opportunities and any regression; no universal claim. | Owner PASS: no ads during long normal/private play; screenshots 16:29:35/46 show private 17:26/28:49 and normal Strict 18:11/27:41. BUG-053 closed. Exact runtime/list versions and ad opportunities unmeasured. |
 
 Backup for M12: use the step-by-step [`PROFILE-BACKUP.md`](PROFILE-BACKUP.md). It

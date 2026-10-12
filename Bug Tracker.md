@@ -43,7 +43,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   fake profile copies a probe file and `$vhBackup` survives: PASS. The owner's actual
   profile was not touched. Interactive paste in the owner's console: **NOT RUN** —
   owner should see `>>` continuation lines and a single result on the next backup.
-- **Fixing commit(s):** recorded in the next docs/handoff commit.
+- **Fixing commit(s):** `9b67346` (`fix: BUG-055 run profile backup guards and copy as one block`).
 
 ## BUG-054 — Player-policy sync IPC sends the default reply before the validated result
 

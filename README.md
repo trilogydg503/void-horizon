@@ -1054,8 +1054,10 @@ paused video, display scaling and fullscreen exit routes reported working. Shiel
 and address behavior have supporting screenshots; VOID HORIZON ZIP download with
 Ask on completed at 5,216,156/5,216,156 bytes and appeared in Explorer. Remaining
 steps are recorded individually in [manual acceptance notes](docs/MANUAL-ACCEPTANCE-2026-10-11.md)
-and are now reconciled into the [RC checklist](docs/RC-CHECKLIST.md): 6 PASS, 5 partial,
-2 NOT RUN (M2 SmartScreen note, M12 profile backup/reopen), no FAIL.
+and are now reconciled into the [RC checklist](docs/RC-CHECKLIST.md). After the 17:45
+follow-up: 9 PASS, 3 partial (M5 overwrite/Ask off/ZoneId, M6 close-stops-sound, M12
+reopen after backup), 1 NOT RUN (M2 SmartScreen note), no FAIL. The profile backup
+guide now runs as one block so its safety checks really stop the copy (BUG-055).
 
 Release-verifier follow-up (2026-10-11): typecheck/lint/build, **175/175 unit tests**
 and **31/31 package checks** PASS. Package readback now compares **all 56 compiled

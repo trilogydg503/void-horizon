@@ -1,5 +1,37 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Claude Code: owner 17:26–17:45 results; BUG-055 backup guide
+
+- Branch `main`, incoming `6379c74`, clean. Fix commit **`9b67346`** (docs-only
+  defect). This handoff is in the ensuing docs commit; its hash is omitted. No push,
+  no code/package/profile change; the owner's real profile was never accessed.
+- Eight owner screenshots viewed in place, not copied; unrelated personal/page
+  details not recorded. Results in `docs/RC-CHECKLIST.md` section B and the
+  follow-up table in `docs/MANUAL-ACCEPTANCE-2026-10-11.md`:
+  **PASS** M1, M3, M4, M7, M8, M9, M10, M11, M13; **partial** M5, M6, M12;
+  **NOT RUN** M2; no FAIL.
+- Honesty notes: the 17:33 "won't overwrite" screenshots are **Brave** on chatgpt.com
+  (Brave's tab strip, lion icon and "wants to save" dialog), so the overwrite step is
+  not established for VOID HORIZON. M11's History check is by owner report only.
+  M12's backup is shown, but a reopen after the backup is not yet reported.
+- `router.lan/` → `https://router.lan/` failed with the toolbar "Page could not load"
+  message and a blank page. This is the designed behavior (HTTPS only, no automatic HTTP
+  fallback) plus the documented limited error UX; no bug. A future in-page error with
+  an explicit "Open over HTTP" action would make this clearer; it's a feature, not a defect.
+- **BUG-055** (Low, Fixed — awaiting verification): the 17:45 screenshot shows
+  Windows PowerShell running each pasted backup line at its own prompt, so a guard's
+  `throw` could not stop `Copy-Item`. The step-2 block is now one dot-sourced `. { }`
+  block with no blank lines. A scratchpad check (not shipped) passes parse, refuse and
+  copy cases against throwaway `APPDATA`/`USERPROFILE`. Interactive paste NOT RUN by
+  the agent. This turns the earlier handoff's "observation" into a tracked defect.
+- Verification: prose-only changes; tests/build not rerun. The full suite from the
+  previous entry stays the baseline (590/590 on `4505643`). `git diff --check` PASS.
+- Open: BUG-021 Blocked, BUG-041 and BUG-055 Fixed — awaiting verification. Next
+  **BUG-056**.
+- Next for the owner: in VOID HORIZON, the M5 overwrite with Ask on, Ask off,
+  `Zone.Identifier` and claude.ai; M6 close a playing tab; M12 reopen after backup;
+  M2 note any Windows prompt. The next backup paste should show `>>` lines (BUG-055).
+
 ## 2026-10-11 — Claude Code: catch-up review of Codex work; RC checklist reconciled
 
 - Branch `main`, incoming `4505643`, clean; local identity verified

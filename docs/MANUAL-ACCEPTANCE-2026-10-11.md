@@ -26,6 +26,20 @@ the per-gate evidence.
 | M12 ordinary profile | Owner asks for clearer backup instructions. New [profile backup guide](PROFILE-BACKUP.md) explains copy, location, checks and normal-profile reopening. No backup was performed by the agent. | NOT RUN until owner backs up/reopens/checks |
 | M13 YouTube | Prior owner long normal/private ad-free playback acceptance. | PASS; BUG-053 remains Verified/Closed |
 
+## Follow-up, 17:26–17:45 (recorded by Claude Code)
+
+Eight screenshots viewed in place, not copied; unrelated page, account and file
+details are not recorded.
+
+| Gate | Owner evidence | Result |
+| --- | --- | --- |
+| M3 | 17:27 Taboola News, Strict, 40 page / 134 window blocks; 17:39 Dailymotion normal Balanced 204 and private Strict 89 page blocks. | Owner PASS (three ad-heavy sites in total) |
+| M4 | 17:31 `router.lan/` opened `https://router.lan/`, which failed with the toolbar "Page could not load" message and a blank page; no HTTP fallback. | Owner PASS; blank error area is the documented limited error UX, not a new defect |
+| M5 | 17:29–17:30 200 MB ZIP with Ask on completed 209,979,281/209,979,281 bytes and copied to Documents. The 17:33 overwrite images (`… (1).md` suggestion) are **Brave** on chatgpt.com. | Partial; overwrite not established for VOID HORIZON |
+| M6 | 17:39 two Dailymotion videos in normal and private windows, Balanced and Strict; owner reports no audio gaps. | Partial; close-tab-stops-sound unreported |
+| M11 | Owner: Ctrl+Shift+N opens a private window and leaves no history (no screenshot possible of the check); 17:39 shows the private badge/title. | Owner PASS by report |
+| M12 | 17:44–17:45 backup created, 22 items; screenshot shows each pasted line ran at its own prompt. | Partial (reopen after backup unreported); BUG-055 logged and guide fixed |
+
 `router.lan` searching is expected. Use `router.lan/` or `https://router.lan/` to
 request direct navigation; an unavailable local host may show a connection/DNS
 error. It does not silently fall back to HTTP. No address-bar defect is established
@@ -34,4 +48,5 @@ by this screenshot.
 No new product defect is established. BUG-021 remains upstream/Blocked; BUG-041
 remains Fixed — awaiting verification of its probable harness attribution. Generic
 Narrator/Shield success is not explicit acceptance of that historical attribution.
-Next bug ID remains BUG-055. Browser code, profile, package and dependencies unchanged.
+Next bug ID remained BUG-055 at 17:10; the 17:45 follow-up allocated it to the
+backup-guide defect, so the next free ID is BUG-056. Browser code, profile, package and dependencies unchanged.

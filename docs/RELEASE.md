@@ -3,6 +3,13 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
+Owner manual reports at 16:52–17:10 confirm icon appearances, Narrator, physical
+sleep/wake with paused media, scaling and fullscreen exit controls. A VOID HORIZON
+ZIP download with Ask on completed and is visible in Explorer. See the
+[manual acceptance update](MANUAL-ACCEPTANCE-2026-10-11.md) for partial/remaining
+steps and the clearer [normal-profile backup guide](PROFILE-BACKUP.md). The checklist
+shown open with unsaved edits remains untouched; this separate record preserves them.
+
 Release-verifier follow-up: **175/175 units and 31/31 package checks PASS**. All
 **56 compiled app modules and 12 curated assets** now byte-match current build/source,
 with missing/extra/stale files rejected. Fresh audit: 0 advisories/157 packages;

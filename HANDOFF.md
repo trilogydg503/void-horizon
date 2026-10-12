@@ -1,5 +1,46 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Codex: manual reports and clearer M12 profile backup notes
+
+- Branch `main`, incoming `c7cf204`, clean; local identity verified. Latest
+  implementation remains `6fb5121`; production package/code `adf5f82`. Only docs
+  change in this turn. This handoff is included in the ensuing docs commit; its
+  own hash is omitted. No push, runtime/profile/package changes or new bug ID.
+- Owner confirms icon in all requested appearances; Narrator works; physical
+  sleep/wake preserves paused YouTube until Play; scaling works; fullscreen exits
+  through Exit, Escape and F11. Viewed two referenced 16:56 scaling images in
+  place; exact scaling percentages/runtime hashes not captured. Other supplied
+  images establish readable Strict Shield with 10 page/161 window blocks and
+  downloaded lists dated 13:38 UTC, and expected bare `router.lan` search behavior.
+  `router.lan/` is direct navigation; no address defect is established.
+- First ZIP image was Brave; owner then supplied 17:10 explicit VOID HORIZON
+  evidence: Ask where to save enabled, ZIP completed at 5,216,156/5,216,156 bytes,
+  Show in folder and matching file visible in Explorer. ZIP/extraction reported
+  working. Overwrite prompt, Ask off, ZoneId and claude.ai remain separate manual
+  steps, not inferred from a completed transfer screenshot.
+- New `docs/MANUAL-ACCEPTANCE-2026-10-11.md` records named M1–M13 evidence and
+  scoped PASS/partial/unreported outcomes. `docs/RC-CHECKLIST.md` was shown open
+  with unsaved Typedown edits; deliberately left byte-for-byte untouched despite
+  clean Git state, to preserve that editing session. Reconcile only after owner
+  saves it. No screenshots copied or unrelated page/account details recorded.
+- New `docs/PROFILE-BACKUP.md` explains M12 in plain steps: close normal/private
+  browser windows, open ordinary PowerShell, guard running packaged processes and
+  source/destination paths, copy the normal profile into a unique timestamped user
+  folder, open it in Explorer, then relaunch normally and inspect saved state.
+  Defines every variable/flag, what is included, failure behavior and the distinct
+  backup/reopen checks. No actual owner backup was run or private sessions retained.
+  No restoring/deleting/moving original files or automatic process kill.
+- README and release notes link to both documents. Existing verification baseline
+  read from prior logs: 175/175 units and 31/31 package gate; last full production
+  suite 586/586. Tests/build/package not repeated for prose-only changes. Markdown
+  diff and PowerShell example syntax are checked before commit; no examples execute
+  against the owner's profile.
+- BUG-021 remains upstream/Blocked; BUG-041 Fixed — awaiting explicit acceptance
+  of historical harness attribution. BUG-053/054 closed; next BUG-055. No new
+  product defect from these reports. Remaining manual work: M12 backup/reopen,
+  VOID HORIZON Save As overwrite/ZoneId/Ask off, private close/history and audio
+  tab/mode/close transitions; precise remaining matrix is in the acceptance notes.
+
 ## 2026-10-11 — Codex: complete packaged application freshness and RC ledger
 
 - Branch `main`, incoming `c636af9`, initially clean. Owner long-play acceptance

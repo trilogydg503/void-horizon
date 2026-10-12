@@ -440,6 +440,11 @@ first-request blocking are checked throughout.
 
 ## Profile location
 
+For a plain-language, copy-and-paste backup procedure before the ordinary-profile
+check, see [Back up your profile — M12](docs/PROFILE-BACKUP.md). Close the browser,
+copy the normal profile to a new dated folder, then reopen the original profile.
+The guide explains every command; no backup or restore runs automatically.
+
 `npm start` uses Electron's default user-data folder, named after `productName`:
 `%APPDATA%\VOID HORIZON` (verified), outside the repository. The normal profile is the
 `persist:horizon` partition. Private profiles are in-memory only.
@@ -1043,6 +1048,13 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 
 ## Current verification
+
+Owner manual update (2026-10-11, 16:52–17:10): icon, Narrator, sleep/wake with
+paused video, display scaling and fullscreen exit routes reported working. Shield
+and address behavior have supporting screenshots; VOID HORIZON ZIP download with
+Ask on completed at 5,216,156/5,216,156 bytes and appeared in Explorer. Remaining
+steps are recorded individually in [manual acceptance notes](docs/MANUAL-ACCEPTANCE-2026-10-11.md).
+The checklist shown open with unsaved Typedown edits was preserved.
 
 Release-verifier follow-up (2026-10-11): typecheck/lint/build, **175/175 unit tests**
 and **31/31 package checks** PASS. Package readback now compares **all 56 compiled

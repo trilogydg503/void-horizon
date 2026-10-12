@@ -1053,8 +1053,9 @@ Owner manual update (2026-10-11, 16:52–17:10): icon, Narrator, sleep/wake with
 paused video, display scaling and fullscreen exit routes reported working. Shield
 and address behavior have supporting screenshots; VOID HORIZON ZIP download with
 Ask on completed at 5,216,156/5,216,156 bytes and appeared in Explorer. Remaining
-steps are recorded individually in [manual acceptance notes](docs/MANUAL-ACCEPTANCE-2026-10-11.md).
-The checklist shown open with unsaved Typedown edits was preserved.
+steps are recorded individually in [manual acceptance notes](docs/MANUAL-ACCEPTANCE-2026-10-11.md)
+and are now reconciled into the [RC checklist](docs/RC-CHECKLIST.md): 6 PASS, 5 partial,
+2 NOT RUN (M2 SmartScreen note, M12 profile backup/reopen), no FAIL.
 
 Release-verifier follow-up (2026-10-11): typecheck/lint/build, **175/175 unit tests**
 and **31/31 package checks** PASS. Package readback now compares **all 56 compiled

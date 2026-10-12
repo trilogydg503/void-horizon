@@ -9,6 +9,8 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 ## Current candidate
 
 **General release acceptance remains blocked by incomplete manual gates.**
+Owner results to 17:10 are reconciled into section B: **6 PASS** (M1, M7, M8, M9,
+M10, M13), **5 partial** (M3, M4, M5, M6, M11) and **2 NOT RUN** (M2, M12); no FAIL.
 The YouTube watch-page report **BUG-053 is Verified/Closed** with owner-confirmed
 long normal/private playback at 16:29. Latest full production-source verification
 is **586/586**, Windows package **31/31**. The subsequent release-test slice adds
@@ -69,15 +71,19 @@ npm view electron version
 
 ## B. Manual checks (owner, at the Windows machine)
 
-Prior candidate `b4ee3bf` owner evidence remains in HANDOFF: M3 and M8 PASS;
-M1/M4/M6/M7/M9/M11/M12 partial PASS; M2/M10 NOT RUN; M5 FAIL (BUG-046/047).
-The 11:32 ChatGPT screenshot adds the same M5 failure to the claude.ai reproduction.
-Owner recheck at 11:50 confirms ChatGPT's generated attachment completed (29,993
-bytes) with Ask on, correct page attribution and no unusable Retry/error. BUG-046/047
-are closed. M5 is partial PASS; Ask off, overwrite/marking checks and claude.ai are
-still unevidenced. Results in the
-table below describe the current rebuilt candidate; prior evidence is not silently
-promoted to a new manual PASS.
+Results in the table come from the owner's 2026-10-11 reports and screenshots:
+the 11:50 ChatGPT download recheck on the BUG-046/047 rebuild, then 16:29 long play
+and the 16:52–17:10 manual run on the current `youtube-xhr-2026-10-11` package.
+Screenshots were viewed in place, not copied; the running executable's hash was not
+independently established. Evidence per gate is in
+[`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
+candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
+
+**Still to do (owner):** M2 note what Windows shows on launch; M3 a second news
+site; M4 type `router.lan/` with the slash; M5 save onto an existing name, Ask off,
+`Zone.Identifier` and the claude.ai attachment; M6 switch tabs, change
+Balanced↔Strict, then close the playing tab; M11 close the private window and check
+normal History; M12 back up and reopen your real profile.
 
 Automated fixtures do not establish taskbar/SmartScreen appearance, real native
 dialogs, devices or physical sleep/wake. Owner reports and supplied screenshots
@@ -104,27 +110,23 @@ Remove-Item -LiteralPath $rcCleanup -Recurse -Force
 
 | # | Check | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
-| M1 | Icon | Look at `VOID HORIZON.exe` in Explorer, the title bar, the taskbar button and Alt+Tab. | Obsidian tile with the emerald→cyan horizon arc everywhere; never the default Electron icon. | NOT RUN |
-| M2 | SmartScreen / unsigned launch | Launch the local build. Optionally, also copy the folder from a zip downloaded through a browser. | A local build starts without a prompt. A downloaded copy may show "Windows protected your PC"; record exactly what appears. Do not turn SmartScreen off. | NOT RUN |
-| M3 | Shield on real sites | Open two ad-supported news sites, then the Shield panel. Also narrow the window to about half the screen. | Shield shows On with the bundled lists; the page count is above zero; pages remain usable. In a narrow window the button still reads `Horizon Shield · On` in full (BUG-045). Note any breakage and site. | NOT RUN |
-| M4 | Address bar (BUG-043) | Type `3.14`, `node.js`, `example.com`, `router.lan/`. | The first two search; `example.com` opens over HTTPS; `router.lan/` tries that host. | NOT RUN |
-| M5 | Save As and page-generated files (BUG-046/047) | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. Download the ChatGPT/claude.ai generated attachment again from its page with Ask on, then off. | Native dialog; Windows asks before replacing; panel names a completed nonempty file and final path. Page-generated files have no Retry; request them again from the page. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | Partial manual PASS: ChatGPT generated file, Ask on, owner 11:50. Remaining steps NOT RUN; BUG-046/047 closed. |
-| M6 | Media and tabs | Play audio/video on a real site, switch tabs, open the Shield panel, change Balanced↔Strict. | Playback continues; nothing reloads; closing the tab stops the sound (no ghost audio). | Partial owner PASS: long normal/private YouTube playback 16:29. Tab/mode transitions and closing sound remain NOT RUN for this manual gate; automated coverage passes. |
-| M7 | Fullscreen | Make a video fullscreen, then press Esc. Also try F11. | The origin strip stays visible in page fullscreen; Esc returns to the window; playback continues. | NOT RUN |
-| M8 | Sleep and wake | With media paused in a tab, Start → Power → Sleep, then wake the PC. | The window and tabs are intact; nothing auto-plays or reloads; media resumes when you press play. | NOT RUN |
-| M9 | Display scaling | Move the window between monitors with different scaling (if you have them), or change Windows scaling. | Text and controls stay sharp and reachable; nothing is clipped at the minimum window size. | NOT RUN |
-| M10 | Screen reader | Start Narrator (Ctrl+Win+Enter). Tab through the toolbar, tabs and Shield panel. | Tabs, the address bar and the Shield button state are announced with readable names. | NOT RUN |
-| M11 | Private window | Ctrl+Shift+N, open a site, close the private window. | Private badge and title; afterwards the normal window's History has no entry for that site. | Partial owner PASS: visibly private/signed-out window with long playback, 16:29. Close/history inspection NOT RUN manually; automated five-backend cleanup passes. |
-| M12 | Ordinary profile (your real profile) | Close every VOID HORIZON window. Back up the profile with the command below. Then launch `& $vh` (defined in the setup block above) with no `--user-data-dir`. | Your saved tabs, bookmarks, history and Shield choices appear unchanged; nothing is lost or reset. A saved blank tab returns as a plain new tab, not "Saved · New tab" (BUG-044). | NOT RUN |
+| M1 | Icon | Look at `VOID HORIZON.exe` in Explorer, the title bar, the taskbar button and Alt+Tab. | Obsidian tile with the emerald→cyan horizon arc everywhere; never the default Electron icon. | **Owner PASS** (17:00): owner confirms every requested place; screenshot shows the custom icon on the Explorer executable, title bar and taskbar. |
+| M2 | SmartScreen / unsigned launch | Launch the local build. Optionally, also copy the folder from a zip downloaded through a browser. | A local build starts without a prompt. A downloaded copy may show "Windows protected your PC"; record exactly what appears. Do not turn SmartScreen off. | NOT RUN: the build launches, but whether any prompt appeared (and the optional downloaded-copy case) is unreported. |
+| M3 | Shield on real sites | Open two ad-supported news sites, then the Shield panel. Also narrow the window to about half the screen. | Shield shows On with the bundled lists; the page count is above zero; pages remain usable. In a narrow window the button still reads `Horizon Shield · On` in full (BUG-045). Note any breakage and site. | **Partial owner PASS** (17:01): Strict on one ad-heavy site, 10 page / 161 window blocks, downloaded lists dated 2026-10-11 13:38 UTC, full button label readable at a narrow width; owner reports Shield working well. Second news site not shown. |
+| M4 | Address bar (BUG-043) | Type `3.14`, `node.js`, `example.com`, `router.lan/`. | The first two search; `example.com` opens over HTTPS; `router.lan/` tries that host. | **Partial owner PASS** (17:04): `3.14` and `node.js` searched, `example.com` opened Example Domain. Bare `router.lan` (no slash) searched, which is expected; the direct `router.lan/` case is not shown. |
+| M5 | Save As and page-generated files (BUG-046/047) | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. Download the ChatGPT/claude.ai generated attachment again from its page with Ask on, then off. | Native dialog; Windows asks before replacing; panel names a completed nonempty file and final path. Page-generated files have no Retry; request them again from the page. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | **Partial owner PASS**: ChatGPT generated file with Ask on (11:50); VOID HORIZON ZIP with Ask on completed 5,216,156/5,216,156 bytes, Show in folder found it and it extracts (17:10). Overwrite prompt, Ask off, `ZoneId=3` and the claude.ai attachment NOT RUN. BUG-046/047 closed. |
+| M6 | Media and tabs | Play audio/video on a real site, switch tabs, open the Shield panel, change Balanced↔Strict. | Playback continues; nothing reloads; closing the tab stops the sound (no ghost audio). | **Partial owner PASS**: long normal/private YouTube playback (16:29); paused video resumes only on Play after wake. Tab switch, Shield panel, Balanced↔Strict and close-stops-sound NOT RUN manually; automated coverage passes. |
+| M7 | Fullscreen | Make a video fullscreen, then press Esc. Also try F11. | The origin strip stays visible in page fullscreen; Esc returns to the window; playback continues. | **Owner PASS**: fullscreen leaves through the Exit button, Esc and F11. Origin-strip appearance not captured in the screenshots. |
+| M8 | Sleep and wake | With media paused in a tab, Start → Power → Sleep, then wake the PC. | The window and tabs are intact; nothing auto-plays or reloads; media resumes when you press play. | **Owner PASS**: physical sleep/wake; YouTube stayed paused until the owner pressed Play. |
+| M9 | Display scaling | Move the window between monitors with different scaling (if you have them), or change Windows scaling. | Text and controls stay sharp and reachable; nothing is clipped at the minimum window size. | **Owner PASS** (16:56): owner confirms scaling works; two screenshots show readable browser and video at clearly different sizes. Exact scaling percentages not captured. |
+| M10 | Screen reader | Start Narrator (Ctrl+Win+Enter). Tab through the toolbar, tabs and Shield panel. | Tabs, the address bar and the Shield button state are announced with readable names. | **Owner PASS** by report (16:52 screenshot shows Narrator running over the browser). Exact announcements not transcribed; this does not accept BUG-041's harness attribution. |
+| M11 | Private window | Ctrl+Shift+N, open a site, close the private window. | Private badge and title; afterwards the normal window's History has no entry for that site. | **Partial owner PASS**: visibly private, signed-out window with long playback (16:29). Close-then-History check NOT RUN manually; automated five-backend cleanup passes. |
+| M12 | Ordinary profile (your real profile) | Follow [`PROFILE-BACKUP.md`](PROFILE-BACKUP.md): close every VOID HORIZON window, back up the profile, then launch the production executable with no `--user-data-dir`. | Your saved tabs, bookmarks, history and Shield choices appear unchanged; nothing is lost or reset. A saved blank tab returns as a plain new tab, not "Saved · New tab" (BUG-044). | NOT RUN |
 | M13 | YouTube watch-page ads | Play a longer video signed in and signed out in Private, with Shield enabled. Observe ordinary playback, sponsored content and ads through the play interval. | Supported ads prevented without disrupting normal playback. Record actual opportunities and any regression; no universal claim. | Owner PASS: no ads during long normal/private play; screenshots 16:29:35/46 show private 17:26/28:49 and normal Strict 18:11/27:41. BUG-053 closed. Exact runtime/list versions and ad opportunities unmeasured. |
 
-Backup for M12. It copies; it never moves or deletes your profile:
-
-```powershell
-$vhProfile = Join-Path $env:APPDATA "VOID HORIZON"
-$vhBackup = Join-Path $env:USERPROFILE ("VOID HORIZON profile backup " + (Get-Date -Format "yyyyMMdd-HHmmss"))
-if (Test-Path -LiteralPath $vhProfile) { Copy-Item -LiteralPath $vhProfile -Destination $vhBackup -Recurse }
-```
+Backup for M12: use the step-by-step [`PROFILE-BACKUP.md`](PROFILE-BACKUP.md). It
+copies; it never moves or deletes your profile, and refuses to run while the
+packaged browser is open.
 
 ## C. Owner decisions before any public distribution
 

@@ -7,8 +7,8 @@ Owner manual reports at 16:52–17:10 confirm icon appearances, Narrator, physic
 sleep/wake with paused media, scaling and fullscreen exit controls. A VOID HORIZON
 ZIP download with Ask on completed and is visible in Explorer. See the
 [manual acceptance update](MANUAL-ACCEPTANCE-2026-10-11.md) for partial/remaining
-steps and the clearer [normal-profile backup guide](PROFILE-BACKUP.md). The checklist
-shown open with unsaved edits remains untouched; this separate record preserves them.
+steps and the clearer [normal-profile backup guide](PROFILE-BACKUP.md). Those results
+are now reconciled into [`RC-CHECKLIST.md`](RC-CHECKLIST.md) section B.
 
 Release-verifier follow-up: **175/175 units and 31/31 package checks PASS**. All
 **56 compiled app modules and 12 curated assets** now byte-match current build/source,

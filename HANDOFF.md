@@ -1,5 +1,49 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Claude Code: catch-up review of Codex work; RC checklist reconciled
+
+- Branch `main`, incoming `4505643`, clean; local identity verified
+  (`jass3n1337` / repository-local email). Latest implementation remains `6fb5121`;
+  production package/code `adf5f82`. Docs-only turn. This handoff is included in the
+  ensuing docs commit; its own hash is omitted. No push, no package/profile change.
+- Reviewed every Codex commit since `e70d73b`: early YouTube player-data preload
+  (`youtube-preload.ts`, `youtube-policy.ts`, sync policy handler in `cosmetics.ts`,
+  `SiteExceptions` observers), subframe cosmetics (`frame-cosmetics.ts`, attached in
+  `TabManager` before navigation), labeled package builds, the 56-module/12-asset
+  freshness gate, the rule audit tool and all new docs. No new product defect found;
+  no bug ID allocated; next stays **BUG-055**. Isolation flags, IPC sender/frame
+  validation and the single `webRequest` owner are unchanged.
+- Observations, not defects (no evidence of user impact):
+  - The YouTube preload sends one synchronous IPC on every top-level http(s) page
+    load, not just YouTube; non-player origins get `null`. Cheap today, but a busy
+    main process would delay first script on every site. If timing work resumes,
+    pre-filter in the preload on the fixed origins plus `.localhost` fixtures.
+  - `PROFILE-BACKUP.md` relies on `throw` in a pasted multi-line block to stop
+    `Copy-Item`. If a console runs pasted lines one by one, the guards would not
+    stop later lines (worst case: a backup of a running profile, never a delete).
+    Wrapping guards and copy in one `& { ... }` block would make it paste-proof.
+- **RC checklist reconciled.** Codex left `docs/RC-CHECKLIST.md` untouched because
+  Typedown showed unsaved edits; Git showed no saved change at session start and the
+  owner asked for the update. Section B now carries the recorded owner evidence from
+  `MANUAL-ACCEPTANCE-2026-10-11.md`: **PASS** M1, M7, M8, M9, M10, M13; **partial**
+  M3, M4, M5, M6, M11; **NOT RUN** M2, M12; no FAIL. Nothing promoted beyond the
+  reports/screenshots. Remaining owner steps are listed at the top of section B.
+  The M12 inline backup snippet (no running-process guard) was replaced by a link
+  to `PROFILE-BACKUP.md`. README, RELEASE and the acceptance notes no longer say the
+  checklist is untouched. Typedown was still running; if it still holds the old
+  buffer, reload rather than save over the reconciled file.
+- Verification on Windows 11 / Node 24.19.0 / npm 11.17.0, Git 2.55.0, Python 3.14.7:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS.
+  - `npm run test:unit`: **175/175 PASS** (`claude-catchup-unit.log`).
+  - `npm test *> test-results/claude-catchup-full.log`: exit 0, **590/590**
+    (175 unit + 415 spike/native PASS lines, 0 FAIL/INCONCLUSIVE): the prior 586
+    plus Codex's four freshness units, now run in one full pass on HEAD.
+  - `git diff --check`: PASS. Package, `npm ci`, audit not rerun (no code/dep change).
+- Open: BUG-021 upstream/Blocked; BUG-041 Fixed — awaiting owner acceptance of the
+  harness attribution (Narrator PASS does not settle it). Next **BUG-055**.
+- Next: owner finishes the listed partial/NOT RUN gates (M12 backup/reopen first);
+  record each result individually and log any FAIL under BUG-055.
+
 ## 2026-10-11 — Codex: manual reports and clearer M12 profile backup notes
 
 - Branch `main`, incoming `c7cf204`, clean; local identity verified. Latest

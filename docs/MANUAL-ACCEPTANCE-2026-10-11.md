@@ -5,9 +5,10 @@ Screenshot files were viewed in place, not copied. The exact running executable
 hash is not established by an image; the automated candidate remains the production
 `adf5f82` build in `release/youtube-xhr-2026-10-11`, with its prior verification.
 
-The RC checklist was shown open with unsaved edits in Typedown. It has been left
-untouched in this update to preserve the owner's editing session. Use this record
-alongside [RC-CHECKLIST.md](RC-CHECKLIST.md) until those edits are saved/reconciled.
+The RC checklist was shown open with unsaved edits in Typedown, so Codex left it
+untouched. At the owner's request Claude Code reconciled these results into
+[RC-CHECKLIST.md](RC-CHECKLIST.md) section B later on 2026-10-11; this record keeps
+the per-gate evidence.
 
 | Gate | Current owner evidence | Result |
 | --- | --- | --- |

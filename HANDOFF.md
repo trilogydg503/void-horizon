@@ -1,5 +1,31 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-11 — Claude Code: owner 17:48–17:52 results
+
+- Branch `main`, incoming `5e728a3`, clean. Docs-only; this handoff is in the ensuing
+  docs commit. No code/package/profile change, no new bug ID (next **BUG-056**).
+- Four VOID HORIZON screenshots viewed in place. Checklist now **10 PASS** (M1, M3,
+  M4, M6, M7, M8, M9, M10, M11, M13), **3 partial** (M2, M5, M12), no FAIL.
+  - M5 overwrite **PASS** in VOID HORIZON: 50 MB ZIP 52,445,335 bytes complete, then
+    Windows "already exists… replace it?" from the app's "Save download as" dialog.
+  - M6 PASS by owner report (closing a playing tab stops the sound).
+  - M12: History 112/112, bookmarks and Balanced mode intact after the reopen; the
+    window showed only a New tab. Earlier screenshots today show saved-tab restore
+    working, so ask whether tabs were open at close before suspecting a defect.
+  - M2: owner says a prompt appears on each new build and they click Allow. "Allow"
+    suggests a Windows Defender Firewall prompt rather than SmartScreen, which would
+    mean Chromium opened a listening socket (for example mDNS/discovery). Unconfirmed;
+    if it is the firewall prompt, investigate under BUG-056 what listens and whether
+    it can be disabled. Denying inbound access should not affect normal browsing.
+- Open question for the owner: the 17:52 History shows Dailymotion
+  `video/xblqpye` visited at 17:50, the same video that was playing in the private
+  window at 17:39. A 17:50 timestamp is a new visit after the relaunch, most likely in
+  a normal window; if it was opened in a private window, that is a privacy defect
+  to log at once. Automated five-backend private cleanup still passes.
+- Open: BUG-021 Blocked; BUG-041 and BUG-055 Fixed — awaiting verification.
+- Next: owner answers M2 prompt type, M12 tabs-at-close and the 17:50 entry, then
+  M5 Ask off/ZoneId/claude.ai.
+
 ## 2026-10-11 — Claude Code: owner 17:26–17:45 results; BUG-055 backup guide
 
 - Branch `main`, incoming `6379c74`, clean. Fix commit **`9b67346`** (docs-only

@@ -40,6 +40,17 @@ details are not recorded.
 | M11 | Owner: Ctrl+Shift+N opens a private window and leaves no history (no screenshot possible of the check); 17:39 shows the private badge/title. | Owner PASS by report |
 | M12 | 17:44–17:45 backup created, 22 items; screenshot shows each pasted line ran at its own prompt. | Partial (reopen after backup unreported); BUG-055 logged and guide fixed |
 
+## Follow-up, 17:48–17:52 (recorded by Claude Code)
+
+Four screenshots, all VOID HORIZON, viewed in place and not copied.
+
+| Gate | Owner evidence | Result |
+| --- | --- | --- |
+| M2 | Owner: a Windows prompt appears on each new build or installer and they click Allow. Prompt type/wording not captured. | Partial; identify SmartScreen vs firewall prompt |
+| M5 | 17:48 50 MB ZIP, Ask on, completed 52,445,335/52,445,335 bytes; second download into Downloads showed "Save download as" and "sample-50mb.zip already exists. Do you want to replace it?" | Overwrite PASS; Ask off, ZoneId, claude.ai still NOT RUN |
+| M6 | Owner: closing a tab while audio or video plays stops the sound. | Owner PASS by report |
+| M12 | 17:52 normal reopen: History 112/112 visits, bookmarks present, Shield On (Balanced). One New tab shown. | Partial; confirm whether tabs were open at close |
+
 `router.lan` searching is expected. Use `router.lan/` or `https://router.lan/` to
 request direct navigation; an unavailable local host may show a connection/DNS
 error. It does not silently fall back to HTTP. No address-bar defect is established

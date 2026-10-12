@@ -26,16 +26,21 @@ not need **Run as administrator**, and you can run these commands from any folde
 Copy the entire block below, paste it into PowerShell, and press Enter:
 
 ```powershell
-$vhProfile = Join-Path $env:APPDATA "VOID HORIZON"
-$vhBackup = Join-Path $env:USERPROFILE ("VOID HORIZON profile backup " + (Get-Date -Format "yyyyMMdd-HHmmssfff"))
-
-if (Get-Process -Name "VOID HORIZON" -ErrorAction SilentlyContinue) { throw "Close every VOID HORIZON window, wait for it to exit, then try again." }
-if (-not (Test-Path -LiteralPath $vhProfile -PathType Container)) { throw "The normal profile was not found. Check whether you have only used a test profile." }
-if (Test-Path -LiteralPath $vhBackup) { throw "That backup folder already exists. Run the block again to choose a new timestamp." }
-
-Copy-Item -LiteralPath $vhProfile -Destination $vhBackup -Recurse -ErrorAction Stop
-Write-Host "Backup created at: $vhBackup"
+. {
+  $vhProfile = Join-Path $env:APPDATA "VOID HORIZON"
+  $vhBackup = Join-Path $env:USERPROFILE ("VOID HORIZON profile backup " + (Get-Date -Format "yyyyMMdd-HHmmssfff"))
+  if (Get-Process -Name "VOID HORIZON" -ErrorAction SilentlyContinue) { throw "Close every VOID HORIZON window, wait for it to exit, then try again." }
+  if (-not (Test-Path -LiteralPath $vhProfile -PathType Container)) { throw "The normal profile was not found. Check whether you have only used a test profile." }
+  if (Test-Path -LiteralPath $vhBackup) { throw "That backup folder already exists. Run the block again to choose a new timestamp." }
+  Copy-Item -LiteralPath $vhProfile -Destination $vhBackup -Recurse -ErrorAction Stop
+  Write-Host "Backup created at: $vhBackup"
+}
 ```
+
+The block is wrapped in `. { ... }` on purpose. PowerShell often runs pasted text one
+line at a time; the wrapper makes it wait for the closing `}` and run everything as
+one unit, so a failed check really stops the copy (BUG-055). While pasting you may see
+`>>` at the start of lines; that is PowerShell waiting for the rest of the block.
 
 Wait until PowerShell finishes and prints **Backup created at:** followed by a path.
 If it prints a copy error, the backup may be incomplete; do not count that run as
@@ -61,6 +66,7 @@ is local; these commands do not upload anything.
 
 | Part | Meaning |
 | --- | --- |
+| `. { ... }` | Runs the lines as one unit in your current PowerShell tab, so a failed check stops everything after it and `$vhBackup` is still available for step 3. |
 | `$vhProfile` | Remembers the existing normal-profile folder. It does not change it. |
 | `$vhBackup` | Chooses a new folder inside your Windows user folder. |
 | `Get-Date` | Adds the date/time to the backup name so backups have different names. |

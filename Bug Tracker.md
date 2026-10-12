@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-055**
+**Next free ID: BUG-056**
 
 ## Open bug summary
 
@@ -10,6 +10,40 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
+| BUG-055 | Low | Fixed — awaiting verification | Profile backup guard does not stop the copy when PowerShell runs pasted lines one by one |
+
+## BUG-055 — Profile backup guard does not stop the copy when pasted lines run one by one
+
+- **Severity/status:** Low; Fixed — awaiting verification (documentation defect in
+  owner-facing commands; no browser code involved; no data was lost).
+- **Discovered:** 2026-10-11, Claude Code catch-up review of `4505643`; confirmed by
+  the owner's 17:45 M12 screenshot.
+- **Environment/build:** Windows 11, Windows PowerShell in Windows Terminal;
+  `docs/PROFILE-BACKUP.md` as committed in `4505643`.
+- **Reproduction:** Paste the original step-2 block into PowerShell while the packaged
+  browser is still running.
+- **Expected/actual:** A failed check should stop the whole block. The screenshot shows
+  every pasted line accepted at its own `PS>` prompt, so each statement ran separately.
+  A `throw` from a guard ends only its own line; the following `Copy-Item` still runs,
+  copying a profile Chromium may be writing. In the owner's run all guards passed and
+  the backup completed, so nothing went wrong this time. Never deletes or moves data.
+- **Evidence:** Owner screenshot 17:45 (viewed in place, not copied): separate prompts
+  per line, then `Backup created at: ...profile backup 20261011-174410455`, 22 items.
+- **Affected files/root cause:** `docs/PROFILE-BACKUP.md`. The block relied on the
+  console treating a paste as a single script; Windows PowerShell 5.1's console often
+  runs it line by line, and the blank lines also ended any continuation.
+- **Fix:** Wrap the assignments, guards, copy and message in one dot-sourced `. { ... }`
+  block with no blank lines inside. The console keeps reading (`>>`) until the closing
+  brace and then runs it as one unit, so `throw` stops the copy; dot-sourcing keeps
+  `$vhBackup` in the session for the `Invoke-Item` step. Explained in the doc. The RC
+  checklist's older unguarded M12 snippet was already replaced by a link to this guide.
+- **Verification:** Scratchpad script (not shipped) extracts the doc block and checks
+  PowerShell parsing, wrapper and no blank lines: PASS. With `APPDATA`/`USERPROFILE`
+  pointed at throwaway folders, a missing profile throws and creates nothing: PASS; a
+  fake profile copies a probe file and `$vhBackup` survives: PASS. The owner's actual
+  profile was not touched. Interactive paste in the owner's console: **NOT RUN** —
+  owner should see `>>` continuation lines and a single result on the next backup.
+- **Fixing commit(s):** recorded in the next docs/handoff commit.
 
 ## BUG-054 — Player-policy sync IPC sends the default reply before the validated result
 

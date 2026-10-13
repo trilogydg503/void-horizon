@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-064**
+**Next free ID: BUG-065**
 
 ## Open bug summary
 
@@ -13,6 +13,37 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
 | BUG-063 | Low | Open | Filter-cache reuse hashes corrupt existing files without a size bound |
+| BUG-064 | Medium | Investigating | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
+
+## BUG-064 — Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving
+
+- **Severity/status:** Medium; Investigating.
+- **Discovered:** 2026-10-13, owner screenshots/report of a generated website attachment.
+- **Environment/build:** Owner Windows 11, VOID HORIZON preview; executable hash/build
+  not established from screenshots. Incoming source `97d6b34`, Electron 44.7.0.
+- **Reproduction:** Download a file, select the existing same-name file in Save As,
+  confirm Windows replacement. The owner reports repeated fallback to the download folder.
+  Deterministic fixture holds an existing TEMP target with a native Windows read-sharing
+  handle that denies deletion/writing, then confirms replacement in the dialog stub.
+- **Expected/actual:** Replace when Windows permits it; otherwise report destination save
+  failure and retain bytes for a new explicit save attempt. Current manager instead moves
+  bytes to the default folder, reports Completed and offers only Show in folder. A
+  generated file cannot be redownloaded by Retry, so there is no placement retry.
+- **Evidence:** Owner screenshots show native overwrite prompt then `EPERM`/default-folder
+  notice. No screenshot, document text, filename, private path or account URL copied into
+  the repository. `bug064-native-red.log`: native locked fixture reproduces EPERM and
+  fails the desired Save failed assertion (`completed` actual). Closed-file baseline
+  Save As 17/17 and download-path/consent tests pass; new sharing case was uncovered.
+- **Affected files/root cause:** `src/main/downloads.ts`, shared browser command/state
+  and renderer download controls. Placement rejects Windows refusal, but the manager
+  converts it to default-folder completion and has no retained-file retry lifecycle.
+  The owner's exact lock/readonly/ACL cause is unknown; a fixture lock proves one mechanism,
+  not that every owner target was open. Windows sharing restrictions must remain respected.
+- **Fix:** In progress: explicit Save failed, retained original transfer bytes/marking,
+  owned Save again dialog, cancel/close preservation and no network request on save retry.
+- **Verification:** Baseline typecheck/lint/build and Save As 17/17 PASS; red reproduction
+  established. Final source/package and owner acceptance pending.
+- **Fixing commit(s):** Pending.
 
 ## BUG-063 — Filter-cache reuse hashes corrupt existing files without a size bound
 

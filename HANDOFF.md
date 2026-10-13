@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-13 — Codex: BUG-064 overwrite refusal reproduction milestone
+
+- Incoming `main`/`97d6b34`, clean; local identity/toolchain verified. Owner supplied
+  screenshots of Windows replacement confirmation then EPERM/default-folder completion.
+  No document contents, private filename/path, chat/account URL or screenshot copied.
+- New **BUG-064 Investigating**, next free **BUG-065**. Source reproduction uses
+  `test/fixtures/file-lock.ts`: hidden PowerShell owns a read-sharing handle on a
+  named disposable TEMP fixture; Windows denies replacement. Existing normal-file
+  overwrite still works. The owner's precise permission/lock cause is unknown.
+- Baseline typecheck/lint/build PASS; path/consent tests PASS and Save As **17/17** PASS
+  (`bug064-baseline-*.log`). `npm run test:save-as` with the new regression fails
+  as intended on incoming code: desired save-failed, actual completed after EPERM
+  fallback (`bug064-native-red.log`). The reproduction is included in the ensuing
+  focused test commit, not presented as a green feature gate.
+- Product save-retry implementation remains uncommitted for the next fix milestone;
+  do not interpret this as a clean tree. Focused source draft already passes 18/18
+  after waiting for the actual enabled control between retry clicks; first draft
+  test timed out on a still-disabled renderer button, preserved in the first green log.
+- Next: finish Save failed/retained bytes/Save again ownership, private/late-close and
+  no-redownload regressions; full source/package gates and new labeled candidate. Do
+  not force-remove original files, bypass locks/change ACLs or reload owner playback.
+
 ## 2026-10-13 — Codex: audited download-folder milestone
 
 - Branch `main`, incoming `1a3b813`, clean; no owner edits. Local identity applied/

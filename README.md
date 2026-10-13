@@ -1130,6 +1130,13 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
+2026-10-13 owner overwrite follow-up: the native replacement prompt is visible, but
+the selected save reports `EPERM` and falls back to Downloads (BUG-064). A native
+TEMP-file sharing lock reproduces this despite the existing closed-file overwrite
+tests passing. The exact owner file lock/readonly/ACL state is unconfirmed. A repair
+is in progress to retain bytes as **Save failed** and offer a fresh **Save again**
+without another download; package/manual acceptance of that repair is pending.
+
 2026-10-13 audit and default-folder feature: final `npm test` **626/626 PASS**
 (191 unit + 435 native), exit 0, `test-results/download-folder-full-final.log`.
 Final `npm run typecheck`, `npm run lint` and build PASS. New production/fixture label

@@ -51,7 +51,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   final native source/package gates were rerun after it. No product code changed for
   BUG-057. Logs `bug057-close-control.log/json`, `bug057-source-green.log`,
   `bug056-packaged.log`; first failed report stays `bug057-first-failure.json`.
-- **Fixing commit(s):** None yet.
+- **Fixing commit(s):** `9cb810e` (test-only PID-bound ready-window close/control).
 
 ## BUG-056 — Packaged startup reports disk/GPU cache access denied
 
@@ -124,7 +124,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   production candidate normally. Confirm ordinary reopen and a second launch have
   no cache errors or storage/playback problems. No new backup or cache repair is
   run by the agent; preserve the existing backup/profile.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** Reproduction probe `0d1a445`; production secondary exit and
+  source/package regression `9cb810e`. Owner reopen confirmation remains pending.
 
 ## BUG-055 — Profile backup guard does not stop the copy when pasted lines run one by one
 

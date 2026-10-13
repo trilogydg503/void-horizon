@@ -1,5 +1,63 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-12 — Codex: final startup milestone handoff
+
+- Branch `main`; incoming `a5aca0c`. Probe milestone **`0d1a445`**; latest
+  implementation **`9cb810e`** (`fix: BUG-056 exit secondary before native cache startup`).
+  This handoff/hash record is in the ensuing docs commit, whose own hash is omitted.
+  After it, only the owner's saved **`docs/RC-CHECKLIST.md`** edit remains dirty;
+  its SHA-256 is unchanged from startup. Nothing pushed or discarded.
+- Delivered: secondary startup exits before native GPU-cache collision after lock
+  forwarding. Normal windows, beforeunload, persistent stores, private disposal and
+  media behavior remain in their existing paths. Bounded fixture output and real
+  server storage/blocking checks cover cold/immediate/reused/overlapping/simultaneous
+  starts and dormant restore. BUG-057 repairs the new probe's ready-window close.
+- Candidate: **`release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`**.
+  Keep the whole production folder; `...-fixture` is test-only. Older folders remain.
+  Product runtime/dependencies/lockfile/profile schemas unchanged. No cache repair,
+  profile migration, GPU disabling, Windows settings or owner's playback action.
+- Exact automated verification on Windows 11 / Node 24.19.0 / Electron 44.7.0:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: final **PASS**.
+  - `npm test *> test-results/bug056-full.log`: **PASS**, exit 0, **600/600**
+    (178 unit + 87 spike/0 INCONCLUSIVE + 335 native). This full pass preceded the
+    final test-only BUG-057 close repair; no product module changed afterward.
+  - `node out/test/startup-cache/close-control.js`: final **2/2 PASS**,
+    `bug057-close-control.log/json` (early taskkill status 0 leaves process running;
+    PID/title-bound helper waits for a fresh delayed hidden window and closes normally).
+  - `npm run test:startup-cache *> test-results/bug057-source-green.log`: final
+    **7/7 PASS**, zero cache errors, complete output after close repair.
+  - `node scripts/package-windows.mjs --build-label=startup-cache-2026-10-12` and
+    `node scripts/package-windows.mjs --fixture --build-label=startup-cache-2026-10-12`:
+    **PASS**, new folders, no overwrite (`bug056-package-build.log`, `bug056-fixture-build.log`).
+  - `npm run test:packaged -- --build-label=startup-cache-2026-10-12 *> test-results/bug056-packaged.log`:
+    **38/38 PASS**, all 56 app modules + 12 assets match current build; actual primary/
+    secondary startup/storage, cookies, media, NTFS downloads and private cleanup.
+  - `npm audit --json *> test-results/bug056-audit.json`: **0 advisories/157 packages**.
+  - All five new Python patches rerun **0 changes**, `git diff --check` **PASS**.
+  - Sandbox process-spawn EPERM: same commands with subprocess approval PASS;
+    application sandbox/TLS/ACL unchanged. Original red runs preserved; old package
+    fails the desired cache regression. Failed first final-probe close retained under
+    `bug057-first-failure.json`, not accepted as PASS. Control-draft assumptions were
+    corrected before verification; no owner process was terminated.
+- Manual NOT REPEATED: owner profile/cookies/logins, actual Windows prompt/Save As,
+  physical devices/sleep/DPI/Narrator; prior owner evidence remains historical.
+  Clean install and performance/Brave comparison NOT REPEATED (no dependencies changed).
+- Bugs: **BUG-056 Fixed — awaiting verification** of the original owner reopen;
+  reproduced overlap mechanism is automated source/package verified. **BUG-057
+  Verified/Closed**, fixture defect. **BUG-021 Blocked**, **BUG-041 Fixed — awaiting
+  owner attribution acceptance**. Next free **BUG-058**.
+- Documentation differences: README's stale YouTube "acceptance pending" bullet
+  corrected and latest executable link updated. The incoming checklist edit restores
+  older 17:52 M12/586 evidence; it is deliberately untouched. Later 21:47 M12/590
+  evidence stays in README/manual acceptance/HANDOFF; reconcile that owner edit when
+  its intent is known. New candidate evidence is recorded separately here and in RELEASE.
+- Next concrete task: at a convenient playback stop, close the old browser and launch
+  the production candidate above normally, then launch it once more. Acceptance:
+  no cache errors, retained saved state, no unexpected reload/audio interruption.
+  Do not repeat the already completed backup. A primary-only cache recurrence needs
+  scoped owner-supplied error/path evidence; never wipe storage. Then finish M2 prompt
+  type and M5 Ask off/ZoneId/claude.ai; these remain release gates. No daily-driver claim.
+
 ## 2026-10-12 — Codex: BUG-056 source/package fix and BUG-057 probe repair milestone
 
 - Branch `main`; reproduction/probe commit **`0d1a445`**. Source fix is in the

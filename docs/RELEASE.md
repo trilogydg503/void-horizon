@@ -13,6 +13,7 @@ match the current build. Both new labeled folders are built side by side; older 
 are unchanged. Native folder picker answers are stubbed in automation; its presentation
 and the remaining owner release checks stay pending. [Audit](AUDIT-2026-10-12.md).
 The previous startup candidate and its evidence follow below.
+Implementation commits: `3ddad57` (audit recovery), `7831693` (default folder).
 
 2026-10-12 candidate: `release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
 BUG-056's reproduced secondary startup cache collision is fixed: only a lock-losing,

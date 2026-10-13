@@ -104,7 +104,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Verification:** Focused source 10/10 PASS, exit 0; expanded folder suite source/ASAR
   **11/11 each**, full source **626/626**, package **49/49** PASS, exit 0. No production
   code changed to address this harness defect.
-- **Fixing commit(s):** Included in the ensuing default-folder implementation commit.
+- **Fixing commit(s):** `7831693` (default-folder implementation and shared native harness).
 
 ## BUG-059 — HTTPS suite asserts subframe resources before they are guaranteed to arrive
 

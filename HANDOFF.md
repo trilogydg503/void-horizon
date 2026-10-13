@@ -3,9 +3,11 @@
 ## 2026-10-13 — Codex: audited download-folder milestone
 
 - Branch `main`, incoming `1a3b813`, clean; no owner edits. Local identity applied/
-  verified. Audit implementation **`3ddad57`** fixes BUG-060/061. Folder implementation
-  is in the ensuing focused commit; a final docs commit records its hash. Nothing
-  pushed/reset/discarded/published. Only this session's intended changes are present.
+  verified. Audit implementation **`3ddad57`** fixes BUG-060/061. Latest implementation
+  **`7831693`** (`feat: choose and persist the default download folder`). Working tree
+  was clean immediately after that commit; this final hash/handoff update is in the
+  ensuing docs commit, whose own hash is deliberately omitted. Recheck Git at startup.
+  Nothing pushed/reset/discarded/published; no unrelated user edits left behind.
 - Delivered **Downloads → Change folder… / Reset to default**. Paths come from an
   owner-bound native directory dialog and are validated in main; IPC carries no path.
   Normal schema-6 preferences apply before first transfer. Older schemas load unchanged

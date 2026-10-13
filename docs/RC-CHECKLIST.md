@@ -25,7 +25,9 @@ uses Windows Downloads/VOID HORIZON. Keep existing M5 Ask-off/ZoneId/claude.ai c
 Schema 6 is backed up on migration; old binaries use defaults and leave newer choices
 readonly, so use this candidate after changing preferences.
 
-**General release acceptance remains blocked by incomplete manual gates.**
+**General release acceptance remains blocked by incomplete manual gates.** The
+following owner-result recap refers to the previous candidate; the dated folder-build
+update above and current package fields below govern the latest automated evidence.
 Owner results to 21:47 are reconciled into section B: **11 PASS** (M1, M3, M4, M6,
 M7, M8, M9, M10, M11, M12, M13) and **2 partial** (M2, M5). 2026-10-12: the current
 candidate is **`startup-cache-2026-10-12`** (BUG-056 secondary-startup fix, package
@@ -43,17 +45,17 @@ Native picker answers remain stubbed. Earlier audit: [`AUDIT-2026-10-11.md`](AUD
 | Field | Value |
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
-| Product source fixes | `adf5f82` (native YouTube JSON-XHR); retains `f95a159` (early player data), `2a12004` (frame CSS) and preceding download/library/history fixes |
+| Product source fixes | `7831693` (default folder); `3ddad57` (BUG-060/061 audit repairs); retains earlier YouTube/download/library/startup fixes |
 | Owner acceptance milestone | `51fc1b3` (BUG-053 normal/private long-play closure); supplied executable hash not independently established |
-| Current package gate | `6fb5121`: complete application freshness, 56 compiled modules and 12 curated assets |
+| Current package gate | 49/49 PASS, complete application freshness: 57 compiled modules and 12 curated assets; `download-folder-packaged.log` |
 | Earlier download verification milestone | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); regressions retained and rerun in this candidate |
 | Privacy verification milestone | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); retained and rerun in current companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
-| Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |
-| Package | `release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder); built from `9cb810e`, package gate 38/38 |
+| Built | 2026-10-12/13 continuation, Windows 11, Node 24.19.0 / npm 11.17.0 |
+| Package | `release\download-folder-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder); source `7831693`, package gate 49/49 |
 | Previous candidates | `release\youtube-xhr-2026-10-11\` (owner M1–M13 runs above), `release\rc-b4ee3bf\` (owner run found BUG-046/047), `release\rc-6100a81\` (BUG-044/045), `release\phase4a-final-d191e37\`; preserved |
 
-Current production package built and verified by Codex on 2026-10-11. Launch the
+Current production package built and verified by Codex in the 2026-10-12/13 continuation. Launch the
 production executable above, after closing the previous browser. Folders named
 `fixture` or ending in `-fixture` are automated test companions. Download page-generated
 files again from the ChatGPT/claude.ai page; their old blob rows cannot be retried.

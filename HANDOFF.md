@@ -1,5 +1,57 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-12 — Claude Code: catch-up, M2 firewall prompt identified, BUG-058/059
+
+- Branch `main`; incoming `22a064d`, clean. Implementation commit **`a86402d`**
+  (`fix: BUG-058 loopback-only test fixtures and BUG-059 HTTPS wait`). This handoff
+  and the tracker hash record are in the ensuing docs commit; its own hash is omitted.
+  Nothing pushed. Local identity verified (`jass3n1337` / repository-local email).
+  Toolchain: Node 24.19.0, npm 11.17.0, Git 2.55.0.windows.3, Python 3.14.7.
+- **Discrepancy:** the previous handoff said the owner's uncommitted
+  `docs/RC-CHECKLIST.md` edit stayed dirty. At startup the file was byte-identical to
+  HEAD (blob `147d10a`), rewritten 21:46, two minutes after `22a064d`; no stash. Who
+  restored it is unknown; the edit (older 17:52 M12/586 evidence) is gone. With no
+  pending owner edit, the checklist now names the current candidate
+  `startup-cache-2026-10-12`, BUG-056 Fixed — awaiting, and 606/606.
+- Baseline before changes: typecheck/lint/build PASS; full `npm test` **600/600**
+  (`claude-2026-10-12-full.log`), matching Codex.
+- **M2 answered (read-only firewall listing):** 12 inbound Allow rules (TCP+UDP,
+  Public) for `electron.exe`, `release\0.0.1`, `release\fixture`, `rc-b4ee3bf` and three
+  `-fixture` packages; none for the production builds the owner browses with. The
+  prompt is the Windows Defender Firewall prompt, raised by fixtures binding `::`.
+- **BUG-058 (Medium, Fixed — awaiting verification):** `test/fixtures/loopback.ts`
+  serves `127.0.0.1` + same port on `::1`. A first IPv4-only attempt (never committed)
+  failed `test:private` deterministically: measured in Electron, Chromium tries `::1`
+  first and adds ~300 ms per connection on fallback. The TLS fixture keeps its original
+  `127.0.0.1`-only bind (it never bound a wildcard): with `::1` the HTTPS suite stalled
+  in 3 of ~20 runs vs 0/10 IPv4-only; cause not isolated (Node TLS client 900/900 and a
+  Chromium stress had no losses through the handoff). Regressions: static listener
+  scan + helper unit, endpoint classifier unit, `test:sockets` in `npm test`.
+- **Product socket evidence (not a defect):** idle browser 0 endpoints. A
+  permissionless `RTCPeerConnection` page: 2 ephemeral UDP binds on `0.0.0.0`/`::`
+  plus, in 1 of 3 snapshots, the mDNS responder on UDP 5353; no TCP listener; page sees
+  only an mDNS-named candidate. Chromium default (as Chrome/Brave). Documented in README
+  Troubleshooting / ARCHITECTURE. A WebRTC IP-handling setting is an **owner decision**,
+  not implemented. `npm run probe:sockets` (not in `npm test`: may prompt on a new exe).
+- **BUG-059 (Low, Verified/Closed):** HTTPS `basic()` asserted `frame-ok.png` arrival
+  order; now waits for all six resources, then named asserts. 10/10 A/B runs PASS.
+- Verification on final tree: typecheck/lint/build PASS; full `npm test`
+  **606/606 PASS** (182 unit + 424 native, 0 FAIL/INCONCLUSIVE; `bug058-full.log`);
+  `npm run probe:sockets` 3/3; both patch scripts replay 0 changes; `git diff --check`
+  PASS. **NOT RUN:** freshly labeled fixture package + `test:packaged` (existing fixture
+  packages still hold the old bind), clean install, audit (no dependency change).
+- Safety: firewall rules only read, never changed. Tests used fresh TEMP profiles; no
+  owner profile, process or playback touched. Scratch diagnostics stayed in the session
+  scratchpad; temporary `out/` instrumentation was removed by the rebuild.
+- Open: BUG-021 Blocked; BUG-041, BUG-056, BUG-058 Fixed — awaiting verification.
+  Next free **BUG-060**.
+- Next concrete task: owner launches `release\startup-cache-2026-10-12` production
+  normally, then again (BUG-056; M2: expect no prompt; Cancel is safe if one appears
+  on a WebRTC page), then M5 Ask off/ZoneId/claude.ai. Optional owner cleanup of the
+  12 firewall rules (README Troubleshooting, needs admin approval). At the next real
+  candidate build, build the labeled fixture companion and run `test:packaged` to
+  close BUG-058's package side; confirm no firewall prompt appears during it.
+
 ## 2026-10-12 — Codex: final startup milestone handoff
 
 - Branch `main`; incoming `a5aca0c`. Probe milestone **`0d1a445`**; latest

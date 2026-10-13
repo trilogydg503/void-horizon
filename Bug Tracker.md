@@ -44,7 +44,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   failure in 16 runs. With the final IPv4-only TLS fixture: `npm run test:https` 14/14
   in 10 of 10 A/B runs and in the final full `npm test` (606/606). Patch replays 0 changes.
   Logs: ignored `bug059-ab-*.log`, `bug059-diag-*.log`, `bug058-full.log`.
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `a86402d` (loopback fixtures, listener gates; shared with BUG-058/059).
 
 ## BUG-058 — Test fixtures listen on all interfaces and raise Windows Firewall prompts
 
@@ -105,7 +105,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   labeled fixture package/`test:packaged` (`frame-cosmetics.ts` is packaged test code;
   the existing fixture packages still contain the old wildcard bind), and the owner's
   observation of no prompt. The agent only read firewall rules; none was changed or removed.
-- **Fixing commit(s):** recorded in the following docs commit.
+- **Fixing commit(s):** `a86402d` (loopback fixtures, listener gates; shared with BUG-058/059).
 
 ## BUG-057 — Startup probe can time out closing its dormant window
 

@@ -9,6 +9,7 @@ import { BookmarkImporter } from '../../src/main/bookmark-import';
 import { BookmarkStore } from '../../src/main/bookmarks';
 import { HistoryStore } from '../../src/main/history';
 import { BrowserShell } from '../../src/main/browser-shell';
+import { downloadFolderChecks } from '../download-folder/checks';
 import { applyThirdPartyCookiePolicy } from '../../src/main/cookie-policy';
 import { applyAppHardening } from '../../src/main/hardening';
 import { createNormalProfile, createPrivateProfile } from '../../src/main/profiles';
@@ -241,6 +242,9 @@ async function run(): Promise<void> {
     assert.deepEqual(cookies.cookies('packaged-private', '/pixel'), ['']);
     await verifyPrivateStorage(ROOT, shell, privateShell, fixture, pass);
     pass('packaged private session honors cookie blocking and clears cookies on disposal');
+    stage = 'packaged default download folder';
+    const folderResults = await downloadFolderChecks(ROOT, path.join(DATA, 'folder-checks'), initialized.shield, initialized.status, DATA);
+    for (const label of folderResults) pass(`ASAR folder: ${label}`);
     shell.window.close(); await wait(() => shell.window.isDestroyed());
   } finally { await playerFixture.stop(); await fixture.stop(); await cookies.stop(); server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
   fs.writeFileSync(path.join(DATA, 'native-results.json'), JSON.stringify({ results, passed: results.length, defaultProfile, versions: process.versions }, null, 2));

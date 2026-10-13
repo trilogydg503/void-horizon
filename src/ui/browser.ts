@@ -266,6 +266,8 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
+element('download-folder-change').addEventListener('click', () => { void command({ action: 'download-folder-choose' }); });
+element('download-folder-reset').addEventListener('click', () => { void command({ action: 'download-folder-reset' }); });
 element('inspector-toggle').addEventListener('click', () => { void command({ action: 'inspector-open', open: !current?.inspector.open }); });
 element('inspector-pause').addEventListener('click', () => { void command({ action: 'inspector-pause', paused: !current?.inspector.paused }); });
 element('inspector-clear').addEventListener('click', () => { void command({ action: 'inspector-clear' }); });
@@ -280,7 +282,13 @@ function renderDownloads(state: BrowserState): void {
   element('downloads').textContent = running ? `Downloads · ${running}` : 'Downloads';
   const panel = element('downloads-panel');
   panel.hidden = !state.downloadsPanelOpen;
-  element('download-folder').textContent = `${state.downloadAsk ? 'Default folder' : 'Saved to'}: ${state.downloadFolder}`;
+  element('download-folder').textContent = `Default folder: ${state.downloadFolder}`;
+  element<HTMLButtonElement>('download-folder-change').disabled = state.downloadFolderState.busy;
+  element<HTMLButtonElement>('download-folder-reset').disabled = state.downloadFolderState.busy || !state.downloadFolderState.custom;
+  element('download-folder-note').textContent = [state.downloadFolderState.notice,
+    state.profile === 'private' ? 'Folder choices last for this private window only; saved files remain.'
+      : state.preferences.saved ? 'Folder choice is saved for this profile.' : 'Folder choice applies for this run; not saved.',
+    state.preferences.notice].filter(Boolean).join(' ');
   element<HTMLInputElement>('download-ask').checked = state.downloadAsk;
   element('download-ask-note').textContent = state.downloadAsk
     ? `Windows asks where to save each new download and before replacing a file. The transfer continues meanwhile; cancelling keeps nothing. ${state.preferences.saved ? 'Saved for this profile.' : 'Applies for this run; not saved.'}`

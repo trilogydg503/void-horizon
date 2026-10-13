@@ -1,5 +1,75 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-13 — Codex: audited download-folder milestone
+
+- Branch `main`, incoming `1a3b813`, clean; no owner edits. Local identity applied/
+  verified. Audit implementation **`3ddad57`** fixes BUG-060/061. Folder implementation
+  is in the ensuing focused commit; a final docs commit records its hash. Nothing
+  pushed/reset/discarded/published. Only this session's intended changes are present.
+- Delivered **Downloads → Change folder… / Reset to default**. Paths come from an
+  owner-bound native directory dialog and are validated in main; IPC carries no path.
+  Normal schema-6 preferences apply before first transfer. Older schemas load unchanged
+  and are backed up at first save; 512 KiB read/write cap includes path/Unicode overhead.
+  Older binaries leave schema 6 readonly and use defaults; use the new candidate.
+  Private choices are independent/unsaved, avoid recent documents and clear on disposal.
+  Existing files/active transfers/Save As staging/fallback keep original destinations.
+  Invalid/unavailable custom folders fail visibly without recreation or silent fallback;
+  Reset restores Windows Downloads/VOID HORIZON. No page reload or media control action.
+- Key files: `download-folder.ts`, `downloads.ts`, `preferences.ts`, `main.ts`,
+  `browser-shell.ts`, shared command/state parser, UI `browser.ts`/`index.html`.
+  Shared `test/download-folder/checks.ts` runs actual source/ASAR transfers, NTFS marking,
+  picker ordering, normal restart, failed saves, private disposal, late answers,
+  minimum geometry and audio continuity. Five folder units include junction refusal.
+- Candidate **`release\download-folder-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`**;
+  keep the whole folder. The `-fixture` folder is test-only; older outputs preserved.
+  Executable SHA-256 `1CF0C058D6B57E5608F2393596A346A6439E8FC5F0C1BD170BFDA49990A50452`.
+- Windows automated verification, Node 24.19.0 / Electron 44.7.0:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: PASS, exit 0. Final lint
+    also passes with the cache probe (`download-folder-lint-with-probe-final.log`).
+  - `npm test *> test-results/download-folder-full-final.log`: **626/626 PASS**,
+    **exit 0**, explicit `download-folder-full-final-exit.txt`: 191 units + 435 native,
+    including 87 spike/0 INCONCLUSIVE and folder **11/11**. Retained media/private/
+    unsaved/HTTPS/permissions/storage/restore/launcher/startup/socket/accessibility gates.
+  - First expanded full run stopped on scheduled test's stale schema-5 assertion;
+    it now requires schema 6 and the complete repeat passes. First new harness read
+    a destroyed private-window ID/closed UI view (BUG-062), corrected by capture-before-
+    close and repeated-cleanup guard; focused 10/10, expanded source/ASAR 11/11 PASS.
+    Failed/red logs remain ignored and are not accepted as PASS.
+  - `node scripts/package-windows.mjs --build-label=download-folder-2026-10-12`, then
+    the same command with `--fixture`: PASS, no overwrite; `download-folder-{package,
+    fixture}-build.log`.
+  - `npm run test:packaged -- --build-label=download-folder-2026-10-12`: **49/49 PASS**,
+    **exit 0** recorded in `download-folder-packaged-exit.txt`; all **57 app modules +
+    12 assets** byte-match source/build. Actual production restart/storage/cookies and
+    ASAR native folder/media/player/NTFS/private cleanup pass. No fixture in production.
+  - Audit red controls 4/4 fail on incoming modules; recovery/retention 9/9, library
+    7/7 and updates 5/5 PASS before feature; final source/package retain fixes.
+  - `npm audit --json`: **0 advisories/157 packages**, exit 0. Runtime/production/
+    packaging pins current per outdated query; newer dev compiler/types/lint patch
+    recorded in audit, no dependency/lockfile changes. Clean install/bench NOT REPEATED.
+  - All six new Python patches replay 0 changes; `git diff --check` PASS. UI-only
+    minimum-size capture inspected: new controls readable/reachable.
+- [Full audit](docs/AUDIT-2026-10-12.md): security/IPC/profile/Shield/download/storage/
+  lifecycle/dependency/package review. BUG-060/061 Verified/Closed (`3ddad57`), BUG-062
+  closed harness defect. New **BUG-063 Open, Low**: cache update/reuse hashes oversized
+  existing list files before checking size. `node tools/audit-cache-reuse.mjs` reproduces
+  **16 MiB + 1** synchronous read then correct replacement, on a guarded new TEMP cache;
+  ignored `audit-cache-reuse.json`. Not an established remote exploit/OOM/audio failure.
+- Existing open: BUG-021 Blocked, BUG-041/056/058 Fixed — awaiting verification;
+  BUG-063 Open. **Next free BUG-064**. BUG-058 new companion side passes; owner no-prompt
+  acceptance and original BUG-056 owner reopen remain pending.
+- Safety: new TEMP profiles/downloads and loopback fixtures only. No owner profile,
+  Downloads folder, running process/playback, firewall/settings, credentials or other
+  app sources touched. Real new folder-picker appearance/selection **NOT RUN** (answers
+  stubbed); original manual M2/M5 and new owner acceptance remain. No daily-driver claim.
+- Next concrete task: BUG-063 regular-file/16 MiB bound before reuse hashing; red/green
+  observer controls must prove oversized/link contents are never read while correct
+  incoming bytes replace corruption atomically. Rerun update/restart/rollback/media and
+  typecheck/lint/build; rebuild/verify a new candidate if app code changes. Manual next:
+  at a convenient playback stop, close old build, launch new production, Ctrl+J → Change
+  folder, choose a harmless local folder, download a small file, then Reset and confirm
+  the next file uses Windows Downloads/VOID HORIZON. Retain BUG-056/M2/M5 checks.
+
 ## 2026-10-12 — Codex: audit recovery milestone
 
 - Incoming `main`/`1a3b813`, clean; no owner edits. Local Git identity applied/verified.

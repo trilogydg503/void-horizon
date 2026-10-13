@@ -3,6 +3,17 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
+2026-10-13 current candidate:
+`release\download-folder-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+Default download folder Change/Reset, schema-6 normal persistence, independent private
+choices and in-flight destination preservation are included. Audit BUG-060/061 fixes
+are retained; BUG-063 remains open for cache-reuse resource bounds. Source **626/626**,
+packaged **49/49**, typecheck/lint/build PASS, exit 0. All **57 app modules + 12 assets**
+match the current build. Both new labeled folders are built side by side; older outputs
+are unchanged. Native folder picker answers are stubbed in automation; its presentation
+and the remaining owner release checks stay pending. [Audit](AUDIT-2026-10-12.md).
+The previous startup candidate and its evidence follow below.
+
 2026-10-12 candidate: `release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
 BUG-056's reproduced secondary startup cache collision is fixed: only a lock-losing,
 windowless process exits immediately after forwarding. Source full **600/600 PASS**;

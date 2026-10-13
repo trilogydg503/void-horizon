@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-062**
+**Next free ID: BUG-064**
 
 ## Open bug summary
 
@@ -12,6 +12,32 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
+| BUG-063 | Low | Open | Filter-cache reuse hashes corrupt existing files without a size bound |
+
+## BUG-063 — Filter-cache reuse hashes corrupt existing files without a size bound
+
+- **Severity/status:** Low; Open (cache corruption/resource-bound reliability defect).
+- **Discovered:** 2026-10-12, continued source audit; recorded in the 2026-10-13 continuation.
+- **Environment/build:** Windows 11, Node 24.19.0, Electron 44.7.0; `3ddad57` plus folder feature.
+- **Reproduction:** Place an oversized synthetic file under the SHA-256 filename of an
+  incoming approved list, then call `FilterCache.storeList()` with that bounded new list.
+- **Expected/actual:** Check existing cache-file type/size before reading it for reuse.
+  Instead main synchronously reads/hashes the entire corrupt file before replacing it.
+  Production downloads and startup list reads are bounded; this separate update/reuse
+  path remains unbounded. No remote exploit, actual OOM or owner audio dropout is claimed.
+- **Evidence:** `node tools/audit-cache-reuse.mjs` on compiled source: cache limit
+  16,777,216 bytes; corrupt existing file read 16,777,217 bytes synchronously, then replaced
+  by the correct 57-byte fixture list. `test-results/audit-cache-reuse.json`; guarded new
+  TEMP cache only, no owner profile or list update request.
+- **Affected files/root cause:** `src/main/shield/filter-cache.ts`, `storeList()` reuse
+  hash calls `readFileSync()` before metadata validation. Different path from BUG-061's
+  current/previous manifest reads, which are now bounded.
+- **Fix:** Pending. Validate regular-file type and 16 MiB size before reuse hashing;
+  replace corrupt cache bytes atomically without reading oversized data or following links.
+- **Verification:** Reproduction established. Acceptance: cached oversized/link paths are
+  never read, correct incoming bytes replace the corrupt cache, update/restart/rollback
+  and active-media checks still pass. No claim of a completed fix.
+- **Fixing commit(s):** None.
 
 ## BUG-060 — Failed Clear history deletion never retries at normal shutdown
 
@@ -31,9 +57,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   copies at flush/close or the next history write, then save only new visits. Explain
   that persistent failure may restore old visits at restart. Newer schemas stay untouched.
 - **Verification:** Three failing controls now pass; recovery/retention units 9/9,
-  native library 7/7, updates 5/5, typecheck/lint/build PASS. Full final suite follows
-  the download-folder feature. Logs `audit-recovery-{green,library,updates}.log`.
-- **Fixing commit(s):** Pending verified implementation commit.
+  native library 7/7, updates 5/5, typecheck/lint/build PASS. Final source **626/626** and
+  new package **49/49** PASS, exit 0. Logs `audit-recovery-{green,library,updates}.log`
+  and `download-folder-{full-final,packaged}.log`.
+- **Fixing commit(s):** `3ddad57` (shared audit recovery milestone with BUG-061).
 
 ## BUG-061 — Filter-cache manifest reads are unbounded at startup
 
@@ -54,8 +81,30 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   apply the check to current/previous/rollback reads. Existing recovery preserves Shield.
 - **Verification:** Incoming oversized-manifest control fails, fixed control verifies
   neither manifest is read and rollback is refused. Recovery/retention units 9/9,
-  real update/restart/rollback 5/5, typecheck/lint/build PASS; same logs as BUG-060.
-- **Fixing commit(s):** Pending verified implementation commit.
+  real update/restart/rollback 5/5, typecheck/lint/build PASS; final source **626/626**,
+  package **49/49** PASS, exit 0; same logs as BUG-060.
+- **Fixing commit(s):** `3ddad57` (shared audit recovery milestone with BUG-060).
+
+## BUG-062 — New download-folder harness reads destroyed native window state
+
+- **Severity/status:** Low; Verified/Closed (development test-harness defect, no product
+  defect attributed).
+- **Discovered:** 2026-10-12 while testing the new default-folder feature.
+- **Environment/build:** Windows 11, Electron 44.7.0, uncommitted folder-check harness.
+- **Reproduction:** First `npm run test:download-folder`: close/dispose a private window,
+  then query its native `.id`; final cleanup also attempts to read a destroyed UI view.
+- **Expected/actual:** Inspect captured owner IDs and skip already completed closure.
+  Harness throws `Object has been destroyed` after seven passing feature checks, then
+  a secondary cleanup error. Application/private teardown itself completed.
+- **Evidence:** Ignored `download-folder-native.log` retained; corrected focused
+  `download-folder-native-green.log` passes 10/10, exit 0, before the extra failed-save case.
+- **Affected files/root cause:** `test/download-folder/checks.ts`; ID captured after
+  native destruction, cleanup called twice without an already-closed guard.
+- **Fix:** Capture owner ID before closing; skip shells already closed and awaited.
+- **Verification:** Focused source 10/10 PASS, exit 0; expanded folder suite source/ASAR
+  **11/11 each**, full source **626/626**, package **49/49** PASS, exit 0. No production
+  code changed to address this harness defect.
+- **Fixing commit(s):** Included in the ensuing default-folder implementation commit.
 
 ## BUG-059 — HTTPS suite asserts subframe resources before they are guaranteed to arrive
 
@@ -94,8 +143,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 - **Severity/status:** Medium; Fixed — awaiting verification. Test-harness defect with
   a security side effect on the owner's machine (standing firewall rules). Source
-  verified; remaining: a freshly labeled fixture package run, and the owner's next
-  new build showing no firewall prompt. The browser itself opens no socket when idle.
+  verified; 2026-10-13 fresh `download-folder-2026-10-12` production/fixture package
+  gate passes 49/49 with the loopback repairs. Remaining: the owner's next new build
+  showing no firewall prompt; automation does not establish prompt appearance.
+  The browser itself opens no socket when idle.
 - **Discovered:** 2026-10-12 (Claude Code) while answering RC gate M2 ("a prompt
   appears on each new build and I click Allow").
 - **Environment/build:** Windows 11 Pro 10.0.26300, Node 24.19.0, Electron 44.7.0;

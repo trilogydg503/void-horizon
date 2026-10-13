@@ -4,6 +4,37 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Default download folder and audit recovery (Codex, 2026-10-12/13)
+
+Downloads now expose native **Change folder…** and **Reset to default**. Privileged
+commands carry no path; main requires an open owned Downloads panel, obtains the
+path from an owner-bound [Electron directory dialog](https://www.electronjs.org/docs/latest/api/dialog#dialogshowopendialogwindow-options),
+then validates an existing writable drive-letter directory. UNC/device paths,
+files and directory links are refused. Each transfer captures its original folder;
+changing the preference never moves running files or changes their Save As fallback.
+The picker and Save As serialize per owner; destruction invalidates late answers.
+
+Schema 6 adds `downloadFolder: string | null`; `null` uses Windows Downloads/VOID HORIZON.
+Schemas 1–5 load unchanged and are backed up before the first schema-6 write. The
+512 KiB reader/writer cap includes folder/Unicode overhead, enforced before writes.
+Normal startup applies the saved folder before any transfer. Valid unavailable paths
+stay saved and fail visibly, without silently falling back or recreating the selected
+folder. Private windows have independent unsaved choices, suppress recent-document
+records and clear path/choice state on disposal; completed files remain on disk.
+
+Audit fixes `3ddad57`: BUG-060 preserves pending confirmed history deletion and retries
+all saved/corrupt copies before saving later visits. BUG-061 bounds regular UTF-8 filter
+manifests at 64 KiB before reading; current/previous/rollback recovery preserves Shield.
+BUG-063 is a separate open bound on existing cached-list reuse during updates, reproduced
+by `tools/audit-cache-reuse.mjs`. It is not a demonstrated network exploit or playback failure.
+
+The shared source/ASAR `test/download-folder/checks.ts` verifies actual bytes, NTFS
+marking, file preservation, in-flight destinations, Save As ordering, migration/reopen,
+failed saves, private disposal, late answers, minimum geometry and media continuity.
+Picker answers are stubbed; actual native picker appearance remains NOT RUN. The
+production archive still includes no fixture/test bridge. Dated audit and final gate
+results are in [AUDIT-2026-10-12.md](AUDIT-2026-10-12.md) and HANDOFF.
+
 ## Listening sockets and WebRTC (Claude Code, 2026-10-12, BUG-058)
 
 Measured with `test/sockets/run.ts` on the production source entry (Electron 44.7.0,

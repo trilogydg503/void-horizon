@@ -22,6 +22,8 @@ tracker blocking (**Horizon Shield**).
 > behavior, with a trusted origin strip during page fullscreen.
 > Bookmark HTML import now previews a selected local export before merging and saving.
 > Downloads can optionally ask where to save each file (native Windows Save As).
+> **Downloads → Change folder…** selects the default folder for future downloads;
+> **Reset to default** restores `Downloads\VOID HORIZON`.
 > Panels now keep keyboard focus reachable, with contrast-theme and reduced-motion styles.
 > Shield now offers opt-in, redacted request capture with pause/clear and a 200-entry memory limit.
 > `npm run bench` records local startup, memory, tab and Shield-overhead measurements
@@ -38,6 +40,14 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
+2026-10-13 audit/download-folder milestone: **Downloads → Change folder…** and
+**Reset to default** are implemented, with normal-profile persistence and independent
+private choices. Source **626/626** and fresh Windows package **49/49** PASS, exit 0;
+typecheck/lint/build PASS. BUG-060 history-deletion recovery and BUG-061 manifest bounds
+are fixed in `3ddad57`; BUG-063 cache-reuse bounds remain an open follow-up. The new
+folder-picker answers are automated stubs; its native presentation still needs a manual
+check. [Audit](docs/AUDIT-2026-10-12.md). Runtime and dependency pins are unchanged.
+
 2026-10-12 startup follow-up: BUG-056's disk/GPU cache collision reproduces in
 lock-losing secondary launches. Those windowless processes now exit immediately
 after forwarding; primary windows retain normal shutdown and storage cleanup.
@@ -46,7 +56,7 @@ launches, persistent fixture cookie/local storage and first-request blocking.
 [Evidence and commands](docs/STARTUP-CACHE.md). The original owner-profile reopen
 still needs confirmation; no profile repair or cache wipe is performed.
 
-2026-10-11 latest full verification (Claude catch-up): typecheck/lint/build PASS, **590/590 source checks**
+Historical 2026-10-11 full verification (Claude catch-up): typecheck/lint/build PASS, **590/590 source checks**
 and **31/31 rebuilt Windows package checks** PASS. YouTube support now includes
 frame CSS and a fixed early player-data behavior with server-observed fixture ad
 selection prevention. The owner confirmed ad-free signed-in Strict playback on
@@ -56,7 +66,7 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/startup-cache-2026-10-12/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/download-folder-2026-10-12/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
 The older `release\0.0.1` package remains available and unchanged.
 
@@ -142,7 +152,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 Bookmark folders and export, address-bar suggestions from bookmarks/history, automatic permission prompts/device choosers,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison,
 installer/signing and further packaged Windows acceptance.
-Changing the default download folder, pause/resume and persistent download history remain planned. Phases
+Pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
 ## Windows prerequisites
@@ -174,6 +184,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:beforeunload` | Native rapid Stay→Leave via main/IPC, concurrent closes, unsaved form/audio continuity, window-close races and listener disposal, after a build |
 | `npm run test:private` | Native private launcher/shortcut, first-request/popup protection, separate storage/choices/downloads, Stay/Leave/audio, handler cleanup, normal-window reopening and minimum-size identity, after a build |
 | `npm run test:downloads` | Real Electron download, Windows metadata, private cleanup and media regressions, after a build |
+| `npm run test:download-folder` | Native folder Change/Reset controls, saved migration/reopen, real downloads/ZoneId, active destinations, Save As serialization, invalid/unavailable paths, failed saves, private/late-answer and audio checks; picker answers are stubbed, after a build |
 | `npm run test:strict` | Actual bundled-list network/cosmetic, mode/exception/private/popup/audio and short-window regressions, after a build |
 | `npm run test:youtube` | Real YouTube rule checks plus loopback page/frame CSS, ad-break server evidence, normal/private/restore/SPA/exception/list/audio regressions; does not prove live player-ad prevention |
 | `npm run test:youtube-player` | Document-start player-data pruning with actual server ad-selection absence, private/Off/list/restore/popup/SPA/native-response/audio checks; does not prove all real YouTube ads are prevented |
@@ -303,7 +314,7 @@ aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
 The latest verified candidate is under
-`release\startup-cache-2026-10-12\VOID HORIZON-win32-x64`; `release\0.0.1` is older.
+`release\download-folder-2026-10-12\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -613,22 +624,27 @@ never read or write these files.
 
 ## Saved preferences
 
-The normal profile saves seven explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+The normal profile saves eight explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
 the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
 off for, **Ask where to save each file**, **Check lists automatically (daily)**, the
-**Filter lists** you turned off and **Block third-party cookies (experimental)**.
+**Filter lists** you turned off, **Block third-party cookies (experimental)** and the
+**default download folder**.
 Nothing is written until you change one of them. They are loaded at startup **before the
 first page loads**, so a restored site exception, Strict mode or list choice covers the
 very first request. The cookie choice applies at the next launch. Changing a choice never
 reloads a page.
 
-- The file is versioned (`"schema": 5`), at most 256 KiB and validated field by field.
+- The file is versioned (`"schema": 6`), at most 512 KiB and validated field by field.
+  - Schema 1–5 keep the Windows default download folder. `downloadFolder` is a bounded
+    absolute drive-letter path or `null` for the default; a valid unavailable drive
+    stays saved and produces a visible download failure until you Change/Reset it.
   - Older files load unchanged: schema 1–4 keep third-party cookie blocking off, and
     schema 1–3 keep every filter list on.
   - Schema 1/2 also start automatic checks off; schema 1 starts Ask off, and schema 2
     preserves its Ask choice.
-  - Your next change writes schema 5 and keeps the original as the backup. Older builds
-    treat schema 5 as newer and leave it untouched.
+  - Your next change writes schema 6 and keeps the original as the backup. Older builds
+    treat schema 6 as newer and leave it untouched, using defaults for that run. Avoid
+    reopening an older candidate after changing preferences in this build.
   - `disabledLists` holds at most eight list names such as `easyprivacy`; anything else
     is dropped and explained.
   Site entries must be exact registrable-domain keys, such as `bbc.co.uk`; look-alikes,
@@ -733,7 +749,8 @@ Allow does not guarantee those services work.
 
 Click **Downloads** or press **Ctrl+J**. HTTP/HTTPS attachments from website tabs and
 their popups save to a **VOID HORIZON** subfolder inside Windows' configured Downloads
-folder (the exact path appears in the panel). Filenames are sanitized for Windows:
+folder by default. You can change that folder below; the exact current path appears
+in the panel. Filenames are sanitized for Windows:
 path separators, alternate-stream syntax, reserved device names, control/bidi characters
 and invalid filename characters cannot select a destination. Existing files are preserved;
 duplicate downloads get numbered names. Shield still handles network requests and redirects.
@@ -763,6 +780,32 @@ companion. Actual production Save As dialogs and other filesystem types are **NO
 The owner confirmed a ChatGPT generated attachment completes with Ask enabled on
 the rebuilt package (2026-10-11); BUG-046/047 are closed. The screenshot does not
 verify overwrite confirmation, dialog appearance, Ask off or other filesystems.
+
+### Default download folder
+
+In **Downloads** (Ctrl+J), click **Change folder…**, choose a folder in the native
+Windows picker and click **Use this folder**. Files go directly into that folder;
+the browser does not append another `VOID HORIZON` directory. **Reset to default**
+returns to Windows' configured `Downloads\VOID HORIZON`.
+
+- The normal profile saves the choice before the next launch's first transfer. Private
+  windows start with the Windows default and keep their own choice only until they close;
+  the private picker avoids Windows' recent documents. Saved private files remain.
+- Changes affect future downloads. Existing files and running transfers stay where they
+  started, including Save As staging/fallback. Changing/resetting the default clears
+  this run's remembered Save As suggestion folder.
+- Cancel or a refused picker answer keeps the previous choice. Files, directory links,
+  missing folders, UNC shares and device paths are refused; drive letters (including
+  mapped drives) are supported. The panel reports failures and unsaved preferences.
+- If a saved custom folder is removed/disconnected or unwritable, new downloads report
+  failure. The browser does not silently choose somewhere else or recreate that custom
+  folder. Change/Reset it, then Retry a web download or request a page-generated file again.
+- Folder selection and Save As are serialized within the owning window. Closing it
+  invalidates late answers. Media keeps playing and no page reload occurs.
+
+`npm run test:download-folder` verifies actual Chromium transfers and NTFS marking,
+with native picker answers stubbed. The real Windows folder-picker appearance and
+selection on the owner's machine remain **NOT RUN** for this new control.
 
 ### Ask where to save each file
 
@@ -794,7 +837,7 @@ and its dialog keeps the file out of Windows' recent documents.
 - Closing the window while its dialog is open cancels the transfer and keeps nothing. A late
   answer is ignored. Changing the option affects downloads that start afterwards.
 
-Limits: web and page-generated (`blob:`/`data:`) downloads only, no default-folder change,
+Limits: web and page-generated (`blob:`/`data:`) downloads only,
 no automatic executable opening, no pause/resume or download restoration.
 Failed/cancelled transfers in the default mode can leave a reserved empty or partial file.
 An unavailable default folder reports failure; there is no silent fallback to an unmanaged
@@ -1086,6 +1129,22 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-13 audit and default-folder feature: final `npm test` **626/626 PASS**
+(191 unit + 435 native), exit 0, `test-results/download-folder-full-final.log`.
+Final `npm run typecheck`, `npm run lint` and build PASS. New production/fixture label
+`download-folder-2026-10-12`: actual package **49/49 PASS**, exit 0, all **57 app modules
+and 12 assets** byte-match; NTFS marking, folder choices, media, private cleanup,
+startup/cache protection and dormant restore pass. Native folder checks 11/11;
+five folder units cover IPC, path rejection/junctions, migration and recovery. Baseline
+606/606 reported all suites passing. First expanded full attempt stopped on an existing
+scheduled test's stale schema-5 expectation; corrected for schema 6, final full rerun
+passes. The earlier new harness destruction error is BUG-062, fixed and closed.
+All failures remain in ignored logs. New independent open finding BUG-063 is reproduced
+by `node tools/audit-cache-reuse.mjs`; current/previous manifest bounds are already fixed.
+Advisory audit: 0/157 packages; clean install/performance not repeated (pins unchanged).
+Actual new folder-picker presentation, owner-profile acceptance and remaining manual
+release gates are NOT RUN in this session. No owner data/process/Windows settings changed.
 
 2026-10-12 BUG-058/059 test-harness milestone (Claude Code): the owner's "Allow"
 prompt (RC gate M2) was the Windows Defender Firewall prompt, raised by test fixtures

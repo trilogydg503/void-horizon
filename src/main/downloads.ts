@@ -4,6 +4,7 @@ import { app, dialog, shell, type BaseWindow, type DownloadItem, type SaveDialog
 import type { DownloadState } from '../shared/browser';
 import { chosenDestination, destinationKind, downloadKind, downloadSource, pageSource, placeDownload, reserveDownload, safeDownloadName } from './download-path';
 import { errorCode } from './json-file';
+import { chosenDownloadFolder, isDownloadFolderPath } from './download-folder';
 import { isWebUrl } from './navigation-policy';
 
 interface Owner { owns: (id: number) => boolean; changed: () => void; window: BaseWindow }
@@ -12,7 +13,7 @@ type Choice =
   | { phase: 'waiting' | 'choosing' | 'declined' | 'ended' }
   | { phase: 'chosen'; folder: string; name: string; replace: boolean; note: string };
 interface Entry {
-  owner: number; state: DownloadState; url: string; item?: DownloadItem;
+  owner: number; state: DownloadState; url: string; folder: string; item?: DownloadItem;
   cleanup?: () => void; retryTimer?: NodeJS.Timeout;
   /** Ask mode: reserved file in the default folder that receives the transfer until it is placed. */
   staging?: string; stagingId?: bigint; transferred?: boolean; choice?: Choice;
@@ -28,7 +29,11 @@ function fileId(file: string): bigint | undefined {
 
 /** One handler per website session. No webRequest hooks; Chromium performs the transfer. */
 export class DownloadManager {
-  readonly folder = path.join(app.getPath('downloads'), 'VOID HORIZON');
+  readonly defaultFolder = path.join(app.getPath('downloads'), 'VOID HORIZON');
+  private customFolder: string | null = null;
+  private folderChoice: { owner: number } | undefined;
+  private folderNotice = '';
+  get folder(): string { return this.customFolder ?? this.defaultFolder; }
   private readonly owners = new Map<number, Owner>();
   private readonly entries = new Map<number, Entry>();
   /** Owners with an open Save As dialog: one at a time per window. */
@@ -55,7 +60,7 @@ export class DownloadManager {
       const url = item.getURL();
       // Page-generated files keep no URL: a data: URL can be large, and Retry cannot use it.
       const kind = downloadKind(url);
-      const entry: Entry = { owner: ownerId, url: kind === 'web' ? url : '', state: {
+      const entry: Entry = { owner: ownerId, folder: this.folder, url: kind === 'web' ? url : '', state: {
         id: this.nextId++, name: safeDownloadName(item.getFilename()), source: kind === 'page' ? pageSource(url) : downloadSource(url),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),
         status: 'progressing', path: '', detail: '', retryPending: false, retryable: kind === 'web', choosing: false,
@@ -72,14 +77,15 @@ export class DownloadManager {
         if (kind === undefined || kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
           throw new Error('Only web downloads and files made by the page are supported');
         if (active >= 8) throw new Error('Eight downloads are already active; wait or cancel one');
+        if (this.customFolder !== null) entry.folder = chosenDownloadFolder(entry.folder);
         if (this.ask) {
           // As in Chromium, the transfer starts into a reserved staging file while the owner chooses.
-          entry.staging = reserveDownload(this.folder, `Unconfirmed ${entry.state.id}.vhpart`);
+          entry.staging = reserveDownload(entry.folder, `Unconfirmed ${entry.state.id}.vhpart`);
           entry.stagingId = fileId(entry.staging); entry.choice = { phase: 'waiting' };
           entry.state.choosing = true; entry.state.detail = ASKING;
           item.setSavePath(entry.staging);
         } else {
-          entry.state.path = reserveDownload(this.folder, entry.state.name);
+          entry.state.path = reserveDownload(entry.folder, entry.state.name);
           entry.state.name = path.basename(entry.state.path);
           item.setSavePath(entry.state.path);
         }
@@ -122,7 +128,7 @@ export class DownloadManager {
     if (this.kind !== 'private' || this.owners.size) throw new Error('Close private download owners before disposal');
     this.session.off('will-download', this.onWillDownload);
     managers.delete(this.session); this.entries.clear(); this.dialogs.clear();
-    this.lastFolder = undefined; this.ask = false;
+    this.lastFolder = undefined; this.ask = false; this.customFolder = null; this.folderChoice = undefined; this.folderNotice = '';
   }
 
   /** "Ask where to save each file" for this profile session; downloads already started keep their mode. */
@@ -134,11 +140,66 @@ export class DownloadManager {
     for (const owner of this.owners.values()) owner.changed();
   }
 
+  /** Restore a validated saved path before the first transfer; unavailable drives stay explicit. */
+  setFolder(folder: string | null): void {
+    if (folder !== null && !isDownloadFolderPath(folder)) throw new Error('Invalid download folder');
+    this.customFolder = folder; this.lastFolder = undefined;
+    this.notifyOwners();
+  }
+
+  folderState(owner: number): { custom: boolean; busy: boolean; notice: string } {
+    return { custom: this.customFolder !== null, busy: this.folderChoice !== undefined || this.dialogs.has(owner), notice: this.folderNotice };
+  }
+
+  /** Paths only come from an owner-bound native dialog, never the renderer. */
+  chooseFolder(ownerId: number, save: (folder: string | null) => void): void {
+    const owner = this.folderOwner(ownerId);
+    const choice = { owner: ownerId }; this.folderChoice = choice;
+    this.folderNotice = 'Choose the default folder for new downloads.'; this.notifyOwners();
+    void (async () => {
+      try {
+        const result = await dialog.showOpenDialog(owner.window, {
+          title: 'Choose default download folder', buttonLabel: 'Use this folder', defaultPath: this.folder,
+          properties: this.kind === 'private' ? ['openDirectory', 'dontAddToRecent'] : ['openDirectory'],
+        });
+        if (this.folderChoice !== choice || owner.window.isDestroyed()) return;
+        if (result.canceled) { this.folderNotice = 'Folder selection cancelled. The default folder is unchanged.'; return; }
+        if (result.filePaths.length !== 1) throw new Error('Choose one download folder.');
+        const folder = chosenDownloadFolder(result.filePaths[0]!);
+        this.setFolder(folder); save(folder);
+        this.folderNotice = 'Default folder changed for new downloads. Existing files and transfers keep their destinations.';
+      } catch (error: unknown) {
+        if (this.folderChoice === choice && !owner.window.isDestroyed())
+          this.folderNotice = `${error instanceof Error ? error.message : 'The folder picker could not open.'} The default folder is unchanged.`;
+      } finally {
+        if (this.folderChoice === choice) {
+          this.folderChoice = undefined; this.notifyOwners(); this.pump(ownerId);
+        }
+      }
+    })();
+  }
+
+  resetFolder(ownerId: number): void {
+    this.folderOwner(ownerId); this.setFolder(null);
+    this.folderNotice = 'Default folder reset for new downloads. Existing files and transfers keep their destinations.';
+    this.notifyOwners();
+  }
+
+  private folderOwner(ownerId: number): Owner {
+    const owner = this.owners.get(ownerId);
+    if (!owner || owner.window.isDestroyed()) throw new Error('Download window is closed');
+    if (this.folderChoice !== undefined || this.dialogs.has(ownerId)) throw new Error('Finish the open download dialog first');
+    return owner;
+  }
+
+  private notifyOwners(): void { for (const owner of this.owners.values()) owner.changed(); }
+
   register(owner: number, handlers: Owner): () => void {
     if (this.owners.has(owner)) throw new Error('Download owner already registered');
     this.owners.set(owner, handlers);
     return () => {
       this.owners.delete(owner); this.dialogs.delete(owner);
+      if (this.folderChoice?.owner === owner) { this.folderChoice = undefined; this.folderNotice = ''; this.notifyOwners(); }
       for (const [id, entry] of this.entries) if (entry.owner === owner) {
         clearTimeout(entry.retryTimer);
         if (entry.item) { const item = entry.item; entry.cleanup?.(); item.cancel(); }
@@ -179,7 +240,7 @@ export class DownloadManager {
   /** Opens the next Save As dialog for a window; dialogs never stack. */
   private pump(ownerId: number): void {
     const owner = this.owners.get(ownerId);
-    if (!owner || this.dialogs.has(ownerId) || owner.window.isDestroyed()) return;
+    if (!owner || this.dialogs.has(ownerId) || this.folderChoice?.owner === ownerId || owner.window.isDestroyed()) return;
     const next = [...this.entries.values()].find((entry) => entry.owner === ownerId && entry.choice?.phase === 'waiting');
     if (!next) return;
     this.dialogs.add(ownerId); next.choice = { phase: 'choosing' };
@@ -193,7 +254,7 @@ export class DownloadManager {
     try {
       // Modal to the owning window. Windows itself asks before an existing file is replaced.
       result = await dialog.showSaveDialog(owner.window, {
-        title: 'Save download as', buttonLabel: 'Save', defaultPath: path.join(this.lastFolder ?? this.folder, name),
+        title: 'Save download as', buttonLabel: 'Save', defaultPath: path.join(this.lastFolder ?? entry.folder, name),
         filters: [...(/^[\p{L}\p{N}]{1,16}$/u.test(extension) ? [{ name: `.${extension} file`, extensions: [extension] }] : []), { name: 'All files', extensions: ['*'] }],
         properties: this.kind === 'private' ? ['showOverwriteConfirmation', 'dontAddToRecent'] : ['showOverwriteConfirmation'],
       });
@@ -213,7 +274,7 @@ export class DownloadManager {
 
   /** Check the dialog's answer; anything unusable falls back to the default folder and says why. */
   private decide(entry: Entry, filePath: string | undefined): Choice {
-    const fallback = (reason: string): Choice => ({ phase: 'chosen', folder: this.folder, name: entry.state.name, replace: false, note: `${reason} It is saved in the download folder instead.` });
+    const fallback = (reason: string): Choice => ({ phase: 'chosen', folder: entry.folder, name: entry.state.name, replace: false, note: `${reason} It is saved in the download folder instead.` });
     if (filePath === undefined) return fallback('The save dialog could not open.');
     try {
       const chosen = chosenDestination(filePath);
@@ -267,7 +328,7 @@ export class DownloadManager {
       else if (path.basename(placed.path) !== choice.name) notes.push(`A file with that name already exists, so it was saved as ${path.basename(placed.path)}.`);
     } catch (error: unknown) {
       notes.push(`It could not be saved in ${choice.folder} (${errorCode(error)}), so it was kept in the download folder.`);
-      try { placed = placeDownload(entry.staging!, this.folder, entry.state.name, false); } catch { placed = undefined; }
+      try { placed = placeDownload(entry.staging!, entry.folder, entry.state.name, false); } catch { placed = undefined; }
     }
     if (placed && !placed.zoneKept) notes.push('Windows could not keep its downloaded-from-the-Internet marking on that drive.');
     entry.state.path = placed?.path ?? entry.staging!; entry.state.name = path.basename(entry.state.path);

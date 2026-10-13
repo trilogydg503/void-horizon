@@ -10,7 +10,7 @@ export type BrowserCommand =
   | { action: 'state' | 'new-private-window' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
   | { action: 'inspector-open'; open: boolean }
   | { action: 'inspector-pause'; paused: boolean }
-  | { action: 'inspector-clear' }
+  | { action: 'inspector-clear' | 'download-folder-choose' | 'download-folder-reset' }
   | { action: 'activate' | 'close'; id: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
@@ -132,6 +132,7 @@ export interface BrowserState {
   downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
   /** "Ask where to save each file" for this window's profile. */
   downloadAsk: boolean;
+  downloadFolderState: { custom: boolean; busy: boolean; notice: string };
   bookmarksPanelOpen: boolean; historyPanelOpen: boolean; library: LibraryState;
   /** Normal-profile preference persistence; private windows never save. */
   preferences: PreferencesState;
@@ -173,8 +174,8 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,enabled,name' && isListName(record['name']) && typeof record['enabled'] === 'boolean')
         return { action: 'shield-list-enabled', name: record['name'], enabled: record['enabled'] };
       break;
-    case 'inspector-clear':
-      if (keys === 'action') return { action: 'inspector-clear' };
+    case 'inspector-clear': case 'download-folder-choose': case 'download-folder-reset':
+      if (keys === 'action') return { action: record['action'] };
       break;
     case 'inspector-open':
       if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: 'inspector-open', open: record['open'] };

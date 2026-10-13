@@ -60,6 +60,8 @@ try {
     await copy('out/test/packaged/player.js');
     await copy('out/test/harness.js');
     await copy('out/test/fixtures', undefined, jsOnly);
+    await copy('out/test/download-folder/checks.js');
+    await copy('out/test/capture.js');
   }
   // Electron is a runtime builtin here. Ghostery's Electron peer makes npm mark
   // the npm Electron installer and its tree as production; never ship that tree.

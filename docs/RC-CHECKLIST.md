@@ -8,6 +8,23 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
 ## Current candidate
 
+**2026-10-13 candidate update:** `download-folder-2026-10-12` includes the default-folder
+Change/Reset controls and BUG-060/061 audit repairs. Source **626/626** and package
+**49/49** PASS, exit 0; all **57 app modules and 12 assets** match. Production:
+`release\download-folder-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+Older candidates and the owner results below are historical and retained. New folder
+picker presentation/selection is **NOT RUN** manually; automation stubs its answer
+and verifies actual Chromium/NTFS files. M2/M5 and original BUG-056 owner acceptance
+remain pending. BUG-058's new fixture-package side passes; no owner no-prompt result
+is inferred. BUG-063 is an open cache-reuse bound follow-up. This candidate is a preview.
+
+Next manual check: close the old build at a convenient playback stop, launch the new
+production folder, open Downloads (Ctrl+J), Change folder, choose a throwaway local
+folder and download a harmless small file. Reset to default and confirm the next file
+uses Windows Downloads/VOID HORIZON. Keep existing M5 Ask-off/ZoneId/claude.ai checks.
+Schema 6 is backed up on migration; old binaries use defaults and leave newer choices
+readonly, so use this candidate after changing preferences.
+
 **General release acceptance remains blocked by incomplete manual gates.**
 Owner results to 21:47 are reconciled into section B: **11 PASS** (M1, M3, M4, M6,
 M7, M8, M9, M10, M11, M12, M13) and **2 partial** (M2, M5). 2026-10-12: the current

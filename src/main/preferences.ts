@@ -9,6 +9,7 @@
  *   `preferences.backup.json`. A damaged file is copied aside before it is replaced.
  * - Recovery never turns protection off: the defaults are Balanced with no exceptions.
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
+ * - Schema 6 adds the default download folder; older files keep the Windows default.
  * - Schema 5 adds opt-in third-party cookie blocking (`blockThirdPartyCookies`), off for
  *   older files. It is applied at launch (see cookie-policy.ts).
  * - Schema 4 adds the owner's filter list choices (`disabledLists`); older files keep
@@ -25,18 +26,21 @@ import { errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-
 import type { SiteExceptions } from './shield/exceptions';
 import type { EngineSet } from './shield/filter-updates';
 import { siteOf } from './shield/site';
+import { isDownloadFolderPath } from './download-folder';
 
-export const PREFERENCES_SCHEMA = 5;
+export const PREFERENCES_SCHEMA = 6;
 export const PREFERENCES_FILE = 'preferences.json';
 export const PREFERENCES_BACKUP = 'preferences.backup.json';
-export const MAX_PREFERENCES_BYTES = 256 * 1024;
+// Enough for 1000 maximum-length site keys plus a Unicode folder and JSON overhead.
+export const MAX_PREFERENCES_BYTES = 512 * 1024;
 /** Matches SiteExceptions' own bound. */
 export const MAX_SAVED_EXCEPTIONS = 1000;
 const KEYS_V1 = ['schema', 'searchProvider', 'shieldMode', 'siteExceptions'];
 const KEYS_V2 = [...KEYS_V1, 'askDownloadDestination'];
 const KEYS_V3 = [...KEYS_V2, 'autoUpdateLists'];
 const KEYS_V4 = [...KEYS_V3, 'disabledLists'];
-const KEYS = [...KEYS_V4, 'blockThirdPartyCookies'];
+const KEYS_V5 = [...KEYS_V4, 'blockThirdPartyCookies'];
+const KEYS = [...KEYS_V5, 'downloadFolder'];
 /** Matches the bundled catalog bound (baseline MAX_LISTS). */
 export const MAX_DISABLED_LISTS = 8;
 
@@ -53,14 +57,16 @@ export interface Preferences {
   readonly disabledLists: readonly string[];
   /** Opt-in third-party cookie blocking (schema 5), applied at the next launch. */
   readonly blockThirdPartyCookies: boolean;
+  /** Native-selected default folder; null uses Windows Downloads/VOID HORIZON (schema 6). */
+  readonly downloadFolder: string | null;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, [], false);
+export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, [], false, null);
 
 export type PreferencesOutcome = 'defaults' | 'loaded' | 'repaired' | 'restored-backup' | 'reset' | 'newer';
 
-function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean, disabledLists: readonly string[], blockThirdPartyCookies: boolean): Preferences {
-  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists, disabledLists: Object.freeze([...disabledLists]), blockThirdPartyCookies });
+function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean, disabledLists: readonly string[], blockThirdPartyCookies: boolean, downloadFolder: string | null): Preferences {
+  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists, disabledLists: Object.freeze([...disabledLists]), blockThirdPartyCookies, downloadFolder });
 }
 
 /** A saved site must be exactly the key `siteOf` derives for it; anything else is dropped. */
@@ -86,7 +92,7 @@ function readPreferences(file: string): ReadResult {
 function parseRecord(record: Record<string, unknown>): Parsed {
   const problems: string[] = [];
   const legacy = record['schema'] === 1;
-  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : record['schema'] === 3 ? KEYS_V3 : record['schema'] === 4 ? KEYS_V4 : KEYS).includes(key)).length;
+  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : record['schema'] === 3 ? KEYS_V3 : record['schema'] === 4 ? KEYS_V4 : record['schema'] === 5 ? KEYS_V5 : KEYS).includes(key)).length;
   if (unknown > 0) problems.push(`${unknown} unknown setting(s) ignored`);
   const provider = record['searchProvider'];
   const searchProvider: SearchProvider = provider === 'duckduckgo' || provider === 'bing' ? provider : 'duckduckgo';
@@ -122,7 +128,9 @@ function parseRecord(record: Record<string, unknown>): Parsed {
   }
   const cookies = (record['schema'] as number) < 5 ? false : record['blockThirdPartyCookies'];
   if (typeof cookies !== 'boolean') problems.push('third-party cookie choice reset to off');
-  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort(), cookies === true), problems };
+  const folder = (record['schema'] as number) < 6 ? null : record['downloadFolder'];
+  if (folder !== null && !isDownloadFolderPath(folder)) problems.push('default download folder reset to Windows Downloads/VOID HORIZON');
+  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort(), cookies === true, isDownloadFolderPath(folder) ? folder : null), problems };
 }
 
 export class PreferenceStore {
@@ -187,9 +195,10 @@ export class PreferenceStore {
     if (typeof next.askDownloadDestination !== 'boolean') throw new Error('Invalid download choice');
     if (typeof next.autoUpdateLists !== 'boolean') throw new Error('Invalid automatic update choice');
     if (typeof next.blockThirdPartyCookies !== 'boolean') throw new Error('Invalid third-party cookie choice');
+    if (next.downloadFolder !== null && !isDownloadFolderPath(next.downloadFolder)) throw new Error('Invalid download folder');
     if (!Array.isArray(next.disabledLists) || next.disabledLists.length > MAX_DISABLED_LISTS || !next.disabledLists.every(isListName)) throw new Error('Invalid filter list choice');
     const sites = [...new Set(next.siteExceptions)].filter(isSiteKey).sort().slice(0, MAX_SAVED_EXCEPTIONS);
-    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists, [...new Set(next.disabledLists)].sort(), next.blockThirdPartyCookies);
+    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists, [...new Set(next.disabledLists)].sort(), next.blockThirdPartyCookies, next.downloadFolder);
     return this.persist();
   }
 
@@ -198,8 +207,8 @@ export class PreferenceStore {
     try {
       // The file being replaced was valid: keep it as the last known-good copy.
       writeJsonAtomic(path.join(this.directory, PREFERENCES_FILE), { schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
-        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists, disabledLists: this.current.disabledLists, blockThirdPartyCookies: this.current.blockThirdPartyCookies },
-      this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined);
+        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists, disabledLists: this.current.disabledLists, blockThirdPartyCookies: this.current.blockThirdPartyCookies, downloadFolder: this.current.downloadFolder },
+      this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined, MAX_PREFERENCES_BYTES);
       this.onDiskValid = true;
       this.writeError = '';
       return true;

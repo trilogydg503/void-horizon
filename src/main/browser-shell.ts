@@ -159,6 +159,7 @@ export class BrowserShell {
       blockedTotal: this.blockedTotal, panelOpen: panel === 'shield',
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: panel === 'downloads',
       downloadAsk: this.profile.downloads.askWhereToSave,
+      downloadFolderState: this.profile.downloads.folderState(this.downloadOwner),
       bookmarksPanelOpen: panel === 'bookmarks', historyPanelOpen: panel === 'history', library: this.libraryState(panel),
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null, listCatalog: this.updater?.catalog ?? null,
@@ -312,6 +313,12 @@ export class BrowserShell {
         if (!tab) throw new Error('Retry needs a tab');
         this.profile.downloads.retry(this.downloadOwner, command.id, tab.contents); break;
       case 'download-reveal': this.profile.downloads.reveal(this.downloadOwner, command.id); break;
+      case 'download-folder-choose': case 'download-folder-reset':
+        if (this.openPanel() !== 'downloads' || this.closing || this.window.isDestroyed()) throw new Error('Open Downloads first');
+        if (command.action === 'download-folder-choose')
+          this.profile.downloads.chooseFolder(this.downloadOwner, (downloadFolder) => { this.preferences?.update({ downloadFolder }); });
+        else { this.profile.downloads.resetFolder(this.downloadOwner); this.preferences?.update({ downloadFolder: null }); }
+        break;
       case 'download-ask':
         // Applies to downloads that start from now on; only the normal profile saves the choice.
         this.profile.downloads.setAskWhereToSave(command.enabled); this.preferences?.update({ askDownloadDestination: command.enabled }); break;

@@ -14,6 +14,21 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-056 — Packaged startup reports disk/GPU cache access denied
 
+- **2026-10-12 reproduction:** New `npm run probe:startup-cache` runs the unchanged
+  source entry and `youtube-xhr-2026-10-11` production package on separate fresh
+  TEMP profiles. Both pass 6 lifecycle/storage/protection checks but capture the
+  same three disk/GPU error lines in each losing secondary launch (running-primary
+  overlap and simultaneous startup). Cold, immediate, settled and dormant primary
+  launches have no captured error. One packaged secondary also names
+  `GPUPersistentCache/DawnGraphiteCache/<cache-key>` with Windows sharing violation
+  `0x20`. No output truncation. Fixture persistent cookies reach the server and local
+  storage survives; no owner profile was accessed or data-loss evidence found.
+  Logs/reports: ignored `bug056-packaged-probe.log`, `bug056-source-red.log`,
+  `bug056-packaged-red.json`, `bug056-source-red.json`.
+  The reproduced path is a secondary startup collision; the owner's exact earlier
+  process/lock state remains unknown. Next: test immediate supported exit only for
+  the lock-losing process before native startup continues. Keep primary shutdown,
+  storage, GPU settings and media unchanged. [Investigation](docs/STARTUP-CACHE.md).
 - **Severity/status:** Low; Investigating. Startup succeeds; functional impact and
   recurrence are not established. This is a reported runtime error, not evidence
   that bookmarks, history or website sign-in data were erased.

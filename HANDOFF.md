@@ -1,5 +1,28 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-12 — Codex: BUG-056 disposable startup reproduction milestone
+
+- Branch `main`, incoming `a5aca0c`; owner edit `docs/RC-CHECKLIST.md` preserved.
+  That edit restores older 17:52 M12/586 evidence; current README/acceptance history
+  retains the later 21:47 M12/590 evidence. Do not silently overwrite the owner file.
+- Local Git identity applied/verified; Windows 11, Node 24.19.0, npm 11.17.0,
+  Git 2.55.0.windows.3, Python 3.14.7. No dependency/runtime/lockfile changes.
+- Baseline typecheck/lint/build PASS, units 175/175 and unchanged production packaged
+  instance 7/7 PASS. Sandbox spawn EPERM rerun with subprocess approval PASS.
+- Added `test/startup-cache/run.ts`, bounded output helper/3 passing units and
+  `probe:startup-cache`; [method/evidence](docs/STARTUP-CACHE.md). Probe source and
+  unchanged package each PASS 6 behavior checks, reproduce 6 disk/GPU error lines
+  only in secondary launches; one also names GPUPersistentCache with sharing error.
+  Cookie/local-storage/server-observed protection and dormant restore are intact.
+  This reproduces a mechanism, not the owner's exact earlier process state.
+- Open BUG-021 Blocked, BUG-041 Fixed — awaiting verification, BUG-056 Investigating;
+  next BUG-057. No new distinct product defect found. Only fresh TEMP profiles,
+  ignored bounded fixture reports; no owner data/process/playback touched.
+- Next: prove a secondary-only supported immediate exit avoids native cache startup,
+  preserving forwarding, storage and primary/media shutdown. Source fix requires
+  full checks and a separate labeled production/companion package; retain old builds.
+  This checkpoint is included in the ensuing test milestone commit.
+
 ## 2026-10-11 — Codex: 21:47 backup/reopen evidence and cache-error triage
 
 - Branch `main`, incoming **`042507a`**, initially clean. Latest implementation

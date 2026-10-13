@@ -28,6 +28,7 @@
     "test:youtube-player": "electron out/test/youtube/player.js",
     "test:preferences": "electron out/test/preferences/run.js",
     "test:instance": "node out/test/instance/run.js",
+    "probe:startup-cache": "node out/test/startup-cache/run.js",
     "test:launcher": "powershell -NoProfile -ExecutionPolicy Bypass -File test/launcher/run.ps1",
     "test:updates": "electron out/test/updates/run.js",
     "test:scheduled": "electron out/test/scheduled/run.js",

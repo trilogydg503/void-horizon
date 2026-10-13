@@ -9,6 +9,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from '../fixtures/loopback';
 import { app, dialog, type SaveDialogOptions, type SaveDialogReturnValue, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
@@ -87,7 +88,7 @@ async function run(): Promise<void> {
     }, ms);
     res.on('close', () => clearInterval(timer));
   });
-  await new Promise<void>((resolve) => server.listen({ host: '::', port: 0, ipv6Only: false }, resolve));
+  await listenLoopback(server);
   const origin = `http://site.localhost:${(server.address() as AddressInfo).port}`;
   const status: ShieldStatus = { state: 'active', lists: [{ title: 'Save As fixtures', version: 'test' }], detail: '' };
   const shield = HorizonShield.fromLists([{ name: 'Save As fixtures', text: '||ads.localhost^' }]);

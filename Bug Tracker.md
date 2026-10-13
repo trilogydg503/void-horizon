@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-058**
+**Next free ID: BUG-060**
 
 ## Open bug summary
 
@@ -11,6 +11,101 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
+| BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
+
+## BUG-059 — HTTPS suite asserts subframe resources before they are guaranteed to arrive
+
+- **Severity/status:** Low; Verified/Closed (test-harness defect; no product defect attributed).
+- **Discovered:** 2026-10-12 (Claude Code), full `npm test` after the BUG-058 dual-loopback
+  fixture change.
+- **Environment/build:** Windows 11 Pro 10.0.26300, Electron 44.7.0, source on `22a064d`
+  plus uncommitted BUG-058 fixture change.
+- **Reproduction:** `npm run test:https` with fixtures reachable on `::1`.
+- **Expected/actual:** `basic()` should wait for all expected `cdn` requests. It waited
+  only for the WebSocket upgrade and allowed fetch, then asserted `frame-ok.png`
+  (requested by the subframe after `frame.html` loads) had already arrived:
+  `FAIL [https] cold HTTPS load ... cold: http:/frame-ok.png`.
+- **Root cause:** Arrival order across connections/frames is not guaranteed. The
+  IPv4-only TLS fixture added ~300 ms per new connection (BUG-058 measurement), which
+  happened to hide the race; faster `::1` connections exposed it.
+- **Fix:** `tools/patches/BUG-059_https_subresource_wait.py`: wait for all six expected
+  resources, then keep the named per-resource assertions, so a truly missing request
+  still fails by name.
+- **Related observation (unresolved, not shipped):** with the TLS fixture also on
+  `::1`, the HTTPS suite still stalled rarely: a parser-blocking `cdn/redirect` script
+  never reached the server while the page continued (connection-level failure), and
+  once a "production lists over HTTPS" stage timeout. A/B with the BUG-059 fix: dual
+  TLS 1 failure in 10 runs (3 in ~20 overall), IPv4-only TLS 0 in 10. A Node TLS client
+  through the same handoff completed 900/900 on each address, and a Chromium cold-load
+  stress lost none through it, so the mechanism is not isolated. Decision: the TLS
+  fixture keeps its original `127.0.0.1`-only bind (it never listened on a wildcard).
+- **Verification:** with the TLS fixture on `::1`, instrumented reruns showed all six
+  resources present in every `basic()` load (~90–100 ms) and no further `frame-ok.png`
+  failure in 16 runs. With the final IPv4-only TLS fixture: `npm run test:https` 14/14
+  in 10 of 10 A/B runs and in the final full `npm test` (606/606). Patch replays 0 changes.
+  Logs: ignored `bug059-ab-*.log`, `bug059-diag-*.log`, `bug058-full.log`.
+- **Fixing commit(s):** recorded in the following docs commit.
+
+## BUG-058 — Test fixtures listen on all interfaces and raise Windows Firewall prompts
+
+- **Severity/status:** Medium; Fixed — awaiting verification. Test-harness defect with
+  a security side effect on the owner's machine (standing firewall rules). Source
+  verified; remaining: a freshly labeled fixture package run, and the owner's next
+  new build showing no firewall prompt. The browser itself opens no socket when idle.
+- **Discovered:** 2026-10-12 (Claude Code) while answering RC gate M2 ("a prompt
+  appears on each new build and I click Allow").
+- **Environment/build:** Windows 11 Pro 10.0.26300, Node 24.19.0, Electron 44.7.0;
+  `main` at `22a064d`.
+- **Reproduction:** Run any suite whose fixture server calls `listen` on `'::'`
+  (for example `npm run test:downloads`) from an executable path Windows Firewall
+  has not seen, such as a newly labeled `-fixture` package or a fresh `electron.exe`.
+- **Expected/actual:** Fixtures are reachable only from this machine and no firewall
+  prompt appears. Instead eight fixture servers bind `::` dual-stack (every IPv4 and
+  IPv6 interface); Windows shows "Windows Defender Firewall has blocked some features
+  of this app" for the executable that hosts the server.
+- **Evidence:** A read-only listing of firewall application filters shows 12 inbound
+  **Allow** rules (TCP + UDP, **Public** profile) named `Electron` / `void horizon.exe`
+  for `node_modules\electron\dist\electron.exe` and the `release\0.0.1`, `release\fixture`,
+  `rc-b4ee3bf`, `youtube-xhr-2026-10-11-fixture` and `startup-cache-2026-10-12-fixture`
+  executables. The production `youtube-xhr-2026-10-11` and `startup-cache-2026-10-12`
+  builds the owner browses with have no rule. So the owner's M2 prompt is the
+  firewall prompt (not SmartScreen), raised when agents ran tests on new builds.
+- **Affected files:** `test/fixtures/{server,youtube-player,permission-server,cookie-server}.ts`,
+  `test/youtube/run.ts`, `test/packaged/frame-cosmetics.ts`, `test/save-as/run.ts`,
+  `test/downloads/run.ts`.
+- **Root cause:** `'::'` was chosen so Chromium's `*.localhost` resolution (`::1` or
+  `127.0.0.1`) always connects. Binding the unspecified address listens on all
+  interfaces, which triggers the firewall prompt and exposes fixtures to the LAN
+  while tests run. The Allow clicks then left standing Public-profile inbound access.
+- **Fix:** `test/fixtures/loopback.ts` `listenLoopback()` binds `127.0.0.1`, then the
+  same port on `::1`, handing those sockets to the same server; never a wildcard.
+  All seven wildcard sites use it (`tools/patches/BUG-058_loopback_fixtures.py`); the
+  eighth, `FixtureServer`, uses it for plain HTTP and keeps its original
+  `127.0.0.1`-only bind for TLS (see BUG-059). A first
+  attempt bound `127.0.0.1` only and failed `test:private` deterministically: measured
+  in Electron, Chromium tries `::1` first and falls back after ~300 ms (page→`cdn`
+  subresource 674 ms vs 56 ms with `::1`), so a fixed 350 ms check missed the request.
+  Not committed; replaced by the dual-loopback helper. No product code changed.
+- **Product check (not a defect):** new `test/sockets/run.ts` reads the browser
+  process tree's TCP listeners/UDP endpoints. Idle: 0 endpoints. A permissionless
+  `RTCPeerConnection` page: Chromium binds 2 ephemeral UDP sockets on `0.0.0.0`/`::`
+  plus, in 1 of 3 snapshots, its mDNS responder on UDP 5353 (default WebRTC behavior,
+  as in Chrome/Brave), no TCP listener, and the page gets only an mDNS-named candidate. Documented in README Troubleshooting and ARCHITECTURE; a WebRTC
+  IP-handling policy is an owner decision, not implemented.
+- **Regression:** `test/unit/fixture-loopback.test.ts` (static scan of every test/script
+  `listen`, plus the helper serving and closing both addresses);
+  `test/unit/socket-endpoints.test.ts` (classifier); `npm run test:sockets` in `npm test`
+  (idle exposure gate); `npm run probe:sockets` (explicit WebRTC diagnostic).
+- **Verification (2026-10-12, Windows 11 / Node 24.19.0 / Electron 44.7.0):**
+  red: new scan failed naming exactly the eight wildcard sites; green after the patch.
+  `npm run typecheck`, `npm run lint`, `npm run build` PASS. Full `npm test`
+  **606/606 PASS** (182 unit + 424 native; previous 600 plus 4 units and 2 socket
+  checks; 0 FAIL/INCONCLUSIVE), log `bug058-full.log`. `npm run probe:sockets` 3/3 PASS.
+  Both patch scripts rerun with 0 changes; `git diff --check` PASS. **NOT RUN:** fresh
+  labeled fixture package/`test:packaged` (`frame-cosmetics.ts` is packaged test code;
+  the existing fixture packages still contain the old wildcard bind), and the owner's
+  observation of no prompt. The agent only read firewall rules; none was changed or removed.
+- **Fixing commit(s):** recorded in the following docs commit.
 
 ## BUG-057 — Startup probe can time out closing its dormant window
 

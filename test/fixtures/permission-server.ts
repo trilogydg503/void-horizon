@@ -1,6 +1,7 @@
 /** Permission APIs on trustworthy loopback origins; no OS capabilities or owner data. */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from './loopback';
 
 export class PermissionServer {
   readonly seen: string[] = [];
@@ -17,6 +18,6 @@ export class PermissionServer {
   });
   private port = 0;
   origin(host: 'site' | 'cdn' | 'tracker'): string { return `http://${host}.localhost:${this.port}`; }
-  async start(): Promise<void> { await new Promise<void>((resolve) => this.server.listen(0, '::', resolve)); this.port = (this.server.address() as AddressInfo).port; }
+  async start(): Promise<void> { await listenLoopback(this.server); this.port = (this.server.address() as AddressInfo).port; }
   async stop(): Promise<void> { this.server.closeAllConnections(); await new Promise<void>((resolve) => this.server.close(() => resolve())); }
 }

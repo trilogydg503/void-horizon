@@ -14,6 +14,7 @@ import https from 'node:https';
 import { mediaLifecyclePage } from './media-page';
 import { perfFrame, perfPage } from './perf-page';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from './loopback';
 
 export interface ObservedRequest {
   readonly host: string;
@@ -69,12 +70,14 @@ export class FixtureServer {
     return this.origin(host).replace(/^http/, 'ws');
   }
 
-  /** Listen dual-stack: Chromium may resolve *.localhost to ::1 or 127.0.0.1. */
+  /**
+   * Loopback only (BUG-058). Plain HTTP serves ::1 and 127.0.0.1 because Chromium
+   * tries ::1 first for *.localhost. The TLS fixture keeps its original 127.0.0.1-only
+   * bind: with ::1 added the HTTPS suite stalled in 3 of ~20 runs (BUG-059 notes).
+   */
   async start(): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      this.server.once('error', reject);
-      this.server.listen({ port: 0, host: this.tls ? '127.0.0.1' : '::', ipv6Only: false }, () => resolve());
-    });
+    if (this.tls) await new Promise<void>((resolve, reject) => { this.server.once('error', reject); this.server.listen(0, '127.0.0.1', () => resolve()); });
+    else await listenLoopback(this.server);
     this.portNumber = (this.server.address() as AddressInfo).port;
   }
 

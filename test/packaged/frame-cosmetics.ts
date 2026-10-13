@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from '../fixtures/loopback';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { HorizonShield } from '../../src/main/shield/shield';
@@ -22,7 +23,7 @@ export async function verifyPackagedFrameCosmetics(root: string, startup: Shield
       ${request.url === '/page' ? `<iframe src="http://m.youtube.localhost:${port}/frame"></iframe>` : ''}
       <script>fetch('/youtubei/v1/player/ad_break').catch(()=>{});</script>`);
   });
-  await new Promise<void>((resolve) => server.listen(0, '::', resolve)); port = (server.address() as AddressInfo).port;
+  await listenLoopback(server); port = (server.address() as AddressInfo).port;
   const profile = createPrivateProfile(shield);
   const shell = new BrowserShell(root, profile, startup.status);
   const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));

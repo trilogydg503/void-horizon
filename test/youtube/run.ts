@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from '../fixtures/loopback';
 import { app, WebContentsView, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
@@ -76,7 +77,7 @@ async function run(): Promise<void> {
       fetch('/youtubei/v1/player?t=${token}').then(r=>r.json()).then(r=>window.playerDecision=r)])
       .then(()=>window.done=true);</script>`);
   });
-  await new Promise<void>((resolve) => server.listen(0, '::', resolve)); port = (server.address() as AddressInfo).port;
+  await listenLoopback(server); port = (server.address() as AddressInfo).port;
   const normal = createNormalProfile(balanced, 'persist:youtube-fixture');
   normal.pipeline.configureModes(startup.status, { shield: strict, status: startup.strict.status });
   const privateProfile = createPrivateProfile(balanced);

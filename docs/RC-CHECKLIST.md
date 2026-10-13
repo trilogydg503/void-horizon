@@ -10,9 +10,11 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
 **General release acceptance remains blocked by incomplete manual gates.**
 Owner results to 21:47 are reconciled into section B: **11 PASS** (M1, M3, M4, M6,
-M7, M8, M9, M10, M11, M12, M13) and **2 partial** (M2, M5). The new startup cache
-error is tracked separately as **BUG-056 Investigating**; no gate is declared failed
-from that console message alone. BUG-055's corrected interactive backup paste is closed.
+M7, M8, M9, M10, M11, M12, M13) and **2 partial** (M2, M5). 2026-10-12: the current
+candidate is **`startup-cache-2026-10-12`** (BUG-056 secondary-startup fix, package
+gate 38/38); **BUG-056 is Fixed — awaiting** the owner's normal reopen of it. M2's
+prompt is now identified from firewall rules as the Windows Defender Firewall prompt
+raised by test fixtures (**BUG-058**), not SmartScreen. BUG-055's corrected interactive backup paste is closed.
 The YouTube watch-page report **BUG-053 is Verified/Closed** with owner-confirmed
 long normal/private playback at 16:29. Latest full production-source verification
 is **590/590** in Claude's catch-up run, Windows package **31/31**. The release-test slice adds
@@ -31,8 +33,8 @@ Native picker answers remain stubbed. Earlier audit: [`AUDIT-2026-10-11.md`](AUD
 | Privacy verification milestone | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); retained and rerun in current companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
 | Built | 2026-10-11, Windows 11 Pro 10.0.26300, Node 24.19.0 / npm 11.17.0 |
-| Package | `release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder) |
-| Previous candidates | `release\rc-b4ee3bf\` (owner run found BUG-046/047), `release\rc-6100a81\` (BUG-044/045), `release\phase4a-final-d191e37\`; preserved |
+| Package | `release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder); built from `9cb810e`, package gate 38/38 |
+| Previous candidates | `release\youtube-xhr-2026-10-11\` (owner M1–M13 runs above), `release\rc-b4ee3bf\` (owner run found BUG-046/047), `release\rc-6100a81\` (BUG-044/045), `release\phase4a-final-d191e37\`; preserved |
 
 Current production package built and verified by Codex on 2026-10-11. Launch the
 production executable above, after closing the previous browser. Folders named
@@ -59,7 +61,7 @@ npm view electron version
 | Gate | Current evidence (2026-10-11) |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Full `npm test` | PASS 590/590 in Claude's catch-up on `4505643` (175 unit + 415 other PASS checks, 0 FAIL/INCONCLUSIVE); `claude-catchup-full.log`. Earlier production slice 586/586 remains historical. Not repeated for this docs-only continuation |
+| Full `npm test` | **2026-10-12: PASS 606/606** (182 unit + 424 native) with BUG-058/059 harness fixes, `bug058-full.log`; 600/600 on `22a064d` before them (`claude-2026-10-12-full.log`). Earlier: PASS 590/590 in Claude's catch-up on `4505643` (175 unit + 415 other PASS checks, 0 FAIL/INCONCLUSIVE); `claude-catchup-full.log`. Earlier production slice 586/586 remains historical. Not repeated for this docs-only continuation |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
 | Labeled production/fixture builds | PASS for `youtube-xhr-2026-10-11`; older outputs preserved, `youtube-xhr-package-build.log`. No rebuild needed for verifier-only code; existing packages read and launched with isolated profiles |
 | `npm run test:packaged -- --build-label=youtube-xhr-2026-10-11` | PASS 31/31 with complete freshness gate; `release-full-freshness-packaged.log`. Retains production restart/cookie, native player/frame/audio/download/private storage cases |
@@ -83,11 +85,11 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** M2 say which prompt appears on a new build (SmartScreen
-"Windows protected your PC" or a Windows Defender Firewall "Allow access" box); M5
-one download with Ask off, the `Zone.Identifier` check and the claude.ai attachment.
-The 21:47 screenshot now establishes restored Saved tabs for M12. BUG-056 needs
-a separate reproducible cache-path/access investigation before any cache change.
+**Still to do (owner):** launch the `startup-cache-2026-10-12` production candidate
+normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
+first launch, note whether any prompt appears (none is expected; if a firewall prompt
+appears, Cancel is safe, and report which page was open). M5: one download with Ask
+off, the `Zone.Identifier` check and the claude.ai attachment.
 
 Automated fixtures do not establish taskbar/SmartScreen appearance, real native
 dialogs, devices or physical sleep/wake. Owner reports and supplied screenshots
@@ -95,7 +97,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"
@@ -115,7 +117,7 @@ Remove-Item -LiteralPath $rcCleanup -Recurse -Force
 | # | Check | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
 | M1 | Icon | Look at `VOID HORIZON.exe` in Explorer, the title bar, the taskbar button and Alt+Tab. | Obsidian tile with the emerald→cyan horizon arc everywhere; never the default Electron icon. | **Owner PASS** (17:00): owner confirms every requested place; screenshot shows the custom icon on the Explorer executable, title bar and taskbar. |
-| M2 | SmartScreen / unsigned launch | Launch the local build. Optionally, also copy the folder from a zip downloaded through a browser. | A local build starts without a prompt. A downloaded copy may show "Windows protected your PC"; record exactly what appears. Do not turn SmartScreen off. | **Partial**: owner reports a Windows prompt on each new build or installer and clicks Allow; the browser then runs. Which prompt it is (SmartScreen vs firewall) and its wording are not captured. A prompt on a locally built copy differs from the expected no-prompt launch, so identify it before calling this PASS. SmartScreen left on. |
+| M2 | SmartScreen / unsigned launch | Launch the local build. Optionally, also copy the folder from a zip downloaded through a browser. | A local build starts without a prompt. A downloaded copy may show "Windows protected your PC"; record exactly what appears. Do not turn SmartScreen off. | **Partial**: owner reports a Windows prompt on each new build or installer and clicks Allow; the browser then runs. Which prompt it is (SmartScreen vs firewall) and its wording are not captured. A prompt on a locally built copy differs from the expected no-prompt launch, so identify it before calling this PASS. SmartScreen left on. **2026-10-12 identified (read-only firewall listing, BUG-058):** 12 inbound Allow rules (TCP+UDP, Public) exist for `electron.exe`, `release\0.0.1`, `release\fixture`, `rc-b4ee3bf` and three `-fixture` packages; none for the production `youtube-xhr-2026-10-11` or `startup-cache-2026-10-12` builds. The prompt was the Windows Defender Firewall prompt, raised by test fixtures listening on all interfaces, now loopback-only. The idle browser opens no socket; a WebRTC page can still prompt (see README Troubleshooting). Remaining for PASS: the owner's first launch of the new candidate shows no prompt. |
 | M3 | Shield on real sites | Open two ad-supported news sites, then the Shield panel. Also narrow the window to about half the screen. | Shield shows On with the bundled lists; the page count is above zero; pages remain usable. In a narrow window the button still reads `Horizon Shield · On` in full (BUG-045). Note any breakage and site. | **Owner PASS**: three ad-heavy sites. 17:01 Strict, 10 page / 161 window blocks, full button label readable at a narrow width; 17:27 Taboola News, Strict, 40 page / 134 window blocks; 17:39 Dailymotion, normal Balanced 204 and private Strict 89 page blocks. Lists downloaded 2026-10-11 13:38 UTC; pages usable. |
 | M4 | Address bar (BUG-043) | Type `3.14`, `node.js`, `example.com`, `router.lan/`. | The first two search; `example.com` opens over HTTPS; `router.lan/` tries that host. | **Owner PASS**: 17:04 `3.14` and `node.js` searched, `example.com` opened Example Domain, bare `router.lan` searched. 17:31 `router.lan/` went to `https://router.lan/`; it could not load there and the toolbar said "Page could not load", with no HTTP fallback (by design). The blank page area is the documented limited error UX; type `http://router.lan/` for an HTTP-only router. |
 | M5 | Save As and page-generated files (BUG-046/047) | Downloads → turn on "Ask where to save". Download a small file twice, saving onto the same name the second time. Download the ChatGPT/claude.ai generated attachment again from its page with Ask on, then off. | Native dialog; Windows asks before replacing; panel names a completed nonempty file and final path. Page-generated files have no Retry; request them again from the page. `Get-Content -LiteralPath "<saved file>" -Stream Zone.Identifier` shows `ZoneId=3`. | **Partial owner PASS**: ChatGPT generated file with Ask on (11:50); VOID HORIZON ZIP with Ask on completed 5,216,156/5,216,156 bytes, Show in folder found it and it extracts (17:10); 200 MB ZIP with Ask on completed 209,979,281/209,979,281 bytes and copies normally in Explorer (17:30). The 17:33 screenshots were Brave and are not counted. **Overwrite PASS (17:48, VOID HORIZON):** a 50 MB ZIP completed 52,445,335/52,445,335 bytes with Ask on; downloading it again into the same folder showed VOID HORIZON's "Save download as" dialog and Windows' "sample-50mb.zip already exists. Do you want to replace it?" Ask off, `ZoneId=3` and the claude.ai attachment NOT RUN. BUG-046/047 closed. |

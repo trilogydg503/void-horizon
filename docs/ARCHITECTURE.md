@@ -4,6 +4,47 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Listening sockets and WebRTC (Claude Code, 2026-10-12, BUG-058)
+
+Measured with `test/sockets/run.ts` on the production source entry (Electron 44.7.0,
+Windows 11 Pro 10.0.26300, fresh TEMP profile), reading TCP listeners and UDP
+endpoints of the browser's own process tree (`test/sockets/endpoints.ps1`):
+
+- **Idle** (one page loaded, 3 s settle): **0 endpoints** of any kind. The browser
+  opens no listener, mDNS responder or discovery socket by itself. `npm run test:sockets`
+  gates this in `npm test`.
+- **A page creating an `RTCPeerConnection`** (data channel only, no camera/microphone
+  request): Chromium binds **two ephemeral UDP sockets on `0.0.0.0` and `::`** for ICE
+  and, in 1 of 3 snapshots, its **mDNS responder on UDP 5353 (`0.0.0.0`)**, which
+  publishes the `.local` name it gave the page (the other snapshots were taken before
+  the responder started). No TCP listener appears. The page receives **only an mDNS-named host candidate**
+  (`<uuid>.local`), not a raw local IP address. This is Chromium's default WebRTC
+  behavior, the same as Chrome/Brave defaults; VOID HORIZON sets no WebRTC IP-handling
+  policy. `npm run probe:sockets` reproduces it; it is not in `npm test` because a
+  wildcard UDP bind can raise the Windows Defender Firewall prompt for an executable
+  path that has no rule.
+- Consequence: a website using WebRTC (calls, some chat/meeting apps, or scripts
+  probing WebRTC) can trigger the firewall prompt for a newly built VOID HORIZON
+  executable. Denying it keeps normal browsing working; direct peer-to-peer media
+  then needs a relay. This was **not** observed for the owner's production builds,
+  which have no firewall rule; the owner's prompts came from test fixtures (below).
+- Not established: Cast/DIAL-style discovery, media-router, WebTransport/QUIC listen
+  paths and any socket a specific real site provokes. A WebRTC IP-handling setting
+  (Electron `webContents.setWebRTCIPHandlingPolicy`) is an owner product decision, not
+  implemented: stricter policies reduce exposure but can break calls.
+
+**Test fixtures (BUG-058):** eight fixture servers listened on `::` (all interfaces),
+raising firewall prompts for `electron.exe` and each `-fixture` package and exposing
+fixtures to the network during tests. `test/fixtures/loopback.ts` now binds `127.0.0.1`
+and the same port on `::1`, handing `::1` sockets to the same server. Both are
+needed: Chromium tries `::1` first for `*.localhost`, and an IPv4-only fixture measured
+~300 ms extra per new connection (page→subresource 674 ms vs 56 ms on `::1`), which
+broke a fixed-delay private-window check in the first attempt. The TLS `FixtureServer`
+keeps its original `127.0.0.1`-only bind (never a wildcard): adding `::1` made the HTTPS
+suite stall in 3 of ~20 runs versus 0 of 10 IPv4-only; the cause was not isolated (BUG-059).
+`test/unit/fixture-loopback.test.ts` fails on any test/script `listen` that names a
+wildcard or no loopback address, and proves the helper serves and closes both addresses.
+
 ## Complete package freshness gate — 2026-10-11
 
 Startup lifecycle follow-up (2026-10-12, BUG-056): a lock-losing secondary formerly

@@ -181,6 +181,9 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
 | `npm run probe:startup-cache` | BUG-056 diagnostic mode: cold/immediate/reused/overlapping production launches with a fresh TEMP profile, bounded process output, server-observed persistent cookie/local-storage and Shield checks; records observed cache errors. Optional `-- --packaged-exe=<absolute executable path>` |
 | `npm run test:startup-cache` | The same probe with required complete output and zero disk/GPU cache errors; part of `npm test` and the packaged gate, after a build |
+| `npm run test:sockets` | BUG-058 gate: the idle browser (fresh TEMP profile) owns no TCP listener or UDP endpoint beyond loopback; part of `npm test`. Optional `-- --packaged-exe=<absolute executable path>` |
+| `npm run probe:sockets` | Adds a WebRTC ICE page: records Chromium's wildcard UDP binds, requires no non-loopback TCP listener and only mDNS-named candidates. Not in `npm test`: it may raise the Windows Firewall prompt for an executable with no rule |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\firewall-rules.ps1` | Read-only list of Windows Firewall rules for VOID HORIZON / Electron executables |
 | `npm run test:launcher` | Guarded Windows fixture shortcut with a fresh TEMP profile; rejects unsafe arguments before launch, verifies real launch, idle history pruning and normal window close; never changes the real desktop shortcut |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
@@ -1066,8 +1069,28 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   processes exit before native shared-cache initialization. The original owner
   reopen still needs confirmation. Preserve the profile/backup and report recurrence
   or visible page/playback failure. See [startup investigation](docs/STARTUP-CACHE.md).
+- **"Windows Defender Firewall has blocked some features of this app"**: before
+  BUG-058, test fixtures listened on all network interfaces, so this prompt appeared
+  for `electron.exe` and each new `-fixture` package while tests ran. Fixtures now
+  listen on loopback only (`127.0.0.1` and `::1`). The browser itself opens no listening socket when
+  idle; a website that uses WebRTC (calls, meetings) makes Chromium open UDP sockets
+  and can show this prompt for a newly built executable. **Cancel is safe**: normal
+  browsing keeps working. To review rules from earlier "Allow" clicks, run
+  `scripts\firewall-rules.ps1` (read-only). Removing them is optional and needs
+  administrator approval: Windows Security → Firewall & network protection →
+  Allow an app through firewall → Change settings, then remove the `void horizon.exe`
+  and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-12 BUG-058/059 test-harness milestone (Claude Code): the owner's "Allow"
+prompt (RC gate M2) was the Windows Defender Firewall prompt, raised by test fixtures
+that listened on all interfaces; fixtures are now loopback-only. New `test:sockets`
+proves the idle browser opens no socket; `probe:sockets` records Chromium's WebRTC
+wildcard UDP/mDNS binds (see Troubleshooting). Typecheck/lint/build PASS, full
+`npm test` **606/606 PASS** (182 unit + 424 native). No product code, dependency or
+package changed; a freshly labeled fixture package run is NOT RUN. The candidate
+remains `release/startup-cache-2026-10-12`.
 
 2026-10-12 BUG-056 source milestone: typecheck/lint/build PASS, full `npm test`
 **600/600 PASS** (178 unit + 87 spike + 335 other native), including seven startup

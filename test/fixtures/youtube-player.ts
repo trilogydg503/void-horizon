@@ -1,5 +1,6 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from './loopback';
 
 export const PLAYER_SAMPLE = {
   videoDetails: { videoId: 'fixture0001', title: 'Fixture content' }, playabilityStatus: { status: 'OK' },
@@ -54,7 +55,7 @@ export class PlayerFixture {
   origin(host = 'www.youtube.localhost'): string { return `http://${host}:${this.port}`; }
   seen(token: string, route = '/player-slot'): boolean { return this.requests.some((request) => request.token === token && request.path === route); }
   async start(): Promise<void> {
-    await new Promise<void>((resolve) => this.server.listen(0, '::', resolve));
+    await listenLoopback(this.server);
     this.port = (this.server.address() as AddressInfo).port;
   }
   async stop(): Promise<void> { this.server.closeAllConnections(); await new Promise<void>((resolve) => this.server.close(() => resolve())); }

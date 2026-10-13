@@ -5,6 +5,7 @@
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { listenLoopback } from './loopback';
 
 export interface CookieRequest { readonly host: string; readonly path: string; readonly token: string; readonly cookie: string }
 
@@ -35,6 +36,6 @@ export class CookieServer {
   cookies(token: string, path: string): string[] {
     return this.seen.filter((r) => r.host === 'embed.localhost' && r.token === token && r.path === path).map((r) => r.cookie);
   }
-  async start(): Promise<void> { await new Promise<void>((resolve) => this.server.listen(0, '::', resolve)); this.port = (this.server.address() as AddressInfo).port; }
+  async start(): Promise<void> { await listenLoopback(this.server); this.port = (this.server.address() as AddressInfo).port; }
   async stop(): Promise<void> { this.server.closeAllConnections(); await new Promise<void>((resolve) => this.server.close(() => resolve())); }
 }

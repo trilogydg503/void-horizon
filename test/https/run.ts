@@ -51,8 +51,10 @@ async function run(): Promise<void> {
   const url = (page: string, token: string, host: 'site' | 'cdn' = 'site'): string => `${server.origin(host)}/${page}?t=${token}`;
   async function basic(owner: BrowserShell, tab: Tab, token: string): Promise<void> {
     await owner.tabs.navigate(tab, url('basic.html', token));
-    await wait(() => paths(token, 'cdn').includes('upgrade:/ws') && paths(token, 'cdn').includes('http:/allowed-fetch'));
-    for (const resource of ['http:/ok.png', 'http:/frame.html', 'http:/frame-ok.png', 'http:/redirect'])
+    const expected = ['upgrade:/ws', 'http:/allowed-fetch', 'http:/ok.png', 'http:/frame.html', 'http:/frame-ok.png', 'http:/redirect'];
+    // Arrival order across connections/frames is not guaranteed; a timeout falls through to the named asserts.
+    await wait(() => expected.every((resource) => paths(token, 'cdn').includes(resource))).catch(() => undefined);
+    for (const resource of expected)
       assert.ok(paths(token, 'cdn').includes(resource), `${token}: ${resource}`);
     assert.equal(server.seen(token, 'ads').length, 0); assert.equal(server.seen(token, 'tracker').length, 0);
     await wait(() => evaluate<boolean>(tab.contents, "getComputedStyle(document.querySelector('#ad-banner')).display === 'none' && !!document.querySelector('.late-ad') && getComputedStyle(document.querySelector('.late-ad')).display === 'none'"));

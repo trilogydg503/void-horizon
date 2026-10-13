@@ -3,6 +3,19 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
+2026-10-12 candidate: `release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+BUG-056's reproduced secondary startup cache collision is fixed: only a lock-losing,
+windowless process exits immediately after forwarding. Source full **600/600 PASS**;
+following test-only BUG-057 close repair, source startup **7/7**, native readiness
+controls **2/2** and complete rebuilt package **38/38 PASS**. All 56 app modules/12
+assets match the build; audio, downloads, private cleanup and persistent fixture
+cookies/local storage pass. Typecheck/lint/build PASS, fresh audit 0 advisories/157
+packages. Original owner reopen confirmation remains; no profile/cache/GPU changes.
+[Startup method and evidence](STARTUP-CACHE.md). Older folders are preserved. The
+owner's saved RC checklist edits were left untouched; README/HANDOFF retain later
+21:47 evidence and this new candidate separately. Historical results below retain
+their own build/verification scope.
+
 Owner manual reports at 16:52–17:10 confirm icon appearances, Narrator, physical
 sleep/wake with paused media, scaling and fullscreen exit controls. A VOID HORIZON
 ZIP download with Ask on completed and is visible in Explorer. See the

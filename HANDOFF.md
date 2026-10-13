@@ -1,5 +1,47 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-12 — Codex: BUG-056 source/package fix and BUG-057 probe repair milestone
+
+- Branch `main`; reproduction/probe commit **`0d1a445`**. Source fix is in the
+  ensuing implementation commit; final handoff will record its hash. Owner's saved
+  `docs/RC-CHECKLIST.md` edit remains unstaged and untouched (SHA-256
+  `9DD3B3665BA0D8642C3F2AFDC966F6D8DA4085C519F072FE1B67B6F8E9A167D2`). No push.
+- `src/main/main.ts`: only lock-losing startup uses supported `app.exit(0)` after
+  forwarding. `app.quit()` deferred shutdown formerly permitted shared native GPU
+  cache initialization in that windowless process. Primary shutdown/unsaved/profile/
+  private handlers untouched. No cache, storage path, ACL, GPU setting or hook change.
+- Bounded probe recognizes persistent-cache sharing failures too. `test:startup-cache`
+  requires complete output and zero errors; wired into source and actual production
+  package gates. Fixed probe metadata has neutral outcome labels; diagnostics can
+  still record reproductions. Python anchor patches rerun idempotently.
+- Typecheck/lint/build PASS. Full `npm test *> test-results/bug056-full.log` exit 0,
+  **600/600**: 178 unit, 87 spike (0 INCONCLUSIVE), 335 other native, including startup
+  7/7 and all media/unsaved/private/DPI/HTTPS/restore/launcher checks. The unchanged
+  old package fails the desired cache assertion (red); fixed source captures zero.
+  First probe-label/comment-only follow-up timed out closing the dormant window
+  after 5 PASS/zero cache errors (`bug056-final-source-probe.log`); BUG-057 logged.
+  Native control proves taskkill can report 0 before HWND readiness while the fixture
+  stays alive. Reused PID/title-bound `WindowProbe.cs` in `close-window.ps1` to wait
+  for/post WM_CLOSE and record bounded helper output. Controls 2/2, final repaired
+  source startup 7/7 and actual production package startup 7/7 PASS. BUG-057 closed
+  as harness defect; exact HWND state of first failure was not captured. Early
+  control drafts assumed first stdout chunk/return code, corrected before acceptance.
+  Final typecheck/lint/build and all patch replays PASS.
+- `npm audit --json *> test-results/bug056-audit.json`: 0 advisories/157 packages.
+  Dependencies/runtime/lockfile unchanged; no repeat clean install required.
+- New production/companion label `startup-cache-2026-10-12` built successfully;
+  old packages preserved. Package gate **38/38 PASS** (`bug056-packaged.log`), all
+  56 app modules/12 curated assets byte-match, audio/download/private backends intact.
+  Full source 600/600 preceded the final test-only close repair; affected native
+  source/package gates rerun after it. No owner-profile reads/process kills/playback
+  actions. All fixture data
+  lives in fresh TEMP profiles or ignored reports; test children only are closed.
+- BUG-056 Fixed — awaiting verification (original owner reopen only pending);
+  BUG-021 upstream/Blocked; BUG-041 awaiting owner attribution acceptance. No distinct
+  new product defect attributed; BUG-057 Verified/Closed, next BUG-058.
+  Next: record implementation hash and candidate link in final handoff, then owner
+  confirms original reopen/secondary launches and M2/M5 gates. No new backup needed.
+
 ## 2026-10-12 — Codex: BUG-056 disposable startup reproduction milestone
 
 - Branch `main`, incoming `a5aca0c`; owner edit `docs/RC-CHECKLIST.md` preserved.

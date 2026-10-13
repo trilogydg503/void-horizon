@@ -38,6 +38,14 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
+2026-10-12 startup follow-up: BUG-056's disk/GPU cache collision reproduces in
+lock-losing secondary launches. Those windowless processes now exit immediately
+after forwarding; primary windows retain normal shutdown and storage cleanup.
+The new startup regression covers cold/immediate/reused/overlapping/simultaneous
+launches, persistent fixture cookie/local storage and first-request blocking.
+[Evidence and commands](docs/STARTUP-CACHE.md). The original owner-profile reopen
+still needs confirmation; no profile repair or cache wipe is performed.
+
 2026-10-11 latest full verification (Claude catch-up): typecheck/lint/build PASS, **590/590 source checks**
 and **31/31 rebuilt Windows package checks** PASS. YouTube support now includes
 frame CSS and a fixed early player-data behavior with server-observed fixture ad
@@ -48,7 +56,7 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/youtube-xhr-2026-10-11/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/startup-cache-2026-10-12/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
 The older `release\0.0.1` package remains available and unchanged.
 
@@ -113,7 +121,8 @@ Release acceptance also requires the remaining manual gates. Evidence is in
 - Cosmetic element hiding: top-frame CSS plus hostname CSS in owned HTTP(S) frames;
   general downloaded scriptlets remain disabled. A fixed, locally authored early
   YouTube player-data behavior removes supported ad arrays while EasyList/site
-  protection is on. Live-site acceptance remains pending. See [details](docs/YOUTUBE-ADS.md).
+  protection is on. Owner watch-page acceptance is recorded; unsupported paths remain.
+  See [details](docs/YOUTUBE-ADS.md).
 - A single policy pipeline owning all `webRequest` hooks, so diagnostics cannot replace
   blocking
 - Private windows: toolbar / Ctrl+Shift+N, visible private badge/title, independent
@@ -170,7 +179,8 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:youtube-player` | Document-start player-data pruning with actual server ad-selection absence, private/Off/list/restore/popup/SPA/native-response/audio checks; does not prove all real YouTube ads are prevented |
 | `npm run test:preferences` | Real Electron saved-preference regressions: restart restore before the first request, audio continuity, recovery and private isolation, after a build |
 | `npm run test:instance` | Launches the production app with an isolated `--user-data-dir` (plain Node harness): one process per profile, forwarded addresses, lock release, normal restart and crash recovery, after a build |
-| `npm run probe:startup-cache` | BUG-056 investigation: cold/immediate/reused/overlapping production launches with a fresh TEMP profile, bounded process output, server-observed persistent cookie/local-storage and Shield checks; reports cache errors without claiming they are fixed. Optional `-- --packaged-exe=<absolute executable path>` |
+| `npm run probe:startup-cache` | BUG-056 diagnostic mode: cold/immediate/reused/overlapping production launches with a fresh TEMP profile, bounded process output, server-observed persistent cookie/local-storage and Shield checks; records observed cache errors. Optional `-- --packaged-exe=<absolute executable path>` |
+| `npm run test:startup-cache` | The same probe with required complete output and zero disk/GPU cache errors; part of `npm test` and the packaged gate, after a build |
 | `npm run test:launcher` | Guarded Windows fixture shortcut with a fresh TEMP profile; rejects unsafe arguments before launch, verifies real launch, idle history pruning and normal window close; never changes the real desktop shortcut |
 | `npm run test:updates` | Real Electron list updates from the Shield panel with the production transport against a loopback list server: off-thread swap, no reload, refusal, restart, rollback, after a build |
 | `npm run test:scheduled` | Opt-in native controls, real scheduled downloads and server-observed rules, failure/backoff, simulated power resume, private snapshots, normal reopening, media and minimum-size status, after a build |
@@ -289,7 +299,8 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The browser to launch is under `release\0.0.1\VOID HORIZON-win32-x64`.
+The latest verified candidate is under
+`release\startup-cache-2026-10-12\VOID HORIZON-win32-x64`; `release\0.0.1` is older.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -1051,11 +1062,24 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   panel and use **Open saved tab**, select the saved tab, or Reload to load it. This
   keeps websites and media dormant until you choose to open them.
 - **`Gpu Cache Creation failed` / cache access denied on startup**: BUG-056 is
-  investigating the owner's packaged reopen report. Isolated restore/restart checks
-  pass, but the cause is unknown. Preserve the profile and backup; report recurrence
-  and any visible page/playback failure. No cache wipe is prescribed.
+  fixed in source and the new candidate for reproduced secondary launches (BUG-056); those
+  processes exit before native shared-cache initialization. The original owner
+  reopen still needs confirmation. Preserve the profile/backup and report recurrence
+  or visible page/playback failure. See [startup investigation](docs/STARTUP-CACHE.md).
 
 ## Current verification
+
+2026-10-12 BUG-056 source milestone: typecheck/lint/build PASS, full `npm test`
+**600/600 PASS** (178 unit + 87 spike + 335 other native), including seven startup
+checks with complete captured output and zero cache errors. A follow-up exposed
+probe closure defect BUG-057; the repaired PID-bound window-close control passes
+2/2 and final source startup 7/7. The new Windows package gate passes **38/38**, all
+56 app modules/12 assets matching current build, including actual production
+startup/storage and companion media/download/private cleanup. Full source 600/600
+preceded that test-only close repair; the affected final source/package gates were
+rerun afterward. Fresh audit: **0 advisories / 157 packages**. Candidate:
+`release/startup-cache-2026-10-12`; older packages preserved. BUG-057 closed; BUG-056
+awaits the original owner reopen confirmation. The earlier evidence remains historical.
 
 Owner manual update (2026-10-11, 16:52–17:10): icon, Narrator, sleep/wake with
 paused video, display scaling and fullscreen exit routes reported working. Shield

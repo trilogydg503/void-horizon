@@ -5,8 +5,8 @@ import { StartupOutput } from '../startup-cache/output';
 test('startup output detects cache signatures split across process chunks', () => {
   const output = new StartupOutput();
   output.append(Buffer.from('ordinary startup\nUnable to move the ca'));
-  output.append(Buffer.from('che: Access is denied. (0x5)\nGpu Cache Creation failed: -2\n'));
-  assert.equal(output.snapshot().cacheErrors.length, 2);
+  output.append(Buffer.from('che: Access is denied. (0x5)\nGpu Cache Creation failed: -2\nFailed to open persistent cache files: sharing violation\n'));
+  assert.equal(output.snapshot().cacheErrors.length, 3);
   assert.equal(output.snapshot().detection, 'observed');
 });
 

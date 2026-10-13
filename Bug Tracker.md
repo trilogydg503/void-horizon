@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-057**
+**Next free ID: BUG-058**
 
 ## Open bug summary
 
@@ -10,7 +10,48 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
-| BUG-056 | Low | Investigating | Packaged startup reports disk/GPU cache access denied |
+| BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
+
+## BUG-057 — Startup probe can time out closing its dormant window
+
+- **Severity/status:** Low; Verified/Closed (verification-harness defect; no product
+  shutdown defect attributed).
+- **Discovered:** 2026-10-12 during final probe metadata follow-up after the full pass.
+- **Environment/build:** Windows 11, source with BUG-056 secondary-exit fix; production
+  code identical to the 600/600 full pass. New plain Node startup-cache probe.
+- **Reproduction (before repair):** `npm run test:startup-cache`; first follow-up run after full suite
+  passed the five explicit-navigation checks, then timed out in `closeNormally()`
+  at dormant restart. It used a fixed 3-second delay then ignored the non-forced
+  `taskkill` command result. Other runs passed; exact HWND state was not captured.
+- **Expected/actual:** Establish the owned window is ready and close normally.
+  Instead the close wait expired, then failure cleanup force-terminated only that
+  test PID (exit 1). No cache errors and no automatic restored-page requests.
+- **Evidence:** Ignored `bug056-final-source-probe.log` and preserved failure report;
+  full `bug056-full.log` remains a distinct 600/600 PASS. Package gate never started
+  because source follow-up failed. Earlier checkpoint prose claiming follow-up PASS
+  is corrected; no failing attempt is accepted as verification.
+- **Affected files:** `test/startup-cache/run.ts`; normal close/readiness path.
+- **Root cause:** The harness guessed readiness with a 3-second sleep and assumed
+  non-forced taskkill meant a native application window had received close. A native
+  delayed-window control proves taskkill can exit 0 before that window exists while
+  the fixture stays running. The original failed run did not record HWND/command
+  state, so the exact timing of that particular failure is not established.
+- **Fix:** `test/startup-cache/close-window.ps1` reuses the existing PID/title-bound
+  `WindowProbe.cs`: wait at most 20 seconds for the owned VOID HORIZON window, post
+  WM_CLOSE, require successful helper status, then require actual drained process
+  closure/exit 0. Helper output is bounded in the report. Forced cleanup cannot PASS.
+- **Verification:** `node out/test/startup-cache/close-control.js` 2/2 PASS: early
+  taskkill status 0 leaves the first delayed fixture running; a second fresh fixture
+  is closed by the guard invoked before its window exists. First control drafts
+  incorrectly assumed the first stdout chunk contained the marker, then assumed
+  taskkill would return nonzero; corrected to observed native behavior, not counted
+  as PASS. Repaired source startup 7/7 and actual production-package startup 7/7
+  PASS, zero cache errors. Complete package gate 38/38 PASS; typecheck/lint/build and
+  patch replay PASS. Full source 600/600 preceded this test-only close repair; relevant
+  final native source/package gates were rerun after it. No product code changed for
+  BUG-057. Logs `bug057-close-control.log/json`, `bug057-source-green.log`,
+  `bug056-packaged.log`; first failed report stays `bug057-first-failure.json`.
+- **Fixing commit(s):** None yet.
 
 ## BUG-056 — Packaged startup reports disk/GPU cache access denied
 
@@ -26,10 +67,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Logs/reports: ignored `bug056-packaged-probe.log`, `bug056-source-red.log`,
   `bug056-packaged-red.json`, `bug056-source-red.json`.
   The reproduced path is a secondary startup collision; the owner's exact earlier
-  process/lock state remains unknown. Next: test immediate supported exit only for
-  the lock-losing process before native startup continues. Keep primary shutdown,
-  storage, GPU settings and media unchanged. [Investigation](docs/STARTUP-CACHE.md).
-- **Severity/status:** Low; Investigating. Startup succeeds; functional impact and
+  process/lock state remains unknown. That reproduction led to the secondary-only
+  exit fix below. [Investigation](docs/STARTUP-CACHE.md).
+- **Severity/status:** Low; Fixed — awaiting verification. The reproduced secondary
+  startup collision is verified fixed in source and the rebuilt package; original
+  owner reopen confirmation remains pending. Startup succeeds; functional impact and
   recurrence are not established. This is a reported runtime error, not evidence
   that bookmarks, history or website sign-in data were erased.
 - **Discovered:** 2026-10-11, owner's 21:47 screenshot of the normal-profile reopen.
@@ -43,21 +85,45 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `Unable to create cache` and `Gpu Cache Creation failed: -2`.
 - **Evidence:** Supplied 21:47 screenshot, viewed in conversation only; no screenshot,
   account details, bookmark contents or owner-profile files copied into the repo.
-- **Affected files/root cause:** Startup/session lifecycle (`src/main/main.ts`,
-  `src/main/profiles.ts`) and Chromium cache initialization are investigation areas,
-  not identified faulty files. Exact cache path, lock holder and ACL unknown; do not
-  attribute this to a concurrent build or corruption without evidence. Electron
+- **Affected files/root cause:** `src/main/main.ts` used deferred quit for a secondary,
+  permitting native shared GPU-cache startup after it lost the profile lock. The
+  immediate secondary exit removes the reproduced collision. `profiles.ts` is
+  unchanged. The legacy three-line error does not name its exact cache; one additional
+  sharing error names GPUPersistentCache. The owner's earlier process/ACL state is
+  unknown; no concurrent build or corruption is inferred. Electron
   documents session cache/storage paths in its [app API](https://www.electronjs.org/docs/latest/api/app#appgetpathname).
-- **Fix:** None yet. No cache deletion, profile migration, permission changes,
-  GPU-disabling switch or suppression of the error applied.
+- **Fix:** Only the lock-losing, windowless startup calls supported `app.exit(0)`
+  after synchronous forwarding instead of `app.quit()`. Pinned Electron's pre-loop
+  immediate exit prevents the subsequent native GPU cache initialization that
+  collides with the primary process. No primary/window-close code, cache deletion,
+  profile migration, permission/GPU change or stderr suppression.
+- **2026-10-12 source verification:** The first fixed source probe preserves all
+  6 behavior checks and captures zero cache-error lines, without truncation. The
+  new `--expect-clean` regression deliberately fails against the unchanged older
+  package on the secondary's three error lines (`bug056-regression-red.log/json`).
+  Full `npm test` PASS **600/600** (178 units, 87 spike, 335 other native checks),
+  including 7/7 startup checks and unchanged media/unsaved/private/HTTPS gates.
+  Typecheck/lint/build PASS. Final probe-label/comment cleanup was rebuilt and the
+  focused source follow-up failed dormant close after 5 PASS (BUG-057); no cache
+  errors were observed. Production source is unchanged by the cleanup. Package gate
+  did not start; no package completion inferred.
+- **Final 2026-10-12 verification:** BUG-057's probe close repair passes 2 native
+  controls, then source startup 7/7 and new production package **38/38** PASS,
+  including 7 actual production startup cases with complete output/zero cache errors.
+  All **56 app modules + 12 assets** byte-match current source/build. Fresh package
+  label `startup-cache-2026-10-12`; old candidate preserved. No owner profile was
+  accessed; fixture persistent cookies/local storage, dormant restore and packaged
+  audio/private/download checks pass. Confirm the owner's original reopen before
+  closing this report; a primary-only recurrence needs separate investigation.
 - **Verification:** Fresh `npm run test:restore` 9/9 PASS and production packaged
   `npm run test:instance -- "--packaged-exe=C:\Void Horizon\release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe"`
   7/7 PASS on separate disposable profiles. These establish working isolated
   startup/restart, not resolution of the owner's cache error. Restore log has no
   cache error; the instance harness does not expose successful-launch stderr.
-- **Next:** Reproduce with bounded startup stderr on disposable reused profiles,
-  checking whether it happens on cold launch, immediate restart or overlapping
-  launches. Identify the actual cache path and file-access failure before a fix.
+- **Next:** At a convenient stop, close the older browser and launch the new
+  production candidate normally. Confirm ordinary reopen and a second launch have
+  no cache errors or storage/playback problems. No new backup or cache repair is
+  run by the agent; preserve the existing backup/profile.
 - **Fixing commit(s):** None.
 
 ## BUG-055 — Profile backup guard does not stop the copy when pasted lines run one by one

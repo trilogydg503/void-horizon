@@ -1,7 +1,7 @@
 /**
- * BUG-056 investigation. Plain Node launches the unchanged production app with
- * a fresh TEMP profile. No owner profile, page automation bridge or storage repair.
- * Kept separate from npm test: cache-error reproduction is evidence, not a fix.
+ * BUG-056 production startup probe with a fresh TEMP profile and no app bridge.
+ * Diagnostic mode records cache errors; --expect-clean is the source/package
+ * regression gate. No owner profile or storage repair.
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -14,6 +14,7 @@ import { StartupOutput } from './output';
 
 const ROOT = path.join(__dirname, '../../..');
 const packaged = process.argv.find((arg) => arg.startsWith('--packaged-exe='))?.slice(15);
+const expectClean = process.argv.includes('--expect-clean');
 const executable = packaged ?? path.join(ROOT, 'node_modules/electron/dist/electron.exe');
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-startup-cache-'));
 const reportFile = path.join(ROOT, 'test-results', packaged ? 'startup-cache-packaged.json' : 'startup-cache-source.json');
@@ -36,6 +37,7 @@ function pass(name: string): void { checks.push(name); console.log(`PASS [startu
 interface Launch {
   label: string; child: ChildProcess; stdout: StartupOutput; stderr: StartupOutput;
   exited: boolean; closed: boolean; exitCode: number | null; spawnError?: string;
+  normalClose?: { status: number | null; output: string };
 }
 function launch(label: string, target?: string): Launch {
   const args = [...(packaged ? [] : [ROOT]), `--user-data-dir=${data}`, ...(target ? [target] : [])];
@@ -57,7 +59,11 @@ function terminate(item: Launch, force: boolean): void {
   }
 }
 async function closeNormally(item: Launch): Promise<void> {
-  terminate(item, false); // WM_CLOSE, confined to this probe's own PID.
+  const close = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+    path.join(ROOT, 'test/startup-cache/close-window.ps1'), '-RootId', String(item.child.pid)],
+  { encoding: 'utf8', windowsHide: true, timeout: 25000 });
+  item.normalClose = { status: close.status, output: (close.stdout + close.stderr).slice(0, 4096) };
+  assert.equal(close.status, 0, item.label + ': ' + item.normalClose.output);
   await wait(() => item.closed, 15000);
   assert.equal(item.exitCode, 0, item.stderr.snapshot().text);
 }
@@ -104,7 +110,8 @@ window.addEventListener('load', () => fetch('/observed?t=' + encodeURIComponent(
 
 /** Record only known cache directory names/size/count, never storage file contents. */
 function cacheInventory(): { path: string; present: boolean; files?: number; bytes?: number }[] {
-  return ['GPUCache', 'Cache/Cache_Data', 'Code Cache/js', 'Partitions/horizon/GPUCache',
+  return ['ShaderCache', 'GrShaderCache', 'GraphiteDawnCache', 'GPUPersistentCache',
+    'GPUCache', 'Cache/Cache_Data', 'Code Cache/js', 'Partitions/horizon/GPUCache',
     'Partitions/horizon/Cache/Cache_Data', 'Partitions/horizon/Code Cache/js'].map((relative) => {
     const directory = path.join(data, relative);
     if (!fs.existsSync(directory)) return { path: relative, present: false };
@@ -124,6 +131,7 @@ function writeReport(error?: unknown): void {
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });
   const output = launches.map((item) => ({ label: item.label, exitCode: item.exitCode,
     spawnError: item.spawnError && redact(item.spawnError),
+    normalClose: item.normalClose && { ...item.normalClose, output: redact(item.normalClose.output) },
     stdout: { ...item.stdout.snapshot(), text: redact(item.stdout.snapshot().text), cacheErrors: item.stdout.snapshot().cacheErrors.map(redact) },
     stderr: { ...item.stderr.snapshot(), text: redact(item.stderr.snapshot().text), cacheErrors: item.stderr.snapshot().cacheErrors.map(redact) } }));
   const errors = output.flatMap((item) => [...item.stdout.cacheErrors, ...item.stderr.cacheErrors]);
@@ -132,7 +140,7 @@ function writeReport(error?: unknown): void {
     entry: packaged ? 'unchanged production package' : 'production source entry', executable: redact(executable),
     environment: { platform: os.platform(), release: os.release(), node: process.version },
     stage, checks, outcome: error ? 'failed' : 'passed', error: error ? redact(error instanceof Error ? error.message : 'Unknown probe failure') : undefined,
-    cacheErrorResult: errors.length ? 'observed; BUG-056 remains investigating' : incomplete ? 'inconclusive: truncated output' : 'not reproduced; BUG-056 remains investigating',
+    cacheErrorResult: errors.length ? 'observed' : incomplete ? 'inconclusive: truncated output' : 'not observed',
     profile: redact(data), profileRetained: true, cacheInventory: cacheInventory(), launches: output,
     limits: ['No owner profile accessed; no cache/ACL/GPU change.', 'Fixture cookie/local storage are not real-site sign-in acceptance.',
       'Cache inventory is filesystem evidence, not an API path query or file-access trace.', 'No user-started media; separate media suite required.',
@@ -186,6 +194,16 @@ async function run(): Promise<void> {
     assert.equal([...requested.values()].reduce((sum, values) => sum + values.length, 0), before);
     await closeNormally(dormant);
     pass('restart without an address makes zero restored website requests');
+    if (expectClean) {
+      for (const item of launches) {
+        assert.equal(item.closed, true, item.label);
+        for (const output of [item.stdout.snapshot(), item.stderr.snapshot()]) {
+          assert.equal(output.discardedBytes, 0, item.label + ': incomplete output');
+          assert.deepEqual(output.cacheErrors, [], item.label + ': cache collision');
+        }
+      }
+      pass('BUG-056 every primary/secondary exits with complete captured output and no cache errors');
+    }
   } finally {
     for (const item of launches) terminate(item, true);
     await Promise.all(launches.map((item) => item.closed ? Promise.resolve() : wait(() => item.closed, 10000)));

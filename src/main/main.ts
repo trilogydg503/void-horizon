@@ -87,7 +87,11 @@ async function main(): Promise<void> {
   for (const forwarded of pending.splice(0)) await windows.revealNormal(forwarded);
 }
 
-if (!primary) app.quit();
+// A lock-losing startup owns no windows, sessions or profile stores. quit()
+// schedules shutdown but still lets pre-ready Chromium open shared GPU caches
+// (BUG-056). Exit this secondary immediately after synchronous forwarding.
+// Primary shutdown must retain normal beforeunload/storage/private cleanup.
+if (!primary) app.exit(0);
 else {
   app.on('window-all-closed', () => {
     void (windows?.settleClosures() ?? Promise.resolve()).then(() => { if (BaseWindow.getAllWindows().length === 0) app.quit(); });

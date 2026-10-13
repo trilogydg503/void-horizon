@@ -6,6 +6,16 @@
 
 ## Complete package freshness gate — 2026-10-11
 
+Startup lifecycle follow-up (2026-10-12, BUG-056): a lock-losing secondary formerly
+called `app.quit()` before readiness, which let native shared GPU cache initialization
+continue during deferred shutdown. The disposable production probe reproduces this
+in both source and the prior package. Only that windowless secondary now calls
+supported `app.exit(0)` after forwarding. Primary close/unsaved/private/store handlers
+remain in place. No storage path, GPU option, isolation flag or request hook changes.
+The seven-case production startup regression checks persistent fixture storage,
+server-observed blocking and complete error-free output in source/package gates.
+[Method, pinned upstream evidence and limits](STARTUP-CACHE.md).
+
 The plain Node package verifier now independently inventories all application
 modules and curated assets instead of comparing 15 selected files. Actual production
 ASAR matches all 56 compiled main/shared/UI JavaScript modules and 12 UI/icon/filter/

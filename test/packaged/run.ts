@@ -59,12 +59,16 @@ async function run(): Promise<void> {
   await launch(process.execPath, [path.join(ROOT, 'out/test/instance/run.js'), `--packaged-exe=${exe}`]);
   const instance = JSON.parse(fs.readFileSync(path.join(ROOT, 'test-results/packaged-instance-results.json'), 'utf8')) as { passed: number };
   assert.equal(instance.passed, 7);
+  await launch(process.execPath, [path.join(ROOT, 'out/test/startup-cache/run.js'), '--expect-clean', `--packaged-exe=${exe}`]);
+  const startupCache = JSON.parse(fs.readFileSync(path.join(ROOT, 'test-results/startup-cache-packaged.json'), 'utf8')) as { outcome: string; checks: string[] };
+  assert.equal(startupCache.outcome, 'passed'); assert.equal(startupCache.checks.length, 7);
   await productionCookies(exe, DATA, pass);
   await launch(fixture, [`--fixture-dir=${DATA}`]);
   const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number };
   assert.equal(native.passed, 19);
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'test-results/packaged-results.json'), JSON.stringify({ results, passed: results.length + instance.passed + native.passed, production: exe, fixture, profile: DATA }, null, 2));
-  console.log(`Packaged summary: ${results.length + instance.passed + native.passed} PASS`);
+  const passed = results.length + instance.passed + native.passed + startupCache.checks.length;
+  fs.writeFileSync(path.join(ROOT, 'test-results/packaged-results.json'), JSON.stringify({ results, passed, production: exe, fixture, profile: DATA }, null, 2));
+  console.log(`Packaged summary: ${passed} PASS`);
 }
 void run().catch((error: unknown) => { console.error(error); process.exitCode = 1; });

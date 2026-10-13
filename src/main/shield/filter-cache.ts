@@ -17,6 +17,8 @@ import { MAX_LIST_BYTES } from './baseline';
 
 export const MANIFEST = 'manifest.json';
 export const PREVIOUS_MANIFEST = 'manifest.previous.json';
+// Eight approved entries need only a few KiB; corrupt metadata must not block startup.
+export const MAX_MANIFEST_BYTES = 64 * 1024;
 const SHA256 = /^[0-9a-f]{64}$/;
 const VERSION = /^\d{12}$/;
 
@@ -96,7 +98,12 @@ export class FilterCache {
 
   private readManifest(name: string, names: ReadonlySet<string>): Manifest | undefined {
     let raw: string;
-    try { raw = fs.readFileSync(path.join(this.directory, name), 'utf8'); } catch (error: unknown) {
+    try {
+      const file = path.join(this.directory, name);
+      const stat = fs.lstatSync(file);
+      if (!stat.isFile() || stat.size > MAX_MANIFEST_BYTES) throw new Error('manifest is not a regular file within the size limit');
+      raw = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file));
+    } catch (error: unknown) {
       if (errorText(error) === 'ENOENT') return undefined;
       throw error;
     }

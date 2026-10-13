@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-060**
+**Next free ID: BUG-062**
 
 ## Open bug summary
 
@@ -12,6 +12,50 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
+
+## BUG-060 — Failed Clear history deletion never retries at normal shutdown
+
+- **Severity/status:** Medium; Verified/Closed.
+- **Discovered:** 2026-10-12, Codex source audit of `1a3b813`.
+- **Environment/build:** Windows 11, Node 24.19.0, Electron 44.7.0; source preview.
+- **Reproduction:** Save a synthetic visit, deny deletion of `history.json` or a damaged
+  history copy, confirm Clear history, restore filesystem access, then `flush()`/close
+  without visiting another page. Reopen the store.
+- **Expected/actual:** Retry confirmed deletion when access returns. Memory clears and
+  reports failure, but shutdown never retries; old visits or damaged copies survive.
+- **Evidence:** `test/unit/audit-recovery.test.ts`: three regressions fail on incoming
+  code; ignored `test-results/audit-2026-10-12-recovery-red.log`. TEMP fixture data only.
+- **Affected files/root cause:** `src/main/history.ts`; `clear()` resets dirty state
+  before deletion and never retains a pending deletion after failure.
+- **Fix:** Retain confirmed deletion separately from subsequent visits. Retry all saved
+  copies at flush/close or the next history write, then save only new visits. Explain
+  that persistent failure may restore old visits at restart. Newer schemas stay untouched.
+- **Verification:** Three failing controls now pass; recovery/retention units 9/9,
+  native library 7/7, updates 5/5, typecheck/lint/build PASS. Full final suite follows
+  the download-folder feature. Logs `audit-recovery-{green,library,updates}.log`.
+- **Fixing commit(s):** Pending verified implementation commit.
+
+## BUG-061 — Filter-cache manifest reads are unbounded at startup
+
+- **Severity/status:** Medium; Verified/Closed.
+- **Discovered:** 2026-10-12, Codex source audit of `1a3b813`.
+- **Environment/build:** Windows 11, Node 24.19.0, Electron 44.7.0; source preview.
+- **Reproduction:** Pad `filters/manifest.json` and its previous manifest with arbitrarily
+  large JSON whitespace. Start the browser or call `FilterCache.load()`.
+- **Expected/actual:** Bound metadata reads and recover to previous/bundled protection.
+  Instead the main process synchronously reads/parses the entire file. A very large or
+  damaged local cache can stall startup or exhaust memory; this is not a remote exploit
+  established by the audit.
+- **Evidence:** Regression supplies 128 KiB padded manifests and records actual reads;
+  incoming code reads and accepts the oversized main manifest. Same red log as BUG-060.
+- **Affected files/root cause:** `src/main/shield/filter-cache.ts`; `readManifest()` has
+  no pre-read size/type validation, unlike cached list-file and profile-store reads.
+- **Fix:** Require a regular file of at most 64 KiB and strict UTF-8 before parsing;
+  apply the check to current/previous/rollback reads. Existing recovery preserves Shield.
+- **Verification:** Incoming oversized-manifest control fails, fixed control verifies
+  neither manifest is read and rollback is refused. Recovery/retention units 9/9,
+  real update/restart/rollback 5/5, typecheck/lint/build PASS; same logs as BUG-060.
+- **Fixing commit(s):** Pending verified implementation commit.
 
 ## BUG-059 — HTTPS suite asserts subframe resources before they are guaranteed to arrive
 

@@ -560,8 +560,10 @@ never read or write these files.
   untouched. The browser must run for retention to be applied; there is no background
   deletion service while it is closed.
 - **Clear history…** asks for confirmation, then deletes `history.json` and any damaged
-  copies set aside earlier. History keeps no backup copy, so removed visits do not
-  linger on disk.
+  copies set aside earlier. Failed deletion is reported and retried on the next history
+  save or window close (BUG-060); old visits may return after restart if access still
+  fails. History keeps no backup copy. Later visits are retained separately from the
+  confirmed deletion.
 - **Open** goes through the address bar's own handling, in the current tab. Horizon
   Shield, HTTPS preference and navigation policy apply as usual.
 - Titles and addresses are shown as plain text; page-supplied markup is never rendered.
@@ -905,6 +907,8 @@ on one NTFS volume).
     damaged, the previous set is used, otherwise the bundled lists, and the panel
     explains why. A failed check keeps the current lists. Protection never turns off
     because of an update. A bundled list newer than a downloaded one wins.
+    Current and previous cache manifests must be regular UTF-8 files within 64 KiB;
+    oversized or invalid metadata uses the same protected recovery path (BUG-061).
   - To discard downloaded lists, close VOID HORIZON and delete the `filters` folder.
   - Updates are unavailable while Shield is off for the session (failed bundled lists).
 - **Updating the bundled baseline** (maintainer step, for the repository):

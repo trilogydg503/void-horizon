@@ -1,5 +1,25 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-12 — Codex: audit recovery milestone
+
+- Incoming `main`/`1a3b813`, clean; no owner edits. Local Git identity applied/verified.
+- Audited source/security/storage/download/Shield/lifecycle/package boundaries and
+  current dependency state; [audit](docs/AUDIT-2026-10-12.md). Baseline all 606 checks
+  PASS; numeric final shell status not recovered from initial yielded call. Final
+  feature suite will record it. Typecheck/lint PASS, audit 0 advisories/157 packages.
+- New BUG-060/061 reproduced red (4 failing tests) and fixed: history retries confirmed
+  disk deletion before saving later visits; filter manifest reads capped at 64 KiB.
+  `src/main/history.ts`, `src/main/shield/filter-cache.ts`, `audit-recovery.test.ts`,
+  idempotent `tools/patches/audit_2026_10_12_recovery.py`. Focused units 9/9, native
+  library 7/7, updates 5/5, typecheck/lint/build PASS, exit 0. Bugs Verified/Closed.
+- Implementation is in the ensuing focused commit; next handoff records its hash.
+  The uncommitted new `src/main/download-folder.ts` belongs to the next feature slice
+  and is deliberately excluded from this audit commit. No runtime/dependency changes.
+- Next: finish the owner's Downloads default-folder Change/Reset request, normal
+  persistence/private isolation, safe unavailable paths, no active-download moves;
+  full suite and new labeled package/fixture gates. Existing BUG-021/041/056/058 remain;
+  next free BUG-062. TEMP fixtures only; no owner profile/Downloads/process changes.
+
 ## 2026-10-12 — Claude Code: catch-up, M2 firewall prompt identified, BUG-058/059
 
 - Branch `main`; incoming `22a064d`, clean. Implementation commit **`a86402d`**

@@ -35,6 +35,8 @@ export class HistoryStore {
   private timer: NodeJS.Timeout | undefined;
   /** Unsaved changes exist; flush() writes only then. */
   private dirty = false;
+  /** A confirmed Clear must retry every saved copy before later visits are written. */
+  private clearPending = false;
 
   private constructor(readonly directory: string, private readonly readOnly: boolean, private readonly now: () => number) {}
 
@@ -145,18 +147,27 @@ export class HistoryStore {
     this.lastByTab.clear();
     this.dirty = false;
     if (this.readOnly) return;
+    this.clearPending = true;
+    this.flush();
+  }
+
+  private clearSavedHistory(): boolean {
     try {
       for (const name of [HISTORY_FILE, ...asideCopies(this.directory, 'history')]) fs.rmSync(path.join(this.directory, name), { force: true });
+      this.clearPending = false;
       this.writeError = '';
       this.notes.length = 0;
+      return true;
     } catch (error: unknown) {
-      this.writeError = `History could not be fully deleted from disk (${errorCode(error)}).`;
+      this.writeError = `History could not be fully deleted from disk (${errorCode(error)}). Deletion will retry when history is saved or this window closes; old visits may return after restart if it still fails.`;
+      return false;
     }
   }
 
   /** Write now if a save is pending (window close, quit, explicit removal). */
   flush(): void {
     clearTimeout(this.timer); this.timer = undefined;
+    if (this.readOnly || this.clearPending && !this.clearSavedHistory()) return;
     if (this.dirty) this.save();
   }
 
@@ -175,7 +186,7 @@ export class HistoryStore {
   }
 
   private save(): void {
-    if (this.readOnly) return;
+    if (this.readOnly || this.clearPending && !this.clearSavedHistory()) return;
     try {
       writeJsonAtomic(path.join(this.directory, HISTORY_FILE),
         { schema: SCHEMA, entries: this.entries.map(({ url, title, visitedAt }) => ({ url, title, visitedAt })) }, undefined, MAX_BYTES);

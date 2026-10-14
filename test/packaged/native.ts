@@ -92,14 +92,14 @@ async function run(): Promise<void> {
     await wait(() => !tab.contents.isLoading());
     await wait(() => js<boolean>(tab.contents, 'getComputedStyle(document.querySelector(".js-cookie-light")).display === "none"'));
     pass('packaged network blocking, top-frame cosmetics and website isolation work');
-    await tab.contents.executeJavaScript('document.querySelector("audio").play()', true);
-    const media = await js<{ marker: number; time: number }>(tab.contents, '({marker: window.pageMarker, time: document.querySelector("audio").currentTime})');
+    await tab.contents.executeJavaScript('window.packagedAudioTicks = 0; document.querySelector("audio").addEventListener("timeupdate", () => window.packagedAudioTicks++); document.querySelector("audio").play()', true);
+    const media = await js<{ marker: number; ticks: number }>(tab.contents, '({marker: window.pageMarker, ticks: window.packagedAudioTicks})');
     await parseOffThread([['||ads.localhost^']]);
     profile.pipeline.setMode('balanced');
     const background = shell.tabs.createTab(profile);
     await delay(350);
-    const playing = await js<{ marker: number; time: number; paused: boolean }>(tab.contents, '({marker: window.pageMarker, time: document.querySelector("audio").currentTime, paused: document.querySelector("audio").paused})');
-    assert.equal(playing.marker, media.marker); assert.equal(playing.paused, false); assert.ok(playing.time > media.time);
+    const playing = await js<{ marker: number; ticks: number; paused: boolean }>(tab.contents, '({marker: window.pageMarker, ticks: window.packagedAudioTicks, paused: document.querySelector("audio").paused})');
+    assert.equal(playing.marker, media.marker); assert.equal(playing.paused, false); assert.ok(playing.ticks > media.ticks);
     await shell.tabs.closeTab(background.id); shell.tabs.activate(tab.id);
     pass('packaged started audio advances on the same document across worker parsing, mode changes and tab switching');
     stage = 'ASAR bookmark worker';
@@ -206,7 +206,7 @@ async function run(): Promise<void> {
     pass('BUG-048 packaged normalized collision preserves the original; unchanged replacement and zone marking work (picker stubbed)');
 
     stage = 'BUG-064 packaged locked replacement';
-    const retryMedia = await js<{ marker: number; time: number }>(tab.contents, '({marker: window.pageMarker, time: document.querySelector("audio").currentTime})');
+    const retryMedia = await js<{ marker: number; ticks: number }>(tab.contents, '({marker: window.pageMarker, ticks: window.packagedAudioTicks})');
     const locked = path.join(chosen, 'locked-replacement.txt');
     fs.writeFileSync(locked, 'existing packaged fixture');
     let unlock = await holdFixtureFile(locked);
@@ -235,8 +235,8 @@ async function run(): Promise<void> {
       cancelLocked = false; await shell.command({ action: 'download-save-again', id: failedSave.id });
       await wait(() => latest().status === 'completed' && !latest().choosing);
       assert.equal(latest().path, locked); assert.equal(latest().id, failedSave.id); assert.equal(downloadRows().length, before + 1);
-      const afterRetryMedia = await js<{ marker: number; time: number; paused: boolean }>(tab.contents, '({marker: window.pageMarker, time: document.querySelector("audio").currentTime, paused: document.querySelector("audio").paused})');
-      assert.equal(afterRetryMedia.marker, retryMedia.marker); assert.ok(afterRetryMedia.time > retryMedia.time); assert.equal(afterRetryMedia.paused, false);
+      const afterRetryMedia = await js<{ marker: number; ticks: number; paused: boolean }>(tab.contents, '({marker: window.pageMarker, ticks: window.packagedAudioTicks, paused: document.querySelector("audio").paused})');
+      assert.equal(afterRetryMedia.marker, retryMedia.marker); assert.ok(afterRetryMedia.ticks > retryMedia.ticks); assert.equal(afterRetryMedia.paused, false);
       assert.equal(fs.existsSync(retained), false); assert.equal(fs.readFileSync(locked, 'utf8'), 'VOID retained page bytes');
       assert.match(fs.readFileSync(`${locked}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
     } finally { await unlock(); dialog.showSaveDialog = saveBeforeLocked; profile.downloads.setAskWhereToSave(false); }

@@ -1,5 +1,12 @@
 """Check started audio/document across replacement refusal and retained-file retry."""
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+source = (ROOT / 'test/save-as/run.ts').read_text(encoding='utf-8')
+packaged = (ROOT / 'test/packaged/native.ts').read_text(encoding='utf-8')
+if 'window.__retrySaveMarker' in source and 'retryMedia.ticks' in source and 'afterRetryMedia.ticks' in packaged:
+    print('BUG-064 save retry media evidence: 0 changes, later loop-safe evidence present')
+    sys.exit(0)
 
 apply('BUG-064 save retry media evidence', [
     ('test/save-as/run.ts', "    stage = 'BUG-064 locked replacement';\n    const lockedTarget", '''    stage = 'BUG-064 locked replacement';

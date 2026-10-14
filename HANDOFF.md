@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-14 — Codex: final loop-safe package evidence
+
+- Latest product implementation is `66d7b34` (BUG-064/067), harness repairs
+  `6994c7d` (BUG-068/069). Full `npm test` PASS **631/631**, exit 0, 192 units +
+  439 native, zero FAIL/INCONCLUSIVE (`catchup-2026-10-14-full-final.log`).
+- First new package run failed on another BUG-068 looping-time comparison in the
+  BUG-064 ASAR probe. Corrected the remaining source Save As/ASAR comparisons to
+  real media events; no production module changed. Final affected Save As 21/21,
+  typecheck/lint/build and fresh package **50/50** PASS, exit 0. This test-only
+  completion is in the ensuing commit; final handoff will record its actual hash.
+- Candidate `release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64\VOID HORIZON.exe`;
+  both final builds PASS, all 57 app modules + 12 assets byte-match. Earlier packages
+  retained; `...-fixture` is test-only. Native picker answers remain stubbed; the
+  original owner refusal/Save again acceptance and existing manual gates NOT RUN.
+- All eighteen BUG-064/066/067/068/069 patch scripts replay zero changes; diff check
+  PASS. Final source/package logs retained under ignored `test-results`; all tests
+  use new TEMP profiles/files and loopback servers, no owner data or playback actions.
+- `npm audit --json`: 0 advisories/157 packages. Runtime stays Electron 44.7.0;
+  `npm view electron version` now returns **44.7.2**, released 2026-10-14 with upstream
+  backports. Runtime upgrade/revalidation is the next maintenance slice; do not call
+  current pins latest. Final candidate docs/hash record are the remaining session work.
+
 ## 2026-10-14 — Codex: retained Save again implementation milestone
 
 - Latest committed implementation is harness repair `6994c7d`; this section is in

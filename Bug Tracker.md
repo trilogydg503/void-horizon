@@ -57,7 +57,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   and require audible/unpaused playback plus fresh events at the final check.
 - **Verification:** Source folder suite 11/11 PASS, Save As 21/21 and typecheck/lint/build
   PASS. Final audio is audible/unpaused with fresh updates, not a replay/seek. No
-  production playback settings, seeks or resumes changed; ASAR rerun pending.
+  production playback settings, seeks or resumes changed. Full source 631/631 PASS.
+  First ASAR run exposed the same invalid timestamp comparison in the new BUG-064
+  packaged retry check (`catchup-2026-10-14-packaged.log`, exit 1). Extend the same
+  loop-safe evidence to both Save As and ASAR media checks. Final Save As 21/21,
+  fresh package 50/50 and typecheck/lint/build PASS, exit 0; no production module
+  changed after the full source pass. This is additional scope of the same harness bug.
 - **Fixing commit(s):** `6994c7d` (harness repairs).
 
 ## BUG-067 — Download-history pruning forgets an open retained Save again dialog

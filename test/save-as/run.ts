@@ -260,10 +260,10 @@ async function run(): Promise<void> {
     stage = 'BUG-064 locked replacement';
     const retryAudio = browser.tabs.createTab(profile, { activate: false });
     await browser.tabs.navigate(retryAudio, `${media.origin('site')}/media.html?t=retry-save-audio`);
-    await retryAudio.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await retryAudio.contents.executeJavaScript("window.retryAudioTicks = 0; document.querySelector('audio').addEventListener('timeupdate', () => window.retryAudioTicks++); document.querySelector('audio').play()", true);
     await wait(() => retryAudio.contents.isCurrentlyAudible());
     await retryAudio.contents.executeJavaScript('window.__retrySaveMarker = 1');
-    const retryMedia = await evaluate<{ marker: number; time: number }>(retryAudio.contents, "({marker: window.__retrySaveMarker, time: document.querySelector('audio').currentTime})");
+    const retryMedia = await evaluate<{ marker: number; ticks: number }>(retryAudio.contents, "({marker: window.__retrySaveMarker, ticks: window.retryAudioTicks})");
     await command(browser, { action: 'downloads-panel', open: true });
     const lockedTarget = path.join(CHOSEN, 'locked.txt');
     fs.writeFileSync(lockedTarget, 'existing fixture must survive');
@@ -307,7 +307,7 @@ async function run(): Promise<void> {
       assert.equal(fs.readFileSync(lockedTarget, 'utf8'), TEXT); assert.match(zoneOf(lockedTarget), /ZoneId=3/);
       assert.equal(requests.length, requestCount, 'Save again must not request the download again');
       assert.equal(await evaluate(retryAudio.contents, 'window.__retrySaveMarker'), retryMedia.marker);
-      assert.ok(await evaluate<number>(retryAudio.contents, "document.querySelector('audio').currentTime") > retryMedia.time);
+      assert.ok(await evaluate<number>(retryAudio.contents, 'window.retryAudioTicks') > retryMedia.ticks);
       assert.ok(retryAudio.contents.isCurrentlyAudible());
       pass('BUG-064: native locked replacement preserves both files, shows Save failed, and Save again replaces after unlock without another request');
     } finally { await releaseLock(); }
@@ -367,9 +367,9 @@ async function run(): Promise<void> {
     stage = 'audio continuity';
     const audio = browser.tabs.createTab(profile, { activate: false });
     await browser.tabs.navigate(audio, `${media.origin('site')}/media.html?t=save-as-audio`);
-    await audio.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await audio.contents.executeJavaScript("window.saveAudioTicks = 0; document.querySelector('audio').addEventListener('timeupdate', () => window.saveAudioTicks++); document.querySelector('audio').play()", true);
     await wait(() => audio.contents.isCurrentlyAudible());
-    const audioBefore = await evaluate<number>(audio.contents, "document.querySelector('audio').currentTime");
+    const audioBefore = await evaluate<number>(audio.contents, 'window.saveAudioTicks');
     await tab.contents.executeJavaScript("window.__saveAsMarker = 'kept'");
     const audioGate = deferred(); answers.push(audioGate);
     const during = await start(browser, `${origin}/file?name=during.txt&t=audio`);
@@ -377,7 +377,7 @@ async function run(): Promise<void> {
     audioGate.release(save(path.join(CHOSEN, 'during.txt')));
     await finished(browser, during.id);
     assert.equal(await evaluate(tab.contents, 'window.__saveAsMarker'), 'kept');
-    assert.ok(await evaluate<number>(audio.contents, "document.querySelector('audio').currentTime") > audioBefore);
+    assert.ok(await evaluate<number>(audio.contents, 'window.saveAudioTicks') > audioBefore);
     assert.ok(audio.contents.isCurrentlyAudible());
     pass('an open Save As and its placement preserve page state and background audio');
 

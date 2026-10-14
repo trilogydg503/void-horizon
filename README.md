@@ -1157,7 +1157,10 @@ folder **11/11** PASS. Two verification defects are fixed: BUG-068 now observes 
 audio updates across the looping clip and requires fresh, audible final playback;
 BUG-069 bounds optional captures to three seconds, reports NOT CAPTURED and removes
 stale images if the compositor never answers. Capture controls **3/3** PASS.
-Typecheck/lint/build PASS; full source/package gates are still running. Earlier
+Typecheck/lint/build PASS; full source **631/631** and final fresh package **50/50**
+PASS, exit 0. The first package exposed the same loop comparison in another media
+probe; its test-only correction is verified by the final Save As 21/21 rerun and
+fresh ASAR tests. No production module changed after the full source pass. Earlier
 BUG-065/066 remain investigating; a subsequent passing run alone will not close them.
 
 2026-10-13 owner overwrite follow-up: the native replacement prompt is visible, but

@@ -1,5 +1,77 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-14 — Codex: final verified save-retry handoff
+
+- Branch `main`; incoming `b58a171` with related uncommitted BUG-064 draft/docs/tests
+  and BUG-065/066 investigation records. Reviewed and continued that work; no unrelated
+  edits identified, nothing reset/discarded/pushed. Repository-local identity verified.
+  Latest product **`66d7b34`**; harness **`6994c7d`** and latest implementation/test
+  HEAD **`be16a41`**. Tree clean immediately before these final documentation edits;
+  this handoff/hash/candidate record is in the ensuing docs commit, whose own hash is
+  omitted. Recheck actual Git status at next startup.
+- Delivered **Save failed / Save again… / Show retained file** after Windows refuses
+  a selected destination. Original bytes/NTFS origin marking remain, save retry uses
+  fresh owner-bound consent without a second request, and cancel/window/private closure
+  preserve them. Ownership/substitution guards and started audio/document checks pass.
+  Retained `.vhpart` files remain after exit; controls/rows are memory-only. No lock
+  bypass, permission changes, forced app closure, reload or media resume action.
+- New BUG-067 Verified/Closed: original open retained-save row was pruned at the
+  100-record boundary; real Chromium red/green test proves idle rows are pruned instead.
+  BUG-068/069 Verified/Closed: looping media evidence now uses real event progression;
+  optional screenshots have a three-second deadline and cannot write late/stale images.
+  New **BUG-070 Open**: source-confirmed pending Save As admission is still unbounded
+  when every record has staging; large native queue reproduction NOT RUN, no owner
+  resource failure inferred. Next free **BUG-071**. All entries/hash records updated.
+- **Final candidate:** `release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  Keep its whole folder. The `...-fixture` companion is test-only; all older outputs,
+  including the first failed-media-check pair, are preserved. Production app modules
+  did not change after the full source gate. Runtime/dependencies/lock/profile schemas
+  unchanged. README/ARCHITECTURE/RELEASE/RC checklist name the final candidate; historical
+  owner/manual results are retained without attributing them to this new binary.
+- **Automated Windows 11 verification**, Node 24.19.0 / npm 11.17.0 / Electron 44.7.0:
+  - `npm run typecheck`, `npm run lint`, `npm run build`: final PASS, exit 0;
+    `catchup-2026-10-14-{typecheck,lint,build}-delivery.log`.
+  - `npm test *> test-results/catchup-2026-10-14-full-final.log`: PASS, exit 0,
+    **631/631** (192 unit + 439 native, 0 FAIL/INCONCLUSIVE), including 100–200% scale,
+    beforeunload 5/5, HTTPS 14/14, media, storage, first-request protection and launcher.
+  - That full run precedes only the remaining **test-only** loop evidence correction;
+    final `npm run test:save-as` **21/21 PASS**, exit 0 (`...-save-as-delivery.log`).
+    Initial affected folder **11/11**, capture units **3/3** PASS; final package repeats
+    actual folder/media/private/marking checks. No later production-module change.
+  - `node scripts/package-windows.mjs --build-label=save-retry-final-2026-10-14` and
+    the same command with `--fixture`: PASS; final build logs retained.
+  - `npm run test:packaged -- --build-label=save-retry-final-2026-10-14`: **50/50 PASS**,
+    exit 0 (`...-packaged-final.log`). All **57 app modules + 12 assets** byte-match;
+    production startup/storage/cookies, ASAR locked blob save/cancel/unlock/marking/audio,
+    private disposal, first-request blocking and directory controls pass.
+  - All eighteen BUG-064/066/067/068/069 patch scripts replay zero changes;
+    `git diff --check` PASS. Clean install/benchmark NOT REPEATED (pins unchanged).
+  - `npm audit --json`: **0 advisories / 157 packages**, exit 0 (`...-audit.json`).
+    `npm view electron version`: **44.7.2**; current candidate is 44.7.0, not latest.
+- Failed baseline loop comparison, optional capture timeout, BUG-067 red assertion
+  and first packaged loop comparison are retained in ignored logs. Missing hidden
+  captures are marked NOT CAPTURED; they are not visual evidence. Tests use fresh TEMP
+  profiles/downloads and loopback-only servers. No owner profile, downloads, running
+  browser/playback, firewall/OS settings, credentials or other project source touched.
+- **Manual NOT RUN:** actual new Save again/native picker presentation and original
+  owner overwrite refusal recovery; cross-volume/non-NTFS, remaining M2/M5 and original
+  BUG-056 owner reopen. BUG-064 remains Fixed — awaiting this original acceptance.
+  BUG-021 Blocked upstream; BUG-041/056/058 await owner verification; BUG-063/070 Open;
+  BUG-065/066 Investigating. Two passing beforeunload runs and final HTTPS PASS do not
+  establish those earlier causes. No daily-driver/Brave-equivalence claim.
+- **Next concrete code slice:** upgrade to verified stable Electron 44.7.2, review
+  upstream changes/internal beforeunload completion marker, pin/reinstall/setup and
+  rerun typecheck/lint/build, native close/media/HTTPS, full source and fresh packaged
+  gates. Update actual runtime/Chromium evidence and retain older rollback packages.
+  Then BUG-063: metadata/type/16 MiB bound before cache reuse hashing; red/green observer
+  controls must prove oversize/link bytes are never read and valid incoming data replaces
+  corrupt entries atomically, preserving update/restart/rollback and playing media.
+  BUG-070 needs a native all-pending queue boundary/admission test in a later slice.
+- **Owner next check:** at a convenient playback stop, close the old build and launch
+  final production; Ctrl+J, Ask on, harmless same-name download. Confirm replacement or
+  Save failed; Save again after releasing the file/choosing another destination. Cancel
+  retains bytes. Do not modify ACLs or force-close apps. Existing folder/M2/M5 checks remain.
+
 ## 2026-10-14 — Codex: final loop-safe package evidence
 
 - Latest product implementation is `66d7b34` (BUG-064/067), harness repairs

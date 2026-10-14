@@ -39,6 +39,16 @@ window screenshots have a three-second deadline (BUG-069); NOT CAPTURED is never
 visual evidence. Folder-media continuity uses real timeupdate events across loops
 and fresh audible/unpaused updates at the final check (BUG-068).
 
+Final evidence: product `66d7b34`, harness `6994c7d`/`be16a41`; full source 631/631
+PASS (192 unit + 439 native), followed by test-only remaining loop-comparison repairs
+and final affected Save As 21/21 + rebuilt Windows package 50/50 PASS. All 57 shipped
+app modules and 12 assets match the build. Native picker answers are stubbed;
+original owner refusal/Save again acceptance remains pending. BUG-070 records the
+separate existing all-pending admission gap: 100-row pruning is a soft history
+target, not a hard pending-dialog limit. No production module changed after the full
+source pass. Runtime remains 44.7.0; verified registry latest is now 44.7.2, requiring
+the next maintenance/revalidation slice rather than claiming current pins latest.
+
 ## Default download folder and audit recovery (Codex, 2026-10-12/13)
 
 Downloads now expose native **Change folder…** and **Reset to default**. Privileged

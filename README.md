@@ -40,6 +40,14 @@ tracker blocking (**Horizon Shield**).
 
 ## Implemented (spike level, verified by automated tests)
 
+2026-10-14 overwrite-recovery milestone: **Save failed / Save again…** retains
+downloaded bytes when Windows refuses a selected destination and retries saving
+without another download. Cancel, private/window closure and substituted files are
+handled; started audio/document identity is preserved. BUG-067/068/069 are fixed;
+BUG-064 awaits original owner acceptance. Full source **631/631** and final Windows
+package **50/50** PASS, exit 0, with final affected Save As **21/21** after a test-only
+loop-evidence correction. New candidate: `save-retry-final-2026-10-14`.
+
 2026-10-13 audit/download-folder milestone: **Downloads → Change folder…** and
 **Reset to default** are implemented, with normal-profile persistence and independent
 private choices. Source **626/626** and fresh Windows package **49/49** PASS, exit 0;
@@ -66,7 +74,7 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/download-folder-2026-10-12/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/save-retry-final-2026-10-14/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 after closing any older build; keep its whole folder. Manual release gates remain open.
 The older `release\0.0.1` package remains available and unchanged.
 
@@ -314,7 +322,7 @@ aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
 The latest verified candidate is under
-`release\download-folder-2026-10-12\VOID HORIZON-win32-x64`; earlier packages are preserved.
+`release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -859,6 +867,8 @@ and its dialog keeps the file out of Windows' recent documents.
 
 Limits: web and page-generated (`blob:`/`data:`) downloads only,
 no automatic executable opening, no pause/resume or download restoration.
+Idle record pruning targets 100 rows; a very large queue of completed unanswered
+Save As decisions has no separate admission bound yet (open BUG-070).
 Failed/cancelled transfers in the default mode can leave a reserved empty or partial file.
 An unavailable default folder reports failure; there is no silent fallback to an unmanaged
 save dialog. The real Windows dialog appearance, cross-drive moves and non-NTFS
@@ -1150,7 +1160,8 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
-2026-10-14 catch-up: the incoming overwrite-retry draft is under final verification.
+2026-10-14 catch-up: overwrite retry is delivered in `66d7b34`; harness repairs are
+`6994c7d` and `be16a41`. Final candidate `save-retry-final-2026-10-14` is verified.
 New BUG-067 reproduces download-history pruning losing an open Save again row; its
 fix passes actual Chromium's 100-record boundary. Source Save As **21/21** and
 folder **11/11** PASS. Two verification defects are fixed: BUG-068 now observes real
@@ -1162,6 +1173,14 @@ PASS, exit 0. The first package exposed the same loop comparison in another medi
 probe; its test-only correction is verified by the final Save As 21/21 rerun and
 fresh ASAR tests. No production module changed after the full source pass. Earlier
 BUG-065/066 remain investigating; a subsequent passing run alone will not close them.
+Fresh `npm audit --json`: **0 advisories / 157 packages**. Runtime/dependencies,
+lockfile and profile schemas are unchanged; clean install/benchmark not repeated.
+Electron remains **44.7.0**. `npm view electron version` now reports **44.7.2**;
+[upstream release](https://github.com/electron/electron/releases/tag/v44.7.2)
+includes runtime backports. Upgrade and rerun the native/full/package gates as the
+next maintenance slice before daily-driver acceptance. BUG-063 cache-reuse bounds
+and BUG-070 pending-download admission remain open. Native Save again picker/owner
+refusal acceptance, cross-volume/non-NTFS behavior and remaining manual gates NOT RUN.
 
 2026-10-13 owner overwrite follow-up: the native replacement prompt is visible, but
 the selected save reports `EPERM` and falls back to Downloads (BUG-064). A native

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-070**
+**Next free ID: BUG-071**
 
 ## Open bug summary
 
@@ -16,6 +16,32 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-064 | Medium | Fixed — awaiting verification | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
+| BUG-070 | Low | Open | Pending Save As records can exceed the download-history pruning limit |
+
+## BUG-070 — Pending Save As records can exceed the download-history pruning limit
+
+- **Severity/status:** Low; Open (resource-bound follow-up, source-audit evidence).
+- **Discovered:** 2026-10-14, final review of BUG-067 record pruning.
+- **Environment/build:** Windows 11 target; `66d7b34`, Electron 44.7.0.
+- **Reproduction:** Keep the first Ask-mode dialog unanswered and start many small
+  transfers, letting each finish before starting the next. Completed unanswered
+  transfers retain staging and queued choices. Continue beyond 100 records.
+- **Expected/actual:** Bound admission as well as pruning without deleting unanswered
+  files or disrupting the open dialog. `prune()` stops when every record has staging
+  or an open choice; `onWillDownload` still inserts another entry. The eight-active-
+  transfer limit does not count completed transfers waiting for a destination.
+- **Evidence:** Source-confirmed control flow in `src/main/downloads.ts`: active count
+  checks `item`, prune finds only idle records, then unconditional map insertion.
+  Large native pending-queue reproduction NOT RUN; no observed owner resource failure
+  or remote-exploit claim. This existing admission gap is separate from BUG-067's
+  verified loss of an open retained row when idle records are available.
+- **Affected files/root cause:** `src/main/downloads.ts`; pruning is a soft history
+  target, with no separate bound on pending destination decisions.
+- **Fix:** Pending; define bounded queue admission and refuse excess transfers visibly
+  while preserving all existing owner choices/bytes and active media.
+- **Verification:** Pending; require a native queue-boundary fixture, visible refusal,
+  intact unanswered files, serialized dialogs and continued playback.
+- **Fixing commit(s):** None.
 
 ## BUG-069 — Optional hidden-window screenshot can stall functional Save As verification
 
@@ -63,7 +89,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   loop-safe evidence to both Save As and ASAR media checks. Final Save As 21/21,
   fresh package 50/50 and typecheck/lint/build PASS, exit 0; no production module
   changed after the full source pass. This is additional scope of the same harness bug.
-- **Fixing commit(s):** `6994c7d` (harness repairs).
+- **Fixing commit(s):** `6994c7d` (initial harness repair), `be16a41` (remaining
+  Save As/ASAR loop comparisons; final 50/50 package evidence).
 
 ## BUG-067 — Download-history pruning forgets an open retained Save again dialog
 
@@ -81,11 +108,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Same regression passes after the fix; disposable TEMP fixtures only.
 - **Affected files/root cause:** `src/main/downloads.ts` pruning does not exclude
   `state.choosing`; retained files deliberately relinquish disposable staging ownership.
-- **Fix:** Exclude choosing records while retaining the 100-record bound.
+- **Fix:** Exclude choosing records while pruning idle records toward the 100-row
+  history target. All-pending admission is a separate open gap, BUG-070.
 - **Verification:** Source Save As 21/21 PASS, exit 0: original dialog answer saves
   retained bytes with one server-observed transfer, correct content/ZoneId=3 and
-  exactly 100 rows. Typecheck/lint/build PASS; full/package final gates pending.
-- **Fixing commit(s):** Included in ensuing BUG-064/067 implementation commit.
+  exactly 100 rows. Typecheck/lint/build, full source 631/631 and package 50/50 PASS.
+- **Fixing commit(s):** `66d7b34` (BUG-064/067 implementation and regressions).
 
 ## BUG-066 — HTTPS fixture times out waiting for the final explicit-HTTP indicator
 
@@ -108,8 +136,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Fix:** Investigation only: label the HTTP stage correctly and capture bounded
   fixture URL/loading/actual indicator on the next failure. Do not hide the assertion,
   weaken TLS or increase the timeout to manufacture PASS.
-- **Verification:** Focused and final runs pending; a repeat PASS alone does not close it.
-- **Fixing commit(s):** None.
+- **Verification:** Final 2026-10-14 full source HTTPS stage 14/14 PASS within 631/631
+  full PASS. Root cause remains unknown; this passing run alone does not close it.
+- **Fixing commit(s):** None; stage/state diagnostics included in `66d7b34`.
 
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
@@ -133,8 +162,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Fix:** None. Next recurrence should capture fixture tab/owner IDs, destruction and
   native input/close events before arming; keep the real destruction failure visible,
   rather than treating a destroyed contents check as a passing media test.
-- **Verification:** Investigating; next clean full gate and targeted reruns recorded in
-  HANDOFF. No fixing commit, timeout relaxation, forced media resume or lifecycle patch.
+- **Verification:** Investigating; 2026-10-14 baseline and final full runs both pass
+  beforeunload 5/5, including 24 immediate Stay/Leave cycles. Final full 631/631 PASS
+  does not establish the earlier destruction cause. No fixing commit, timeout
+  relaxation, forced media resume or lifecycle patch.
 - **Fixing commit(s):** None.
 
 ## BUG-064 — Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving
@@ -166,8 +197,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Verification:** Source Save As 21/21 PASS, including native locked replacement,
   repeated/refused retry, cancel, unlock, owned UI controls, unchanged audio/document,
   private late close and retained-file substitution. Typecheck/lint/build PASS.
-  Original owner acceptance and final full/package gates pending. No lock/ACL bypass.
-- **Fixing commit(s):** Included in ensuing BUG-064/067 implementation commit.
+  Full source 631/631 and final package 50/50 PASS, exit 0. Original owner acceptance
+  remains pending. No lock/ACL bypass.
+- **Fixing commit(s):** `66d7b34` (BUG-064/067 implementation and regressions).
 
 ## BUG-063 — Filter-cache reuse hashes corrupt existing files without a size bound
 

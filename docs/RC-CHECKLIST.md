@@ -8,6 +8,23 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
 ## Current candidate
 
+**2026-10-14 candidate update:** `save-retry-final-2026-10-14`, product `66d7b34`,
+harness `6994c7d`/`be16a41`. Selected-destination refusal now retains bytes and shows
+Save failed/Save again; no redownload or lock bypass. Full source **631/631** PASS;
+final test-only loop-evidence correction passes affected Save As **21/21** and
+fresh package **50/50**, exit 0. All **57 app modules and 12 assets** byte-match.
+The latest fields and automated table below replace older candidate evidence;
+historical owner results are retained. Original Save again/native picker acceptance
+is NOT RUN; BUG-064 remains Fixed — awaiting verification. BUG-067/068/069 are closed.
+BUG-063/065/066/070 remain open/investigating. Runtime is still 44.7.0; 44.7.2
+maintenance/revalidation is next before daily-driver acceptance.
+
+Next manual check, at a convenient playback stop: close the older build, launch the
+new production, Ctrl+J with Ask on, download a harmless file to an existing filename
+and confirm replacement. If Windows refuses it, verify Save failed/Show retained
+file and Save again after releasing the file or choosing another destination. Cancel
+must preserve retained bytes. Do not modify permissions or forcibly close another app.
+
 **2026-10-13 candidate update:** `download-folder-2026-10-12` includes the default-folder
 Change/Reset controls and BUG-060/061 audit repairs. Source **626/626** and package
 **49/49** PASS, exit 0; all **57 app modules and 12 assets** match. Production:
@@ -45,17 +62,17 @@ Native picker answers remain stubbed. Earlier audit: [`AUDIT-2026-10-11.md`](AUD
 | Field | Value |
 | --- | --- |
 | Version | 0.0.1, unsigned Windows x64 development preview |
-| Product source fixes | `7831693` (default folder); `3ddad57` (BUG-060/061 audit repairs); retains earlier YouTube/download/library/startup fixes |
+| Product source fixes | `66d7b34` (BUG-064/067); `6994c7d`/`be16a41` (BUG-068/069 harness); retains folder/audit/YouTube/library/startup fixes |
 | Owner acceptance milestone | `51fc1b3` (BUG-053 normal/private long-play closure); supplied executable hash not independently established |
-| Current package gate | 49/49 PASS, complete application freshness: 57 compiled modules and 12 curated assets; `download-folder-packaged.log` |
+| Current package gate | 50/50 PASS, complete application freshness: 57 compiled modules and 12 curated assets; `catchup-2026-10-14-packaged-final.log` |
 | Earlier download verification milestone | `1c4411f` (`test: verify BUG-046/047 in rebuilt Windows package`); regressions retained and rerun in this candidate |
 | Privacy verification milestone | `bb7216c` (`test: verify packaged private storage isolation and cleanup`); retained and rerun in current companion |
 | Runtime | Electron 44.7.0 / Chromium 152.0.7977.130 |
-| Built | 2026-10-12/13 continuation, Windows 11, Node 24.19.0 / npm 11.17.0 |
-| Package | `release\download-folder-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder); source `7831693`, package gate 49/49 |
+| Built | 2026-10-14, Windows 11, Node 24.19.0 / npm 11.17.0 |
+| Package | `release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64\VOID HORIZON.exe` (keep the whole folder); product `66d7b34`, harness `be16a41`, gate 50/50 |
 | Previous candidates | `release\youtube-xhr-2026-10-11\` (owner M1–M13 runs above), `release\rc-b4ee3bf\` (owner run found BUG-046/047), `release\rc-6100a81\` (BUG-044/045), `release\phase4a-final-d191e37\`; preserved |
 
-Current production package built and verified by Codex in the 2026-10-12/13 continuation. Launch the
+Current production package built and verified by Codex on 2026-10-14. Launch the
 production executable above, after closing the previous browser. Folders named
 `fixture` or ending in `-fixture` are automated test companions. Download page-generated
 files again from the ChatGPT/claude.ai page; their old blob rows cannot be retried.
@@ -77,20 +94,20 @@ npm audit
 npm view electron version
 ```
 
-| Gate | Current evidence (2026-10-11) |
+| Gate | Current evidence (2026-10-14; dated older rows are historical) |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
-| Full `npm test` | **2026-10-12: PASS 606/606** (182 unit + 424 native) with BUG-058/059 harness fixes, `bug058-full.log`; 600/600 on `22a064d` before them (`claude-2026-10-12-full.log`). Earlier: PASS 590/590 in Claude's catch-up on `4505643` (175 unit + 415 other PASS checks, 0 FAIL/INCONCLUSIVE); `claude-catchup-full.log`. Earlier production slice 586/586 remains historical. Not repeated for this docs-only continuation |
+| Full `npm test` | PASS 631/631 (192 unit + 439 native), exit 0; `catchup-2026-10-14-full-final.log`. Final test-only loop-comparison repairs then pass affected Save As 21/21 and rebuilt ASAR gates; no later production-module change |
 | `npm ci` clean install (157 packages) | PASS on `6100a81`; dependencies and lockfile unchanged since |
-| Labeled production/fixture builds | PASS for `youtube-xhr-2026-10-11`; older outputs preserved, `youtube-xhr-package-build.log`. No rebuild needed for verifier-only code; existing packages read and launched with isolated profiles |
-| `npm run test:packaged -- --build-label=youtube-xhr-2026-10-11` | PASS 31/31 with complete freshness gate; `release-full-freshness-packaged.log`. Retains production restart/cookie, native player/frame/audio/download/private storage cases |
+| Labeled production/fixture builds | PASS for `save-retry-final-2026-10-14`; older outputs preserved; `catchup-2026-10-14-{package,fixture}-final-build.log` |
+| `npm run test:packaged -- --build-label=save-retry-final-2026-10-14` | PASS 50/50, exit 0; `catchup-2026-10-14-packaged-final.log`. Locked page-generated recovery, marking/audio, folder/private, production restart/cookies/startup and full freshness |
 | `npm run test:launcher` / `-IsolationOnly` preflight | PASS 6/6 real Windows fixture / 3/3 no-launch preflight; both guard profile isolation before launch |
 | `npm run test:private` | PASS 12/12 for the packaged-privacy follow-up |
-| Files inside `resources\app.asar` | All 56 compiled application modules and 12 curated assets byte-match current source/build, including HTML/CSS, icon, baseline filters/provenance/notices and MPL source metadata. Missing, stale and unexpected app files fail before native launch |
+| Files inside `resources\app.asar` | All 57 compiled application modules and 12 curated assets byte-match current source/build. Missing, stale and unexpected app files fail before native launch |
 | Freshness regression cases | PASS 4/4: previously unchecked stale modules/UI/icon/list bytes, missing/extra files, filename bounds and duplicate list inventory |
-| Entire `npm run test:unit` | PASS 175/175 (four new freshness cases plus 171 retained); `release-full-freshness-unit.log` |
-| `npm audit --json` (online, includes dev dependencies) | PASS, 0 advisories in 157 packages, freshly queried; ignored `release-2026-10-11-audit.json`. Advisory absence does not prove browser security |
-| Pinned versions vs `npm view` / `npm outdated --json` | Runtime, Ghostery, tldts, htmlparser2 and packager/ASAR/fuses match registry latest. Only dev TypeScript 7.0.2 and Node types 26.6.5 are newer; no install/migration performed |
+| Entire `npm run test:unit` | PASS 192/192 in final full source run, including capture deadline/late-completion control |
+| `npm audit --json` (online, includes dev dependencies) | PASS, 0 advisories in 157 packages, freshly queried; `catchup-2026-10-14-audit.json`. Advisory absence does not prove browser security |
+| Runtime maintenance | `npm view electron version` returns 44.7.2; candidate remains pinned 44.7.0. Upgrade/revalidate next; other pins unchanged, no new broad outdated query |
 | 21:47 catch-up baseline | Fresh typecheck/lint/build PASS; units 175/175, restore 9/9, production packaged instance/restart 7/7 PASS. Logs `catchup-2026-10-11-{unit,restore,instance}.log`. Owner-profile cache error not resolved by these isolated tests |
 
 ## B. Manual checks (owner, at the Windows machine)

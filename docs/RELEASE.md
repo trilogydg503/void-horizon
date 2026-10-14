@@ -3,7 +3,25 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-2026-10-13 current candidate:
+2026-10-14 current candidate:
+`release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+Product `66d7b34` adds retained Save failed/Save again recovery and fixes BUG-067's
+open-dialog pruning; harness fixes `6994c7d`/`be16a41` cover loop-safe playback
+evidence and bounded optional captures. Source **631/631** PASS, exit 0; then
+test-only remaining media-loop corrections pass affected Save As **21/21** and
+final fresh Windows package **50/50**. All **57 app modules + 12 assets** match.
+Typecheck/lint/build PASS; audit 0 advisories/157 packages. No production module
+changed after the full source gate. New production/fixture folders coexist with
+all earlier packages. Keep the whole production folder; `...-fixture` is test-only.
+
+Original owner Save again/real native picker acceptance and remaining manual gates
+are NOT RUN. Retained bytes remain after exit; retry rows are not restored. BUG-063,
+BUG-065/066 and new source-audit BUG-070 remain open/investigating. Electron stays
+44.7.0; registry latest is now 44.7.2, with upstream runtime backports. Runtime
+upgrade/full/native/package revalidation is next, before daily-driver acceptance.
+[Upstream release](https://github.com/electron/electron/releases/tag/v44.7.2).
+
+Historical 2026-10-13 candidate:
 `release\download-folder-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
 Default download folder Change/Reset, schema-6 normal persistence, independent private
 choices and in-flight destination preservation are included. Audit BUG-060/061 fixes

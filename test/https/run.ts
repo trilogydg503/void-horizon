@@ -196,10 +196,20 @@ async function run(): Promise<void> {
     pass('persisted HTTPS session returns dormant and its explicit opening remains protected from the first request');
 
     removeActualTrust();
+    stage = 'explicit HTTP indicator';
     await shell.command({ action: 'navigate', input: `${http.origin('site')}/basic.html?t=explicit-http` });
     await wait(() => http.seen('explicit-http', 'site').length > 0);
     assert.ok(http.seen('explicit-http', 'site').length);
-    await wait(() => evaluate<boolean>(shell.ui.webContents, "document.getElementById('security').textContent === 'HTTP · Not encrypted'"));
+    try {
+      await wait(() => evaluate<boolean>(shell.ui.webContents, "document.getElementById('security').textContent === 'HTTP · Not encrypted'"));
+    } catch (error: unknown) {
+      console.error('HTTP fixture indicator evidence', JSON.stringify({
+        tabs: shell.state().tabs.map(({ id, url, loading }) => ({ id, url, loading })),
+        activeId: shell.state().activeId,
+        indicator: await evaluate<string>(shell.ui.webContents, "document.getElementById('security').textContent").catch(() => '[unavailable]'),
+      }));
+      throw error;
+    }
     pass('explicit HTTP remains an owner choice and is visibly marked Not encrypted');
   } finally {
     removeTrust(); for (const owner of owned) if (!owner.window.isDestroyed()) owner.window.destroy();

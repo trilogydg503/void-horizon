@@ -10,6 +10,7 @@ import { BookmarkStore } from '../../src/main/bookmarks';
 import { HistoryStore } from '../../src/main/history';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { downloadFolderChecks } from '../download-folder/checks';
+import { holdFixtureFile } from '../fixtures/file-lock';
 import { applyThirdPartyCookiePolicy } from '../../src/main/cookie-policy';
 import { applyAppHardening } from '../../src/main/hardening';
 import { createNormalProfile, createPrivateProfile } from '../../src/main/profiles';
@@ -203,6 +204,43 @@ async function run(): Promise<void> {
       }
     } finally { dialog.showSaveDialog = saveBeforeCollision; profile.downloads.setAskWhereToSave(false); }
     pass('BUG-048 packaged normalized collision preserves the original; unchanged replacement and zone marking work (picker stubbed)');
+
+    stage = 'BUG-064 packaged locked replacement';
+    const retryMedia = await js<{ marker: number; time: number }>(tab.contents, '({marker: window.pageMarker, time: document.querySelector("audio").currentTime})');
+    const locked = path.join(chosen, 'locked-replacement.txt');
+    fs.writeFileSync(locked, 'existing packaged fixture');
+    let unlock = await holdFixtureFile(locked);
+    const saveBeforeLocked = dialog.showSaveDialog.bind(dialog);
+    let cancelLocked = false; let lockedCalls = 0;
+    dialog.showSaveDialog = (...args: unknown[]) => {
+      assert.equal(args[0], shell.window); lockedCalls++;
+      return Promise.resolve({ canceled: cancelLocked, filePath: cancelLocked ? '' : locked });
+    };
+    try {
+      profile.downloads.setAskWhereToSave(true);
+      const before = downloadRows().length;
+      await tab.contents.executeJavaScript("{ const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob(['VOID retained page bytes'],{type:'text/plain'})); link.download='locked-replacement.txt'; document.body.append(link); link.click(); }", true);
+      await wait(() => downloadRows().length > before && latest().status === 'save-failed' && !latest().choosing);
+      const failedSave = latest(); const retained = failedSave.path;
+      assert.equal(fs.readFileSync(locked, 'utf8'), 'existing packaged fixture');
+      assert.equal(fs.readFileSync(retained, 'utf8'), 'VOID retained page bytes');
+      assert.match(fs.readFileSync(`${retained}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+      assert.equal(failedSave.retryable, false); assert.match(failedSave.detail, /EPERM/);
+      await shell.command({ action: 'downloads-panel', open: true });
+      await wait(() => js<boolean>(shell.ui.webContents, `document.querySelector('[data-id="${failedSave.id}"] [data-action=download-save-again]')?.hidden === false`));
+      await unlock(); unlock = () => Promise.resolve();
+      cancelLocked = true; await shell.command({ action: 'download-save-again', id: failedSave.id });
+      await wait(() => lockedCalls === 2 && !latest().choosing);
+      assert.equal(latest().status, 'save-failed'); assert.equal(fs.readFileSync(retained, 'utf8'), 'VOID retained page bytes');
+      cancelLocked = false; await shell.command({ action: 'download-save-again', id: failedSave.id });
+      await wait(() => latest().status === 'completed' && !latest().choosing);
+      assert.equal(latest().path, locked); assert.equal(latest().id, failedSave.id); assert.equal(downloadRows().length, before + 1);
+      const afterRetryMedia = await js<{ marker: number; time: number; paused: boolean }>(tab.contents, '({marker: window.pageMarker, time: document.querySelector("audio").currentTime, paused: document.querySelector("audio").paused})');
+      assert.equal(afterRetryMedia.marker, retryMedia.marker); assert.ok(afterRetryMedia.time > retryMedia.time); assert.equal(afterRetryMedia.paused, false);
+      assert.equal(fs.existsSync(retained), false); assert.equal(fs.readFileSync(locked, 'utf8'), 'VOID retained page bytes');
+      assert.match(fs.readFileSync(`${locked}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+    } finally { await unlock(); dialog.showSaveDialog = saveBeforeLocked; profile.downloads.setAskWhereToSave(false); }
+    pass('BUG-064 packaged page-generated locked replacement reports Save failed, preserves bytes/ZoneId, and Save again replaces after unlock without a new transfer');
 
     stage = 'packaged web Retry';
     tab.contents.downloadURL(`http://127.0.0.1:${address.port}/retry`);

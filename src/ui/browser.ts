@@ -306,7 +306,7 @@ function renderDownloads(state: BrowserState): void {
       }
       const meter = document.createElement('progress'); meter.setAttribute('aria-label', 'Downloaded bytes'); row.append(meter);
       const actions = document.createElement('div'); actions.className = 'panel-row';
-      for (const [action, label] of [['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-reveal', 'Show in folder']] as const) {
+      for (const [action, label] of [['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-save-again', 'Save again…'], ['download-reveal', 'Show in folder']] as const) {
         const button = document.createElement('button'); button.dataset['action'] = action; button.textContent = label;
         button.onclick = () => { void command({ action, id: download.id }); }; actions.append(button);
       }
@@ -315,14 +315,18 @@ function renderDownloads(state: BrowserState): void {
     const label = (name: string, value: string): void => { row.querySelector<HTMLElement>(`[data-field="${name}"]`)!.textContent = value; };
     label('name', download.name); label('source', `Source: ${download.source}`);
     label('initiator', `Started by: ${download.initiator}`);
-    label('progress', `${download.choosing ? `${download.active ? 'progressing' : 'transfer finished'} · destination not chosen` : download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
+    label('progress', `${download.choosing ? `${download.active ? 'progressing' : 'transfer finished'} · destination not chosen` : download.status === 'save-failed' ? 'Save failed' : download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
     label('detail', download.detail);
     const meter = row.querySelector('progress')!;
     if (download.total > 0) { meter.max = download.total; meter.value = download.received; } else meter.removeAttribute('value');
     row.querySelector<HTMLButtonElement>('[data-action="download-cancel"]')!.hidden = !download.active;
     const retry = row.querySelector<HTMLButtonElement>('[data-action="download-retry"]')!;
-    retry.hidden = !!download.active || download.status === 'completed' || !download.retryable; retry.disabled = download.retryPending;
-    row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!.hidden = download.status !== 'completed' || download.choosing || !download.path;
+    retry.hidden = !!download.active || download.status === 'completed' || download.status === 'save-failed' || !download.retryable; retry.disabled = download.retryPending;
+    const saveAgain = row.querySelector<HTMLButtonElement>('[data-action="download-save-again"]')!;
+    saveAgain.hidden = download.status !== 'save-failed'; saveAgain.disabled = download.choosing;
+    const reveal = row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!;
+    reveal.hidden = download.status !== 'completed' && download.status !== 'save-failed' || download.choosing || !download.path;
+    reveal.textContent = download.status === 'save-failed' ? 'Show retained file' : 'Show in folder';
   }
 
 }

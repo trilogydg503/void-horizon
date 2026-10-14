@@ -4,6 +4,41 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Save retry after destination refusal (Codex, 2026-10-13/14, BUG-064/067)
+
+A Windows sharing-lock fixture reproduces the owner's EPERM/default-folder completion.
+The underlying owner's lock/readonly/ACL cause remains unknown. Normal writable
+replacement is retained; the app does not bypass file sharing or alter ACL/attributes.
+`DownloadManager.place()` now retains completed staging after a selected-destination
+refusal, reports `save-failed` and relinquishes disposable staging ownership so window/
+private disposal cannot delete completed retained bytes. The row displays **Save failed**,
+**Save again…** and **Show retained file**, while network Retry is hidden/refused.
+
+`download-save-again` accepts only an owned positive ID from a validated trusted main
+frame and requires an open Downloads panel/live owner. A fresh owner-bound dialog
+obtains destination and replacement consent. Per-window dialogs remain serialized.
+Cancel/refusal preserves the file; late closed-window answers do nothing. The retained
+regular-file identity is validated both before the dialog and at placement/refusal,
+so a substitute is never adopted or moved. Success updates the same record and moves
+the bytes/marking through existing placement, with no new network request. Private
+dialogs keep `dontAddToRecent`; no private data or retry path reaches persisted storage.
+
+Source tests cover actual server and page-generated files, native target locking,
+repeated refusal, cancel/unlock/replacement, ownership, private late close, substitution
+and advancing audio/document sentinel. The ASAR companion tests the same locked blob
+path and marking; neither test uses owner files. Native picker answers remain stubbed.
+Retained files remain on disk, but controls/records are not restored after exit. Normal
+first-time invalid-answer fallback is unchanged; a retry invalid answer stays failed.
+
+BUG-067's actual-Chromium 100-record boundary regression fails on the incoming
+pruning predicate: a retained row has no disposable staging, so an open retry
+dialog lost its owning entry. Pruning now excludes choosing rows and removes an
+idle record instead; the original answer saves the same single transfer with its
+NTFS marking and exactly 100 rows. Source Save As is 21/21 PASS. Optional hidden-
+window screenshots have a three-second deadline (BUG-069); NOT CAPTURED is never
+visual evidence. Folder-media continuity uses real timeupdate events across loops
+and fresh audible/unpaused updates at the final check (BUG-068).
+
 ## Default download folder and audit recovery (Codex, 2026-10-12/13)
 
 Downloads now expose native **Change folder…** and **Reset to default**. Privileged

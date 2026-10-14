@@ -95,9 +95,11 @@ async function run(): Promise<void> {
   const shield = HorizonShield.fromLists([{ name: 'Save As fixtures', text: '||ads.localhost^' }]);
   const profile = createNormalProfile(shield, 'persist:save-as-fixture');
   const preferences = PreferenceStore.open(STORE);
-  const browser = new BrowserShell(ROOT, profile, status, preferences);
-  const other = new BrowserShell(ROOT, profile, status);
+  const browser = new BrowserShell(ROOT, profile, status, preferences); browser.window.hide();
+  const other = new BrowserShell(ROOT, profile, status); other.window.hide();
   const ui = browser.ui.webContents;
+  browser.window.on('close', () => { console.log(`FIXTURE WINDOW CLOSE during ${stage}`); });
+  browser.window.on('closed', () => { console.log(`FIXTURE WINDOW CLOSED during ${stage}`); });
   const command = (shell: BrowserShell, value: BrowserCommand): Promise<BrowserState> => evaluate(shell.ui.webContents, `window.horizon.command(${JSON.stringify(value)})`);
   const record = (shell: BrowserShell, id: number): DownloadState => shell.state().downloads.find((item) => item.id === id)!;
   const defaults = profile.downloads.folder;
@@ -256,6 +258,13 @@ async function run(): Promise<void> {
     pass('only a file confirmed in the dialog is replaced; a name that appears later is kept and numbered');
 
     stage = 'BUG-064 locked replacement';
+    const retryAudio = browser.tabs.createTab(profile, { activate: false });
+    await browser.tabs.navigate(retryAudio, `${media.origin('site')}/media.html?t=retry-save-audio`);
+    await retryAudio.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await wait(() => retryAudio.contents.isCurrentlyAudible());
+    await retryAudio.contents.executeJavaScript('window.__retrySaveMarker = 1');
+    const retryMedia = await evaluate<{ marker: number; time: number }>(retryAudio.contents, "({marker: window.__retrySaveMarker, time: document.querySelector('audio').currentTime})");
+    await command(browser, { action: 'downloads-panel', open: true });
     const lockedTarget = path.join(CHOSEN, 'locked.txt');
     fs.writeFileSync(lockedTarget, 'existing fixture must survive');
     let releaseLock = await holdFixtureFile(lockedTarget);
@@ -268,9 +277,25 @@ async function run(): Promise<void> {
       assert.match(zoneOf(locked.path), /ZoneId=3/);
       assert.match(locked.detail, /Save again/);
       await wait(async () => evaluate(ui, `document.querySelector('[data-id="${locked.id}"] [data-action=download-save-again]')?.hidden === false`));
+      await evaluate(ui, `document.querySelector('[data-id="${locked.id}"]').scrollIntoView({block:'nearest'})`);
+      await captureArtifact(ui, path.join(ROOT, 'test-results/bug064-save-failed.png'));
       const requestCount = requests.length;
+      await command(other, { action: 'downloads-panel', open: true });
+      await assert.rejects(command(other, { action: 'download-save-again', id: locked.id }), /does not belong/);
+      await command(other, { action: 'downloads-panel', open: false });
+      await assert.rejects(command(browser, { action: 'download-retry', id: locked.id }), /Use Save again/);
+      for (const retryAnswer of [save(lockedTarget), save('\\\\server\\share\\refused.txt')]) {
+        answers.push(retryAnswer);
+        await command(browser, { action: 'download-save-again', id: locked.id });
+        await wait(() => !record(browser, locked.id).choosing && answers.length === 0);
+        assert.equal(record(browser, locked.id).status, 'save-failed');
+        assert.equal(record(browser, locked.id).path, locked.path);
+        assert.equal(fs.readFileSync(lockedTarget, 'utf8'), 'existing fixture must survive');
+        assert.equal(fs.readFileSync(locked.path, 'utf8'), TEXT);
+      }
       await releaseLock(); releaseLock = () => Promise.resolve();
       answers.push(CANCEL);
+      await wait(async () => evaluate(ui, `document.querySelector('[data-id="${locked.id}"] [data-action=download-save-again]')?.disabled === false`));
       await evaluate(ui, `document.querySelector('[data-id="${locked.id}"] [data-action=download-save-again]').click()`);
       await wait(() => calls.length > 0 && !record(browser, locked.id).choosing && answers.length === 0);
       assert.equal(record(browser, locked.id).status, 'save-failed'); assert.equal(fs.readFileSync(locked.path, 'utf8'), TEXT);
@@ -281,6 +306,9 @@ async function run(): Promise<void> {
       assert.equal(record(browser, locked.id).path, lockedTarget);
       assert.equal(fs.readFileSync(lockedTarget, 'utf8'), TEXT); assert.match(zoneOf(lockedTarget), /ZoneId=3/);
       assert.equal(requests.length, requestCount, 'Save again must not request the download again');
+      assert.equal(await evaluate(retryAudio.contents, 'window.__retrySaveMarker'), retryMedia.marker);
+      assert.ok(await evaluate<number>(retryAudio.contents, "document.querySelector('audio').currentTime") > retryMedia.time);
+      assert.ok(retryAudio.contents.isCurrentlyAudible());
       pass('BUG-064: native locked replacement preserves both files, shows Save failed, and Save again replaces after unlock without another request');
     } finally { await releaseLock(); }
 
@@ -354,7 +382,7 @@ async function run(): Promise<void> {
     pass('an open Save As and its placement preserve page state and background audio');
 
     stage = 'window closed during dialog';
-    const closing = new BrowserShell(ROOT, profile, status);
+    const closing = new BrowserShell(ROOT, profile, status); closing.window.hide();
     await closing.open(`${origin}/page`);
     await wait(() => !closing.tabs.active!.contents.isLoading());
     const closeGate = deferred(); answers.push(closeGate);
@@ -375,7 +403,7 @@ async function run(): Promise<void> {
     stage = 'private window';
     const prefsBefore = fs.readFileSync(path.join(STORE, PREFERENCES_FILE));
     const privateProfile = createPrivateProfile(shield);
-    const privateBrowser = new BrowserShell(ROOT, privateProfile, status);
+    const privateBrowser = new BrowserShell(ROOT, privateProfile, status); privateBrowser.window.hide();
     await privateBrowser.open(`${origin}/page`);
     await wait(() => !privateBrowser.tabs.active!.contents.isLoading());
     assert.equal(privateBrowser.state().downloadAsk, false);
@@ -416,6 +444,99 @@ async function run(): Promise<void> {
     assert.equal(unexpected, 0); assert.equal(open, 0); assert.equal(maxOpen, 1);
     assert.deepEqual(staging(), []);
     pass('other windows cannot act on these downloads; one session handler; no unexpected or leftover dialogs');
+
+    stage = 'BUG-064 private retained save and late close';
+    const savePrivateProfile = createPrivateProfile(shield);
+    const savePrivate = new BrowserShell(ROOT, savePrivateProfile, status); savePrivate.window.hide();
+    const failedPrivateTarget = path.join(CHOSEN, 'private-locked.txt');
+    fs.writeFileSync(failedPrivateTarget, 'existing private fixture');
+    const unlockPrivate = await holdFixtureFile(failedPrivateTarget);
+    try {
+      await savePrivate.open(`${origin}/page`);
+      await command(savePrivate, { action: 'downloads-panel', open: true });
+      await command(savePrivate, { action: 'download-ask', enabled: true });
+      answers.push(save(failedPrivateTarget));
+      const failedPrivate = await finished(savePrivate, (await start(savePrivate, `${origin}/file?name=private-locked.txt&t=private-locked`)).id);
+      assert.equal(failedPrivate.status, 'save-failed');
+      const saveGate = deferred(); answers.push(saveGate);
+      await command(savePrivate, { action: 'download-save-again', id: failedPrivate.id });
+      await wait(() => record(savePrivate, failedPrivate.id).choosing && open === 1);
+      assert.ok(calls.at(-1)!.options.properties!.includes('dontAddToRecent'));
+      const privateViews = [savePrivate.ui.webContents, ...savePrivate.tabs.all.map((item) => item.contents)];
+      savePrivate.window.destroy(); await wait(() => privateViews.every((contents) => contents.isDestroyed()));
+      await disposePrivateProfile(savePrivateProfile);
+      saveGate.release(save(path.join(CHOSEN, 'late-private.txt'))); await delay(150);
+      assert.equal(fs.existsSync(path.join(CHOSEN, 'late-private.txt')), false);
+      assert.equal(fs.readFileSync(failedPrivate.path, 'utf8'), TEXT); assert.match(zoneOf(failedPrivate.path), /ZoneId=3/);
+      assert.equal(fs.readFileSync(failedPrivateTarget, 'utf8'), 'existing private fixture');
+      assert.equal(savePrivateProfile.session.listenerCount('will-download'), 0);
+      assert.equal(open, 0); assert.equal(answers.length, 0);
+      pass('BUG-064: private Save again avoids recent documents, ignores a late closed-window answer and preserves retained bytes after disposal');
+    } finally { await unlockPrivate(); if (!savePrivate.window.isDestroyed()) savePrivate.window.destroy(); }
+
+    stage = 'BUG-064 retained-file substitution';
+    const swapTarget = path.join(CHOSEN, 'substitution.txt'); fs.writeFileSync(swapTarget, 'existing destination');
+    const unlockSwap = await holdFixtureFile(swapTarget);
+    try {
+      await command(browser, { action: 'downloads-panel', open: true });
+      await command(browser, { action: 'download-ask', enabled: true });
+      answers.push(save(swapTarget));
+      const swap = await finished(browser, (await start(browser, `${origin}/file?name=substitution.txt&t=substitution`)).id);
+      assert.equal(swap.status, 'save-failed');
+      const gate = deferred(); answers.push(gate);
+      await command(browser, { action: 'download-save-again', id: swap.id });
+      await wait(() => record(browser, swap.id).choosing);
+      const moved = path.join(CHOSEN, 'moved-retained-fixture.txt');
+      fs.renameSync(swap.path, moved); fs.writeFileSync(swap.path, 'different fixture must not move');
+      gate.release(save(path.join(CHOSEN, 'substituted-save.txt')));
+      await wait(() => !record(browser, swap.id).choosing);
+      assert.equal(record(browser, swap.id).status, 'interrupted');
+      assert.equal(fs.existsSync(path.join(CHOSEN, 'substituted-save.txt')), false);
+      assert.equal(fs.readFileSync(swap.path, 'utf8'), 'different fixture must not move');
+      assert.equal(fs.readFileSync(moved, 'utf8'), TEXT);
+      assert.equal(fs.readFileSync(swapTarget, 'utf8'), 'existing destination');
+      pass('BUG-064: a file substituted during Save again is never adopted, moved or saved; destination and original retained bytes survive');
+    } finally { await unlockSwap(); }
+
+    stage = 'BUG-067 retained dialog at record limit';
+    const bounded = new BrowserShell(ROOT, profile, status); bounded.window.hide();
+    const boundedTarget = path.join(CHOSEN, 'bounded-locked.txt');
+    fs.writeFileSync(boundedTarget, 'existing bounded fixture');
+    const unlockBounded = await holdFixtureFile(boundedTarget);
+    const boundedGate = deferred();
+    try {
+      await bounded.open(`${origin}/page`);
+      await command(bounded, { action: 'downloads-panel', open: true });
+      profile.downloads.setAskWhereToSave(true);
+      answers.push(save(boundedTarget));
+      const retained = await finished(bounded, (await start(bounded, `${origin}/file?name=bounded-locked.txt&t=bounded-retained`)).id);
+      assert.equal(retained.status, 'save-failed');
+      profile.downloads.setAskWhereToSave(false);
+      // Actual Chromium downloads fill the owning window's bounded record history.
+      for (let index = 0; index < 99; index++) {
+        const item = await finished(bounded, (await start(bounded, `${origin}/file?name=bounded.txt&t=bounded-${index}`)).id);
+        assert.equal(item.status, 'completed');
+      }
+      assert.equal(bounded.state().downloads.length, 100);
+      answers.push(boundedGate);
+      await command(bounded, { action: 'download-save-again', id: retained.id });
+      await wait(() => record(bounded, retained.id).choosing && open === 1);
+      const previousId = bounded.state().downloads.at(-1)!.id;
+      bounded.tabs.active!.contents.downloadURL(`${origin}/file?name=bounded-new.txt&t=bounded-new`);
+      await wait(() => bounded.state().downloads.at(-1)!.id > previousId && bounded.state().downloads.at(-1)!.status === 'completed');
+      assert.ok(record(bounded, retained.id), 'pruning must keep the row owning the open Save again dialog');
+      assert.equal(bounded.state().downloads.length, 100);
+      await unlockBounded();
+      boundedGate.release(save(boundedTarget));
+      await wait(() => record(bounded, retained.id).status === 'completed' && !record(bounded, retained.id).choosing);
+      assert.equal(fs.readFileSync(boundedTarget, 'utf8'), TEXT);
+      assert.equal(fs.existsSync(retained.path), false);
+      assert.match(zoneOf(boundedTarget), /ZoneId=3/);
+      assert.equal(requests.filter((request) => request.includes('t=bounded-retained')).length, 1);
+      pass('BUG-067: bounded history keeps an open retained Save again row while pruning idle records; the answer saves the original transfer');
+    } finally {
+      bounded.window.destroy(); boundedGate.release(CANCEL); await unlockBounded();
+    }
   } catch (error: unknown) {
     console.error(`Failure during ${stage}:`, error);
     const rendered = await evaluate(ui, "({ panelHidden: document.getElementById('downloads-panel').hidden, rows: [...document.querySelectorAll('#download-list article')].map((row) => ({ id: row.dataset.id, text: row.textContent, reveal: row.querySelector('[data-action=download-reveal]').hidden })) })").catch(() => 'unavailable');

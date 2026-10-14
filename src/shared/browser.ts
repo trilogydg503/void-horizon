@@ -17,7 +17,7 @@ export type BrowserCommand =
   | { action: 'shield-site'; id: number; enabled: boolean }
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
-  | { action: 'download-cancel' | 'download-retry' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
+  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
   | { action: 'history-search'; query: string }
@@ -72,7 +72,7 @@ export interface ShieldStatus {
 }
 export interface DownloadState {
   id: number; name: string; source: string; initiator: string; received: number; total: number;
-  status: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  status: 'progressing' | 'completed' | 'cancelled' | 'interrupted' | 'save-failed';
   path: string; detail: string; retryPending: boolean; active?: boolean;
   /** A web source Retry can request again; false for page-generated or refused files. */
   retryable: boolean;
@@ -190,7 +190,7 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'download-ask': case 'shield-auto-update': case 'block-third-party-cookies':
       if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: record['action'], enabled: record['enabled'] };
       break;
-    case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-reveal':
+    case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };

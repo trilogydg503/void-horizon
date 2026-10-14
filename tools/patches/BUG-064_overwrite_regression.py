@@ -1,5 +1,11 @@
 """Reproduce the owner's EPERM destination refusal with a native TEMP-file lock."""
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+current = (ROOT / 'test/save-as/run.ts').read_text(encoding='utf-8')
+if current.count('const lockedTarget =') == 1 and 'import { holdFixtureFile }' in current and 'BUG-064: native locked replacement preserves both files' in current:
+    print('BUG-064 native overwrite regression: 0 changes, regression already present')
+    sys.exit(0)
 
 apply('BUG-064 native overwrite regression', [
     ('test/save-as/run.ts', "import { FixtureServer } from '../fixtures/server';", "import { FixtureServer } from '../fixtures/server';\nimport { holdFixtureFile } from '../fixtures/file-lock';"),

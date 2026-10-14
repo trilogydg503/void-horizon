@@ -42,7 +42,7 @@ test('exclusive download reservation preserves existing files and stays inside t
 
 test('download source labels redact secrets; commands never accept a URL or filesystem path', () => {
   assert.equal(downloadSource('https://user:password@example.com/a?token=secret#private'), 'https://example.com/a');
-  for (const action of ['download-cancel', 'download-retry', 'download-reveal']) {
+  for (const action of ['download-cancel', 'download-retry', 'download-save-again', 'download-reveal']) {
     assert.deepEqual(parseCommand({ action, id: 1 }), { action, id: 1 });
     for (const payload of [{ action, id: -1 }, { action, id: 1, path: 'C:\\a.exe' }, { action, id: 1, url: 'file:///C:/a' }]) assert.throws(() => parseCommand(payload));
   }

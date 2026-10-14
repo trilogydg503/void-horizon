@@ -13,10 +13,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
 | BUG-063 | Low | Open | Filter-cache reuse hashes corrupt existing files without a size bound |
-| BUG-064 | Medium | Investigating | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
+| BUG-064 | Medium | Fixed — awaiting verification | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
-| BUG-067 | Low | Investigating | Download-history pruning forgets an open retained Save again dialog |
 
 ## BUG-069 — Optional hidden-window screenshot can stall functional Save As verification
 
@@ -37,7 +36,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   remove stale artifacts and report missing evidence honestly. No app GPU flags changed.
 - **Verification:** Capture controls 3/3 PASS, including never-settling/late-completion
   regression; native Save As 21/21 and folder 11/11 PASS. Typecheck/lint/build PASS.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `6994c7d` (harness repairs).
 
 ## BUG-068 — Folder media verification compares timestamps across a looping clip
 
@@ -59,11 +58,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Verification:** Source folder suite 11/11 PASS, Save As 21/21 and typecheck/lint/build
   PASS. Final audio is audible/unpaused with fresh updates, not a replay/seek. No
   production playback settings, seeks or resumes changed; ASAR rerun pending.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `6994c7d` (harness repairs).
 
 ## BUG-067 — Download-history pruning forgets an open retained Save again dialog
 
-- **Severity/status:** Low; Investigating.
+- **Severity/status:** Low; Verified/Closed.
 - **Discovered:** 2026-10-14, review of the incoming BUG-064 worktree.
 - **Environment/build:** Windows 11, Electron 44.7.0; `b58a171` plus uncommitted save retry.
 - **Reproduction:** Retain a failed destination save, fill that window's history to
@@ -72,14 +71,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `prune()` instead selects the retained row because it has neither item nor staging;
   the later dialog answer is ignored because the entry has been removed. Bytes remain
   on disk, but the row and its save control are lost.
-- **Evidence:** Source predicate and new deterministic actual-Chromium regression in
-  `test/save-as/run.ts`; red/green verification pending. Disposable TEMP fixtures only.
+- **Evidence:** `test/save-as/run.ts` real Chromium regression fails on the incoming
+  predicate in `catchup-BUG-067-red-control.log` (exit 1, retained row undefined).
+  Same regression passes after the fix; disposable TEMP fixtures only.
 - **Affected files/root cause:** `src/main/downloads.ts` pruning does not exclude
   `state.choosing`; retained files deliberately relinquish disposable staging ownership.
-- **Fix:** Pending; exclude choosing records while retaining the 100-record bound.
-- **Verification:** Pending; require the original dialog answer to save retained bytes
-  with one server-observed transfer, correct destination content and `ZoneId=3`.
-- **Fixing commit(s):** None.
+- **Fix:** Exclude choosing records while retaining the 100-record bound.
+- **Verification:** Source Save As 21/21 PASS, exit 0: original dialog answer saves
+  retained bytes with one server-observed transfer, correct content/ZoneId=3 and
+  exactly 100 rows. Typecheck/lint/build PASS; full/package final gates pending.
+- **Fixing commit(s):** Included in ensuing BUG-064/067 implementation commit.
 
 ## BUG-066 — HTTPS fixture times out waiting for the final explicit-HTTP indicator
 
@@ -133,7 +134,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-064 — Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving
 
-- **Severity/status:** Medium; Investigating.
+- **Severity/status:** Medium; Fixed — awaiting verification (original owner acceptance).
 - **Discovered:** 2026-10-13, owner screenshots/report of a generated website attachment.
 - **Environment/build:** Owner Windows 11, VOID HORIZON preview; executable hash/build
   not established from screenshots. Incoming source `97d6b34`, Electron 44.7.0.
@@ -155,11 +156,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   converts it to default-folder completion and has no retained-file retry lifecycle.
   The owner's exact lock/readonly/ACL cause is unknown; a fixture lock proves one mechanism,
   not that every owner target was open. Windows sharing restrictions must remain respected.
-- **Fix:** In progress: explicit Save failed, retained original transfer bytes/marking,
+- **Fix:** Explicit Save failed, retained original transfer bytes/marking,
   owned Save again dialog, cancel/close preservation and no network request on save retry.
-- **Verification:** Baseline typecheck/lint/build and Save As 17/17 PASS; red reproduction
-  established. Final source/package and owner acceptance pending.
-- **Fixing commit(s):** Pending.
+- **Verification:** Source Save As 21/21 PASS, including native locked replacement,
+  repeated/refused retry, cancel, unlock, owned UI controls, unchanged audio/document,
+  private late close and retained-file substitution. Typecheck/lint/build PASS.
+  Original owner acceptance and final full/package gates pending. No lock/ACL bypass.
+- **Fixing commit(s):** Included in ensuing BUG-064/067 implementation commit.
 
 ## BUG-063 — Filter-cache reuse hashes corrupt existing files without a size bound
 

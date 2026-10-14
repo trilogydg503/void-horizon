@@ -11,12 +11,15 @@ interface Owner { owns: (id: number) => boolean; changed: () => void; window: Ba
 /** "Ask where to save": the owner's answer for one transfer. Paths come only from the native dialog. */
 type Choice =
   | { phase: 'waiting' | 'choosing' | 'declined' | 'ended' }
-  | { phase: 'chosen'; folder: string; name: string; replace: boolean; note: string };
+  | { phase: 'chosen'; folder: string; name: string; replace: boolean; note: string }
+  | { phase: 'refused'; note: string };
 interface Entry {
   owner: number; state: DownloadState; url: string; folder: string; item?: DownloadItem;
   cleanup?: () => void; retryTimer?: NodeJS.Timeout;
   /** Ask mode: reserved file in the default folder that receives the transfer until it is placed. */
   staging?: string; stagingId?: bigint; transferred?: boolean; choice?: Choice;
+  /** Completed bytes retained after a destination refusal; never discarded on close. */
+  retainedId?: bigint;
 }
 const managers = new WeakMap<Session, DownloadManager>();
 const ASKING = 'Choose where to save this file. The transfer continues meanwhile.';
@@ -218,6 +221,7 @@ export class DownloadManager {
 
   retry(owner: number, id: number, contents: WebContents): void {
     const entry = this.owned(owner, id);
+    if (entry.state.status === 'save-failed') throw new Error('Use Save again to save the retained download without requesting it again');
     if (!entry.state.retryable) throw new Error('This file cannot be requested again; download it again from the page');
     if (entry.item || entry.state.status === 'completed' || entry.state.retryPending || !isWebUrl(entry.url)) throw new Error('This download cannot be retried');
     if (contents.isDestroyed() || !this.owners.get(owner)?.owns(contents.id)) throw new Error('Retry needs a tab in this window');
@@ -231,9 +235,19 @@ export class DownloadManager {
     this.owners.get(owner)?.changed();
   }
 
+  /** Retry only placement, with fresh Windows replacement consent. No network request. */
+  saveAgain(owner: number, id: number): void {
+    const entry = this.owned(owner, id); const handlers = this.folderOwner(owner);
+    if (entry.item || entry.state.choosing || entry.state.status !== 'save-failed') throw new Error('This download does not need a save retry');
+    if (entry.retainedId === undefined || !this.retainedAvailable(entry)) { handlers.changed(); throw new Error('The retained download is no longer available'); }
+    entry.choice = { phase: 'waiting' }; entry.transferred = true;
+    entry.state.choosing = true; entry.state.detail = 'Choose where to save the retained download. Nothing is requested again.';
+    this.pump(owner); handlers.changed();
+  }
+
   reveal(owner: number, id: number): void {
     const entry = this.owned(owner, id);
-    if (entry.state.status !== 'completed' || !entry.state.path || !fs.lstatSync(entry.state.path).isFile()) throw new Error('The completed file is no longer available');
+    if (entry.state.status !== 'completed' && entry.state.status !== 'save-failed' || entry.state.choosing || !entry.state.path || !fs.lstatSync(entry.state.path).isFile()) throw new Error('The completed file is no longer available');
     shell.showItemInFolder(entry.state.path);
   }
 
@@ -262,19 +276,30 @@ export class DownloadManager {
     // The window may have closed, or the transfer ended, while the dialog was open.
     if (this.entries.get(entry.state.id) !== entry || entry.choice?.phase !== 'choosing') return;
     if (result !== undefined && (result.canceled || !result.filePath)) {
+      if (entry.retainedId !== undefined) {
+        entry.choice = undefined; entry.state.choosing = false;
+        entry.state.detail = 'Save cancelled. The retained download is unchanged; use Save again when ready.';
+        owner.changed(); return;
+      }
       entry.choice = { phase: 'declined' };
       if (entry.item) entry.item.cancel();
       else { this.discard(entry); entry.state.status = 'cancelled'; entry.state.choosing = false; entry.state.detail = DECLINED; }
       owner.changed(); return;
     }
-    entry.choice = this.decide(entry, result?.filePath);
-    if (entry.transferred) this.place(entry); else entry.state.detail = this.pendingDetail(entry);
+    const choice = this.decide(entry, result?.filePath);
+    if (choice.phase === 'refused') this.retainForSave(entry, choice.note);
+    else {
+      entry.choice = choice;
+      if (entry.transferred) this.place(entry); else entry.state.detail = this.pendingDetail(entry);
+    }
     owner.changed();
   }
 
   /** Check the dialog's answer; anything unusable falls back to the default folder and says why. */
   private decide(entry: Entry, filePath: string | undefined): Choice {
-    const fallback = (reason: string): Choice => ({ phase: 'chosen', folder: entry.folder, name: entry.state.name, replace: false, note: `${reason} It is saved in the download folder instead.` });
+    const fallback = (reason: string): Choice => entry.retainedId !== undefined
+      ? { phase: 'refused', note: reason }
+      : { phase: 'chosen', folder: entry.folder, name: entry.state.name, replace: false, note: `${reason} It is saved in the download folder instead.` };
     if (filePath === undefined) return fallback('The save dialog could not open.');
     try {
       const chosen = chosenDestination(filePath);
@@ -321,19 +346,42 @@ export class DownloadManager {
   private place(entry: Entry): void {
     const choice = entry.choice as Extract<Choice, { phase: 'chosen' }>;
     const notes = [choice.note];
+    const source = entry.staging ?? entry.state.path;
+    if (!this.retainedAvailable(entry)) return;
     let placed: ReturnType<typeof placeDownload> | undefined;
     try {
-      placed = placeDownload(entry.staging!, choice.folder, choice.name, choice.replace);
+      placed = placeDownload(source, choice.folder, choice.name, choice.replace);
       if (placed.replaced) notes.push('It replaced the existing file, as you confirmed.');
       else if (path.basename(placed.path) !== choice.name) notes.push(`A file with that name already exists, so it was saved as ${path.basename(placed.path)}.`);
     } catch (error: unknown) {
-      notes.push(`It could not be saved in ${choice.folder} (${errorCode(error)}), so it was kept in the download folder.`);
-      try { placed = placeDownload(entry.staging!, entry.folder, entry.state.name, false); } catch { placed = undefined; }
+      entry.state.name = choice.name;
+      this.retainForSave(entry, `Could not save in ${choice.folder} (${errorCode(error)}). Windows may be refusing replacement because the file is open, read-only or access is denied. Close any app using it, or choose another name or folder.`);
+      return;
     }
     if (placed && !placed.zoneKept) notes.push('Windows could not keep its downloaded-from-the-Internet marking on that drive.');
     entry.state.path = placed?.path ?? entry.staging!; entry.state.name = path.basename(entry.state.path);
-    entry.staging = undefined; entry.stagingId = undefined;
+    entry.staging = undefined; entry.stagingId = undefined; entry.retainedId = undefined;
     entry.state.status = 'completed'; entry.state.choosing = false; entry.state.detail = notes.filter(Boolean).join(' ');
+  }
+
+  private retainedAvailable(entry: Entry): boolean {
+    if (entry.retainedId === undefined || fileId(entry.state.path) === entry.retainedId) return true;
+    entry.state.status = 'interrupted'; entry.state.path = ''; entry.state.choosing = false;
+    entry.state.detail = 'The retained download was moved or replaced. Nothing was saved; request the file again from the page.';
+    entry.retainedId = undefined; entry.choice = undefined;
+    return false;
+  }
+
+  private retainForSave(entry: Entry, reason: string): void {
+    if (!this.retainedAvailable(entry)) return;
+    const source = entry.staging ?? entry.state.path;
+    entry.retainedId = source ? fileId(source) : undefined;
+    entry.state.path = source; entry.state.choosing = false;
+    entry.state.status = entry.retainedId === undefined ? 'interrupted' : 'save-failed';
+    entry.state.detail = entry.retainedId === undefined ? `${reason} The downloaded file is no longer available.`
+      : `${reason} Downloaded bytes are retained at ${source}. Use Save again; nothing will be downloaded again.`;
+    // This is now a retained file, not disposable unanswered Save As staging.
+    entry.staging = undefined; entry.stagingId = undefined; entry.choice = undefined;
   }
 
   /** Remove only the staging file this manager reserved or received; anything that replaced it stays. */
@@ -353,7 +401,7 @@ export class DownloadManager {
   private prune(owner: number): void {
     const records = [...this.entries.values()].filter((entry) => entry.owner === owner);
     while (records.length >= 100) {
-      const index = records.findIndex((entry) => !entry.item && !entry.staging);
+      const index = records.findIndex((entry) => !entry.item && !entry.staging && !entry.state.choosing);
       if (index < 0) break;
       const [entry] = records.splice(index, 1); clearTimeout(entry!.retryTimer); this.entries.delete(entry!.state.id);
     }

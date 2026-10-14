@@ -1,5 +1,32 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-14 — Codex: retained Save again implementation milestone
+
+- Latest committed implementation is harness repair `6994c7d`; this section is in
+  the ensuing BUG-064/067 product commit, whose own hash is omitted. Incoming
+  save-retry draft is reviewed, completed and included, rather than discarded.
+- Completed BUG-064: destination refusal reports Save failed, retains bytes and
+  NTFS marking, opens an owner-bound Save again dialog with fresh replacement
+  consent, never redownloads, survives cancel/window/private disposal, rejects
+  substituted retained files and preserves started audio/document identity.
+  Rows/retry controls remain memory-only; retained files remain after exit.
+- New BUG-067 red/green actual Chromium boundary protects an open retry at 100
+  download records. Native source Save As 21/21 PASS; folder 11/11 PASS; capture
+  units 3/3; typecheck/lint/build PASS. All BUG-064/066/067/068/069 patch scripts
+  replay zero changes; diff check PASS. BUG-068/069 fixing hash is `6994c7d`.
+- Full final `npm test` is still running (`catchup-2026-10-14-full-final.log`).
+  New production and companion `save-retry-2026-10-14` builds PASS; native package
+  verification awaits the full suite. `npm audit --json`: 0 advisories/157 packages.
+  No dependency/lock/runtime/profile-schema change, clean install or bench rerun.
+- Commit covers remaining related product/tests/scripts/docs and BUG-066's already
+  drafted truthful HTTP-stage diagnostics. The tree will be rechecked before final
+  handoff. No unrelated edits identified; TEMP/loopback fixtures only, older packages
+  retained. No owner profile/files/playback or firewall/OS settings action.
+- BUG-064 Fixed — awaiting original owner acceptance; BUG-067 Verified/Closed.
+  BUG-065/066 remain Investigating; final passing rerun alone cannot explain them.
+  BUG-063 Open, BUG-021 Blocked, BUG-041/056/058 awaiting owner verification;
+  next free BUG-070. Next: finish full/package gates and final candidate docs/handoff.
+
 ## 2026-10-14 — Codex: catch-up and verification-harness repairs
 
 - Incoming `main`/`b58a171` had BUG-064 product/test/docs drafts and twelve patch

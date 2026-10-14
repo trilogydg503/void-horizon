@@ -1,5 +1,38 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-14 — Codex: catch-up and verification-harness repairs
+
+- Incoming `main`/`b58a171` had BUG-064 product/test/docs drafts and twelve patch
+  scripts uncommitted. Reviewed and preserved that work; no unrelated owner edit
+  identified or discarded. Local identity verified; Node 24.19.0/npm 11.17.0,
+  Git 2.55.0.windows.3, Python 3.14.7, Electron 44.7.0. Pins/lockfile unchanged.
+- Baseline typecheck/lint PASS. `npm test` (build included) exited 1 on the final
+  folder-audio comparison: a two-second looping WAV timestamp is not monotonic.
+  New BUG-068 corrects the harness with real timeupdate events and final fresh,
+  unpaused/audible activity. No production media preferences/seek/resume changed.
+- New BUG-069: incoming hidden Save As fixture stalled in optional capture until
+  120-second suite timeout. `test/capture.ts` now bounds a request to 3 seconds,
+  stops without stacking requests, removes stale artifacts and logs NOT CAPTURED.
+  A late-result unit proves it cannot write an image after returning failure.
+- Verification: `npm run build`, `npm run typecheck`, `npm run lint` PASS;
+  `node --test out/test/unit/capture.test.js` 3/3; source `test:download-folder` 11/11;
+  `test:save-as` 21/21 after the pending BUG-067 product fix. Logs prefixed
+  `test-results/catchup-2026-10-14-`, capture unit `catchup-BUG-069-unit.log`.
+  Failed baseline/red attempts retained. Full final source/package gates pending.
+- BUG-067 red control (`catchup-BUG-067-red-control.log`, exit 1) proves the incoming
+  pruner removes an open retained-save row at 100 records. The pending fix excludes
+  choosing records; real original-dialog placement now passes with one transfer,
+  intact destination bytes/ZoneId and exactly 100 rows. Product changes belong to
+  the next BUG-064/067 milestone, not this harness-only implementation commit.
+- Tree remains dirty with incoming BUG-064 product drafts, BUG-066 diagnostics,
+  BUG-067 fix/regression/scripts and architecture docs. This handoff is in the
+  ensuing harness commit; its own hash is deliberately omitted. No push/reset,
+  owner profile/download/playback or Windows setting action. TEMP/loopback only.
+- BUG-068/069 Verified/Closed for their harness defects. BUG-064/067 await final
+  gates; BUG-065/066 Investigating, BUG-063 Open; BUG-021 Blocked; BUG-041/056/058
+  Fixed — awaiting owner verification. Next free BUG-070. Next: finish the running
+  full suite and labeled Windows packages, update candidate docs and commit product.
+
 ## 2026-10-13 — Codex: BUG-064 overwrite refusal reproduction milestone
 
 - Incoming `main`/`97d6b34`, clean; local identity/toolchain verified. Owner supplied

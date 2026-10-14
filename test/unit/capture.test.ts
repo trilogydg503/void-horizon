@@ -35,6 +35,17 @@ test('a persistent capture failure returns false and removes a stale artifact', 
   assert.equal(fs.existsSync(file), false);
 });
 
+test('a pending capture is bounded, does not stack native requests and cannot write a late artifact', async () => {
+  const file = artifactPath(); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, 'stale');
+  let release!: (image: unknown) => void; let calls = 0;
+  const contents = { capturePage: () => { calls++; return new Promise((resolve) => { release = resolve; }); } } as unknown as WebContents;
+  assert.equal(await captureArtifact(contents, file, 3, 25), false);
+  assert.equal(calls, 1); assert.equal(fs.existsSync(file), false);
+  release({ isEmpty: () => false, toPNG: () => Buffer.from('late') });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(fs.existsSync(file), false);
+});
+
 test('a transient refusal or empty frame is retried and then written', async () => {
   const file = artifactPath();
   const { contents, calls } = fakeContents(['viz', 'empty', 'ok']);

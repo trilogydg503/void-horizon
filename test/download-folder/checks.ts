@@ -85,10 +85,10 @@ export async function downloadFolderChecks(root: string, data: string, shield: H
   try {
     await browser.open(`${fixture.origin('site')}/annoyance.html?t=folder-media`); await other.open();
     const tab = browser.tabs.active!; await wait(() => !tab.contents.isLoading());
-    await tab.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await tab.contents.executeJavaScript("window.folderAudioTicks = 0; document.querySelector('audio').addEventListener('timeupdate', () => window.folderAudioTicks++); document.querySelector('audio').play()", true);
     await wait(() => tab.contents.isCurrentlyAudible());
     const marker = await evaluate<number>(tab.contents, 'window.pageMarker');
-    const time = await evaluate<number>(tab.contents, "document.querySelector('audio').currentTime");
+    const ticks = await evaluate<number>(tab.contents, 'window.folderAudioTicks');
 
     stage = 'keyboard folder choice';
     await assert.rejects(command(browser, { action: 'download-folder-choose' }), /Open Downloads first/);
@@ -214,7 +214,11 @@ export async function downloadFolderChecks(root: string, data: string, shield: H
     assert.equal(geometry, true);
     await captureArtifact(ui, path.join(artifacts, 'download-folder-minimum.png'));
     assert.equal(await evaluate<number>(tab.contents, 'window.pageMarker'), marker);
-    assert.ok(await evaluate<number>(tab.contents, "document.querySelector('audio').currentTime") > time); assert.ok(tab.contents.isCurrentlyAudible());
+    assert.ok(await evaluate<number>(tab.contents, 'window.folderAudioTicks') > ticks);
+    // Require fresh progress at the end as well as progress across all operations.
+    const finalTicks = await evaluate<number>(tab.contents, 'window.folderAudioTicks');
+    await wait(async () => evaluate<boolean>(tab.contents, `window.folderAudioTicks > ${finalTicks} && !document.querySelector('audio').paused && !document.querySelector('audio').ended`));
+    assert.ok(tab.contents.isCurrentlyAudible());
     assert.equal(fixture.seen('folder-media').filter((request) => request.path === '/annoyance.html').length, 1);
     assert.equal(profile.session.listenerCount('will-download'), 1); assert.equal(answers.length, 0);
     pass('minimum-size folder controls remain reachable; started audio/document and the single download handler survive all changes');

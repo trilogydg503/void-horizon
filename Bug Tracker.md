@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-065**
+**Next free ID: BUG-070**
 
 ## Open bug summary
 
@@ -14,6 +14,122 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
 | BUG-063 | Low | Open | Filter-cache reuse hashes corrupt existing files without a size bound |
 | BUG-064 | Medium | Investigating | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
+| BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+| BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
+| BUG-067 | Low | Investigating | Download-history pruning forgets an open retained Save again dialog |
+
+## BUG-069 — Optional hidden-window screenshot can stall functional Save As verification
+
+- **Severity/status:** Low; Verified/Closed (test harness defect).
+- **Discovered:** 2026-10-14, BUG-067 red-control attempt on incoming quiet fixtures.
+- **Environment/build:** Windows 11, Electron 44.7.0; hidden Save As fixture windows.
+- **Reproduction:** `npm run test:save-as` passes six checks, then waits for the optional
+  panel capture during answer-after-transfer until the 120-second suite timeout.
+- **Expected/actual:** Optional visual artifacts finish or report NOT CAPTURED without
+  masking functional checks. `captureArtifact()` awaits `capturePage()` without a
+  deadline, so a pending compositor promise prevents its retry/failure handling.
+- **Evidence:** `test-results/catchup-BUG-067-red.log`, suite timeout at answer-after-
+  transfer; that stage awaits capture before releasing the deferred destination.
+  This attempt does not yet establish BUG-067's red assertion.
+- **Affected files/root cause:** `test/capture.ts`; promise-rejection recovery existed,
+  but never-settling screenshot requests were unbounded. GPU cause is not established.
+- **Fix:** Bound each attempt to three seconds and stop after a pending capture times out;
+  remove stale artifacts and report missing evidence honestly. No app GPU flags changed.
+- **Verification:** Capture controls 3/3 PASS, including never-settling/late-completion
+  regression; native Save As 21/21 and folder 11/11 PASS. Typecheck/lint/build PASS.
+- **Fixing commit(s):** None.
+
+## BUG-068 — Folder media verification compares timestamps across a looping clip
+
+- **Severity/status:** Low; Verified/Closed (test harness defect).
+- **Discovered:** 2026-10-14, catch-up full source baseline.
+- **Environment/build:** Windows 11, Electron 44.7.0; incoming BUG-064 worktree.
+- **Reproduction:** `npm test` reaches the download-folder suite and compares the
+  final audio `currentTime` with a timestamp sampled before multiple transfer/picker
+  checks. The fixture is a two-second looping WAV.
+- **Expected/actual:** Prove continued playback without assuming a monotonic looping
+  timeline. The comparison can be false after wrap; it fails before the final audible
+  assertion, so this failure alone does not establish paused product playback.
+- **Evidence:** `test-results/catchup-2026-10-14-full.log`, exit 1, minimum controls
+  and media assertion; `test/fixtures/server.ts` loop attribute and two-second PCM.
+- **Affected files/root cause:** `test/download-folder/checks.ts`; circular playback
+  position was used as a cumulative playback measure in both source and ASAR checks.
+- **Fix:** Observe real renderer timeupdate events, retain document identity,
+  and require audible/unpaused playback plus fresh events at the final check.
+- **Verification:** Source folder suite 11/11 PASS, Save As 21/21 and typecheck/lint/build
+  PASS. Final audio is audible/unpaused with fresh updates, not a replay/seek. No
+  production playback settings, seeks or resumes changed; ASAR rerun pending.
+- **Fixing commit(s):** None.
+
+## BUG-067 — Download-history pruning forgets an open retained Save again dialog
+
+- **Severity/status:** Low; Investigating.
+- **Discovered:** 2026-10-14, review of the incoming BUG-064 worktree.
+- **Environment/build:** Windows 11, Electron 44.7.0; `b58a171` plus uncommitted save retry.
+- **Reproduction:** Retain a failed destination save, fill that window's history to
+  100 records, open Save again on the oldest retained file, then start another download.
+- **Expected/actual:** Prune an idle record while preserving the open save operation.
+  `prune()` instead selects the retained row because it has neither item nor staging;
+  the later dialog answer is ignored because the entry has been removed. Bytes remain
+  on disk, but the row and its save control are lost.
+- **Evidence:** Source predicate and new deterministic actual-Chromium regression in
+  `test/save-as/run.ts`; red/green verification pending. Disposable TEMP fixtures only.
+- **Affected files/root cause:** `src/main/downloads.ts` pruning does not exclude
+  `state.choosing`; retained files deliberately relinquish disposable staging ownership.
+- **Fix:** Pending; exclude choosing records while retaining the 100-record bound.
+- **Verification:** Pending; require the original dialog answer to save retained bytes
+  with one server-observed transfer, correct destination content and `ZoneId=3`.
+- **Fixing commit(s):** None.
+
+## BUG-066 — HTTPS fixture times out waiting for the final explicit-HTTP indicator
+
+- **Severity/status:** Low; Investigating (verification gap; no product cause established).
+- **Discovered:** 2026-10-13, BUG-064 full rerun after beforeunload passed 5/5.
+- **Environment/build:** Windows 11, Electron 44.7.0, BUG-064 candidate worktree.
+- **Reproduction:** Full `npm test`, final HTTPS stage navigates back to a plain HTTP
+  fixture. The server sees the request; the test then waits for exact UI text
+  `HTTP · Not encrypted` and times out. All 13 preceding HTTPS assertions pass.
+- **Expected/actual:** Indicator reflects the explicit HTTP page within the fixture
+  deadline. The wait fails without capturing actual indicator/URL/loading values.
+  Its stage label still incorrectly names the preceding successful persisted-HTTPS
+  check, so that report does not establish restore failure.
+- **Evidence:** Ignored `bug064-full-green.log`, exit 1: 191 units + 415 native PASS
+  before failure; compiled `test/https/run.js` line 251 is the HTTP indicator wait.
+  BUG-064 Save As 20/20 and the beforeunload rerun pass in that run. No owner data.
+- **Affected files/root cause:** `test/https/run.ts` final HTTP wait and stage label;
+  navigation/renderer/fixture cause not isolated. Download save-retry is not exercised
+  by this suite. No insecure-label or certificate-bypass product claim is inferred.
+- **Fix:** Investigation only: label the HTTP stage correctly and capture bounded
+  fixture URL/loading/actual indicator on the next failure. Do not hide the assertion,
+  weaken TLS or increase the timeout to manufacture PASS.
+- **Verification:** Focused and final runs pending; a repeat PASS alone does not close it.
+- **Fixing commit(s):** None.
+
+## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
+
+- **Severity/status:** Low; Investigating (verification failure; no product cause established).
+- **Discovered:** 2026-10-13 during BUG-064's full source verification.
+- **Environment/build:** Windows 11, Electron 44.7.0; unchanged beforeunload harness,
+  BUG-064 candidate worktree. Prior full 626/626 passed this suite.
+- **Reproduction:** One `npm test` attempt (`bug064-full-final.log`) passes unit/spike/
+  shell, then beforeunload `arm()` fails while waiting for the new tab to be audible.
+  Report: `TypeError: Object has been destroyed`, compiled harness line 72. Trace
+  records cycle 14 destruction; the stack does not identify why the next fixture tab
+  was destroyed. The following clean full attempt passes beforeunload 5/5.
+- **Expected/actual:** Fresh media fixture remains alive while arming Stay/Leave checks.
+  The wait instead touches destroyed contents and exits 1. No owner data/process involved.
+- **Evidence:** Retained ignored `bug064-full-final.log` and explicit exit 1; subsequent
+  `bug064-full-green.log` includes all five native beforeunload checks passing. A repeat
+  PASS does not identify or close this intermittent failure.
+- **Affected files/root cause:** `test/beforeunload/run.ts` `arm()`; possible lifecycle/
+  fixture or external-state cause not isolated. Download save-retry code is not exercised
+  by this harness; no overwrite regression or production cause inferred.
+- **Fix:** None. Next recurrence should capture fixture tab/owner IDs, destruction and
+  native input/close events before arming; keep the real destruction failure visible,
+  rather than treating a destroyed contents check as a passing media test.
+- **Verification:** Investigating; next clean full gate and targeted reruns recorded in
+  HANDOFF. No fixing commit, timeout relaxation, forced media resume or lifecycle patch.
+- **Fixing commit(s):** None.
 
 ## BUG-064 — Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving
 

@@ -1,5 +1,40 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Claude Code: catch-up, roadmap and BUG-071
+
+- Branch `main`, incoming `aa2f2be`, tree clean; local identity `jass3n1337` /
+  owner email verified. Node 24.19.0, npm 11.17.0, Git 2.55.0.windows.3, Python
+  3.14.7. No VOID HORIZON/Electron process was running. Latest product implementation
+  remains **`66d7b34`**, latest test HEAD `be16a41`. This entry is in the ensuing docs
+  commit; its own hash is omitted. **No source, test, dependency or lockfile change.**
+- **Baseline (Windows 11, automated):** `npm run typecheck`, `npm run lint`,
+  `npm run build` PASS, exit 0; `npm run test:unit` **192/192** PASS, exit 0. Logs
+  `test-results/catchup-2026-10-15-{typecheck,lint,build,unit}.log`. Native suites,
+  full `npm test` and packaged gates NOT RE-RUN (no code changed since the 631/631 and
+  50/50 runs). `npm view electron version`: **44.7.2** (pinned 44.7.0).
+- **Owner screenshot → new BUG-071 Open (Medium):** a script-opened `about:blank` popup
+  showing site-written content is labelled "New tab" with an empty address field
+  (`src/ui/browser.ts:42/58/71`). Source-confirmed only; native repro NOT RUN. No
+  screenshot or tab titles stored. Next free **BUG-072**.
+- **Owner-requested slices recorded (not implemented):** document viewer —
+  `docs/PLAN-DOCUMENT-VIEWER.md` (owner brief kept intact, plus catch-up engineering
+  notes and proposed sub-slices: backbone/text → PDF → Markdown → DOCX); site sharing —
+  `docs/PLAN-SITE-SHARING.md` (Electron `ShareMenu` is macOS-only, so a trusted Share
+  panel with copy link/local QR/email link; interpretation needs owner confirmation).
+  README Planned lists both.
+- Key catch-up finding for the PDF sub-slice: `isAllowedSubframeNavigation` currently
+  refuses `chrome-extension:` frames and website views don't set `plugins`, so the
+  built-in viewer needs a narrowly scoped allowance; all PDF behavior is unverified.
+- Open bugs unchanged otherwise: BUG-021 Blocked; BUG-041/056/058/064 awaiting
+  verification; BUG-063/070/071 Open; BUG-065/066 Investigating.
+- **Recommended order:** (1) Electron 44.7.2 upgrade + revalidation (previous handoff's
+  next slice; the viewer's PDF evidence must be gathered on the final pin), bundling
+  the small BUG-071 fix with a red/green popup fixture; (2) document viewer sub-slice 1
+  (viewer cache, routing, trusted toolbar with marked Save, plain text, "Can't preview");
+  then PDF, Markdown, DOCX; (3) site sharing; BUG-063/070 resource follow-ups between.
+- Owner decisions pending: whether previewable documents open in the viewer by default
+  (and how that interacts with "Ask where to save each file"); site-sharing scope.
+
 ## 2026-10-14 — Codex: final verified save-retry handoff
 
 - Branch `main`; incoming `b58a171` with related uncommitted BUG-064 draft/docs/tests

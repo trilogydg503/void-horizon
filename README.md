@@ -163,6 +163,19 @@ installer/signing and further packaged Windows acceptance.
 Pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
+Next feature slices (owner-requested 2026-10-15; not implemented):
+
+- **Document viewer** — fetch-once viewing from a local viewer cache: PDF (Chromium's
+  built-in viewer if it can be enabled safely, otherwise pdf.js), read-only DOCX,
+  sanitized Markdown with View source, and plain text (`.txt .log .json .csv .xml`).
+  XLSX, PPTX and other formats get a "Can't preview this file" page with Download.
+  Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
+- **Site sharing** — a trusted Share panel (copy link, local QR code, email link);
+  the Windows share sheet is not available through Electron.
+  Plan: [`docs/PLAN-SITE-SHARING.md`](docs/PLAN-SITE-SHARING.md).
+
+Today PDFs and other documents download normally; nothing is previewed in the browser.
+
 ## Windows prerequisites
 
 - Windows 11

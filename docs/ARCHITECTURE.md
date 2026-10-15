@@ -4,6 +4,25 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Runtime upgrade to Electron 44.7.2 (Claude Code, 2026-10-15)
+
+`electron` pinned 44.7.0 → **44.7.2** (Chromium 152.0.7977.149, Node 24.21.0); lockfile
+integrity from the npm registry, binary fetched by `npm run setup:electron`. Upstream
+review of `v44.7.0...v44.7.2`: v44.7.1 Linux/mouse-forwarding fixes and the Chromium
+bump; v44.7.2 macOS fixes plus ANGLE/Chromium/PDFium/V8/Skia cherry-picks. Checked
+against our integrations:
+
+- Internal `-before-unload-fired` (BUG-004 close ordering): `lib/browser/api/web-contents.ts`
+  and `shell/browser/api/electron_api_web_contents.cc` are byte-identical between tags.
+- `utilityProcess` `login` now passes an `event` first and cancels by default;
+  `session.setSSLConfig` no longer accepts TLS 1.0/1.1. VOID HORIZON uses neither.
+- The removed fake geolocation provider was a test-only build flag; not used here.
+- Window-creation patches changed (`can_create_window.patch`); popup admission, opener
+  retention and first-request blocking pass in the spike and shell suites.
+
+Evidence: `npm test` **631/631 PASS**, exit 0 (`test-results/upgrade-44.7.2-full.log`),
+87 spike / 0 INCONCLUSIVE, beforeunload 5/5, media, HTTPS 14/14, Save As 21/21.
+
 ## Save retry after destination refusal (Codex, 2026-10-13/14, BUG-064/067)
 
 A Windows sharing-lock fixture reproduces the owner's EPERM/default-folder completion.
@@ -584,6 +603,7 @@ emits `will-prevent-unload` before running the dialog callback. Its
 `BeforeUnloadFired` delegate emits internal `-before-unload-fired` after Chromium has
 the response, only for closes (not navigations). Electron's
 [JavaScript listener](https://github.com/electron/electron/blob/v44.7.0/lib/browser/api/web-contents.ts)
+(both files byte-identical at [v44.7.2](https://github.com/electron/electron/blob/v44.7.2/lib/browser/api/web-contents.ts), rechecked 2026-10-15)
 uses that event's `proceed` boolean to veto cancelled unloads for interactive contents.
 The app observes only strict `false`, then yields out of the native callback stack
 before settling Stay. Leave still settles only on `destroyed`. Cleanup removes both
@@ -823,7 +843,7 @@ actual OS DPI changes/mixed-monitor transitions and native dialog appearance rem
 
 | Package | Version | Role |
 | --- | --- | --- |
-| electron | 44.7.0 | Runtime: Chromium 152.0.7977.130, Node 24.21.0 |
+| electron | 44.7.2 | Runtime: Chromium 152.0.7977.149, Node 24.21.0 (44.7.0 / Chromium 152.0.7977.130 before 2026-10-15) |
 | @ghostery/adblocker-electron | 2.20.1 | Filter engine (MPL-2.0) |
 | @ghostery/adblocker-electron-preload | 2.20.1 | Cosmetic-filter preload (MPL-2.0) |
 | @ghostery/adblocker | 2.20.1 | Core engine, used only by the off-thread list-update parser (MPL-2.0) |

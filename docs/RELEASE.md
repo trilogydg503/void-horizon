@@ -16,9 +16,9 @@ all earlier packages. Keep the whole production folder; `...-fixture` is test-on
 
 Original owner Save again/real native picker acceptance and remaining manual gates
 are NOT RUN. Retained bytes remain after exit; retry rows are not restored. BUG-063,
-BUG-065/066 and new source-audit BUG-070 remain open/investigating. Electron stays
-44.7.0; registry latest is now 44.7.2, with upstream runtime backports. Runtime
-upgrade/full/native/package revalidation is next, before daily-driver acceptance.
+BUG-065/066 and new source-audit BUG-070 remain open/investigating. That candidate
+runs Electron 44.7.0; on 2026-10-15 the source moved to **44.7.2** (full source
+631/631 PASS). A new labelled package carries the upgrade; see HANDOFF.
 [Upstream release](https://github.com/electron/electron/releases/tag/v44.7.2).
 
 Historical 2026-10-13 candidate:

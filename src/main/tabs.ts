@@ -153,7 +153,8 @@ export class TabManager {
     this.fullscreen.exitFor(id);
     // will-prevent-unload runs BEFORE the renderer replies to the dialog. Resolving
     // there lets a second close join the first cancellation and never finish.
-    // Electron 44.7.0 emits this internal marker after Chromium's response. It is
+    // Electron 44.7.2 emits this internal marker after Chromium's response (upstream
+    // emitter unchanged from 44.7.0, reverified 2026-10-15). It is
     // intentionally isolated here and must be reverified on every runtime upgrade.
     const lifecycle: NodeJS.EventEmitter = tab.contents;
     let stayCompletion: NodeJS.Immediate | undefined;

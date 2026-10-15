@@ -387,7 +387,8 @@ When a page asks about unsaved changes, **Stay** retains its form, document and 
 audio. A subsequent close can ask again; **Leave** waits for the contents to be destroyed.
 Overlapping tab/window closes share the pending choice. BUG-004's rapid second-close
 hang is addressed by waiting for Chromium's completed cancellation instead of the
-initial prompt event. This uses Electron 44.7.0's internal `-before-unload-fired` marker,
+initial prompt event. This uses Electron's internal `-before-unload-fired` marker
+(upstream emitter unchanged between 44.7.0 and the pinned 44.7.2),
 isolated in `TabManager.closeTab`; rerun the native regression and review upstream source
 on every runtime upgrade. No automatic timeout, forced close or reload handles a stalled page.
 
@@ -1188,10 +1189,11 @@ fresh ASAR tests. No production module changed after the full source pass. Earli
 BUG-065/066 remain investigating; a subsequent passing run alone will not close them.
 Fresh `npm audit --json`: **0 advisories / 157 packages**. Runtime/dependencies,
 lockfile and profile schemas are unchanged; clean install/benchmark not repeated.
-Electron remains **44.7.0**. `npm view electron version` now reports **44.7.2**;
-[upstream release](https://github.com/electron/electron/releases/tag/v44.7.2)
-includes runtime backports. Upgrade and rerun the native/full/package gates as the
-next maintenance slice before daily-driver acceptance. BUG-063 cache-reuse bounds
+That candidate runs Electron 44.7.0. **Update 2026-10-15:** the source now pins
+**Electron 44.7.2** (Chromium 152.0.7977.149, Node 24.21.0;
+[upstream release](https://github.com/electron/electron/releases/tag/v44.7.2) with
+ANGLE/Chromium/PDFium/V8 backports). Full source `npm test` **631/631 PASS**, exit 0, on
+44.7.2. BUG-063 cache-reuse bounds
 and BUG-070 pending-download admission remain open. Native Save again picker/owner
 refusal acceptance, cross-volume/non-NTFS behavior and remaining manual gates NOT RUN.
 

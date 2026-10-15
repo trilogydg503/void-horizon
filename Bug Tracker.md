@@ -54,7 +54,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   still shows the hidden-view new-tab surface. Both patch scripts replay 0 changes.
   Typecheck/lint/build PASS; full `npm test` **632/632** PASS, exit 0 on Electron 44.7.2
   (`test-results/bug071-full.log`).
-- **Fixing commit(s):** Pending in the ensuing fix commit.
+- **Fixing commit(s):** `347046a`. Fresh package `electron-4472-2026-10-15` **50/50** PASS.
 
 ## BUG-070 — Pending Save As records can exceed the download-history pruning limit
 

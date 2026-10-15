@@ -18,7 +18,11 @@ Original owner Save again/real native picker acceptance and remaining manual gat
 are NOT RUN. Retained bytes remain after exit; retry rows are not restored. BUG-063,
 BUG-065/066 and new source-audit BUG-070 remain open/investigating. That candidate
 runs Electron 44.7.0; on 2026-10-15 the source moved to **44.7.2** (full source
-631/631 PASS). A new labelled package carries the upgrade; see HANDOFF.
+631/631 PASS). New candidate **`release\electron-4472-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`**
+(`347046a`: Electron 44.7.2 + BUG-071; `version` file 44.7.2; SHA-256
+`41170BEE72C7EF5792C86DAC0447CAD9F26C72FEC612A00A034BA4D370E351C3`): full source 632/632,
+packaged **50/50** PASS, exit 0; 57 app modules + 12 assets byte-match. The `...-fixture`
+companion is test-only; all older packages are retained for rollback.
 [Upstream release](https://github.com/electron/electron/releases/tag/v44.7.2).
 
 Historical 2026-10-13 candidate:

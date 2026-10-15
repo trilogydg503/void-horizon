@@ -74,8 +74,10 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/save-retry-final-2026-10-14/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/electron-4472-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(2026-10-15: Electron 44.7.2 + BUG-071; packaged gate 50/50 PASS)
 after closing any older build; keep its whole folder. Manual release gates remain open.
+The previous `save-retry-final-2026-10-14` candidate is retained unchanged for rollback.
 The older `release\0.0.1` package remains available and unchanged.
 
 Audit of `4601e9c` (2026-10-11) found three product defects despite passing tests.

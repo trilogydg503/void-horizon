@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Claude Code: Electron 44.7.2 + BUG-071 candidate
+
+- Owner decisions: viewable documents open in the viewer by default with Download as
+  the option; "site sharing" = page sharing (Amazon/YouTube links); build in logical order.
+- **`4d4c2fd`** upgrade to Electron **44.7.2** (Chromium 152.0.7977.149, Node 24.21.0).
+  Upstream v44.7.0...v44.7.2 reviewed; BUG-004's internal `-before-unload-fired` emitter
+  byte-identical. Full source `npm test` **631/631** PASS, exit 0.
+- **`347046a`** BUG-071 fix (Fixed — awaiting owner verification): red shell run reproduced
+  the screenshot (`{address:'', security:'New tab'}`), green 27/27; full **632/632** PASS.
+- Candidate **`release\electron-4472-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`**,
+  SHA-256 `41170BEE…51C3` (full in RELEASE.md); fixture companion test-only. `npm run
+  test:packaged -- --build-label=electron-4472-2026-10-15` **50/50** PASS, exit 0. First
+  package attempt used an invalid label (dots) and wrote nothing; retained log only.
+- Owner check: at a playback stop, close the old build, launch this candidate, repeat the
+  popup flow from the screenshot; expect `about:blank` + "Blank page · no web address".
+- Next: document viewer sub-slice 1 (routing, cache, toolbar, text, "Can't preview").
+  Draft patch scripts `tools/patches/viewer-0*.py` are uncommitted work in progress.
+
 ## 2026-10-15 — Claude Code: catch-up, roadmap and BUG-071
 
 - Branch `main`, incoming `aa2f2be`, tree clean; local identity `jass3n1337` /

@@ -239,6 +239,42 @@ async function run(): Promise<void> {
       pass('website IPC, non-owner frames, malformed payloads and foreign tabs are rejected');
     } finally { probe.webContents.close(); }
 
+    // BUG-071: a script-written about:blank popup is not presented as the browser's own new tab.
+    enter('BUG-071: scripted popup', () => `tabs=${shell.tabs.all.length}`);
+    await command({ action: 'new-tab' });
+    const opener = shell.tabs.active!;
+    await command({ action: 'navigate', input: `${fixture.origin('site')}/scripted-popup.html?t=bug071` });
+    await wait(() => !opener.contents.isLoading() && opener.contents.getURL().includes('bug071'));
+    await opener.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await wait(() => opener.contents.isCurrentlyAudible());
+    opener.contents.sendInputEvent({ type: 'mouseDown', x: 30, y: 30, button: 'left', clickCount: 1 });
+    opener.contents.sendInputEvent({ type: 'mouseUp', x: 30, y: 30, button: 'left', clickCount: 1 });
+    await wait(() => shell.tabs.all.some((tab) => tab.openerId === opener.id && tab.contents.getTitle() === 'Loading...'));
+    const written = shell.tabs.all.find((tab) => tab.openerId === opener.id)!;
+    assert.equal(written.contents.getURL(), 'about:blank');
+    assert.equal(shell.tabs.active, written);
+    assert.equal(written.view.getVisible(), true);
+    await wait(async () => evaluate<boolean>(ui, "document.getElementById('real-url').textContent === 'about:blank' && document.querySelector('.tab[aria-selected=true] button').textContent === 'Loading...'"));
+    const shown = await evaluate<{ address: string; security: string }>(ui, "({address: document.getElementById('address').value, security: document.getElementById('security').textContent})");
+    assert.deepEqual(shown, { address: 'about:blank', security: 'Blank page · no web address' });
+    const updates = await evaluate<number>(opener.contents, 'window.__updates');
+    await delay(500);
+    assert.ok(await evaluate<number>(opener.contents, 'window.__updates') > updates);
+    assert.equal(await evaluate(opener.contents, "document.querySelector('audio').paused"), false);
+    assert.equal(opener.contents.isCurrentlyAudible(), true);
+    await command({ action: 'close', id: written.id });
+    await command({ action: 'close', id: opener.id });
+    await command({ action: 'new-tab' });
+    const blank = shell.tabs.active;
+    assert.ok(blank && blank !== written);
+    await wait(() => !blank.contents.isLoading());
+    await wait(async () => evaluate<boolean>(ui, "document.getElementById('security').textContent === 'New tab'"));
+    assert.equal(await evaluate(ui, "document.getElementById('address').value"), '');
+    assert.equal(blank.view.getVisible(), false);
+    await command({ action: 'close', id: blank.id });
+    await command({ action: 'activate', id: second.id });
+    pass('a script-written about:blank popup shows its real address, not the new-tab label; opener audio continues');
+
     // Real before-input-event paths from both trusted UI and website contents.
     const count = shell.tabs.all.length;
     first.contents.sendInputEvent({ type: 'keyDown', keyCode: 'T', modifiers: ['control'] });

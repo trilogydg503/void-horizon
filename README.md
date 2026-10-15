@@ -105,7 +105,9 @@ Release acceptance also requires the remaining manual gates. Evidence is in
 - `.onion`/`.i2p` address explanation; never submitted to clear-web search
 - Back, forward, reload, stop and keyboard shortcuts; unsaved-page Stay/Leave prompt
 - Icon-backed development desktop launcher, without an installer or admin rights
-- New tabs show the dark VOID new-tab surface; no generic application menu
+- New tabs show the dark VOID new-tab surface; no generic application menu. A popup
+  whose content a site wrote into `about:blank` shows `about:blank` and **Blank page ·
+  no web address**, never the browser's "New tab" label (BUG-071)
 - Horizon Shield panel (toolbar button): per-page and per-window blocked counts and
   "Turn off for <site>" / "Turn back on", with an explicit Reload button
 - Opt-in request inspector within Shield: observed network decisions for this window,

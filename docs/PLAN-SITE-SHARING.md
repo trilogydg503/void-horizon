@@ -1,12 +1,16 @@
 # Planned slice — Site sharing
 
 Status: **Planned, not implemented** (requested by the owner on 2026-10-15 for an
-upcoming slice). Scope below is a proposal; confirm the interpretation with the
-owner before building. Nothing here is verified capability.
+upcoming slice). Nothing here is verified capability.
 
-Interpretation: a trusted-UI **Share** control for the current page — share its
-real URL (and title) from VOID HORIZON to other apps or people, locally and only
-on an explicit click.
+Confirmed scope (owner, 2026-10-15): **site page sharing** — share the page you are
+on, e.g. an Amazon product link or a YouTube video. A trusted-UI **Share** control
+shares the tab's real URL (and title), locally and only on an explicit click.
+
+Notes for those examples: YouTube watch links can carry the current time (`&t=`) as
+an explicit option only; Amazon product links commonly carry long `ref=`/tracking
+parts, which is where "Copy without tracking parameters" (an exact, reviewed list,
+previewed before copying) is useful. Never rewrite a link silently.
 
 ## Platform facts checked on 2026-10-15
 

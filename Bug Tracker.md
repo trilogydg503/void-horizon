@@ -17,15 +17,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-070 | Low | Open | Pending Save As records can exceed the download-history pruning limit |
-| BUG-071 | Medium | Open | Script-opened `about:blank` popup with site content is labelled "New tab" |
+| BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 
 ## BUG-071 — Script-opened `about:blank` popup with site content is labelled "New tab"
 
-- **Severity/status:** Medium (trusted-UI truthfulness/spoofing aid); Open.
+- **Severity/status:** Medium (trusted-UI truthfulness/spoofing aid); Fixed — awaiting
+  verification (owner check on the original site with the new candidate).
 - **Discovered:** 2026-10-15, owner screenshot of the final save-retry candidate
   (`save-retry-final-2026-10-14`, Electron 44.7.0) at 15:53. Screenshot not copied
   into the repository; other tab titles in it contain personal account details.
-- **Reproduction (source-confirmed, native repro NOT RUN):** on a site, click a
+- **Reproduction (native fixture `site/scripted-popup.html`, Electron 44.7.2):** on a site, click a
   control that calls `window.open('')`/`window.open('about:blank')` and writes
   content (e.g. a "Loading… Please wait" card and a title) into the new document.
 - **Expected/actual:** The shell should not present opener-controlled content as the
@@ -40,13 +41,20 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   stalled cannot be determined from one screenshot; no Shield/popup stall is inferred.
 - **Affected files/root cause:** `src/ui/browser.ts`, `src/shared/browser.ts`,
   `src/main/browser-shell.ts`; the UI equates the `about:blank` URL with "new tab".
-- **Fix:** Pending. Proposed: publish a `fresh` flag from main; only fresh tabs get
-  the new-tab treatment, other `about:blank` pages show the URL and a non-new-tab
-  label. No change to popup admission or opener retention.
-- **Verification:** Pending; red/green native fixture (user-activated popup written by
-  its opener), address/label assertions, fresh Ctrl+T still shows the new-tab surface,
-  restore/private unaffected, playing opener tab stays audible.
-- **Fixing commit(s):** None.
+- **Fix:** Main publishes `TabState.fresh` from the existing `isFreshTab`. Only fresh
+  tabs get the empty address, "New tab" tab label and security label; any other
+  `about:blank` page shows `about:blank` in the address field and **Blank page · no web
+  address**. Popup admission, opener retention and layout are unchanged.
+  `tools/patches/BUG-071_regression.py`, `tools/patches/BUG-071_blank_popup_label.py`.
+- **Verification:** Red: `npm run test:shell` exit 1 on the unfixed UI, actual
+  `{ address: '', security: 'New tab' }` (`test-results/bug071-red.log`). Green: shell
+  **27/27** PASS, exit 0 (`bug071-green.log`): real click → `window.open('')` → opener
+  writes a "Loading..." page; address/label/real URL truthful, popup view visible, opener
+  audio unpaused/audible with fresh timeupdate events; a following Ctrl+T-style new tab
+  still shows the hidden-view new-tab surface. Both patch scripts replay 0 changes.
+  Typecheck/lint/build PASS; full `npm test` **632/632** PASS, exit 0 on Electron 44.7.2
+  (`test-results/bug071-full.log`).
+- **Fixing commit(s):** Pending in the ensuing fix commit.
 
 ## BUG-070 — Pending Save As records can exceed the download-history pruning limit
 

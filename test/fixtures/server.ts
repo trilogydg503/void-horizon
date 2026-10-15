@@ -263,6 +263,24 @@ const PAGES: Record<string, PageBuilder> = {
 
   'site/unsolicited.html': () => `<!doctype html><title>unsolicited</title>`,
 
+  // BUG-071: a gesture opens about:blank and the opener writes a "loading" page into it.
+  'site/scripted-popup.html': (s, t) => `<!doctype html>
+<html><head><meta charset="utf-8"><title>scripted opener</title>
+<style>#pop { position: fixed; left: 0; top: 0; width: 300px; height: 200px; }</style>
+</head><body>
+<button id="pop">open written popup</button>
+<audio id="a" src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>
+<script>
+  window.__updates = 0;
+  document.getElementById('a').addEventListener('timeupdate', () => { window.__updates++; });
+  document.getElementById('pop').addEventListener('click', () => {
+    const w = window.open('');
+    w.document.write('<!doctype html><title>Loading...</title><p>Please wait, this may take a moment</p>');
+    w.document.close();
+  });
+</script>
+</body></html>`,
+
   'site/media.html': (s, t) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>media</title></head><body>
 <audio id="a" src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>

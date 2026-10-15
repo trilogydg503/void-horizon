@@ -150,7 +150,7 @@ export class BrowserShell {
         const site = tab.restorePending ? null : siteOf(url) ?? null;
         return {
           id: tab.id, title: tab.restore?.title ?? tab.contents.getTitle().slice(0, 512), url,
-          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending,
+          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab),
           canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };

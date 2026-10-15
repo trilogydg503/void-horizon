@@ -33,6 +33,8 @@ export interface TabState {
   canGoBack: boolean; canGoForward: boolean;
   /** Saved metadata only: no website has been requested yet. */
   deferred: boolean;
+  /** Nothing loaded, no opener, not restored: the browser's own new-tab surface. */
+  fresh: boolean;
   /** Registrable site of the page; null for non-web pages. */
   site: string | null; shieldOff: boolean;
   /** Network requests blocked by a rule since this tab last started loading a page. */

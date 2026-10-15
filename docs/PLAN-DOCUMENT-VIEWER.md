@@ -8,6 +8,13 @@ Current behavior (2026-10-15, `aa2f2be`): website views do not set
 `webPreferences.plugins`, so PDFs and other documents go through the normal
 download path. There is no viewer, viewer cache or document conversion code.
 
+## Owner decisions (2026-10-15)
+
+- Viewable documents **open in the viewer by default**; downloading is an option
+  (the viewer toolbar's **Download**, which follows "Ask where to save each file").
+- Build order: Electron 44.7.2 upgrade first (done, `4d4c2fd`), then the viewer
+  sub-slices below, then page sharing.
+
 ## Owner requirements
 
 ### Formats
@@ -72,10 +79,10 @@ viewers must not register their own listeners.
   original response; rendering a cached file instead needs a bounded internal
   protocol (the policy refuses `file:`). Determine whether the built-in viewer
   handles a PDF served from that protocol; if not, that path is the pdf.js case.
-- **Routing decision:** which responses open the viewer (MIME + extension +
-  `Content-Disposition: attachment`?) and how this interacts with **Ask where to save
-  each file**. Proposed default: previewable types open in the viewer with Save in
-  its toolbar; attachments with Ask on keep the Save As flow. Owner decision.
+- **Routing (decided):** previewable types open in the viewer, including attachments;
+  **Download** in the viewer toolbar copies the cached file and honours **Ask where to
+  save each file**. Open questions left to the implementation: extension vs. MIME
+  precedence and how page-triggered downloads without a click are bounded.
 - **Save marking:** reuse the download path's existing NTFS origin handling and
   prove the copy keeps `ZoneId=3` (the packaged gates already check marking for
   downloads). Do not rely on a copy primitive preserving alternate streams by

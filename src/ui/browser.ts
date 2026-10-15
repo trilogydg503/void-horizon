@@ -39,7 +39,7 @@ function render(state: BrowserState): void {
   element('fullscreen-toggle').textContent = state.fullscreen.window ? 'Exit window fullscreen (F11)' : 'Window fullscreen (F11)';
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   if (editTab !== state.activeId) { editing = false; editTab = state.activeId; }
-  if (!editing) address.value = (active && drafts.get(active.id)) ?? (active?.url === 'about:blank' ? '' : active?.url ?? '');
+  if (!editing) address.value = (active && drafts.get(active.id)) ?? (active?.fresh ? '' : active?.url ?? '');
   const strip = element('tabs');
   // Keep focus on existing controls when events update titles or loading state.
   const wanted = new Set(state.tabs.map((tab) => String(tab.id)));
@@ -55,7 +55,7 @@ function render(state: BrowserState): void {
     item.setAttribute('aria-selected', String(tab.id === state.activeId));
     const button = item.firstElementChild as HTMLButtonElement;
     // Chromium reports the URL as the title of untitled pages.
-    const label = tab.title && tab.title !== tab.url ? tab.title : !tab.url || tab.url === 'about:blank' ? 'New tab' : tab.url;
+    const label = tab.title && tab.title !== tab.url ? tab.title : tab.fresh || !tab.url ? 'New tab' : tab.url;
     button.textContent = `${tab.deferred ? 'Saved · ' : ''}${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
     button.title = tab.url;
     button.setAttribute('role', 'tab');
@@ -68,7 +68,9 @@ function render(state: BrowserState): void {
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
   element<HTMLButtonElement>('stop').disabled = !active?.loading;
-  element('security').textContent = active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS' : 'New tab';
+  element('security').textContent = active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS'
+    // BUG-071: a page written into about:blank by its opener is not the browser's new tab.
+    : active?.fresh || !active?.url ? 'New tab' : 'Blank page · no web address';
   element('open-saved').hidden = !active?.deferred;
   element('saved-tab-note').hidden = !active?.deferred;
   element('welcome-title').textContent = active?.deferred ? 'Your tab is ready.' : privateWindow ? 'Your private horizon.' : 'Room to explore.';

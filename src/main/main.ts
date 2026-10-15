@@ -9,6 +9,7 @@ import { HistoryStore } from './history';
 import { SessionStore } from './session-restore';
 import { applyEngineSet, applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
+import { clearViewerCache } from './document-viewer';
 import { installCosmeticIpc } from './shield/cosmetics';
 import { FilterCache } from './shield/filter-cache';
 import { FilterSchedule } from './shield/filter-schedule';
@@ -63,6 +64,10 @@ async function main(): Promise<void> {
   const library = { bookmarks: BookmarkStore.open(app.getPath('userData')), history: HistoryStore.open(app.getPath('userData')) };
   const savedSession = SessionStore.open(app.getPath('userData'));
   app.on('before-quit', () => { library.history.flush(); savedSession.flush(); });
+  // Viewer copies never outlive a run: remove a crashed run's leftovers now and this run's at exit.
+  const clearViewer = (): void => { try { clearViewerCache(); } catch { /* Retried at next start. */ } };
+  clearViewer();
+  app.once('will-quit', clearViewer);
   const profile = createNormalProfile(startup.shield, 'persist:horizon', app.getPath('userData'));
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);

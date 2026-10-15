@@ -3,6 +3,7 @@ import path from 'node:path';
 import { PermissionController } from './permissions';
 import { PermissionStore } from './permission-store';
 import { DownloadManager } from './downloads';
+import { DocumentViewer } from './document-viewer';
 import { COSMETIC_PRELOAD_PATH } from './shield/ghostery';
 import { PolicyPipeline } from './shield/pipeline';
 import type { HorizonShield } from './shield/shield';
@@ -17,6 +18,8 @@ export interface BrowsingProfile {
   readonly pipeline: PolicyPipeline;
   readonly downloads: DownloadManager;
   readonly permissions: PermissionController;
+  /** Fetch-once document views; cache files are removed with their tab, profile or at exit. */
+  readonly viewer: DocumentViewer;
 }
 
 const protectedProfiles = new WeakSet<BrowsingProfile>();
@@ -65,6 +68,7 @@ export async function disposePrivateProfile(profile: BrowsingProfile): Promise<v
   await profile.session.clearHostResolverCache();
   // Keep request protection active while service workers/storage are being cleared.
   profile.permissions.dispose();
+  profile.viewer.dispose();
   profile.downloads.dispose();
   profile.pipeline.uninstall();
 }
@@ -75,7 +79,8 @@ function protect(kind: ProfileKind, partition: string, shield: HorizonShield, pe
   const pipeline = PolicyPipeline.install(session, shield);
   session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH });
   session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/youtube-preload.js') });
-  const profile: BrowsingProfile = { kind, partition, session, pipeline, permissions, downloads: DownloadManager.install(session, kind) };
+  const viewer = DocumentViewer.install(session, partition.toLowerCase().replace(/[^a-z0-9-]/g, '-'));
+  const profile: BrowsingProfile = { kind, partition, session, pipeline, permissions, downloads: DownloadManager.install(session, kind), viewer };
   protectedProfiles.add(profile);
   return profile;
 }

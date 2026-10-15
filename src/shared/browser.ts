@@ -17,7 +17,7 @@ export type BrowserCommand =
   | { action: 'shield-site'; id: number; enabled: boolean }
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
-  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove'; id: number }
+  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
   | { action: 'history-search'; query: string }
@@ -28,6 +28,13 @@ export type BrowserCommand =
   | { action: 'shield-list-enabled'; name: string; enabled: boolean }
   | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean }
   | { action: 'permission-revoke'; top: string; origin: string; kind: PermissionKind };
+/** A downloaded document shown from the local viewer cache (never fetched twice). */
+export interface ViewerTabState {
+  name: string; format: string; unsupported: boolean;
+  /** Redacted source label: no credentials, query or fragment. */
+  source: string;
+  status: 'receiving' | 'ready' | 'failed'; received: number; total: number;
+}
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
   canGoBack: boolean; canGoForward: boolean;
@@ -35,6 +42,8 @@ export interface TabState {
   deferred: boolean;
   /** Nothing loaded, no opener, not restored: the browser's own new-tab surface. */
   fresh: boolean;
+  /** Document viewer state; null for ordinary pages. */
+  viewer: ViewerTabState | null;
   /** Registrable site of the page; null for non-web pages. */
   site: string | null; shieldOff: boolean;
   /** Network requests blocked by a rule since this tab last started loading a page. */
@@ -194,6 +203,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':
+    case 'viewer-download': case 'viewer-open': case 'viewer-print':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
       break;

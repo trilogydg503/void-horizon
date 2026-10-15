@@ -51,6 +51,15 @@ test('the core engine is used only by the off-thread list parser', () => {
   assert.deepEqual(filesMatching(/from '@ghostery\/adblocker'/), ['src/main/shield/parse-worker.ts']);
 });
 
+test('only the trusted UI and document viewer protocols serve local pages', () => {
+  assert.deepEqual(filesMatching(/protocol\s*\.\s*handle\s*\(/), ['src/main/document-viewer.ts', 'src/main/ui-protocol.ts']);
+});
+
+test('Windows apps open only a saved viewer copy, after an explicit command; nothing calls openExternal', () => {
+  assert.deepEqual(filesMatching(/\bshell\s*\.\s*openPath\s*\(/), ['src/main/browser-shell.ts']);
+  assert.deepEqual(filesMatching(/\bopenExternal\s*\(/), []);
+});
+
 test('list updates use only the update transport for network access', () => {
   assert.deepEqual(filesMatching(/\bnet\s*\.\s*(request|fetch)\s*\(/), ['src/main/shield/update-transport.ts']);
 });

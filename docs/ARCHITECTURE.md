@@ -4,6 +4,60 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Document viewer part 1 (Claude Code, 2026-10-15)
+
+Plan and owner requirements: [`PLAN-DOCUMENT-VIEWER.md`](PLAN-DOCUMENT-VIEWER.md). Part 1
+delivers the backbone plus plain text and "Can't preview this file"; no new dependencies.
+
+- **Routing** (`viewer-format.ts`, pure): `viewerChoice(name, mime, total)` — extension
+  first, MIME only for extension-less names, ≤100 MiB known size. PDF/DOCX/MD return
+  `undefined` until their parts land, so they keep the download path.
+- **Claim point**: `DownloadManager`'s single `will-download` handler validates the URL
+  chain as before, then offers the item to the owner window's `viewer` callback. A
+  declined claim continues unchanged into the download path (Ask mode, panel, retry).
+- **Intent bound** (`tabs.ts`): one grant opens one view — a page gesture
+  (`lastUserActivation`, 30 s) or `viewerGrant` set by browser-initiated navigation and
+  gesture-admitted popups. Only web addresses grant (`isWebUrl`), and a navigation grant
+  is spent only by a download whose URL chain starts at that navigation's URL (popups:
+  their target URL). `did-navigate` clears it, so a committed page cannot later open
+  views without a gesture. Per-profile cap: 16 live documents. Development findings
+  (never committed, red controls kept): granting on the startup `about:blank` load let the
+  download-folder suite's `fixture.txt` be claimed (`viewer1-full.log`, exit 1); a grant
+  without the URL match was spent by an unrelated `downloadURL` during a pending typed
+  navigation in Save As (`viewer1-full2.log`, exit 1). The viewer suite covers both.
+- **Store** (`document-viewer.ts`): one `DocumentViewer` per protected profile/session.
+  `claim()` reserves `<userData>/Viewer Cache/<partition>/<48-hex token><ext>` with
+  exclusive creation and `setSavePath` before Chromium writes. `horizon-viewer://document/<token>`
+  is served by `session.protocol.handle` in the profile's own session: Shield, permissions
+  and private isolation are inherited; no webRequest hook is added (static guard in
+  `hook-ownership.test.ts`). A request for a receiving document awaits completion, so the
+  tab shows Chromium's loading state while the trusted toolbar shows received bytes.
+- **Rendering**: escaped text in `<pre>`, at most 2 MiB read from disk; JSON ≤1 MiB
+  pretty-printed. CSP header and meta: `default-src 'none'`, one hashed style, `base-uri`,
+  `form-action`, `frame-ancestors` `'none'`; plus `nosniff`, `no-store`, `no-referrer`.
+  Page-initiated navigations to the scheme are still refused by `isAllowedTopLevelNavigation`
+  and subframe policy; only main-process `loadURL` reaches it. Tokens are 192-bit random.
+- **Trusted actions** (`browser-shell.ts`): `viewer-download` / `viewer-open` / `viewer-print`
+  are owner-bound tab commands. Download uses `copyDownload` (same exclusive-name and
+  replace-consent rules as `placeDownload`, never removes the cache copy) into the default
+  folder or an owner-bound Save As answer; `ensureInternetZone` keeps or adds `ZoneId=3`.
+  Open in app saves first, then `shell.openPath` on that copy only.
+- **Lifetime**: tab close/window close → `remove()` (cancel + delete); private disposal →
+  `dispose()` deletes the folder and unhandles the scheme; `main.ts` clears the whole
+  cache at startup and `will-quit`. Session restore saves a document tab as its web
+  source (re-fetched only if the owner opens it); page-generated sources restore blank.
+
+Known limits: inline `text/plain` responses Chromium renders itself are not routed
+(no download event); CSV is shown as text, not a table; the viewer has no Find-in-JSON
+tree; print uses the native dialog (automated test stubs it — manual check NOT RUN).
+
+Evidence: `npm run test:viewer` 15/15 (`test-results/viewer1-native.log`): one server
+request for a one-time CSV across view/reload/zoom/save/open/print, POST result never
+resubmitted, injected script/image refused by CSP with zero beacon requests, XLSX
+"Can't preview" + Download, normal path for `.exe`, gesture-less page downloads and a new
+window's startup `about:blank`,
+cache deletion on tab close/private disposal/exit, audible media throughout.
+
 ## Runtime upgrade to Electron 44.7.2 (Claude Code, 2026-10-15)
 
 `electron` pinned 44.7.0 → **44.7.2** (Chromium 152.0.7977.149, Node 24.21.0); lockfile

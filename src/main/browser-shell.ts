@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import path from 'node:path';
-import { BaseWindow, WebContentsView, session, type Input } from 'electron';
-import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus } from '../shared/browser';
+import { BaseWindow, WebContentsView, dialog, session, shell, type DownloadItem, type Input, type WebContents } from 'electron';
+import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus, type ViewerTabState } from '../shared/browser';
 import { resolveAddress } from './address';
 import { PageTools } from './page-tools';
 import { BookmarkImporter } from './bookmark-import';
@@ -15,7 +16,11 @@ import type { RequestDecisionEvent } from './shield/pipeline';
 import type { FilterSchedule } from './shield/filter-schedule';
 import { RequestInspector } from './shield/inspector';
 import { siteOf } from './shield/site';
-import { isFreshTab, TabManager, WEBSITE_WEB_PREFERENCES } from './tabs';
+import { isBlankTab, isFreshTab, TabManager, WEBSITE_WEB_PREFERENCES, type Tab } from './tabs';
+import { chosenDestination, copyDownload, destinationKind, downloadKind, downloadSource, pageSource, safeDownloadName } from './download-path';
+import { chosenDownloadFolder } from './download-folder';
+import { ensureInternetZone, MAX_VIEWER_DOCUMENTS, viewerToken, viewerUrl, type ViewerDocument } from './document-viewer';
+import { viewerChoice } from './viewer-format';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
@@ -51,6 +56,9 @@ export class BrowserShell {
   private readonly unregisterDownloads: () => void;
   private readonly stopPermissionObserving: () => void;
   private readonly downloadOwner: number;
+  /** This window's tabs showing a document view → viewer token. */
+  private readonly viewerTabs = new Map<number, string>();
+  private viewerSaving = false;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
     private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule } = {}) {
@@ -80,7 +88,8 @@ export class BrowserShell {
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
     this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());
     this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
-    this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window });
+    this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window,
+      viewer: (item, contents) => this.openViewer(item, contents) });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
@@ -101,6 +110,8 @@ export class BrowserShell {
     });
     this.window.on('closed', () => {
       this.bookmarkImporter?.dispose(); this.inspector.dispose();
+      for (const token of this.viewerTabs.values()) this.profile.viewer.remove(token);
+      this.viewerTabs.clear();
       this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); this.stopPermissionObserving(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
       this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
@@ -150,7 +161,7 @@ export class BrowserShell {
         const site = tab.restorePending ? null : siteOf(url) ?? null;
         return {
           id: tab.id, title: tab.restore?.title ?? tab.contents.getTitle().slice(0, 512), url,
-          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab),
+          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab), viewer: this.viewerState(tab),
           canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };
@@ -322,6 +333,15 @@ export class BrowserShell {
           this.profile.downloads.chooseFolder(this.downloadOwner, (downloadFolder) => { this.preferences?.update({ downloadFolder }); });
         else { this.profile.downloads.resetFolder(this.downloadOwner); this.preferences?.update({ downloadFolder: null }); }
         break;
+      case 'viewer-download': case 'viewer-open': case 'viewer-print': {
+        const target = this.tabs.all.find((item) => item.id === command.id);
+        const document = target ? this.viewerDocument(target) : undefined;
+        if (!target || !document) throw new Error('No document is open in this tab');
+        if (document.status !== 'ready') throw new Error('The document has not been received yet');
+        if (command.action === 'viewer-print') target.contents.print({ silent: false, printBackground: true });
+        else await this.saveViewerCopy(target, document, command.action === 'viewer-open');
+        break;
+      }
       case 'download-ask':
         // Applies to downloads that start from now on; only the normal profile saves the choice.
         this.profile.downloads.setAskWhereToSave(command.enabled); this.preferences?.update({ askDownloadDestination: command.enabled }); break;
@@ -341,9 +361,84 @@ export class BrowserShell {
     this.saveTabs();
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
+    // A closed tab's document is deleted from the cache with it.
+    for (const [id, token] of this.viewerTabs) if (!this.tabs.has(id)) { this.viewerTabs.delete(id); this.profile.viewer.remove(token); }
     this.library?.history.retainTabs(new Set(this.tabs.all.map((tab) => tab.id)));
     if (!this.ui.webContents.isDestroyed() && this.ui.webContents.getURL() === UI_URL)
       this.ui.webContents.send(STATE_CHANNEL, this.state());
+  }
+
+  /** A validated viewable download. One grant opens one view; its bytes go to the profile's viewer cache. */
+  private openViewer(item: DownloadItem, contents: WebContents): boolean {
+    const initiator = this.tabs.all.find((tab) => tab.contents === contents);
+    if (!initiator || this.closing || this.window.isDestroyed()) return false;
+    const name = safeDownloadName(item.getFilename());
+    const choice = viewerChoice(name, item.getMimeType(), item.getTotalBytes());
+    const url = item.getURL();
+    if (!choice || this.profile.viewer.size >= MAX_VIEWER_DOCUMENTS || !this.tabs.consumeViewerGrant(initiator, item.getURLChain()[0] ?? url)) return false;
+    const page = downloadKind(url) === 'page';
+    let document: ViewerDocument | undefined;
+    try {
+      document = this.profile.viewer.claim(item, { choice, name, source: page ? pageSource(url) : downloadSource(url), sourceUrl: page ? '' : url }, () => this.schedulePublish());
+    } catch { return false; }
+    if (!document) return false;
+    // A tab whose navigation became this download shows the document; otherwise open a new tab.
+    const target = isBlankTab(initiator) ? initiator : this.tabs.createTab(this.profile, { activate: false });
+    this.viewerTabs.set(target.id, document.token);
+    this.messages.delete(target.id);
+    this.tabs.activate(target.id);
+    void target.contents.loadURL(viewerUrl(document.token)).catch(() => undefined);
+    this.publish();
+    return true;
+  }
+
+  /** The document shown in `tab`: its own viewer URL, or the blank page before that first commit. */
+  private viewerDocument(tab: Tab): ViewerDocument | undefined {
+    const document = this.profile.viewer.find(this.viewerTabs.get(tab.id));
+    if (!document || tab.contents.isDestroyed()) return undefined;
+    const url = tab.contents.getURL();
+    return viewerToken(url) === document.token || url === '' || url === 'about:blank' ? document : undefined;
+  }
+
+  private viewerState(tab: Tab): ViewerTabState | null {
+    const document = this.viewerDocument(tab);
+    return document ? {
+      name: document.name, format: document.choice.format, unsupported: document.choice.kind === 'unsupported',
+      source: document.source, status: document.status, received: document.received, total: document.total,
+    } : null;
+  }
+
+  /** Download copies the cached file (never a second request); Open in app saves that copy, then opens it. */
+  private async saveViewerCopy(tab: Tab, document: ViewerDocument, open: boolean): Promise<void> {
+    if (this.viewerSaving) throw new Error('Finish the open save first');
+    this.viewerSaving = true;
+    try {
+      const downloads = this.profile.downloads;
+      let saved: { path: string };
+      if (downloads.askWhereToSave && !open) {
+        const result = await dialog.showSaveDialog(this.window, {
+          title: 'Save document', buttonLabel: 'Save', defaultPath: path.join(downloads.folder, document.name),
+          properties: this.profile.kind === 'private' ? ['showOverwriteConfirmation', 'dontAddToRecent'] : ['showOverwriteConfirmation'],
+        });
+        if (this.window.isDestroyed() || !this.tabs.has(tab.id)) return;
+        if (result.canceled || !result.filePath) { this.messages.set(tab.id, 'Save cancelled. Nothing was saved.'); return; }
+        const chosen = chosenDestination(result.filePath);
+        // Windows asked before replacing; that consent never follows a changed (sanitized) name.
+        saved = copyDownload(document.file, chosen.folder, chosen.name, !chosen.renamed && destinationKind(chosen.folder, chosen.name) === 'file');
+      } else {
+        const folder = downloads.folderState(this.downloadOwner).custom ? chosenDownloadFolder(downloads.folder) : downloads.folder;
+        fs.mkdirSync(folder, { recursive: true });
+        saved = copyDownload(document.file, folder, document.name, false);
+      }
+      const marking = ensureInternetZone(saved.path) ? '' : " Windows could not keep its downloaded-from-the-Internet marking on that drive.";
+      if (!open) { this.messages.set(tab.id, `Saved a copy to ${saved.path}.${marking}`); return; }
+      const failure = await shell.openPath(saved.path);
+      if (this.tabs.has(tab.id)) this.messages.set(tab.id, failure
+        ? `Saved a copy to ${saved.path}, but Windows could not open it: ${failure}${marking}`
+        : `Saved a copy to ${saved.path} and asked Windows to open it.${marking}`);
+    } catch (error: unknown) {
+      if (this.tabs.has(tab.id)) this.messages.set(tab.id, `${error instanceof Error ? error.message : 'Save failed.'} The document stays open; nothing else changed.`);
+    } finally { this.viewerSaving = false; }
   }
 
   private layoutUi(): void {
@@ -355,10 +450,14 @@ export class BrowserShell {
   private saveTabs(): void {
     if (!this.savedSession || this.initializing || this.closing || !this.tabs) return;
     const all = this.tabs.all.filter((tab) => !tab.contents.isDestroyed());
-    this.savedSession.update(all.map((tab) => ({
-      url: (tab.restore?.url ?? tab.contents.getURL()) || 'about:blank',
-      title: tab.restore?.title ?? tab.contents.getTitle(),
-    })), Math.max(0, all.findIndex((tab) => tab.id === this.tabs.active?.id)));
+    this.savedSession.update(all.map((tab) => {
+      // A document view returns as its web source, fetched again only if the owner opens it.
+      const document = this.viewerDocument(tab);
+      return document ? { url: document.sourceUrl || 'about:blank', title: document.name } : {
+        url: (tab.restore?.url ?? tab.contents.getURL()) || 'about:blank',
+        title: tab.restore?.title ?? tab.contents.getTitle(),
+      };
+    }), Math.max(0, all.findIndex((tab) => tab.id === this.tabs.active?.id)));
   }
 
   private navigationError(id: number, error: unknown): void {

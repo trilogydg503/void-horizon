@@ -7,7 +7,11 @@ import { errorCode } from './json-file';
 import { chosenDownloadFolder, isDownloadFolderPath } from './download-folder';
 import { isWebUrl } from './navigation-policy';
 
-interface Owner { owns: (id: number) => boolean; changed: () => void; window: BaseWindow }
+interface Owner {
+  owns: (id: number) => boolean; changed: () => void; window: BaseWindow;
+  /** Claims a validated viewable document (fetch once, shown in a tab) before the download path. */
+  viewer?: (item: DownloadItem, contents: WebContents) => boolean;
+}
 /** "Ask where to save": the owner's answer for one transfer. Paths come only from the native dialog. */
 type Choice =
   | { phase: 'waiting' | 'choosing' | 'declined' | 'ended' }
@@ -63,6 +67,9 @@ export class DownloadManager {
       const url = item.getURL();
       // Page-generated files keep no URL: a data: URL can be large, and Retry cannot use it.
       const kind = downloadKind(url);
+      // Viewable documents open in the owner's viewer: the bytes land in its cache, never here.
+      if (handlers.viewer && kind !== undefined && !(kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
+        && handlers.viewer(item, contents)) return;
       const entry: Entry = { owner: ownerId, folder: this.folder, url: kind === 'web' ? url : '', state: {
         id: this.nextId++, name: safeDownloadName(item.getFilename()), source: kind === 'page' ? pageSource(url) : downloadSource(url),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),

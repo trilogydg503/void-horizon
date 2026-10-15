@@ -5,6 +5,7 @@ import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
 type BrowserCommand = import('../shared/browser').BrowserCommand;
 type BrowserState = import('../shared/browser').BrowserState;
 type ListCatalogEntry = import('../shared/browser').ListCatalogEntry;
+type ViewerTabState = import('../shared/browser').ViewerTabState;
 const horizon = (window as unknown as Window & { horizon: import('../shared/browser').BrowserBridge }).horizon;
 
 // Type-only import expressions keep the compiled renderer a plain browser script.
@@ -23,6 +24,13 @@ async function command(value: BrowserCommand): Promise<void> {
   catch { if (current) render(current); element('message').textContent = 'Browser command failed.'; }
 }
 
+/** Trusted label for a document view; byte counts are what Chromium reports as received. */
+function viewerLabel(viewer: ViewerTabState): string {
+  if (viewer.status === 'failed') return 'Document · transfer failed';
+  if (viewer.status === 'receiving') return `Document · receiving ${viewer.received.toLocaleString()} bytes${viewer.total > 0 ? ` of ${viewer.total.toLocaleString()}` : ''}`;
+  return `Document viewer · ${viewer.format} · local copy`;
+}
+
 function render(state: BrowserState): void {
   if (current && state.revision < current.revision) return;
   const before = panelFocus.capture();
@@ -39,7 +47,7 @@ function render(state: BrowserState): void {
   element('fullscreen-toggle').textContent = state.fullscreen.window ? 'Exit window fullscreen (F11)' : 'Window fullscreen (F11)';
   const active = state.tabs.find((tab) => tab.id === state.activeId);
   if (editTab !== state.activeId) { editing = false; editTab = state.activeId; }
-  if (!editing) address.value = (active && drafts.get(active.id)) ?? (active?.fresh ? '' : active?.url ?? '');
+  if (!editing) address.value = (active && drafts.get(active.id)) ?? (active?.viewer ? (/^https?:/.test(active.viewer.source) ? active.viewer.source : '') : active?.fresh ? '' : active?.url ?? '');
   const strip = element('tabs');
   // Keep focus on existing controls when events update titles or loading state.
   const wanted = new Set(state.tabs.map((tab) => String(tab.id)));
@@ -68,14 +76,17 @@ function render(state: BrowserState): void {
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
   element<HTMLButtonElement>('stop').disabled = !active?.loading;
-  element('security').textContent = active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS'
+  element('security').textContent = active?.viewer ? viewerLabel(active.viewer) : active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS'
     // BUG-071: a page written into about:blank by its opener is not the browser's new tab.
     : active?.fresh || !active?.url ? 'New tab' : 'Blank page · no web address';
   element('open-saved').hidden = !active?.deferred;
   element('saved-tab-note').hidden = !active?.deferred;
   element('welcome-title').textContent = active?.deferred ? 'Your tab is ready.' : privateWindow ? 'Your private horizon.' : 'Room to explore.';
-  element('real-url').textContent = active?.url ?? '';
-  element('real-url').title = active?.url ?? '';
+  const shownUrl = active?.viewer ? `Local copy of ${active.viewer.source}` : active?.url ?? '';
+  element('real-url').textContent = shownUrl;
+  element('real-url').title = shownUrl;
+  element('viewer-tools').hidden = !active?.viewer;
+  for (const id of ['viewer-download', 'viewer-open', 'viewer-print']) element<HTMLButtonElement>(id).disabled = active?.viewer?.status !== 'ready';
   element('message').textContent = state.message;
   element('restore-notice').textContent = state.restore.notice;
   element('restore-notice').hidden = state.restore.notice === '';
@@ -268,6 +279,10 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
+for (const action of ['viewer-download', 'viewer-open', 'viewer-print'] as const) element(action).addEventListener('click', () => {
+  const id = current?.activeId;
+  if (typeof id === 'number') void command({ action, id });
+});
 element('download-folder-change').addEventListener('click', () => { void command({ action: 'download-folder-choose' }); });
 element('download-folder-reset').addEventListener('click', () => { void command({ action: 'download-folder-reset' }); });
 element('inspector-toggle').addEventListener('click', () => { void command({ action: 'inspector-open', open: !current?.inspector.open }); });

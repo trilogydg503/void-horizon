@@ -35,6 +35,8 @@ tracker blocking (**Horizon Shield**).
 > **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
 > location, notifications and clipboard reads for an exact origin on the current page.
 > Normal choices are saved; private choices disappear with their window.
+> **Document viewer (part 1):** text, JSON, CSV, XML and log files open in a tab from a
+> single download, with Download / Open in app / Print in the toolbar.
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -167,18 +169,18 @@ installer/signing and further packaged Windows acceptance.
 Pause/resume and persistent download history remain planned. Phases
 are defined in `AGENTS.md`.
 
-Next feature slices (owner-requested 2026-10-15; not implemented):
+Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer** — fetch-once viewing from a local viewer cache: PDF (Chromium's
-  built-in viewer if it can be enabled safely, otherwise pdf.js), read-only DOCX,
-  sanitized Markdown with View source, and plain text (`.txt .log .json .csv .xml`).
-  XLSX, PPTX and other formats get a "Can't preview this file" page with Download.
+- **Document viewer, remaining parts** — PDF (Chromium's built-in viewer if it can be
+  enabled safely, otherwise pdf.js), read-only DOCX, and sanitized Markdown with View
+  source. Plain text and the "Can't preview this file" page are implemented (see
+  "Document viewer"); rendering XLSX, PPTX and other office formats stays planned.
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
 - **Site sharing** — a trusted Share panel (copy link, local QR code, email link);
   the Windows share sheet is not available through Electron.
   Plan: [`docs/PLAN-SITE-SHARING.md`](docs/PLAN-SITE-SHARING.md).
 
-Today PDFs and other documents download normally; nothing is previewed in the browser.
+Until their parts land, PDF, DOCX and Markdown files download normally.
 
 ## Windows prerequisites
 
@@ -232,6 +234,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
+| `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity; Save As, print and Windows open are stubbed, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
@@ -892,6 +895,47 @@ An unavailable default folder reports failure; there is no silent fallback to an
 save dialog. The real Windows dialog appearance, cross-drive moves and non-NTFS
 destinations are **NOT RUN** (tests stub the dialog's answer and force the copy path
 on one NTFS volume).
+
+## Document viewer
+
+Viewable documents open in a VOID HORIZON tab instead of going to the download folder;
+downloading is an option in the toolbar. Part 1 (2026-10-15) covers:
+
+- **Plain text** — `.txt .log .json .csv .xml` in a monospace view; JSON up to 1 MiB is
+  pretty-printed, the first 2 MiB of larger files is shown with a note. Nothing in the
+  file is executed.
+- **"Can't preview this file"** — `.xlsx .xls .pptx .ppt .doc .odt .ods .odp .rtf`, with
+  Download. PDF, DOCX and Markdown still download normally until their parts land.
+
+How it works:
+
+- **Fetched once.** The transfer lands in a viewer cache inside the profile's app data
+  (`%APPDATA%\VOID HORIZON\Viewer Cache`), and every view, reload, zoom, print and save
+  uses that file. One-time links, POST results and signed-in downloads are never
+  requested again. The cache is deleted when the tab closes, at exit, and at the next
+  start after a crash; a private window's files are deleted when that window closes.
+- **Which downloads open here.** The file extension decides (the server's type only for
+  names without one), so an installer is never shown as text. It needs your intent: a
+  click on the page, or an address you typed / a popup you allowed that itself turns
+  into the download. A page that starts a download on its own still uses the normal
+  download path. Documents over 100 MB
+  and more than 16 open documents per window profile also use the normal path.
+- **Untrusted page, trusted toolbar.** The document tab has no scripts (strict CSP), no
+  app bridge, no Node, and loads nothing remote. The toolbar's **Download** (follows
+  **Ask where to save each file**), **Open in app** and **Print** belong to the browser.
+  The address field shows the document's source; the URL strip says "Local copy of …".
+- **Download / Open in app** copy the cached file into your download folder (or the
+  Save As choice) and keep Windows' downloaded-from-the-internet marking (Zone 3).
+  Check a saved copy with:
+
+  ```powershell
+  Get-Item -LiteralPath "$env:USERPROFILE\Downloads\VOID HORIZON\report.csv" -Stream Zone.Identifier
+  ```
+
+  **Open in app** saves that copy first, then asks Windows to open it — only when you
+  click it, never automatically.
+- **Audio is King:** opening, saving, closing and private disposal never touch playback
+  in other tabs (covered by `npm run test:viewer`).
 
 ## Horizon Shield (current state)
 

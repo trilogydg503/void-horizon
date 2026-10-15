@@ -3,6 +3,7 @@ import {
   isAllowedPopupTarget,
   isAllowedSubframeNavigation,
   isAllowedTopLevelNavigation,
+  isWebUrl,
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
 import type { SavedTab } from './session-restore';
@@ -30,6 +31,8 @@ export const WEBSITE_WEB_PREFERENCES = {
 
 /** How long a real input event lets the page open one popup (Chromium uses ~5 s). */
 const USER_ACTIVATION_MS = 5000;
+/** A generated export can take a while to start; each grant still opens one document view. */
+const VIEWER_GRANT_MS = 30000;
 const ACTIVATING_INPUT = new Set<string>(['mouseDown', 'keyDown', 'rawKeyDown', 'touchStart', 'gestureTap']);
 const POPUP_LOG_LIMIT = 100;
 
@@ -39,6 +42,12 @@ const websiteContents = new WeakSet<WebContents>();
 export function isFreshTab(tab: Tab): boolean {
   const url = tab.contents.getURL();
   return tab.restore === undefined && tab.openerId === undefined && !tab.contents.isLoading() && (url === '' || url === 'about:blank');
+}
+
+/** Nothing to keep: no committed page besides about:blank (a navigation that became a download). */
+export function isBlankTab(tab: Tab): boolean {
+  const url = tab.contents.getURL();
+  return tab.restore === undefined && (url === '' || url === 'about:blank') && tab.contents.navigationHistory.length() <= 1;
 }
 
 /** True only for website tab contents created by a TabManager. */
@@ -53,6 +62,10 @@ export interface Tab {
   readonly contents: WebContents;
   readonly openerId: number | undefined;
   lastUserActivation: number;
+  /** Address-bar/restore navigation or gesture-admitted popup: may open one document view. */
+  viewerGrant: number;
+  /** The URL that navigation requested; only a download starting there may use the grant. */
+  viewerGrantUrl: string;
   restore: SavedTab | undefined;
   restorePending: boolean;
 }
@@ -125,7 +138,20 @@ export class TabManager {
       throw new Error(`Blocked navigation to unsupported scheme: ${url}`);
     }
     if (!restoring) { tab.restore = undefined; tab.restorePending = false; }
+    // Only a web address can turn into a download; about:blank (startup, new tab) grants nothing.
+    if (isWebUrl(url)) { tab.viewerGrant = Date.now(); tab.viewerGrantUrl = url; }
     await tab.contents.loadURL(url);
+  }
+
+  /**
+   * Spend one grant on a document view: a page gesture, or the navigation/popup grant when
+   * this download starts at the URL that navigation requested (`firstUrl`, its URL chain start).
+   */
+  consumeViewerGrant(tab: Tab, firstUrl: string): boolean {
+    const now = Date.now();
+    if (now - tab.lastUserActivation <= VIEWER_GRANT_MS) { tab.lastUserActivation = 0; return true; }
+    if (now - tab.viewerGrant <= VIEWER_GRANT_MS && tab.viewerGrantUrl === firstUrl) { tab.viewerGrant = 0; return true; }
+    return false;
   }
 
   activate(id: number, openSaved = true): void {
@@ -195,7 +221,7 @@ export class TabManager {
 
   private adopt(profile: BrowsingProfile, view: WebContentsView, openerId: number | undefined): Tab {
     const contents = view.webContents;
-    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, restore: undefined, restorePending: false };
+    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, viewerGrant: 0, viewerGrantUrl: '', restore: undefined, restorePending: false };
     websiteContents.add(contents);
     attachFrameCosmetics(contents);
     profile.permissions.track(contents);
@@ -205,7 +231,8 @@ export class TabManager {
     const changed = (): void => { this.layout(); this.options.onChange?.(); };
     contents.on('did-start-loading', changed);
     contents.on('did-stop-loading', changed);
-    contents.on('did-navigate', () => { tab.restore = undefined; tab.restorePending = false; changed(); });
+    // A navigation/popup grant covers only that navigation becoming a download, not the page it commits.
+    contents.on('did-navigate', () => { tab.restore = undefined; tab.restorePending = false; tab.viewerGrant = 0; changed(); });
     contents.on('did-navigate-in-page', changed);
     contents.on('page-title-updated', changed);
     contents.on('audio-state-changed', changed);
@@ -286,6 +313,7 @@ export class TabManager {
           webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session },
         });
         const tab = this.adopt(opener.profile, view, opener.id);
+        tab.viewerGrant = Date.now(); tab.viewerGrantUrl = details.url;
         this.activate(tab.id);
         return view.webContents;
       },

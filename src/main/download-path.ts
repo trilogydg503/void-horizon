@@ -127,8 +127,35 @@ export function placeDownload(source: string, folder: string, name: string, repl
   throw new Error('Too many files with this name');
 }
 
-/** After a copy: restore Windows' Internet-zone stream if missing, then drop the source. False if it could not be kept. */
-function finishCopy(source: string, target: string): boolean {
+/**
+ * Copy `source` to `folder/name` and keep `source` (the document viewer's cache copy). Same rules as
+ * `placeDownload`: never overwrite without `replace`, only replace a regular file, check the marking.
+ */
+export function copyDownload(source: string, folder: string, name: string, replace: boolean): { path: string; replaced: boolean; zoneKept: boolean } {
+  const root = fs.realpathSync(folder);
+  if (!fs.statSync(root).isDirectory()) throw new Error('The destination must be a folder');
+  const safe = safeDownloadName(name);
+  const target = path.join(root, safe);
+  if (path.dirname(target) !== root) throw new Error('Invalid download path');
+  const existing = replace && safe === name ? destinationKind(root, safe) : 'absent';
+  if (existing === 'other') throw new Error('The chosen name is no longer a regular file');
+  if (existing === 'file') {
+    fs.copyFileSync(source, target);
+    return { path: target, replaced: true, zoneKept: finishCopy(source, target, true) };
+  }
+  const extension = path.extname(safe);
+  const stem = safe.slice(0, safe.length - extension.length);
+  for (let index = 0; index < 1000; index++) {
+    const candidate = path.join(root, index === 0 ? safe : `${stem} (${index})${extension}`);
+    try { fs.copyFileSync(source, candidate, fs.constants.COPYFILE_EXCL); }
+    catch (error: unknown) { if (code(error) === 'EEXIST') continue; throw error; }
+    return { path: candidate, replaced: false, zoneKept: finishCopy(source, candidate, true) };
+  }
+  throw new Error('Too many files with this name');
+}
+
+/** After a copy: restore Windows' Internet-zone stream if missing, then drop the source unless kept. False if it could not be kept. */
+function finishCopy(source: string, target: string, keepSource = false): boolean {
   let zone: Buffer | undefined;
   try { zone = fs.readFileSync(`${source}:Zone.Identifier`); } catch { zone = undefined; }
   let kept = zone === undefined;
@@ -136,7 +163,7 @@ function finishCopy(source: string, target: string): boolean {
     try { kept = fs.readFileSync(`${target}:Zone.Identifier`).equals(zone); } catch { kept = false; }
     if (!kept) try { fs.writeFileSync(`${target}:Zone.Identifier`, zone); kept = true; } catch { kept = false; }
   }
-  removeQuietly(source);
+  if (!keepSource) removeQuietly(source);
   return kept;
 }
 

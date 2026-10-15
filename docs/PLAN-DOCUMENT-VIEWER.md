@@ -1,6 +1,8 @@
 # Planned slice — In-browser document viewer
 
-Status: **Planned, not implemented** (recorded 2026-10-15 from the owner's brief).
+Status: **Part 1 implemented 2026-10-15** (backbone, plain text, "Can't preview";
+see `docs/ARCHITECTURE.md`). PDF, Markdown and DOCX parts are planned.
+Recorded 2026-10-15 from the owner's brief.
 Nothing in this file is verified capability. Items marked *verify* are open
 questions for the slice's spike; record real results in `docs/ARCHITECTURE.md`.
 

@@ -3,7 +3,48 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-2026-10-14 current candidate:
+## 2026-10-15 PDF and queue catch-up build
+
+`release\pdf-queue-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
+BUG-063 cache bounds, BUG-070 unanswered Save As admission, the PDF popup/embedded
+follow-up, page Print/Ctrl+P, and BUG-077/078/079 fixes. Keep its complete folder.
+SHA-256: `3DAC822E08BE456DD4FA7C407C1FD9898CF5EB61CD177BDB1FC58B8BFBF31643`.
+
+Production and test-companion packaging PASS. `npm run test:packaged --
+--build-label=pdf-queue-2026-10-15` **51/51 PASS**, exit 0: all **64 app modules +
+12 assets** byte-match, fuses/notices/provenance, production instance/startup/cookies,
+ASAR workers/viewer, downloads/NTFS marking, private storage and media. New PDF popup
+paths are verified separately in the source suite (16/16); the package gate's existing
+viewer checks cover Markdown/DOCX and cached inline PDF, not every popup route.
+The `-fixture` companion is test-only. Existing candidates are retained unchanged.
+
+Source typecheck/lint/build PASS; final full source rerun is pending after a test-only
+popup-readiness/focus correction (BUG-080). Real owner-site/Save As/physical printing
+remain manual gates. BUG-076 is still open for saving expired embedded HTTP PDFs.
+No general daily-driver acceptance or dependency-currentness claim is made here.
+
+## Earlier 2026-10-15 PDF audit build — unverified, retained
+
+`release\pdf-audit-v2-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+contains the uncommitted PDF popup/embedded navigation, Download/Print/Ctrl+P and
+viewer-transfer-bound changes, plus the independent uncommitted BUG-063 cache fix.
+SHA-256: `30C891204BE57CEA6454C2F1EA9D912FC57E6E17CC10233F6789E30252F74F1E`.
+The whole folder is required. Its `-fixture` companion is test-only.
+
+Both builds PASS; static package checks PASS for all **64 modules + 12 assets**,
+fuses, filter provenance and license notices. The launch gate is **BLOCKED** by
+`spawn EPERM`; a direct older audit companion launch also hits Electron's directory
+ACL check before startup. **No native/visual/print/package acceptance PASS.**
+Final source typecheck/lint/build PASS, targeted 30/30 PASS; broad 223 PASS / one TLS
+fixture blocked by OpenSSL spawn EPERM. Git staging/commits blocked by read-only `.git`.
+This is a review build, not a promoted release candidate. The last previously verified
+candidate remains **`share-2026-10-15`**, with historical results below. Earlier audit
+packages and all owner candidates are retained unchanged. See [audit](AUDIT-2026-10-15.md)
+and [HANDOFF](../HANDOFF.md) for remaining BUG-076 and native acceptance commands.
+
+## Previous candidate history
+
+2026-10-14 candidate:
 `release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
 Product `66d7b34` adds retained Save failed/Save again recovery and fixes BUG-067's
 open-dialog pruning; harness fixes `6994c7d`/`be16a41` cover loop-safe playback

@@ -4,6 +4,8 @@ import {
   isAllowedSubframeNavigation,
   isAllowedTopLevelNavigation,
   isPdfViewerFrame,
+  isPdfStreamNavigation,
+  isSameOriginBlob,
   isWebUrl,
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
@@ -234,8 +236,13 @@ export class TabManager {
     const changed = (): void => { this.layout(); this.options.onChange?.(); };
     contents.on('did-start-loading', changed);
     contents.on('did-stop-loading', changed);
+    contents.on('did-frame-finish-load', changed);
     // A navigation/popup grant covers only that navigation becoming a download, not the page it commits.
-    contents.on('did-navigate', () => { tab.restore = undefined; tab.restorePending = false; tab.viewerGrant = 0; changed(); });
+    contents.on('did-navigate', (_event, url) => {
+      tab.restore = undefined; tab.restorePending = false;
+      if (!(url === 'about:blank' && tab.openerId !== undefined && tab.viewerGrantUrl === 'about:blank')) tab.viewerGrant = 0;
+      changed();
+    });
     contents.on('did-navigate-in-page', changed);
     contents.on('page-title-updated', changed);
     contents.on('audio-state-changed', changed);
@@ -252,15 +259,23 @@ export class TabManager {
     });
     contents.setWindowOpenHandler((details) => this.handleWindowOpen(tab, details));
     contents.on('will-frame-navigate', (event) => {
+      const origin = event.initiator?.origin ?? contents.mainFrame.origin;
       const allowed = event.isMainFrame
-        ? isAllowedTopLevelNavigation(event.url)
-        : isAllowedSubframeNavigation(event.url) || (isPdfViewerFrame(event.url) && this.options.allowPdfViewer?.(tab) === true);
-      if (!allowed) {
-        event.preventDefault();
+        ? isAllowedTopLevelNavigation(event.url) || isSameOriginBlob(event.url, origin)
+        : isAllowedSubframeNavigation(event.url)
+          || isPdfStreamNavigation(event.url, event.frame?.parent?.url)
+          || isPdfStreamNavigation(event.url, event.initiator?.url)
+          || (isPdfViewerFrame(event.url) && this.options.allowPdfViewer?.(tab) === true);
+      if (!allowed) event.preventDefault();
+      // A gesture-opened loading popup can later navigate to its document. Bind its
+      // one existing grant to that navigation; do not create a grant for other tabs.
+      else if (event.isMainFrame && tab.openerId !== undefined && isBlankTab(tab)
+        && Date.now() - tab.viewerGrant <= VIEWER_GRANT_MS && tab.viewerGrantUrl === 'about:blank') {
+        tab.viewerGrantUrl = event.url;
       }
     });
     contents.on('will-redirect', (event) => {
-      if (event.isMainFrame && !isAllowedTopLevelNavigation(event.url)) {
+      if (event.isMainFrame && !isAllowedTopLevelNavigation(event.url) && !isSameOriginBlob(event.url, event.initiator?.origin ?? contents.mainFrame.origin)) {
         event.preventDefault();
       }
     });
@@ -289,7 +304,7 @@ export class TabManager {
     let reason: PopupDecision['reason'] = 'user-activation';
     if (!activated) {
       reason = 'no-user-activation';
-    } else if (!isAllowedPopupTarget(details.url)) {
+    } else if (!isAllowedPopupTarget(details.url) && !isSameOriginBlob(details.url, opener.contents.mainFrame.origin)) {
       reason = 'scheme';
     }
     const allowed = reason === 'user-activation';
@@ -316,7 +331,7 @@ export class TabManager {
           webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session },
         });
         const tab = this.adopt(opener.profile, view, opener.id);
-        tab.viewerGrant = Date.now(); tab.viewerGrantUrl = details.url;
+        tab.viewerGrant = Date.now(); tab.viewerGrantUrl = details.url || 'about:blank';
         this.activate(tab.id);
         return view.webContents;
       },

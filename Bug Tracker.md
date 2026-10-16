@@ -2,23 +2,129 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-073**
+**Next free ID: BUG-081**
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
+| BUG-080 | Low | Fixed — awaiting verification | PDF popup fixture can send its click before the intended document is ready |
+| BUG-073 | Medium | Fixed — awaiting verification | Generated-PDF popup navigation is refused; blank popup intent is lost |
+| BUG-075 | Medium | Fixed — awaiting verification | Printing has no page control/shortcut and PDF Print targets the wrapper |
+| BUG-076 | Medium | Open | Native embedded-PDF Save may request a one-time HTTP document again |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
-| BUG-063 | Low | Open | Filter-cache reuse hashes corrupt existing files without a size bound |
 | BUG-064 | Medium | Fixed — awaiting verification | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
-| BUG-070 | Low | Open | Pending Save As records can exceed the download-history pruning limit |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-072 | Medium | Fixed — awaiting verification | Inline PDFs show an empty built-in viewer instead of the document |
+
+## BUG-080 — PDF popup fixture can send its click before the intended document is ready
+
+- **Severity/status:** Low; Fixed — awaiting verification (test harness).
+- **Discovered:** 2026-10-15 final full source run.
+- **Environment/build:** Windows 11 / Electron 44.7.2; source suite and independent packaged gate were running concurrently.
+- **Reproduction:** Native PDF popup suite passes alone but the full run times out before its first popup exists; other native windows may take focus.
+- **Expected/actual:** Click the intended loaded fixture document. The suite waits only for not-loading after fire-and-forget navigation, which can describe the initial blank document; it does not wait for the target URL/onclick or emulate page focus.
+- **Evidence:** `catchup-final-full.log` line in popup-admission wait, no PDF pass; earlier isolated 16/16 passes. Timing/focus cause inferred from the inadequate readiness predicate, not an observed production navigation defect.
+- **Affected files/root cause:** `test/pdf-popups/run.ts`; ambiguous readiness and desktop focus dependency.
+- **Fix:** Wait for exact fixture URL, completed loading and installed onclick, then existing test-only focus emulation and explicit owner/content focus before real input. Serialize final full source and packaged gates.
+- **Verification:** Final full rerun pending; no product/security change.
+- **Fixing commit(s):** Pending PDF milestone.
+
+## BUG-079 — Preview overflow cancellation re-enters Chromium download observers
+
+- **Severity/status:** Medium; Verified/Closed.
+- **Discovered:** 2026-10-15 during native unknown-length preview verification.
+- **Environment/build:** Windows 11, Electron 44.7.2; incoming BUG-077 source.
+- **Reproduction:** Transfer a chunked PDF beyond 100 MiB through the document viewer.
+- **Expected/actual:** Cancel, remove partial data and show failure without a native fatal. Synchronous cancellation in the progress callback emits Chromium's ObserverList disallowed-reentrancy Check failed.
+- **Evidence:** `test-results/catchup-pdf-final.log`; suite's 16 completion checks pass but native fatal is unacceptable evidence.
+- **Affected files/root cause:** `DocumentViewer.claim()` calls DownloadItem.cancel while Chromium dispatches its updated observer.
+- **Fix:** Mark overflow immediately; schedule one cancellation on the next event-loop turn, only if the document still owns the active item. Final completion still enforces the cap.
+- **Verification:** Unit regression asserts no synchronous cancellation; real transfer rerun passes without the native fatal in `catchup-pdf-verified.log` (16/16 native PASS). Partial bytes removed and private/audio lifecycle passes. No sandbox/runtime setting changed.
+- **Fixing commit(s):** Pending PDF milestone.
+
+## BUG-078 — Native PDF toolbar shows an unusable Markdown View source action
+
+- **Severity/status:** Low; Verified/Closed.
+- **Discovered:** 2026-10-15, visual inspection during catch-up.
+- **Environment/build:** Windows 11, Electron 44.7.2; incoming uncommitted PDF source.
+- **Reproduction:** Open the generated blob PDF in an iframe in a blank popup; inspect trusted toolbar.
+- **Expected/actual:** Only supported PDF actions appear. View source appears but its command refuses the native PDF.
+- **Evidence:** `test-results/pdf-popup-toolbar.png` before fix; actual PDF rendered separately in `pdf-popup-document.png`.
+- **Affected files/root cause:** `src/ui/browser.ts` checked for undefined but viewer state is null for website PDFs.
+- **Fix:** Hide the source control when no cached viewer exists; keep it for Markdown only.
+- **Verification:** Native hidden source/image control assertions pass for all four PDF routes in `catchup-pdf-verified.log` (16/16 PASS); captures visually inspected.
+- **Fixing commit(s):** Pending PDF milestone.
+
+## BUG-073 — Generated-PDF popup navigation is refused; blank popup intent is lost
+
+- **Severity/status:** Medium; Fixed — awaiting verification. Owner's original site cause remains unconfirmed.
+- **Discovered:** 2026-10-15, owner reports a new page stuck on its Loading card.
+- **Environment/build:** Windows 11, incoming `d87c9c7`, Electron 44.7.2. Screenshot build not established.
+- **Reproduction:** Click a statement button that opens `about:blank`, then navigates it to a web PDF or a same-origin generated `blob:` PDF; also `window.open(blobUrl)`.
+- **Expected/actual:** Open the PDF with usable controls. Top-level/popup policy rejects every blob; a blank-popup navigation grant is not rebound to its eventual URL and can be cleared by the blank commit.
+- **Evidence:** Source inspection of `tabs.ts` and `navigation-policy.ts`; deterministic regressions added. Native reproduction BLOCKED by this session's Windows sandbox/runtime access failure; the screenshot does not prove which website path occurred.
+- **Affected files/root cause:** Navigation policy and tab popup/grant lifecycle; all blob navigations treated as unsupported, deferred popup intent not represented.
+- **Fix:** Admit site-created blobs only when their HTTP(S) origin equals the actual initiating frame origin. Keep the one existing blank-popup grant until its first navigation and bind it to that URL; preserve popup gesture gating and all remote isolation flags.
+- **Verification:** All 224 units PASS in catch-up with approved access; native popup suite 16/16 and viewer 25/25 PASS. Four HTTP/blob routes render at 100% and save original bytes from one response; parent/isolation/private/audio checks pass. Typecheck/lint/build PASS. Original site still required; see `docs/AUDIT-2026-10-15.md`.
+- **Fixing commit(s):** Pending PDF milestone; Git writes work with approved access.
+
+## BUG-074 — Embedded PDF stream frames are refused outside a cached viewer tab
+
+- **Severity/status:** Medium; Verified/Closed.
+- **Discovered:** 2026-10-15 full audit; previously a documented gap under BUG-072.
+- **Environment/build:** Windows 11, Electron 44.7.2, `d87c9c7`.
+- **Reproduction:** Load a PDF in an iframe/embed/object, including a generated blob inside a script-written blank popup.
+- **Expected/actual:** Render PDF pages. The stream child's `chrome-extension:` navigation is denied unless the whole tab is a cached PDF.
+- **Evidence:** Existing viewer test only checks no download/new tab, never checks rendering. Source confirms denial. Native rendering check added; not passed in this environment.
+- **Affected files/root cause:** `tabs.ts`, `navigation-policy.ts`, trusted UI and `pdf-controls.ts`; tab-wide cached-viewer gate omitted real website embeds.
+- **Fix:** Permit only a UUID stream child beneath the exact built-in PDF viewer `index.html` document. Page attempts to load that extension document still fail. Detect the browser-created component from the actual frame tree and expose Download PDF / Print PDF through its own controls.
+- **Verification:** Native PDFium 100% rendering passes for embedded HTTP/blob frames, including blank/private popups. Blob saves preserve bytes after recent interaction; other extension navigation remains refused. `catchup-pdf-verified.log` 16/16 PASS; rendered PDF capture visually inspected. Physical printing remains a separate BUG-075 gate.
+- **Fixing commit(s):** Pending PDF milestone.
+
+## BUG-075 — Printing has no page control/shortcut and PDF Print targets the wrapper
+
+- **Severity/status:** Medium; Fixed — awaiting verification.
+- **Discovered:** 2026-10-15 audit and owner request for printing.
+- **Environment/build:** Windows 11, Electron 44.7.2, `d87c9c7`.
+- **Reproduction:** Press Ctrl+P in a website or trusted address field; try Print on a PDF document.
+- **Expected/actual:** Show the appropriate print dialog for the page/PDF. There is no shell shortcut or ordinary page Print control; PDF Print calls generic webContents printing and its tests only stub that call, so correct PDF output is unproven.
+- **Evidence:** `browser-shell.ts` shortcut/print path; prior viewer suite stubs ordinary CSV printing only. No claim that a physical PDF print was reproduced blank.
+- **Affected files/root cause:** Browser commands, shell, trusted UI and `pdf-controls.ts`; incomplete print routing/coverage.
+- **Fix:** Page Print and Ctrl+P, owner-bound tab commands, loaded PDFium controller for PDFs, cancellation/failure feedback for ordinary page printing. Electron hides the cached PDF's Print button; the first native run exposed that failure and the controller path fixes it. No silent printing.
+- **Verification:** Command validation and controller readiness checks pass. Native Print/Ctrl+P dispatch passes across all four PDF routes in the 16/16 popup suite with only the printer action stubbed. Physical printer / Windows Print to PDF NOT RUN; do not call dispatch proof a physical-output PASS.
+- **Fixing commit(s):** Pending PDF milestone.
+
+## BUG-076 — Native embedded-PDF Save may request a one-time HTTP document again
+
+- **Severity/status:** Medium; Open (known integration gap, distinct from render failure).
+- **Discovered:** 2026-10-15 audit of embedded PDF controls.
+- **Environment/build:** Electron 44.7.2; native PDF component outside the fetch-once cache.
+- **Reproduction:** Embed an inline HTTP PDF whose no-store URL expires after its first response; use the native Save control.
+- **Expected/actual:** Save already received bytes. The built-in component's original-file Save can request its original URL again (prior BUG-072 probe); the cached top-level path intercepts this, but website embeds do not own a cached copy.
+- **Evidence:** Existing architecture PDF probe and `viewerSave` URL-token restriction. New native one-time embedded reproduction NOT RUN; do not infer that ordinary reusable PDF links fail.
+- **Affected files/root cause:** Document viewer/download integration; embedded response bytes are owned by Chromium, not the app's viewer cache.
+- **Fix:** Pending: capture original embedded response once or use a reviewed bounded PDFium byte-export integration; never repeat a signed POST or silently bypass Shield.
+- **Verification:** NOT RUN. Generated blob saves are local and do not require a second server request; cached document saves remain fetch-once.
+- **Fixing commit(s):** None.
+
+## BUG-077 — Unknown-length viewer downloads bypass the advertised 100 MiB limit
+
+- **Severity/status:** Medium; Verified/Closed.
+- **Discovered:** 2026-10-15 full audit.
+- **Environment/build:** Electron 44.7.2, incoming `d87c9c7`.
+- **Reproduction:** Serve a chunked PDF/text download without Content-Length; send more than 100 MiB after the viewer claims it.
+- **Expected/actual:** Bound preview transfers; actual choice checks only the initial total and `claim()` never cancels on observed bytes. PDF rendering then reads the complete file into memory.
+- **Evidence:** Source-confirmed `viewerChoice` initial-size check and `DocumentViewer.claim` update/done handlers; native oversize transfer not yet run.
+- **Affected files/root cause:** `document-viewer.ts`, `viewer-format.ts`; missing runtime bound for unknown/changing totals.
+- **Fix:** Cancel when observed bytes or updated declared total exceeds 100 MiB; guard completion again, remove partial bytes, settle protocol waiters and show a safe explanation without automatic redownload. `tools/patches/BUG-077_viewer_transfer_bound.py` and completion guard in the PDF fixture/review scripts.
+- **Verification:** Claim/update/done units pass for unknown/changing/final sizes and valid completion. Real chunked 101 MiB Chromium transfer fails visibly, removes partial data, settles and never refetches in `catchup-pdf-verified.log` (16/16 PASS). BUG-079 deferred cancellation removes the initially observed native reentrancy fatal. Typecheck/lint/build PASS.
+- **Fixing commit(s):** Pending PDF milestone.
 
 ## BUG-072 — Inline PDFs show an empty built-in viewer instead of the document
 
@@ -89,7 +195,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-070 — Pending Save As records can exceed the download-history pruning limit
 
-- **Severity/status:** Low; Open (resource-bound follow-up, source-audit evidence).
+- **Severity/status:** Low; Verified/Closed.
 - **Discovered:** 2026-10-14, final review of BUG-067 record pruning.
 - **Environment/build:** Windows 11 target; `66d7b34`, Electron 44.7.0.
 - **Reproduction:** Keep the first Ask-mode dialog unanswered and start many small
@@ -106,11 +212,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   verified loss of an open retained row when idle records are available.
 - **Affected files/root cause:** `src/main/downloads.ts`; pruning is a soft history
   target, with no separate bound on pending destination decisions.
-- **Fix:** Pending; define bounded queue admission and refuse excess transfers visibly
-  while preserving all existing owner choices/bytes and active media.
-- **Verification:** Pending; require a native queue-boundary fixture, visible refusal,
-  intact unanswered files, serialized dialogs and continued playback.
-- **Fixing commit(s):** None.
+- **Fix:** Bound unanswered initial Save As choices to eight per window, separately
+  from the existing eight-active-transfer limit. Further transfers get an interrupted
+  row with a visible explanation before any staging file or dialog is allocated.
+  Existing choices/files are preserved; answering a choice makes room. Idle refusal
+  rows remain subject to 100-record pruning. No new IPC or request hook.
+- **Verification:** New native queue-boundary fixture covers eight completed unanswered
+  transfers, 105 refusals, bounded rows, identical staging bytes, visible explanation,
+  separate normal/private owners, serialized dialogs, recovery and continuing audio.
+  Native Save As **22/22 PASS**, `catchup-queue-verified.log`; typecheck/lint/build PASS.
+- **Fixing commit(s):** `ab4ae0d`.
 
 ## BUG-069 — Optional hidden-window screenshot can stall functional Save As verification
 
@@ -272,7 +383,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-063 — Filter-cache reuse hashes corrupt existing files without a size bound
 
-- **Severity/status:** Low; Open (cache corruption/resource-bound reliability defect).
+- **Severity/status:** Low; Verified/Closed (native update/media gate passed 2026-10-15).
 - **Discovered:** 2026-10-12, continued source audit; recorded in the 2026-10-13 continuation.
 - **Environment/build:** Windows 11, Node 24.19.0, Electron 44.7.0; `3ddad57` plus folder feature.
 - **Reproduction:** Place an oversized synthetic file under the SHA-256 filename of an
@@ -288,12 +399,30 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/shield/filter-cache.ts`, `storeList()` reuse
   hash calls `readFileSync()` before metadata validation. Different path from BUG-061's
   current/previous manifest reads, which are now bounded.
-- **Fix:** Pending. Validate regular-file type and 16 MiB size before reuse hashing;
-  replace corrupt cache bytes atomically without reading oversized data or following links.
-- **Verification:** Reproduction established. Acceptance: cached oversized/link paths are
-  never read, correct incoming bytes replace the corrupt cache, update/restart/rollback
-  and active-media checks still pass. No claim of a completed fix.
-- **Fixing commit(s):** None.
+- **Fix:** `storeList()` now uses `lstat` before reuse hashing: only regular files at
+  most 16 MiB and of the incoming byte length are read. Missing, oversized, mismatched
+  or linked entries skip reuse and use the existing atomic write path. Directory-link
+  replacement may fail on Windows; it is never traversed/deleted, current rules remain
+  active, and the update reports failure. No concurrent-local-mutation guarantee added.
+  Patch scripts: `BUG-063_cache_reuse_bound.py`, `BUG-063_native_recovery_regression.py`.
+- **Verification (2026-10-15, Windows 11 / Node 24.19.0):** Red: new controls **2 PASS,
+  3 FAIL** on incoming source (oversize, link metadata, real junction all attempted
+  reads), `test-results/bug063-red.log`. Green: **5/5 PASS** in-process, no skipped
+  tests, including atomic repair, valid reuse, refusal preservation and temp cleanup.
+  File symlink metadata is simulated (no admin/developer-mode dependency); the real
+  junction check uses a disposable TEMP target. Combined cache/update/recovery unit
+  gate **33/33 PASS**, `bug063-final-updates-unit.log`, including restart/rollback.
+  Original audit now records **0 oversized bytes read**, correct final 57-byte list
+  (`bug063-audit-green.log`). Typecheck/lint/build PASS; both patch scripts replay no-op.
+  Native fixture seeds an oversized entry while audio plays, before panel update,
+  restart and rollback. Catch-up `npm test` unit stage **224/224 PASS**, native
+  `test:updates` **6/6 PASS** with approved process access. Evidence:
+  `test-results/catchup-2026-10-15-full.log`, `docs/VERIFY-CACHE-2026-10-15.md`.
+  Prior sandbox-only blocked runs remain historical evidence. No ACL/security change.
+  Final separate-file unit run: **213 PASS / 1 BLOCKED** (TLS fixture's OpenSSL spawn
+  `EPERM`), 40/41 files pass; `bug063-unit-files-readable.log`. Earlier broad combined
+  run overlapped a rebuild and is not a valid baseline; final cache recovery reruns pass.
+- **Fixing commit(s):** `b8ab811` (cache fix, regressions and native verification record).
 
 ## BUG-060 — Failed Clear history deletion never retries at normal shutdown
 

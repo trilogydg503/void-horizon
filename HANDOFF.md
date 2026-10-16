@@ -1,5 +1,243 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Codex: catch-up, Git restored, cache/queue/PDF native verification
+
+- Owner asked to catch up, check commits and continue. Incoming `main` / `d87c9c7`
+  contained the two prior uncommitted cache/PDF slices. Reviewed and retained them;
+  no reset, owner-file deletion, push, profile change or OS/ACL setting change.
+- Git still denies metadata writes inside the sandbox; approved `require_escalated`
+  commands work. Required local identity was set and effective origin verified as
+  `.git/config`: `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`. No global identity change.
+- Coherent commits so far: **`b8ab811`** BUG-063 cache read bound, **`ab4ae0d`** BUG-070
+  per-window unanswered Save As admission bound. PDF milestone and final evidence
+  follow in ensuing commits; this entry does not claim a clean tree yet.
+- Current environment: Windows 11 Pro 10.0.26300, Node 24.19.0, npm 11.17.0, Git
+  2.55.0.windows.3, Python 3.14.7; pinned Electron 44.7.2 / Chromium 152.0.7977.149.
+  Lockfile/dependency pins unchanged; no fresh registry/advisory/latest-version claim.
+
+### Delivered and verified slices
+
+- BUG-063 native update gate **6/6 PASS**, all 224 incoming unit tests PASS:
+  oversized cache repair, rule swap, restart/rollback and started audio. Closed.
+  `docs/VERIFY-CACHE-2026-10-15.md` records the reviewed cache milestone.
+- BUG-070 **Save As 22/22 PASS**: at most eight unanswered initial Save As choices
+  per window, including completed transfers. Refusal occurs before staging/dialog
+  allocation, shows an interrupted row, preserves pending bytes/choices, and resumes
+  after an answer. Existing 8-active/100-row bounds remain. The initial server request
+  may have happened before admission. Native test covers 105 refusals, independent
+  normal/private owners, visible explanation, cleanup and loop-safe audible media.
+  `docs/VERIFY-SAVE-QUEUE-2026-10-15.md`; closed.
+- Incoming PDF source now runs natively: **16/16 PASS**, original viewer **25/25 PASS**.
+  Delayed HTTP, blob top/frame/direct popups render to PDFium 100%, save original bytes
+  from one server response, preserve parent/isolation and dispose private contents.
+- BUG-075 catch-up: the first full run failed because cached PDFium hides its toolbar
+  Print button. Fixed script targets only the loaded component's current print
+  controller. Native Print/Ctrl+P dispatch passes; only the printer action is stubbed.
+  **Physical/Windows output remains NOT RUN**, and BUG-075 awaits that manual check.
+- BUG-077 now has a real chunked 101 MiB transfer test. It exposed **BUG-079**: inline
+  `DownloadItem.cancel()` in `updated` triggers Chromium's observer-reentrancy fatal.
+  One deferred owned-item cancellation fixes it; final native rerun is clean, settles
+  and removes partial bytes with a visible limit, no refetch. Both bugs closed.
+- Visual native PDF/toolbar captures inspected. **BUG-078** removed an unusable
+  Markdown View source control for native PDFs (`null` viewer state); native
+  assertions pass across four routes. Closed. All 17 patch scripts replay zero-change.
+- BUG-073 still awaits the owner's original website flow. **BUG-076 Open** remains
+  a separate embedded HTTP/expiring-URL Save limitation; no fetch-once claim for it.
+
+### Verification and active delivery work
+
+- `npm run typecheck`, `npm run lint`, `npm run build`: PASS after all code changes.
+- Initial sandboxed `npm test`: BLOCKED `spawn EPERM`; approved rerun executes normally.
+  `catchup-2026-10-15-full.log`: 224 units and suites through viewer passed; stopped
+  at cached-PDF Print. It is a RED baseline, not a complete pass.
+- `npm run test:save-as`: final **22/22 PASS**, exit 0;
+  `test-results/catchup-queue-verified.log`. Earlier fixture-only issues corrected:
+  capture the owner ID before window destruction, preserve previously retained
+  unrelated fixture files when checking staging cleanup.
+- `npm run test:pdf-popups`: final **16/16 PASS**, exit 0;
+  `test-results/catchup-pdf-verified.log`, no observer-reentrancy fatal. Prior
+  `catchup-pdf-final.log` has the fatal and is not accepted despite completed checks.
+- Full final `npm test`: running, `test-results/catchup-final-full.log`.
+- New production + companion label `pdf-queue-2026-10-15`: packaging in progress;
+  existing folders are refused/preserved. Packaged native gate still pending.
+- `git diff --check`: PASS. No claim of full/package completion until final entry.
+
+Only fresh TEMP profiles, loopback servers and fixture files used. No owner's real
+website, Downloads, clipboard, audio or app-data profile was accessed. New test windows
+and fixture audio only. Original-site/Save As/real printer acceptance remains manual.
+Open list is in Bug Tracker; next free ID **BUG-080**. BUG-021 remains upstream Blocked;
+BUG-065/066 investigations and previous owner release gates remain. After final
+source/package acceptance, next slice is BUG-076 bounded embedded-PDF original-byte
+capture/export, tested with a one-time HTTP/POST response and no refetch.
+
+## 2026-10-15 — Codex: full source audit and PDF popup follow-up (native/commit blocked)
+
+- **Owner request:** catch up, audit, track bugs, fix a website opening a new loading
+  page instead of its PDF, with Download and Print. Screenshot/site details were not
+  copied into source/logs. Actual private website flow was not accessed or reproduced.
+- **Branch/HEAD:** `main` / `d87c9c7`; latest committed product remains `f1fa00c`.
+  Initial tree was clean. A separate concurrent BUG-063 fix appeared while auditing;
+  its cache module, update tests, five units, two patch scripts and shared docs were
+  retained. This entry supersedes the earlier cache handoff's next-ID/current-tree
+  statements, without rewriting its historical evidence.
+- **Working tree:** dirty, uncommitted and unstaged. PDF source changes: `tabs.ts`,
+  `navigation-policy.ts`, `pdf-controls.ts` (new), `browser-shell.ts`,
+  `document-viewer.ts`, shared browser types/parser and trusted UI; package scripts;
+  new `test/pdf-popups/run.ts`, two unit files, seven PDF patch scripts; README,
+  Bug Tracker, architecture, viewer plan, audit, release/checklist and this handoff.
+  Plus the preserved independent BUG-063 files named in the next entry. No reset,
+  deletion of owner edits, push or change to existing candidate folders.
+- **Commits:** none. Local identity is already correct; setting it fails config-lock
+  access and staging named PDF files fails `.git/index.lock` (128). Do not claim a
+  milestone/docs commit. This handoff itself is uncommitted. No approval bypass used.
+
+### Delivered source behavior and limits
+
+- Contextual same-origin HTTP(S) blob top-level/popup navigation; opaque/local/other
+  origins and special networks stay refused. Gesture-gated popup admission unchanged.
+  One blank-popup grant survives its blank commit and binds to its document navigation.
+- Native embedded PDF stream children are admitted only beneath/from the exact
+  browser-created component document, alongside the existing cached-PDF allowance.
+  Live component discovery drives trusted **Download PDF / Print PDF** controls;
+  multi-PDF tabs use the first component. PDFs use their own Print control.
+- **Print / Ctrl+P** for ordinary pages; native dialog, completion/cancel feedback,
+  no silent printing. Pending cached documents cannot print an empty wrapper.
+- An explicit native PDF save reserves one supported component source URL for that
+  contents/item/five seconds, preventing recent page interaction from opening another
+  document viewer instead of saving. Uses the normal download/Ask path. Cached-viewer
+  Download still copies original bytes and maintains the existing Windows zone handling.
+- **BUG-077:** claimed transfers cancel past 100 MiB observed/updated total; final
+  completion is checked, partial bytes removed, waiters settled and a safe explanation
+  rendered without automatic refetch. Real Chromium oversize transfer remains unrun.
+- **BUG-076 Open:** embedded HTTP PDF Save can refetch an expired/one-time URL. Do not
+  claim fetch-once embedded saving; solve via original response capture or a reviewed
+  bounded component byte-export path. Generated blob and cached-document paths differ.
+- No request hook, remote bridge, sandbox/TLS flag, profile schema or dependency pin
+  change. No page reload/seek/resume action added. Native playback continuity remains
+  a test gate, not established here by unchanged source alone.
+
+### Exact verification and artifacts
+
+Windows environment: Node 24.19.0 / npm 11.17.0 / Git 2.55.0.windows.3 / Python 3.14.7;
+Electron pin 44.7.2. No fresh current-version claim: registry query blocked.
+
+| Command/check | Actual result |
+| --- | --- |
+| `npm run typecheck`; `npm run lint`; `npm run build` | final PASS; source checked again after PDF changes; delivery build log retained |
+| `node --test --test-isolation=none out/test/unit/pdf-controls.test.js out/test/unit/navigation-policy.test.js out/test/unit/viewer-format.test.js out/test/unit/hook-ownership.test.js out/test/unit/viewer-transfer.test.js` | **30/30 PASS**, exit 0; `audit-2026-10-15-targeted-delivery.log` |
+| `node --test --test-isolation=none 'out/test/unit/**/*.test.js'` | **223 PASS / 1 BLOCKED** (runner FAIL), exit 1; `audit-2026-10-15-unit-delivery.log`; OpenSSL spawn EPERM in TLS fixture |
+| Baseline `npm test` | BLOCKED at isolated unit child spawn; native suites not reached |
+| `npm run test:pdf-popups`; `npm run test:viewer` | BLOCKED before startup, process -2147483645; Electron install-directory ACL check denies sandbox access |
+| Seven PDF patch scripts | replay zero changes; guards account for subsequent patch extensions |
+| `node scripts/package-windows.mjs --build-label=pdf-audit-v2-2026-10-15` | PASS, exit 0; `audit-2026-10-15-package-delivery.log` |
+| Same packaging command with `--fixture` | PASS, exit 0; companion is test-only |
+| `npm run test:packaged -- --build-label=pdf-audit-v2-2026-10-15` | Three static checks PASS: **64 modules + 12 assets** byte-match, fuses, notices/provenance. Native primary launch blocked spawn EPERM, exit 1; not a packaged PASS |
+| Hidden direct prior audit companion via `Start-Process -Wait` | -2147483645, same runtime-directory ACL fatal, no native JSON. Earlier direct GUI shell apparent exit 0 had no evidence and is not PASS |
+| `npm audit --json` | offline npm config yields zero; not fresh advisory evidence |
+| `npm audit --json --offline=false`; `npm view electron version` | BLOCKED by restricted network/proxy and uncached registry; retain prior advisory notes |
+| `git diff --check` | PASS |
+| `git add -- <named PDF files>` | BLOCKED index.lock permission denied; no commit |
+
+New production review build (unverified):
+`release\pdf-audit-v2-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+SHA-256 **`30C891204BE57CEA6454C2F1EA9D912FC57E6E17CC10233F6789E30252F74F1E`**.
+Keep the whole folder; `-fixture` is test-only. Prior exploratory `pdf-audit-*` output
+and all older owner packages are retained. This build includes concurrent BUG-063.
+Previously verified candidate remains `share-2026-10-15`; no native acceptance of new
+source is claimed. Detailed audit: `docs/AUDIT-2026-10-15.md`.
+
+### Bugs, safety and next task
+
+- New **BUG-073/074/075/077 Fixed — awaiting verification**, **BUG-076 Open**; next free
+  **BUG-078**. BUG-063 awaiting native verification, BUG-070 Open, BUG-065/066
+  Investigating; earlier manual/upstream gates remain. No new bug closed from unit proof.
+- All tests use disposable TEMP profiles/files and loopback servers. No owner's
+  profile, downloads, browsing page, audio or OS proxy/DNS/trust/firewall setting touched.
+  One attempt to grant read access only to a copied test runtime was denied; **no ACL
+  change**. No runtime security flags weakened. Existing release folders left intact.
+- **Next:** with writable Git and functional native sandbox access, inspect the dirty
+  PDF + independent cache work, run build/typecheck/lint, targeted units, native PDF
+  popup/viewer/update/media/accessibility and full `npm test`; rebuild both packages
+  and rerun their full gate. The new PDF suite requires real PDFium load progress 100%,
+  server-observed one-time HTTP/POST and blob routes, original bytes saved, Print/Ctrl+P
+  dispatch (printer action stubbed), isolated private disposal and fresh audible audio
+  events. Inspect its new captures; none was produced as current visual evidence here.
+- At a normal playback stop, test the owner's real new-page PDF flow, Download/Save As
+  and Windows/physical printing. Solve BUG-076 before promising one-time embedded PDF
+  saving. Make focused verified code commits, then tracker hash/handoff docs commit.
+  Do not treat old package results or a successfully built archive as a launch PASS.
+
+## 2026-10-15 — Codex: BUG-063 cache-reuse bound (source fix; native/commit blocked)
+
+- **Task:** execute the previous handoff's next slice, BUG-063. BUG-070 remains the
+  following slice; no unrelated features added. Incoming `main` / **`d87c9c7`** was
+  clean. Latest committed product implementation is **`f1fa00c`**. HEAD is unchanged:
+  **no new commit**; `.git` is read-only in this session. Local identity already reads
+  `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`; attempts to set it locally failed with
+  config-lock permission denial. Never changed global identity or bypassed permissions.
+- **Working tree:** intended edits to `src/main/shield/filter-cache.ts`,
+  `test/updates/run.ts`, README, Bug Tracker, ARCHITECTURE and this handoff; new
+  `test/unit/filter-cache-reuse.test.ts` and the two `tools/patches/BUG-063_*.py` scripts.
+  All remain **uncommitted/unstaged**. No incoming owner edits to preserve; nothing
+  reset, discarded, pushed or packaged. Existing release candidates remain unchanged.
+- **Change:** before cache reuse hashing, `lstat` must report a regular file within
+  16 MiB and of the incoming byte length. Oversized/mismatched/link entries skip reuse
+  and use existing atomic temp/fsync/rename writes. Valid hash-matching files are reused.
+  Failed replacement preserves old bytes/current rules and removes its temp file.
+  Directory junctions are not traversed or removed; Windows may refuse replacing one,
+  causing a reported failed update. This follows startup's pre-read metadata approach;
+  it does not claim protection against concurrent local filesystem mutation.
+- **Regressions:** five new units observe actual cache reads/renames in TEMP directories
+  (oversize, valid/corrupt, simulated file-symlink metadata, real directory junction,
+  refused write). File symlink creation itself is not required/tested. Native update
+  fixture now seeds an oversized hash-named file while audio plays; its existing new
+  request/restart/rollback checks remain. No production media/lifecycle/hook change.
+
+### Verification (Windows 11, Node 24.19.0, npm 11.17.0; pins unchanged)
+
+| Exact command/check | Result |
+| --- | --- |
+| Baseline `npm run typecheck`, `npm run lint`, build within `npm test` | automated PASS; `test-results/bug063-baseline-*.log` |
+| `npm test` | BLOCKED at unit child spawn `EPERM`, exit 1; native suites not reached |
+| `npm run build` | final automated PASS, exit 0; `bug063-final-build.log` |
+| `npm run typecheck` | final automated PASS, exit 0; `bug063-final-typecheck.log` |
+| `npm run lint` | final automated PASS, exit 0; `bug063-final-lint.log` |
+| `node --test --test-isolation=none out/test/unit/filter-cache-reuse.test.js` | incoming RED 2 PASS / 3 FAIL; fixed GREEN 5/5 PASS; `bug063-red.log`, `bug063-green.log` |
+| `node --test --test-isolation=none out/test/unit/filter-cache-reuse.test.js out/test/unit/filter-updates.test.js out/test/unit/audit-recovery.test.js` | final automated PASS 33/33, exit 0; `bug063-final-updates-unit.log` |
+| Each of 41 compiled unit files run separately as `node --test --test-isolation=none <file>` | 213 PASS / 1 BLOCKED (reported FAIL): TLS certificate test cannot spawn OpenSSL (`EPERM`); 40 files pass. `bug063-unit-files.log`, normalized `bug063-unit-files-readable.log` |
+| `node tools/audit-cache-reuse.mjs` | PASS, exit 0; **0 oversized bytes read**, correct 57-byte replacement; `bug063-audit-green.log` |
+| `npm run test:updates` | BLOCKED before app startup, exit -2147483645; Electron's directory ACL check denies its sandbox token access; `bug063-native-command.log` |
+| `python tools/patches/BUG-063_cache_reuse_bound.py`; `python tools/patches/BUG-063_native_recovery_regression.py` | PASS; second runs zero hunks applied |
+| `git diff --check` | PASS |
+| `git add -- <five named implementation/test/patch files>` | BLOCKED creating `.git/index.lock`: Permission denied; no commit made |
+| Native media/restart/panel, full source, new package/ASAR/manual checks | NOT VERIFIED this session; no native PASS or new candidate claimed |
+
+The first lint run caught an unsafe overloaded `bind` in the new test; corrected and
+final lint passes. The first combined broad in-process unit attempt overlapped a rebuild
+and produced a missing-manifest failure plus the TLS spawn block; that run is invalid
+as a product baseline and is retained in `bug063-units-in-process.log`. Final targeted
+33/33 and separate-file 213/214 reruns did not overlap any build and pass cache recovery.
+Logs are ignored. No dependency/lockfile/runtime/profile schema change, clean install,
+audit, benchmark or live list fetch required for this slice.
+
+### Remaining work / safety
+
+- **BUG-063 Fixed — awaiting verification**, not closed: native update/media acceptance
+  is blocked. BUG-021 Blocked; BUG-041/056/058/064/071/072 awaiting verification;
+  BUG-070 Open; BUG-065/066 Investigating. Next free **BUG-073**, no new ID allocated.
+- Tests used only new TEMP fixtures/loopback. No owner profile, downloads, playback,
+  OS/ACL/firewall settings, sandbox flags, other-project files or credentials touched.
+  The Electron diagnostic proposes an ACL command; **it was not executed**.
+- **Next concrete task:** in a session with working Electron sandbox access and writable
+  Git metadata, review these nine files, run typecheck/lint/build, targeted units,
+  `npm run test:updates` (expect 6 checks), full `npm test`, and fresh labelled package
+  gates. Require no reuse reads for oversized/link paths, correct replacement, unchanged
+  blocking after restart/rollback, and uninterrupted started audio. Then make a focused
+  BUG-063 commit with docs/tests/scripts, record its hash in the tracker in the ensuing
+  handoff commit, and only then proceed to BUG-070's native all-pending admission bound.
+  Current packaged candidate is still `release/share-2026-10-15/VOID HORIZON-win32-x64/VOID HORIZON.exe`
+  and does **not** contain this uncommitted fix. Recheck actual Git status at startup.
+
 ## 2026-10-15 — Claude Code: session end (upgrade, viewer, sharing)
 
 - Branch `main`; latest implementation **`f1fa00c`** (page sharing); this entry is in the

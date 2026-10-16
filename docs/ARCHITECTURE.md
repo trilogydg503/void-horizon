@@ -4,6 +4,42 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## PDF popup follow-up (Codex, 2026-10-15; native fixtures verified)
+
+The latest source extends the original cached-document path with contextual same-origin
+blob navigation and a narrow embedded PDF stream allowance. Only a UUID child whose
+real parent/initiator is the exact built-in PDF component document is admitted; web
+pages cannot load arbitrary extension documents. Initial blank-popup commits preserve
+their existing single, time-bounded navigation grant and bind it to the first allowed
+navigation. The address bar/restore policy and remote isolation flags are unchanged.
+
+`pdf-controls.ts` discovers live browser-created component children, never page-created
+controls, and executes fixed Save / loaded-controller Print actions there. Electron
+hides the cached PDF's Chrome print-preview button, so clicking it was a native test
+failure; dispatch now uses the component controller after 100% load. Chrome exposes native PDF
+Download/Print, page Print and Ctrl+P. Explicit native saves reserve one matching source
+URL for five seconds so the existing automatic viewer claim cannot consume a Save.
+Cached PDF Download still copies original bytes; native embedded HTTP Save can refetch
+an expiring URL (BUG-076 Open). Multi-PDF tabs address the first component.
+
+`DocumentViewer.claim()` now cancels observed/updated-total overflow beyond 100 MiB,
+checks the done event again, deletes partial bytes and settles the waiting response with
+a safe failure message (BUG-077). BUG-079 defers one cancellation to the next event-loop
+turn while checking item ownership; cancelling in Chromium's progress observer caused
+a native disallowed-reentrancy fatal. The real chunked-transfer rerun is clean.
+BUG-078 hides Markdown-only View source for native PDFs. No request hook, downloaded scriptlet, privileged
+website bridge, reload or media resume action was added.
+
+Policy/control/lifecycle units and static ownership guards pass. The new native
+`test:pdf-popups` suite passes **16/16** with approved process access: four popup
+routes, rendering, original saves, print-controller dispatch, real overflow, private
+disposal and background audio. Printer dispatch is stubbed; physical printing and the
+owner's original site remain manual gates. The full source/package catch-up runs have
+their own evidence in the latest handoff; previous blocked runs remain historical.
+See [audit](AUDIT-2026-10-15.md) and [HANDOFF](../HANDOFF.md) for actual commands, packages,
+new bugs and the concurrent BUG-063 changes. Historical PDF evidence below applies only
+to its named builds; an embedded-frame presence check never proved page rendering.
+
 ## Page sharing (Claude Code, 2026-10-15)
 
 Owner scope: share the current page's link (Amazon products, YouTube videos). Electron 44's
@@ -259,8 +295,29 @@ records and clear path/choice state on disposal; completed files remain on disk.
 Audit fixes `3ddad57`: BUG-060 preserves pending confirmed history deletion and retries
 all saved/corrupt copies before saving later visits. BUG-061 bounds regular UTF-8 filter
 manifests at 64 KiB before reading; current/previous/rollback recovery preserves Shield.
-BUG-063 is a separate open bound on existing cached-list reuse during updates, reproduced
-by `tools/audit-cache-reuse.mjs`. It is not a demonstrated network exploit or playback failure.
+BUG-063 was reproduced by `tools/audit-cache-reuse.mjs`. The 2026-10-15 source fix
+checks existing reuse candidates with `lstat`: regular file, at most 16 MiB, and exact
+incoming byte length before reading/hashing. Oversized files skip reuse and are replaced
+through the existing temp/fsync/rename path. Links are never read for reuse; Windows may
+refuse replacing a directory junction, in which case the update fails and current rules
+remain active. No linked target is removed. This is a pre-read metadata check, consistent
+with startup verification, not a defense against concurrent local filesystem mutation.
+Five cache controls cover no-read rejection, valid reuse, corruption repair, real junctions
+and failed atomic writes. The update/restart/rollback unit gate passes; an oversized-cache
+fixture now also runs through the native panel/media flow, but execution is BLOCKED here
+by the Electron sandbox ACL error. No new package or native playback result is claimed.
+
+Catch-up supersedes that blocked BUG-063 run: `b8ab811`, all 224 units and the native
+update suite 6/6 pass with approved access, including oversized-cache repair while
+audio continues, restart and rollback. No ACL or sandbox flag was changed.
+
+BUG-070 (`ab4ae0d`) separately bounds unanswered initial Save As choices to eight per
+window. Admission counts completed transfers still waiting for a destination and
+refuses additional items before staging/dialog allocation. Existing choices and bytes
+survive. Idle refusal rows are pruned at 100 rows, while other normal/private owners
+retain independent capacity. Native Save As 22/22 passes, with 105 excess requests,
+intact bytes, visible refusal, recovery and continuing audio. The initial server request
+may already have occurred before the download admission callback. No hot-path hook added.
 
 The shared source/ASAR `test/download-folder/checks.ts` verifies actual bytes, NTFS
 marking, file preservation, in-flight destinations, Save As ordering, migration/reopen,

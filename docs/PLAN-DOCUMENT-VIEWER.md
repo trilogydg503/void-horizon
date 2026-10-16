@@ -2,14 +2,19 @@
 
 Status: **Parts 1–4 implemented 2026-10-15** (backbone, plain text, "Can't preview",
 PDF via Chromium's built-in viewer, Markdown, DOCX; see `docs/ARCHITECTURE.md`).
-Remaining gaps: embedded (subframe) PDFs; XLSX/PPTX rendering.
+Remaining gates: owner-site/physical-print verification of the 2026-10-15 popup/embedded
+PDF follow-up; native fixtures now pass 16/16. Fetch-once saving of embedded HTTP PDFs
+(BUG-076) and XLSX/PPTX rendering remain open.
+See [source audit](AUDIT-2026-10-15.md). Earlier packaged builds still have the embedded gap.
 Recorded 2026-10-15 from the owner's brief.
 Nothing in this file is verified capability. Items marked *verify* are open
 questions for the slice's spike; record real results in `docs/ARCHITECTURE.md`.
 
-Current behavior (2026-10-15, `aa2f2be`): website views do not set
+Historical pre-implementation behavior (2026-10-15, `aa2f2be`): website views did not set
 `webPreferences.plugins`, so PDFs and other documents go through the normal
-download path. There is no viewer, viewer cache or document conversion code.
+download path. That snapshot had no viewer, viewer cache or document conversion code;
+the PDF spike later established that inline PDFs used Chromium's component instead.
+Current implementation/evidence is in ARCHITECTURE and the audit, not this original plan.
 
 ## Owner decisions (2026-10-15)
 

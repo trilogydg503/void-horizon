@@ -22,6 +22,7 @@ import { chosenDestination, copyDownload, destinationKind, downloadKind, downloa
 import { chosenDownloadFolder } from './download-folder';
 import { ensureInternetZone, MAX_VIEWER_DOCUMENTS, viewerToken, viewerUrl, type ViewerDocument } from './document-viewer';
 import { viewerChoice } from './viewer-format';
+import { pdfAction, pdfFrame, pdfOriginalUrl } from './pdf-controls';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
@@ -60,6 +61,7 @@ export class BrowserShell {
   /** This window's tabs showing a document view → viewer token. */
   private readonly viewerTabs = new Map<number, string>();
   private viewerSaving = false;
+  private readonly nativePdfSaves = new WeakMap<WebContents, { url: string; until: number }>();
   private shareNotice = '';
   private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
 
@@ -166,7 +168,7 @@ export class BrowserShell {
         const site = tab.restorePending ? null : siteOf(url) ?? null;
         return {
           id: tab.id, title: tab.restore?.title ?? tab.contents.getTitle().slice(0, 512), url,
-          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab), viewer: this.viewerState(tab),
+          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab), viewer: this.viewerState(tab), hasPdf: pdfFrame(tab.contents) !== undefined,
           canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };
@@ -340,10 +342,28 @@ export class BrowserShell {
           this.profile.downloads.chooseFolder(this.downloadOwner, (downloadFolder) => { this.preferences?.update({ downloadFolder }); });
         else { this.profile.downloads.resetFolder(this.downloadOwner); this.preferences?.update({ downloadFolder: null }); }
         break;
+      case 'page-print': {
+        const target = this.tabs.all.find((item) => item.id === command.id);
+        if (!target || target.restorePending || isFreshTab(target)) throw new Error('No page is open in this tab');
+        const document = this.viewerDocument(target);
+        if (document && document.status !== 'ready') throw new Error('The document has not been received yet');
+        await this.printPage(target); break;
+      }
       case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': {
         const target = this.tabs.all.find((item) => item.id === command.id);
         const document = target ? this.viewerDocument(target) : undefined;
-        if (!target || !document) throw new Error('No document is open in this tab');
+        if (!target) throw new Error('No document is open in this tab');
+        if (!document) {
+          if (!pdfFrame(target.contents) || command.action !== 'viewer-download' && command.action !== 'viewer-print')
+            throw new Error('No document is open in this tab');
+          if (command.action === 'viewer-download') {
+            const url = await pdfOriginalUrl(target.contents);
+            this.nativePdfSaves.set(target.contents, { url, until: Date.now() + 5000 });
+          }
+          try { await pdfAction(target.contents, command.action === 'viewer-print' ? 'print' : 'download'); }
+          catch (error: unknown) { this.nativePdfSaves.delete(target.contents); throw error; }
+          break;
+        }
         if (document.status !== 'ready') throw new Error('The document has not been received yet');
         if (command.action === 'viewer-source') {
           if (document.choice.kind !== 'markdown') throw new Error('Only Markdown has a source view');
@@ -354,7 +374,7 @@ export class BrowserShell {
           // One explicit choice per document; requests still pass Shield in this tab's session.
           document.imagesAllowed = true; target.contents.reload(); break;
         }
-        if (command.action === 'viewer-print') target.contents.print({ silent: false, printBackground: true });
+        if (command.action === 'viewer-print') await this.printPage(target);
         else await this.saveViewerCopy(target, document, command.action === 'viewer-open');
         break;
       }
@@ -391,6 +411,11 @@ export class BrowserShell {
     const name = safeDownloadName(item.getFilename());
     const choice = viewerChoice(name, item.getMimeType(), item.getTotalBytes());
     const url = item.getURL();
+    const save = this.nativePdfSaves.get(contents);
+    if (save && save.until < Date.now()) this.nativePdfSaves.delete(contents);
+    else if (save && save.url === url && choice?.kind === 'pdf') {
+      this.nativePdfSaves.delete(contents); return false; // Explicit Save follows the normal download/Ask path.
+    }
     if (!choice || this.profile.viewer.size >= MAX_VIEWER_DOCUMENTS || !this.tabs.consumeViewerGrant(initiator, item.getURLChain()[0] ?? url)) return false;
     const page = downloadKind(url) === 'page';
     let document: ViewerDocument | undefined;
@@ -468,6 +493,17 @@ export class BrowserShell {
     } catch (error: unknown) {
       if (this.tabs.has(tab.id)) this.messages.set(tab.id, `${error instanceof Error ? error.message : 'Save failed.'} The document stays open; nothing else changed.`);
     } finally { this.viewerSaving = false; }
+  }
+
+  /** PDFs print through PDFium's own control, so an embedding HTML page is never printed instead. */
+  private async printPage(tab: Tab): Promise<void> {
+    if (pdfFrame(tab.contents)) { await pdfAction(tab.contents, 'print'); return; }
+    if (this.viewerDocument(tab)?.choice.kind === 'pdf') throw new Error('The PDF is still loading.');
+    tab.contents.print({ silent: false, printBackground: true }, (success) => {
+      if (!this.tabs.has(tab.id) || this.window.isDestroyed()) return;
+      this.messages.set(tab.id, success ? 'Print job sent.' : 'Printing was cancelled or could not complete.');
+      this.publish();
+    });
   }
 
   /** What the tab shares: its web address (or a document's web source, or a saved tab's URL). */
@@ -643,7 +679,8 @@ export class BrowserShell {
       this.publish(); return true;
     }
     if (key === 'f6' && !input.control && !input.alt && !input.meta || ctrl && key === 'l' || input.alt && key === 'd') { this.setPanel(false); this.publish(); this.focusAddress(); return true; }
-    if (ctrl && input.shift && key === 'n') command = { action: 'new-private-window' };
+    if (ctrl && key === 'p' && this.tabs.active) command = { action: 'page-print', id: this.tabs.active.id };
+    else if (ctrl && input.shift && key === 'n') command = { action: 'new-private-window' };
     else if (ctrl && key === 'j') command = { action: 'downloads-panel', open: this.openPanel() !== 'downloads' };
     else if (ctrl && key === 'h') command = { action: 'history-panel', open: this.openPanel() !== 'history' };
     else if (ctrl && input.shift && key === 'o') command = { action: 'bookmarks-panel', open: this.openPanel() !== 'bookmarks' };

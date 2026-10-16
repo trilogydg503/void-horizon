@@ -78,17 +78,25 @@ function render(state: BrowserState): void {
   element<HTMLButtonElement>('stop').disabled = !active?.loading;
   element('security').textContent = active?.viewer ? viewerLabel(active.viewer) : active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS'
     // BUG-071: a page written into about:blank by its opener is not the browser's new tab.
-    : active?.fresh || !active?.url ? 'New tab' : 'Blank page · no web address';
+    : active?.url.startsWith('blob:') ? 'Page-created document' : active?.fresh || !active?.url ? 'New tab' : 'Blank page · no web address';
   element('open-saved').hidden = !active?.deferred;
   element('saved-tab-note').hidden = !active?.deferred;
   element('welcome-title').textContent = active?.deferred ? 'Your tab is ready.' : privateWindow ? 'Your private horizon.' : 'Room to explore.';
   const shownUrl = active?.viewer ? `Local copy of ${active.viewer.source}` : active?.url ?? '';
   element('real-url').textContent = shownUrl;
   element('real-url').title = shownUrl;
-  element('viewer-tools').hidden = !active?.viewer;
-  for (const id of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images']) element<HTMLButtonElement>(id).disabled = active?.viewer?.status !== 'ready';
+  element('viewer-tools').hidden = !active?.viewer && !active?.hasPdf;
+  element('page-print').hidden = !!active?.viewer || !!active?.hasPdf;
+  element<HTMLButtonElement>('page-print').disabled = !active || active.fresh || active.deferred;
+  element('viewer-open').hidden = !active?.viewer;
+  element('viewer-download').textContent = active?.viewer ? 'Download' : 'Download PDF';
+  element('viewer-print').textContent = active?.viewer ? 'Print' : 'Print PDF';
+  element('viewer-download').title = active?.viewer ? 'Save a copy (follows Ask where to save each file)' : 'Save the first PDF in this tab using its built-in controls';
+  element('viewer-print').title = 'Print the first PDF in this tab';
+  for (const id of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images'])
+    element<HTMLButtonElement>(id).disabled = active?.viewer ? active.viewer.status !== 'ready' : !active?.hasPdf;
   const viewer = active?.viewer;
-  element('viewer-source').hidden = viewer?.sourceView === null || viewer === undefined;
+  element('viewer-source').hidden = !viewer || viewer.sourceView === null;
   element('viewer-source').textContent = viewer?.sourceView ? 'View rendered' : 'View source';
   element('viewer-images').hidden = !viewer || viewer.remoteImages === 0 || viewer.imagesLoaded;
   element('viewer-images').textContent = `Load images (${viewer?.remoteImages ?? 0})`;
@@ -285,7 +293,7 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
-for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images'] as const) element(action).addEventListener('click', () => {
+for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images', 'page-print'] as const) element(action).addEventListener('click', () => {
   const id = current?.activeId;
   if (typeof id === 'number') void command({ action, id });
 });

@@ -39,7 +39,28 @@ export const PDF_VIEWER_HOST = 'mhjfbmdgcfjbbpaeojofohoefgiehjai';
 
 /** Frames of the built-in PDF viewer. TabManager allows them only inside a document-viewer PDF tab. */
 export function isPdfViewerFrame(raw: string): boolean {
-  try { const url = new URL(raw); return url.protocol === 'chrome-extension:' && url.host === PDF_VIEWER_HOST; } catch { return false; }
+  try { const url = new URL(raw); return url.protocol === 'chrome-extension:' && url.host === PDF_VIEWER_HOST && !url.username && !url.password; } catch { return false; }
+}
+
+/** Only the browser-created PDF viewer document, never an arbitrary extension page. */
+export function isPdfViewerDocument(raw: string): boolean {
+  try { return isPdfViewerFrame(raw) && new URL(raw).pathname === '/index.html'; } catch { return false; }
+}
+
+/** A PDFium stream child may navigate only beneath the browser's own viewer document. */
+export function isPdfStreamNavigation(raw: string, parent: string | undefined): boolean {
+  if (!parent || !isPdfViewerDocument(parent) || !isPdfViewerFrame(raw)) return false;
+  const url = new URL(raw);
+  return /^\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.pathname) && !url.search && !url.hash;
+}
+
+/** Site-created blob documents retain their creating web origin. Never accept opaque/local blobs. */
+export function isSameOriginBlob(raw: string, origin: string | undefined): boolean {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'blob:' && isWebUrl(url.origin) && origin !== undefined && isWebUrl(origin)
+      && url.origin === new URL(origin).origin;
+  } catch { return false; }
 }
 
 /** Window-open targets that may become a new tab. */

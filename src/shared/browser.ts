@@ -18,7 +18,7 @@ export type BrowserCommand =
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel' | 'share-panel'; open: boolean }
   | { action: 'share-copy'; id: number; variant: 'link' | 'clean' | 'title' | 'email' }
-  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images'; id: number }
+  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images' | 'page-print'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
   | { action: 'history-search'; query: string }
@@ -49,6 +49,8 @@ export interface TabState {
   fresh: boolean;
   /** Document viewer state; null for ordinary pages. */
   viewer: ViewerTabState | null;
+  /** A browser-created PDF component exists in this website tab (including embedded PDFs). */
+  hasPdf?: boolean;
   /** Registrable site of the page; null for non-web pages. */
   site: string | null; shieldOff: boolean;
   /** Network requests blocked by a rule since this tab last started loading a page. */
@@ -222,7 +224,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':
-    case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images':
+    case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': case 'page-print':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
       break;

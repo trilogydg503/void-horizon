@@ -15,7 +15,7 @@ import { Worker } from 'node:worker_threads';
 import { app, type DownloadItem, type Session } from 'electron';
 import { sanitizeHtml } from './document-sanitizer';
 import {
-  MARKDOWN_MAX_BYTES, renderRich, renderStatus, renderText, renderUnsupported, TEXT_DISPLAY_BYTES, VIEWER_CSP, formatBytes, type ViewerChoice,
+  MARKDOWN_MAX_BYTES, renderRich, renderStatus, renderText, renderUnsupported, TEXT_DISPLAY_BYTES, VIEWER_CSP, VIEWER_MAX_BYTES, formatBytes, type ViewerChoice,
 } from './viewer-format';
 
 export const VIEWER_SCHEME = 'horizon-viewer';
@@ -34,6 +34,8 @@ export interface ViewerDocument {
   /** Full web URL kept in main for session restore; '' for files a page generated. */
   readonly sourceUrl: string;
   status: 'receiving' | 'ready' | 'failed';
+  /** Safe local explanation when a claimed preview fails. */
+  failure?: string;
   received: number;
   total: number;
   item?: DownloadItem;
@@ -108,11 +110,25 @@ export class DocumentViewer {
     this.settlers.set(token, settle);
     this.documents.set(token, document);
     item.setSavePath(file);
-    const updated = (): void => { document.received = item.getReceivedBytes(); document.total = item.getTotalBytes(); changed(); };
+    let cancelling = false;
+    const oversized = (): boolean => document.received > VIEWER_MAX_BYTES || document.total > VIEWER_MAX_BYTES;
+    const updated = (): void => {
+      document.received = item.getReceivedBytes(); document.total = item.getTotalBytes();
+      if (oversized() && !cancelling) {
+        cancelling = true;
+        document.failure = 'This document exceeds the 100 MiB preview limit. The preview transfer was cancelled; use the original website to download it.';
+        document.status = 'failed';
+        // Chromium forbids re-entering its download observers from `updated`.
+        // The item may complete or be disposed before this turn; never cancel it then.
+        setImmediate(() => { if (document.item === item) item.cancel(); });
+      }
+      changed();
+    };
     const done = (_event: Electron.Event, state: string): void => {
       item.off('updated', updated); document.item = undefined;
       document.received = item.getReceivedBytes(); document.total = item.getTotalBytes();
-      document.status = state === 'completed' && this.documents.get(token) === document ? 'ready' : 'failed';
+      if (oversized()) document.failure = 'This document exceeds the 100 MiB preview limit. Use the original website to download it.';
+      document.status = state === 'completed' && !document.failure && !oversized() && this.documents.get(token) === document ? 'ready' : 'failed';
       if (document.status === 'failed') removeQuietly(file);
       this.settlers.delete(token); settle();
       changed();
@@ -146,7 +162,7 @@ export class DocumentViewer {
     let html: string;
     let csp = VIEWER_CSP;
     if (!document || this.documents.get(document.token) !== document) html = renderStatus('Document', 'Document closed', 'This local copy is no longer available. Open the link again from its page.');
-    else if (document.status === 'failed') html = renderStatus(document.name, 'Document could not be received', 'The transfer did not complete. Nothing was saved.');
+    else if (document.status === 'failed') html = renderStatus(document.name, 'Document could not be received', document.failure ?? 'The transfer did not complete. Nothing was saved.');
     else if (document.choice.kind === 'pdf') return this.pdf(document);
     else if (document.choice.kind === 'markdown' || document.choice.kind === 'docx') ({ html, csp } = await this.rich(document));
     else html = await this.render(document);

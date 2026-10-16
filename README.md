@@ -41,7 +41,45 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
+## 2026-10-15 catch-up — PDF controls and download resource bounds
+
+The new source addresses a site opening a loading popup before its PDF: same-origin
+generated blob documents, deferred popup navigation and embedded PDF stream frames.
+It adds **Download PDF / Print PDF** for website PDF components, **Print** for ordinary
+pages, and **Ctrl+P**. PDF printing targets the loaded component's print controller;
+Electron hides the cached-PDF toolbar's print button. Unknown-length previews stop
+beyond 100 MiB, with cancellation deferred out of Chromium's progress callback.
+
+New package: [VOID HORIZON executable](release/pdf-queue-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe).
+Keep its entire folder. Its Windows package gate passes **51/51**; the final complete
+source rerun is pending after a test-only popup readiness correction. It includes the
+cache, queue and PDF fixes. Existing candidates are retained.
+
+Native popup tests now pass **16/16**, including real PDF rendering, original-byte
+saves, private cleanup, a chunked oversized transfer and advancing audible media.
+Print/Ctrl+P dispatch is tested with only the printer action stubbed. The owner's
+site and physical/Windows printing remain manual gates. BUG-076 (saving an embedded
+HTTP PDF whose URL has expired) remains open. See the
+[audit and exact verification](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
+[handoff](HANDOFF.md). The previous `share-2026-10-15` candidate is retained for rollback.
+
+After a build, run the new regression with:
+
+```powershell
+npm run test:pdf-popups
+```
+
 ## Implemented (spike level, verified by automated tests)
+
+2026-10-15 BUG-063 fix (`b8ab811`): filter updates check an existing cache entry's
+regular-file type, 16 MiB limit and incoming byte length before reading it for reuse.
+Oversized/corrupt files are atomically replaced; links are not read for reuse. A
+directory-link replacement can be refused by Windows, leaving current protection
+active. All five cache controls and native panel/update/restart/rollback checks pass,
+including uninterrupted started audio. BUG-070 (`ab4ae0d`) limits unanswered Save As
+choices to eight per window, preserving existing bytes and showing a refusal when
+full; the native Save As suite passes **22/22**. New packages/full-suite results are
+recorded separately below and in [HANDOFF.md](HANDOFF.md).
 
 2026-10-14 overwrite-recovery milestone: **Save failed / Save again…** retains
 downloaded bytes when Windows refuses a selected destination and retries saving
@@ -55,7 +93,7 @@ loop-evidence correction. New candidate: `save-retry-final-2026-10-14`.
 **Reset to default** are implemented, with normal-profile persistence and independent
 private choices. Source **626/626** and fresh Windows package **49/49** PASS, exit 0;
 typecheck/lint/build PASS. BUG-060 history-deletion recovery and BUG-061 manifest bounds
-are fixed in `3ddad57`; BUG-063 cache-reuse bounds remain an open follow-up. The new
+are fixed in `3ddad57`; BUG-063 was left open then (source fix above). The new
 folder-picker answers are automated stubs; its native presentation still needs a manual
 check. [Audit](docs/AUDIT-2026-10-12.md). Runtime and dependency pins are unchanged.
 
@@ -173,7 +211,7 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer, remaining gaps** — PDFs embedded in page frames, and rendering XLSX,
+- **Document viewer, remaining gaps** — native acceptance of the embedded/popup PDF source fix, fetch-once saving of embedded HTTP PDFs (BUG-076), and rendering XLSX,
   PPTX and other office formats (they show "Can't preview this file" with Download).
   Text, PDF, Markdown and DOCX are implemented (see "Document viewer").
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
@@ -235,6 +273,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity; Save As, print and Windows open are stubbed, after a build |
+| `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
@@ -342,8 +381,9 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest verified candidate is under
-`release\save-retry-final-2026-10-14\VOID HORIZON-win32-x64`; earlier packages are preserved.
+The latest previously verified candidate is under
+`release\share-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
+PDF audit source/packages need their own native acceptance; see the audit section above.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -372,6 +412,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Alt+Left / Alt+Right | Back / forward |
 | Ctrl+R / F5 | Reload |
 | Ctrl+J | Open / close Downloads |
+| Ctrl+P / Print | Print current page; PDF tabs target the loaded PDF component's print controller (physical printing remains a manual gate) |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -804,7 +845,11 @@ total size when supplied by the server, completion/cancellation/error state and 
 - Escape, the close button or a click outside closes the panel. Playing media and page
   state continue while it is open. Closing its window cancels active transfers.
 
-Up to eight transfers run at once per window; the last 100 records are retained in
+Up to eight transfers run at once per window. Up to eight initial Save As choices
+can wait unanswered, including transfers whose bytes have already arrived. Further
+downloads show a refusal before staging or opening another dialog; answer an existing
+choice and request the file again. The initial server request can already have occurred.
+Existing files and choices stay intact. The last 100 records are retained in
 memory for that window and forgotten when it closes. Private profiles have separate
 records, but saved files remain on disk. Source labels omit credentials, query strings
 and fragments; Chromium's Windows origin metadata may retain the original download URL.
@@ -889,8 +934,8 @@ and its dialog keeps the file out of Windows' recent documents.
 
 Limits: web and page-generated (`blob:`/`data:`) downloads only,
 no automatic executable opening, no pause/resume or download restoration.
-Idle record pruning targets 100 rows; a very large queue of completed unanswered
-Save As decisions has no separate admission bound yet (open BUG-070).
+Idle record pruning keeps at most 100 rows; unanswered initial Save As decisions
+have a separate eight-choice admission bound per window (BUG-070).
 Failed/cancelled transfers in the default mode can leave a reserved empty or partial file.
 An unavailable default folder reports failure; there is no silent fallback to an unmanaged
 save dialog. The real Windows dialog appearance, cross-drive moves and non-NTFS
@@ -907,8 +952,15 @@ downloading is an option in the toolbar. Part 1 (2026-10-15) covers:
   file is executed.
 - **PDF** (part 2) — opened PDFs show in Chromium's own sandboxed PDF viewer inside a
   document tab, rendered from the cached copy. The viewer's own save button saves that
-  cached copy too (same as **Download**). PDFs embedded in a page's frame are still
-  shown blank (known gap; open the PDF link directly).
+  cached copy too (same as **Download**). The previously verified package still has
+  an embedded-PDF gap. The new source permits a PDF stream only beneath the built-in
+  component and shows **Download PDF / Print PDF** in trusted chrome; native rendering,
+  saves and print dispatch pass. Real Windows/physical printing remains unverified.
+  With several PDFs, those controls address the first component in the tab.
+  Generated blob documents retain their creating origin. Embedded HTTP PDF Save can
+  request the source again, so expiring links remain BUG-076; the cached document path
+  still saves without a second server request. Annotation/edited-copy saving is not
+  supported by the cached original-copy action.
 - **Markdown** (part 3) — `.md`/`.markdown` rendered as a reading page. Raw HTML in the
   file is shown as text; only web links remain (relative links resolve to the file's
   web address) and `javascript:` and other non-web links are dropped. **View source**
@@ -933,7 +985,8 @@ How it works:
   click on the page, or an address you typed / a popup you allowed that itself turns
   into the download. A page that starts a download on its own still uses the normal
   download path. Documents over 100 MB
-  and more than 16 open documents per window profile also use the normal path.
+  and more than 16 open documents per window profile also use the normal path. Unknown-
+  length previews now stop past 100 MiB with an explanation and no automatic retry.
 - **Untrusted page, trusted toolbar.** The document tab has no scripts (strict CSP), no
   app bridge, no Node, and loads nothing remote (until Load images). Markdown and Word
   files are converted off the UI thread with memory and time limits, then cleaned with
@@ -1081,6 +1134,10 @@ shared link leaves the window. Sharing never reloads or pauses a page.
     because of an update. A bundled list newer than a downloaded one wins.
     Current and previous cache manifests must be regular UTF-8 files within 64 KiB;
     oversized or invalid metadata uses the same protected recovery path (BUG-061).
+    During updates, existing hash-named list files are checked with `lstat` before
+    reuse hashing: only regular files within 16 MiB and of the incoming byte length
+    are read. Oversized entries and links skip reuse; atomic replacement failures
+    retain the active rules and report the failed update (BUG-063).
   - To discard downloaded lists, close VOID HORIZON and delete the `filters` folder.
   - Updates are unavailable while Shield is off for the session (failed bundled lists).
 - **Updating the bundled baseline** (maintainer step, for the repository):
@@ -1278,8 +1335,8 @@ That candidate runs Electron 44.7.0. **Update 2026-10-15:** the source now pins
 **Electron 44.7.2** (Chromium 152.0.7977.149, Node 24.21.0;
 [upstream release](https://github.com/electron/electron/releases/tag/v44.7.2) with
 ANGLE/Chromium/PDFium/V8 backports). Full source `npm test` **631/631 PASS**, exit 0, on
-44.7.2. BUG-063 cache-reuse bounds
-and BUG-070 pending-download admission remain open. Native Save again picker/owner
+44.7.2. BUG-063 now has the source fix described above, awaiting native verification;
+BUG-070 pending-download admission remains open. Native Save again picker/owner
 refusal acceptance, cross-volume/non-NTFS behavior and remaining manual gates NOT RUN.
 
 2026-10-13 owner overwrite follow-up: the native replacement prompt is visible, but
@@ -1689,6 +1746,7 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 - [`docs/RELEASE.md`](docs/RELEASE.md): unsigned Windows build, packaged evidence, notices, maintenance and rollback
 - [`docs/RC-CHECKLIST.md`](docs/RC-CHECKLIST.md): release-candidate gates and the owner's manual acceptance checks
 - [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md): full audit results, new defects and prioritized remaining work
+- [`docs/AUDIT-2026-10-15.md`](docs/AUDIT-2026-10-15.md): PDF popup/source audit, new bugs, verification blocks and acceptance work
 
 ## Licensing notes
 
@@ -1705,10 +1763,11 @@ The document viewer (2026-10-15) adds, unmodified from npm: `markdown-it` 15.0.2
 `mammoth` 1.13.0 (BSD-2-Clause) and `dompurify` 3.4.17, used under the Apache-2.0 option
 of its "MPL-2.0 OR Apache-2.0" licence. Their transitive packages and licence texts are
 listed in `THIRD-PARTY-NOTICES.txt` / `DEPENDENCIES.json` beside packaged builds.
-`npm audit` reports a moderate `sprintf-js` advisory (GHSA-hp3w-g68c-fv3c) through
+The prior session's online `npm audit` reported a moderate `sprintf-js` advisory (GHSA-hp3w-g68c-fv3c) through
 `argparse` 1.0.10, which only mammoth's command-line tool loads; VOID HORIZON uses the
 library entry point and never loads it. npm's suggested fix is a downgrade to mammoth
-0.3.29, which is not taken.
+0.3.29, which is not taken. The PDF audit session is configured offline; its zero-advisory
+output is not a fresh audit. An explicit online check is blocked by the network environment.
 Page sharing adds `qrcode-generator` 2.0.4 (MIT, no dependencies). Its npm package carries
 only a header notice, so the full upstream LICENSE is kept in
 `assets\licenses\qrcode-generator-LICENSE.txt` and used for the packaged notices.

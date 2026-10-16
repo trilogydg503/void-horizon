@@ -6,7 +6,43 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Current candidate
+## Latest catch-up build — automated release ledger
+
+`pdf-queue-2026-10-15` has **51/51 packaged checks PASS**, exit 0; all 64 app modules
+and 12 assets match. Cache (`b8ab811`), Save As queue (`ab4ae0d`), PDF popup/control
+and overflow follow-ups are included. Existing folders/manual results are retained.
+
+- [x] Typecheck, lint, build; 224 unit checks in the incoming native catch-up.
+- [x] Native update/media 6/6, Save As queue/placement 22/22, viewer 25/25, PDF popup 16/16.
+- [x] Both packages, complete packaged gate 51/51, byte freshness/fuses/notices.
+- [x] Local Git write/commit capability restored through approved commands.
+- [ ] Final complete source run after BUG-080 fixture readiness/focus correction.
+- [ ] Original owner popup flow, native Save As presentation and actual PDF printer output.
+- [ ] BUG-076 embedded HTTP one-time Save (known open gap).
+
+This is a tested development preview; manual acceptance is still incomplete. The
+older blocked audit build below does not describe current Git/native capabilities.
+
+## Earlier source follow-up — not accepted
+
+The 2026-10-15 **`pdf-audit-v2-2026-10-15`** package is an **unverified review build**
+from the dirty tree, including PDF changes and the independent BUG-063 cache fix.
+Build and static package checks pass; native launch gates are blocked by this session's
+sandbox/ACL/spawn restrictions. It does not supersede the previously verified
+`share-2026-10-15` candidate. No owner/manual result below applies to this new package.
+
+- [x] Typecheck/lint/build and targeted units 30/30.
+- [x] Static package byte freshness (64 modules + 12 assets), fuses and notices.
+- [ ] Full source/native gate: broad units 223 PASS, TLS fixture blocked; native suites blocked.
+- [ ] Popup HTTP/blob top/blob frame/direct blob rendering; native downloads/private/audio.
+- [ ] Original owner statement flow, Download/Save As and real Windows/physical printing.
+- [ ] Resolve BUG-076 before claiming fetch-once saving for embedded expiring HTTP PDFs.
+- [ ] Local implementation/docs commits: `.git` writes currently denied.
+
+See [audit](AUDIT-2026-10-15.md), [release](RELEASE.md) and [handoff](../HANDOFF.md).
+Historical candidate records and manual results follow.
+
+## Previous candidate records
 
 **2026-10-14 candidate update:** `save-retry-final-2026-10-14`, product `66d7b34`,
 harness `6994c7d`/`be16a41`. Selected-destination refusal now retains bytes and shows

@@ -14,6 +14,8 @@ import type { AddressInfo } from 'node:net';
 import { app, dialog, shell as electronShell, type WebContents } from 'electron';
 import { listenLoopback } from '../fixtures/loopback';
 import { BrowserShell } from '../../src/main/browser-shell';
+import { BookmarkStore } from '../../src/main/bookmarks';
+import { HistoryStore } from '../../src/main/history';
 import { applyAppHardening } from '../../src/main/hardening';
 import { disableNativeOcclusionForTests } from '../harness';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
@@ -97,10 +99,12 @@ async function run(): Promise<void> {
   });
   await listenLoopback(server);
   const origin = `http://site.localhost:${(server.address() as AddressInfo).port}`;
-  const status: ShieldStatus = { state: 'active', lists: [{ title: 'Viewer fixtures', version: 'test' }], detail: '' };
+  const status: ShieldStatus = { state: 'active', lists: [{ title: 'EasyList', version: 'test' }, { title: 'EasyPrivacy', version: 'test' }], detail: '' };
   const shield = HorizonShield.fromLists([{ name: 'Viewer fixtures', text: '||ads.localhost^' }]);
   const profile = createNormalProfile(shield, 'persist:viewer-fixture');
-  const browser = new BrowserShell(ROOT, profile, status);
+  fs.mkdirSync(path.join(temporary, 'library'));
+  const library = { bookmarks: BookmarkStore.open(path.join(temporary, 'library')), history: HistoryStore.open(path.join(temporary, 'library')) };
+  const browser = new BrowserShell(ROOT, profile, status, undefined, undefined, library);
   const ui = browser.ui.webContents;
   const command = (value: BrowserCommand): Promise<BrowserState> => evaluate(ui, `window.horizon.command(${JSON.stringify(value)})`);
   const viewerTab = (name: string): { tab: Tab; state: TabState } | undefined => {
@@ -113,6 +117,45 @@ async function run(): Promise<void> {
     const { tab } = viewerTab(name)!;
     await wait(() => !tab.contents.isLoading() && tab.contents.getURL().startsWith('horizon-viewer://document/'));
     return tab;
+  };
+  /**
+   * BUG-081: status-row buttons once wrapped under the page view. Every visible button must lie in
+   * the row; buttons outside the document group lie in the window; the group lies in the window and
+   * shows Print unscrolled; any group button can be scrolled into the group's box; at `fitsFrom`
+   * and wider nothing needs scrolling, and narrower the mouse wheel scrolls the group.
+   */
+  const toolbarFits = async (label: string, widths: number[], fitsFrom: number): Promise<void> => {
+    for (const width of widths) {
+      browser.window.setContentSize(width, width === 640 ? 400 : 800);
+      await delay(250);
+      const layout = await evaluate<{ problems: string[]; scrolls: boolean; box: { x: number; y: number } }>(ui, `(() => {
+        const row = document.querySelector('.status').getBoundingClientRect();
+        const tools = document.getElementById('viewer-tools'); const box = tools.getBoundingClientRect();
+        const inside = (r, left, right) => r.top >= row.top - 0.5 && r.bottom <= row.bottom + 0.5 && r.left >= left - 0.5 && r.right <= right + 0.5;
+        const problems = [];
+        if (!inside(box, 0, innerWidth)) problems.push('viewer-tools ' + JSON.stringify(box));
+        tools.scrollLeft = 0;
+        if (!inside(document.getElementById('viewer-print').getBoundingClientRect(), box.left, box.right)) problems.push('Print needs scrolling');
+        for (const button of document.querySelectorAll('.status button')) {
+          if (!button.getClientRects().length) continue;
+          if (tools.contains(button)) button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          const r = button.getBoundingClientRect();
+          if (!(tools.contains(button) ? inside(r, box.left, box.right) : inside(r, 0, innerWidth))) problems.push(button.id + ' ' + JSON.stringify(r));
+        }
+        tools.scrollLeft = 0;
+        return { problems, scrolls: tools.scrollWidth > tools.clientWidth + 1, box: { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) } };
+      })()`);
+      assert.deepEqual(layout.problems, [], `${label} toolbar at ${width}px`);
+      if (width >= fitsFrom) assert.equal(layout.scrolls, false, `${label} toolbar fits unscrolled at ${width}px`);
+      else {
+        assert.equal(layout.scrolls, true, `${label} toolbar scrolls at ${width}px`);
+        ui.sendInputEvent({ type: 'mouseWheel', x: layout.box.x, y: layout.box.y, deltaX: 0, deltaY: -120, canScroll: true });
+        await wait(async () => await evaluate<number>(ui, "document.getElementById('viewer-tools').scrollLeft") > 0);
+        await evaluate(ui, "document.getElementById('viewer-tools').scrollLeft = 0");
+      }
+    }
+    browser.window.setContentSize(1280, 800);
+    await delay(250);
   };
   const click = (contents: WebContents, y: number): void => {
     contents.sendInputEvent({ type: 'mouseDown', x: 30, y, button: 'left', clickCount: 1 });
@@ -327,6 +370,15 @@ async function run(): Promise<void> {
     assert.equal(count('GET /doc.pdf'), 1);
     pass("the PDF viewer's own Save keeps the cached bytes and ZoneId=3 with no new request or download row");
 
+    stage = 'document toolbar geometry';
+    await wait(async () => await evaluate<string>(ui, `document.querySelector('.tab[data-id="${pdf.id}"] button').textContent`) === 'doc.pdf');
+    assert.equal(browser.state().tabs.find((item) => item.id === pdf.id)?.title, 'doc.pdf');
+    await command({ action: 'viewer-download', id: pdf.id });
+    assert.match(browser.state().message, /^Saved a copy to .*doc \(1\)\.pdf\.$/);
+    await toolbarFits('PDF', [1280, 1100, 1000, 900, 801, 800, 700, 640], 640);
+    if (await captureArtifact(ui, path.join(ROOT, 'test-results/viewer-pdf-toolbar.png'))) console.log('PDF document toolbar captured for visual inspection');
+    pass('BUG-081/082: PDF tab shows its file name; Download, Open in app and Print stay on the status row at every width');
+
     const viewers = browser.state().tabs.filter((item) => item.viewer).length;
     await command({ action: 'new-tab' });
     await command({ action: 'navigate', input: `${origin}/framed` });
@@ -367,6 +419,7 @@ async function run(): Promise<void> {
     await wait(async () => evaluate<boolean>(ui, "!document.getElementById('viewer-images').hidden"));
     assert.equal(await evaluate(ui, "document.getElementById('viewer-images').textContent"), 'Load images (2)');
     assert.equal(await evaluate(ui, "document.getElementById('viewer-source').hidden"), false);
+    await toolbarFits('Markdown', [1280, 1100, 1000, 900, 801, 800, 700, 640], 800);
     pass('Markdown renders raw HTML as text, keeps only web links (resolved to the source) and holds images back');
 
     await command({ action: 'viewer-images', id: readme.id });

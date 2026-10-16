@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-081**
+**Next free ID: BUG-083**
 
 ## Open bug summary
 
@@ -16,6 +16,34 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
+| BUG-081 | Medium | Fixed — awaiting verification | Document toolbar buttons wrap and Print is hidden under the page |
+| BUG-082 | Low | Fixed — awaiting verification | Viewer PDF tab is titled with the internal cache token |
+
+## BUG-082 — Viewer PDF tab is titled with the internal cache token
+
+- **Severity/status:** Low; Fixed — awaiting verification (owner check of a real viewer PDF tab title).
+- **Discovered:** 2026-10-15, owner screenshot (same one as BUG-081): the active PDF tab reads `a01a89ae561…` while the address is `…/pdf-sample_0.pdf`.
+- **Environment/build:** Windows 11, Electron 44.7.2; owner build from the `pdf-original-save-2026-10-15` line (exact build not established from the screenshot).
+- **Reproduction:** Open a PDF without a document title in the document viewer (e.g. click a `.pdf` link); read the tab label.
+- **Expected/actual:** The tab shows the file name. It shows the 48-hex viewer token instead.
+- **Evidence:** Owner screenshot; native red run `test-results/bug081-red.log` (the tab label never becomes `doc.pdf`).
+- **Affected files/root cause:** `src/main/browser-shell.ts`. Viewer PDFs are served at `horizon-viewer://document/<token>`; PDFium titles an untitled PDF after the URL's last path segment, which is that token. The token is an unguessable capability string, not private browsing data; history ignores viewer URLs, so nothing persisted it.
+- **Fix:** Tab state uses the document's name when a viewer tab's title is empty, the URL or the token. A real PDF metadata title is kept. No URL format or privilege change.
+- **Verification:** `npm run test:viewer` asserts the tab state and the trusted tab label read `doc.pdf` (26/26 PASS, `test-results/bug081-viewer.log`). Full-suite result is recorded in HANDOFF.
+- **Fixing commit(s):** recorded in HANDOFF after the implementation commit.
+
+## BUG-081 — Document toolbar buttons wrap and Print is hidden under the page
+
+- **Severity/status:** Medium; Fixed — awaiting verification (owner check on the next build).
+- **Discovered:** 2026-10-15, owner screenshot: in a viewer PDF tab, **Download** floats above **Open in app** and **Print** is cut off under the page; only its tooltip "Print the first PDF in this tab" is visible.
+- **Environment/build:** Windows 11 at a display-scaled ~1333 CSS-px-wide window with a long "Saved a copy to …" message; owner build from the `pdf-original-save-2026-10-15` line.
+- **Reproduction:** Open a PDF or Markdown document, click Download so the long status message appears, at a normal or narrow window width.
+- **Expected/actual:** All document actions stay on the 30 px status row. Actually, the `#viewer-tools` group shrank as a flex item, its inline buttons wrapped into a column, and the column overflowed the 132 px header into the area covered by the page view.
+- **Evidence:** Owner screenshot. Native red run `test-results/bug081-red-geometry.log`: at 1280 px the group is 87 px tall (y 62→150, past the 132 px header).
+- **Affected files/root cause:** `src/ui/browser.css`, `src/ui/index.html`, `src/ui/browser.ts`. The group had no flex/no-wrap rules, and its content width pushed against the text labels (`#security` could not shrink at all).
+- **Fix:** The group is a no-wrap flex row, and it is the row's only content-width item that can shrink: the security, URL and message text labels share leftover space with ellipsis. Primary actions come first (Download, Open in app, Print, then View source / Load images). Rows with document actions drop the Shield list detail at ≤1100 px (state kept; BUG-045 pattern) and tighten spacing at ≤900 px. If the group still cannot fit (Markdown at ≤~780 px), it scrolls sideways with a hidden scrollbar, and the mouse wheel scrolls it. Tab focus scrolls a button into view, and focus rings stay visible. No privilege, IPC or command change.
+- **Verification:** New native geometry check in `npm run test:viewer`, using the owner's toolbar (two list names, Bookmarks/History) at 1280/1100/1000/900/801/800/700/640 px for a PDF and a Markdown document. Every visible button lies in the status row; Print is visible unscrolled; every group button can be scrolled into view. PDF never needs scrolling, and Markdown needs none at ≥800 px. Below 800 px, Markdown scrolls and a real mouse-wheel event moves the group. 26/26 PASS, `test-results/bug081-viewer.log`; capture `test-results/viewer-pdf-toolbar.png` visually inspected. Full-suite result is recorded in HANDOFF. Owner manual check: NOT RUN.
+- **Fixing commit(s):** recorded in HANDOFF after the implementation commit.
 
 ## BUG-080 — PDF popup fixture can send its click before the intended document is ready
 

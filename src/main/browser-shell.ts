@@ -168,7 +168,7 @@ export class BrowserShell {
         const url = tab.restore?.url ?? tab.contents.getURL();
         const site = tab.restorePending ? null : siteOf(url) ?? null;
         return {
-          id: tab.id, title: tab.restore?.title ?? tab.contents.getTitle().slice(0, 512), url,
+          id: tab.id, title: tab.restore?.title ?? this.tabTitle(tab), url,
           loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab), viewer: this.viewerState(tab), hasPdf: pdfFrame(tab.contents) !== undefined,
           canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
@@ -447,6 +447,15 @@ export class BrowserShell {
     if (!document || tab.contents.isDestroyed()) return undefined;
     const url = tab.contents.getURL();
     return viewerToken(url) === document.token || url === '' || url === 'about:blank' ? document : undefined;
+  }
+
+  /** PDFium titles an untitled PDF after the URL's last segment, which for a viewer tab is the cache token. */
+  private tabTitle(tab: Tab): string {
+    const title = tab.contents.getTitle().slice(0, 512);
+    const url = tab.contents.getURL();
+    const token = viewerToken(url);
+    const document = token === undefined ? undefined : this.viewerDocument(tab);
+    return document && (title === '' || title === url || title === token) ? document.name : title;
   }
 
   private viewerState(tab: Tab): ViewerTabState | null {

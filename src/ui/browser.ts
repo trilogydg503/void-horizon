@@ -297,6 +297,12 @@ for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-
   const id = current?.activeId;
   if (typeof id === 'number') void command({ action, id });
 });
+// A document action group too wide for the window scrolls sideways; the mouse wheel scrolls it (BUG-081).
+element('viewer-tools').addEventListener('wheel', (event) => {
+  const tools = element('viewer-tools');
+  if (event.deltaY === 0 || tools.scrollWidth <= tools.clientWidth) return;
+  tools.scrollLeft += event.deltaY; event.preventDefault();
+}, { passive: false });
 element('download-folder-change').addEventListener('click', () => { void command({ action: 'download-folder-choose' }); });
 element('download-folder-reset').addEventListener('click', () => { void command({ action: 'download-folder-reset' }); });
 element('inspector-toggle').addEventListener('click', () => { void command({ action: 'inspector-open', open: !current?.inspector.open }); });

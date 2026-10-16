@@ -281,7 +281,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
-| `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity; Save As, print and Windows open are stubbed, after a build |
+| `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity, plus document-toolbar geometry at 640–1280 px and PDF tab names (BUG-081/082); Save As, print and Windows open are stubbed, after a build |
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
@@ -1008,6 +1008,13 @@ How it works:
   DOMPurify in a separate hidden page that cannot connect anywhere. The toolbar's **Download** (follows
   **Ask where to save each file**), **Open in app** and **Print** belong to the browser.
   The address field shows the document's source; the URL strip says "Local copy of …".
+  A PDF tab is labelled with the file name (e.g. `report.pdf`), never the viewer's
+  internal cache ID (BUG-082).
+- **Toolbar layout.** Download, Open in app and Print come first and always stay on the
+  status row, beside Find / Zoom (BUG-081). Narrower windows drop the Shield list
+  names (the On/Off state stays; hover for the full text) and tighten spacing. At the
+  narrowest sizes, a Markdown document's extra **View source / Load images** buttons
+  slide sideways: use the mouse wheel over the buttons, or Tab to them.
 - **Download / Open in app** copy the cached file into your download folder (or the
   Save As choice) and keep Windows' downloaded-from-the-internet marking (Zone 3).
   Check a saved copy with:

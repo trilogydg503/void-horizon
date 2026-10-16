@@ -16,7 +16,8 @@ export type BrowserCommand =
   | { action: 'search-provider'; provider: SearchProvider }
   | { action: 'shield-site'; id: number; enabled: boolean }
   | { action: 'shield-mode'; mode: ShieldMode }
-  | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
+  | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel' | 'share-panel'; open: boolean }
+  | { action: 'share-copy'; id: number; variant: 'link' | 'clean' | 'title' | 'email' }
   | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
@@ -131,6 +132,19 @@ export interface BookmarkImportState {
   sample: Array<{ url: string; title: string }>;
 }
 export interface FullscreenState { window: boolean; pageId: number | null; origin: string }
+/** Share panel: what the active tab would share. Filled only while the panel is open. */
+export interface ShareState {
+  open: boolean;
+  /** False when the active tab has no web address (new tab, about:blank, page-generated file). */
+  available: boolean;
+  title: string; url: string;
+  /** The same page without tracking parts; null when nothing would change. */
+  cleanUrl: string | null;
+  /** Locally generated QR code: an SVG path of dark modules in a `size` × `size` square. */
+  qr: { size: number; path: string } | null;
+  privateWindow: boolean;
+  notice: string;
+}
 export interface BrowserState {
   permissions: PermissionsState;
   profile: 'normal' | 'private';
@@ -141,6 +155,7 @@ export interface BrowserState {
   fullscreen: FullscreenState;
   bookmarkImport: BookmarkImportState | null;
   pageTools: PageToolsState; pageToolsPanelOpen: boolean;
+  share: ShareState;
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
@@ -241,7 +256,12 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,query' && typeof record['query'] === 'string' && record['query'].length <= 200)
         return { action: 'history-search', query: record['query'] };
       break;
-    case 'shield-panel': case 'downloads-panel': case 'bookmarks-panel': case 'history-panel': case 'page-tools-panel':
+    case 'share-copy':
+      if (keys === 'action,id,variant' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0
+        && (record['variant'] === 'link' || record['variant'] === 'clean' || record['variant'] === 'title' || record['variant'] === 'email'))
+        return { action: 'share-copy', id: record['id'] as number, variant: record['variant'] };
+      break;
+    case 'shield-panel': case 'downloads-panel': case 'bookmarks-panel': case 'history-panel': case 'page-tools-panel': case 'share-panel':
       if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: record['action'], open: record['open'] };
       break;
     case 'search-provider':

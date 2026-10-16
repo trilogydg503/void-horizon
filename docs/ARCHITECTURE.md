@@ -4,6 +4,32 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Page sharing (Claude Code, 2026-10-15)
+
+Owner scope: share the current page's link (Amazon products, YouTube videos). Electron 44's
+`ShareMenu` is macOS-only, so this is a trusted-UI panel.
+
+- `page-share.ts` (pure): `shareableUrl` (http(s), no credentials, ≤8192), `shareTitle`
+  (control/format characters removed, 200 chars), `cleanShareUrl` (Amazon `/dp|/gp/product/
+  <ASIN>` → `/dp/<ASIN>` on an explicit list of Amazon domains; YouTube keeps `v,t,list,index`,
+  youtu.be keeps `t`; elsewhere `utm_*` + a reviewed click-ID list), `mailtoLink`
+  (`mailto:?subject=…&body=…`, both `encodeURIComponent`), `qrPath` (qrcode-generator 2.0.4,
+  level M, byte mode, SVG path with a 4-module quiet zone; undefined when too long).
+- `BrowserShell`: panel kind `share`; `ShareState` computed only while open (QR cached per
+  URL). The address is always recomputed in main from the active tab (document tabs → web
+  source, unloaded saved tabs → saved URL). `share-copy` requires the active owned tab and the
+  open panel; variants `link|clean|title|email`; no address field is accepted from the UI.
+  Clipboard: `clipboard.writeText` (Promise-based in Electron 44) in main only.
+- `shell.openExternal` stays lint-banned. One reviewed exception with an inline disable:
+  `openExternal(mailtoLink(target.title, target.url))`, pinned by `hook-ownership.test.ts`
+  as the only call in `src/`.
+- UI: Share button beside the star (the status row is at its minimum-width budget); QR drawn
+  with `createElementNS` rect/path, all text via `textContent`.
+
+Evidence: unit `page-share.test.ts`; `npm run test:share` 6/6 with the clipboard and mail
+handler replaced before any window exists (the suite aborts if the stub is not installed).
+Manual NOT RUN: real clipboard paste, real mail client, scanning the QR with a phone.
+
 ## Document viewer parts 3–4: Markdown and DOCX (Claude Code, 2026-10-15)
 
 New pinned dependencies (registry-checked 2026-10-15): `markdown-it` 15.0.2 (MIT, ships its

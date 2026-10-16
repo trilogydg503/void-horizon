@@ -37,6 +37,8 @@ const notices = ['VOID HORIZON third-party software notices', '',
 const inventory = [];
 // Reviewed 2026-10-15: these npm packages publish their licence only as a README "License" section.
 const README_LICENSES = new Set(['isarray@1.0.0']);
+// Reviewed 2026-10-15: npm package has only a header notice; full upstream LICENSE kept in assets.
+const SUPPLEMENTAL_LICENSES = new Map([['qrcode-generator@2.0.4', 'assets/licenses/qrcode-generator-LICENSE.txt']]);
 async function readmeLicense(modulePath) {
   const readme = await fs.readFile(path.join(modulePath, 'README.md'), 'utf8');
   const start = readme.search(/^##\s+License\s*$/im);
@@ -101,7 +103,9 @@ try {
     const meta = JSON.parse(await fs.readFile(path.join(modulePath, 'package.json'), 'utf8'));
     if (meta.version !== record.version) throw new Error(`Installed/locked version mismatch: ${relative}`);
     const licenses = (await fs.readdir(modulePath)).filter((name) => /^(license|licence|copying|notice)([-_.]|$)/i.test(name));
-    const readmeText = !licenses.length && README_LICENSES.has(`${meta.name}@${meta.version}`) ? await readmeLicense(modulePath) : undefined;
+    const supplemental = SUPPLEMENTAL_LICENSES.get(`${meta.name}@${meta.version}`);
+    const readmeText = licenses.length ? undefined : supplemental ? await fs.readFile(path.join(root, supplemental), 'utf8')
+      : README_LICENSES.has(`${meta.name}@${meta.version}`) ? await readmeLicense(modulePath) : undefined;
     if (!licenses.length && readmeText === undefined) throw new Error(`Missing license text: ${meta.name}`);
     const source = meta.license === 'MPL-2.0' ? mplSources.sources.find((item) => item.name === meta.name && item.version === meta.version) : undefined;
     if (meta.license === 'MPL-2.0' && (!source || !/^[0-9a-f]{40}$/.test(source.gitHead) || !source.preferredSource.startsWith('https://github.com/'))) {
@@ -112,7 +116,7 @@ try {
     notices.push(`${meta.name} ${meta.version} (${meta.license})`, `Source archive: ${record.resolved}`);
     if (source) notices.push(`Preferred source code: ${source.preferredSource}`);
     for (const file of licenses) notices.push(`--- ${file} ---`, await fs.readFile(path.join(modulePath, file), 'utf8'));
-    if (readmeText !== undefined) notices.push('--- README.md (License section) ---', readmeText);
+    if (readmeText !== undefined) notices.push(supplemental ? `--- ${supplemental} (upstream LICENSE) ---` : '--- README.md (License section) ---', readmeText);
     notices.push('');
     inventory.push({ name: meta.name, version: meta.version, license: meta.license, source: record.resolved, integrity: record.integrity,
       ...(source ? { preferredSource: source.preferredSource, gitHead: source.gitHead } : {}) });

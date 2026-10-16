@@ -102,7 +102,8 @@ function render(state: BrowserState): void {
   renderDownloads(state);
   renderLibrary(state);
   renderPageTools(state);
-  const panel = state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : undefined;
+  renderShare(state);
+  const panel = state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : state.share.open ? 'share' : undefined;
   const initial = panel === 'shield' ? 'shield-close' : panel === 'history' ? 'history-search' : panel === 'page-tools' && state.pageTools.available ? 'page-find' : panel ? `${panel}-close` : undefined;
   panelFocus.update(panel, initial, before, tabChanged || state.fullscreen.pageId !== null);
   if (!panel && before.inTabs && before.element && !before.element.isConnected) strip.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]')?.focus();
@@ -242,7 +243,7 @@ address.addEventListener('input', () => { editing = true; if (current?.activeId)
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   if (current?.pageToolsPanelOpen) { event.preventDefault(); void command({ action: 'page-tools-panel', open: false }); return; }
-  if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
+  if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen || current?.share.open) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
   if (event.target === address && id && (editing || drafts.has(id))) {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
@@ -471,6 +472,44 @@ element('history-search').addEventListener('input', (event) => {
 element('history-clear').addEventListener('click', () => { confirmingClear = true; if (current) render(current); element('history-clear-confirm').focus(); });
 element('history-clear-cancel').addEventListener('click', () => { confirmingClear = false; if (current) render(current); });
 element('history-clear-confirm').addEventListener('click', () => { confirmingClear = false; void command({ action: 'history-clear' }); });
+
+let shareTab: number | null = null;
+function renderShare(state: BrowserState): void {
+  const share = state.share;
+  element('share-panel').hidden = !share.open;
+  element('share').setAttribute('aria-expanded', String(share.open));
+  element<HTMLButtonElement>('share').disabled = !state.tabs.some((tab) => tab.id === state.activeId);
+  if (!share.open) { shareTab = null; return; }
+  const changed = shareTab !== state.activeId; shareTab = state.activeId;
+  element('share-page-title').textContent = share.available ? share.title || 'Untitled page' : 'Nothing to share';
+  element('share-url').textContent = share.available ? share.url : 'This tab has no web address. Open a website to share its link.';
+  element('share-clean').hidden = !share.cleanUrl;
+  element('share-clean-url').textContent = share.cleanUrl ?? '';
+  element('share-clean-url').hidden = !share.cleanUrl;
+  for (const id of ['share-copy', 'share-copy-title', 'share-email']) element<HTMLButtonElement>(id).disabled = !share.available;
+  element('share-private').hidden = !share.privateWindow;
+  element('share-notice').textContent = share.notice;
+  const svg = element('share-qr');
+  if (changed || svg.dataset['path'] !== (share.qr?.path ?? '')) {
+    svg.replaceChildren();
+    svg.dataset['path'] = share.qr?.path ?? '';
+    if (share.qr) {
+      svg.setAttribute('viewBox', `0 0 ${share.qr.size} ${share.qr.size}`);
+      const ns = 'http://www.w3.org/2000/svg';
+      const background = document.createElementNS(ns, 'rect');
+      background.setAttribute('width', String(share.qr.size)); background.setAttribute('height', String(share.qr.size)); background.setAttribute('fill', '#ffffff');
+      const modules = document.createElementNS(ns, 'path');
+      modules.setAttribute('d', share.qr.path); modules.setAttribute('fill', '#000000');
+      svg.append(background, modules);
+    }
+  }
+  svg.toggleAttribute('hidden', !share.qr);
+  element('share-qr-note').textContent = !share.available ? '' : share.qr ? 'Scan with a phone camera to open this page.' : 'This link is too long for a QR code.';
+}
+element('share').addEventListener('click', () => { void command({ action: 'share-panel', open: !current?.share.open }); });
+element('share-close').addEventListener('click', () => { void command({ action: 'share-panel', open: false }); });
+for (const [button, variant] of [['share-copy', 'link'], ['share-clean', 'clean'], ['share-copy-title', 'title'], ['share-email', 'email']] as const)
+  element(button).addEventListener('click', () => { const id = current?.activeId; if (typeof id === 'number') void command({ action: 'share-copy', id, variant }); });
 
 let findTab: number | null = null;
 function renderPageTools(state: BrowserState): void {

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { BaseWindow, WebContentsView, dialog, session, shell, type DownloadItem, type Input, type WebContents } from 'electron';
-import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShieldStatus, type ViewerTabState } from '../shared/browser';
+import { BaseWindow, WebContentsView, clipboard, dialog, session, shell, type DownloadItem, type Input, type WebContents } from 'electron';
+import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShareState, type ShieldStatus, type ViewerTabState } from '../shared/browser';
+import { cleanShareUrl, mailtoLink, qrPath, shareableUrl, shareTitle } from './page-share';
 import { resolveAddress } from './address';
 import { PageTools } from './page-tools';
 import { BookmarkImporter } from './bookmark-import';
@@ -26,7 +27,7 @@ import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
 
 const DEFAULT_MESSAGE = 'Development preview';
-type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools';
+type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share';
 /** Normal-profile bookmarks and history; private windows never receive them. */
 export interface Library { readonly bookmarks: BookmarkStore; readonly history: HistoryStore }
 
@@ -59,6 +60,8 @@ export class BrowserShell {
   /** This window's tabs showing a document view → viewer token. */
   private readonly viewerTabs = new Map<number, string>();
   private viewerSaving = false;
+  private shareNotice = '';
+  private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
     private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule } = {}) {
@@ -157,6 +160,7 @@ export class BrowserShell {
       fullscreen: this.tabs.fullscreen.state(),
       bookmarkImport: this.bookmarkImporter?.state() ?? null,
       pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
+      share: this.shareState(panel),
       tabs: this.tabs.all.map((tab) => {
         const url = tab.restore?.url ?? tab.contents.getURL();
         const site = tab.restorePending ? null : siteOf(url) ?? null;
@@ -292,6 +296,8 @@ export class BrowserShell {
         if (!this.inspector.state().open) throw new Error('Request inspector is closed');
         this.inspector.clear(); break;
       case 'shield-panel': this.setPanel(command.open); break;
+      case 'share-panel': this.shareNotice = ''; this.setPanel(command.open, 'share'); break;
+      case 'share-copy': await this.share(command.id, command.variant); break;
       case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
       case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;
       case 'history-panel': this.setPanel(command.open, 'history'); break;
@@ -462,6 +468,46 @@ export class BrowserShell {
     } catch (error: unknown) {
       if (this.tabs.has(tab.id)) this.messages.set(tab.id, `${error instanceof Error ? error.message : 'Save failed.'} The document stays open; nothing else changed.`);
     } finally { this.viewerSaving = false; }
+  }
+
+  /** What the tab shares: its web address (or a document's web source, or a saved tab's URL). */
+  private shareTarget(tab: Tab | undefined): { url: string; title: string } | undefined {
+    if (!tab || tab.contents.isDestroyed()) return undefined;
+    const document = this.viewerDocument(tab);
+    const url = shareableUrl(document ? document.sourceUrl : tab.restore?.url ?? tab.contents.getURL());
+    return url ? { url, title: shareTitle(document?.name ?? tab.restore?.title ?? tab.contents.getTitle()) } : undefined;
+  }
+
+  private shareState(panel: PanelKind | undefined): ShareState {
+    const target = panel === 'share' ? this.shareTarget(this.tabs.active) : undefined;
+    if (target && this.shareQr?.url !== target.url) this.shareQr = { url: target.url, qr: qrPath(target.url) ?? null };
+    return {
+      open: panel === 'share', available: target !== undefined, title: target?.title ?? '', url: target?.url ?? '',
+      cleanUrl: target ? cleanShareUrl(target.url) ?? null : null, qr: target ? this.shareQr?.qr ?? null : null,
+      privateWindow: this.profile.kind === 'private', notice: panel === 'share' ? this.shareNotice : '',
+    };
+  }
+
+  /** Explicit Copy / Email from the trusted panel; the address is recomputed here, never taken from the UI. */
+  private async share(id: number, variant: 'link' | 'clean' | 'title' | 'email'): Promise<void> {
+    const tab = this.tabs.all.find((item) => item.id === id);
+    if (!tab) throw new Error('Tab does not belong to this window');
+    if (tab !== this.tabs.active || this.openPanel() !== 'share') throw new Error('Open Share for the active tab first');
+    const target = this.shareTarget(tab);
+    if (!target) throw new Error('This tab has no web address to share');
+    if (variant === 'email') {
+      // The single reviewed exception (pinned by hook-ownership.test.ts): a trusted-UI click, and
+      // mailtoLink only ever yields `mailto:` with an encoded title and an http(s) address.
+      // eslint-disable-next-line no-restricted-properties
+      await shell.openExternal(mailtoLink(target.title, target.url));
+      this.shareNotice = 'Opened your email app with the link. Nothing was sent by VOID HORIZON.';
+      return;
+    }
+    const clean = variant === 'clean' ? cleanShareUrl(target.url) : undefined;
+    if (variant === 'clean' && !clean) throw new Error('This link has no tracking parts to remove');
+    const text = variant === 'title' ? `${target.title ? `${target.title}\n` : ''}${target.url}` : clean ?? target.url;
+    await clipboard.writeText(text);
+    this.shareNotice = variant === 'clean' ? 'Clean link copied.' : variant === 'title' ? 'Title and link copied.' : 'Link copied.';
   }
 
   private layoutUi(): void {

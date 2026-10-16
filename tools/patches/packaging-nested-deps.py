@@ -7,11 +7,15 @@ copied inside its parent without a notice. Now each dependency resolves from its
 folder upward; one nesting level is accepted, its license is noticed and inventoried, and it
 ships inside its (packaged) parent's folder.
 """
-from patchlib import apply
+from patchlib import ROOT, apply
+
+PACKAGER = (ROOT / 'scripts/package-windows.mjs').read_text(encoding='utf-8')
 
 # Licence files: accept LICENSE-MIT.txt style names (punycode.js 2.3.1). isarray 1.0.0 ships its
 # MIT text only as a README "License" section: an explicit, reviewed allowlist, never a fallback.
-apply('packaging licence texts', [
+if 'SUPPLEMENTAL_LICENSES' in PACKAGER and 'README_LICENSES' in PACKAGER:
+    print('packaging licence texts: 0 changes, present and extended by packaging-supplemental-licence.py')
+else: apply('packaging licence texts', [
     ('scripts/package-windows.mjs',
      "const inventory = [];\n",
      "const inventory = [];\n"

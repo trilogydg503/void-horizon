@@ -1,7 +1,8 @@
 # Planned slice — Site sharing
 
-Status: **Planned, not implemented** (requested by the owner on 2026-10-15 for an
-upcoming slice). Nothing here is verified capability.
+Status: **First slice implemented 2026-10-15** (Share panel: copy link, clean link, title
+and link, email link, local QR; see `docs/ARCHITECTURE.md`). Still planned: Windows share
+sheet (native interop), YouTube current-time option, a keyboard shortcut.
 
 Confirmed scope (owner, 2026-10-15): **site page sharing** — share the page you are
 on, e.g. an Amazon product link or a YouTube video. A trusted-UI **Share** control

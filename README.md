@@ -35,6 +35,7 @@ tracker blocking (**Horizon Shield**).
 > **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
 > location, notifications and clipboard reads for an exact origin on the current page.
 > Normal choices are saved; private choices disappear with their window.
+> **⤴ Share** copies the page link (optionally without tracking parts), emails it, or shows a local QR code.
 > **Document viewer:** PDF, Word (.docx), Markdown and text/JSON/CSV/XML/log files open
 > in a tab from a single download, with Download / Open in app / Print in the toolbar.
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
@@ -176,9 +177,9 @@ Next feature slices (owner-requested 2026-10-15):
   PPTX and other office formats (they show "Can't preview this file" with Download).
   Text, PDF, Markdown and DOCX are implemented (see "Document viewer").
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
-- **Site sharing** — a trusted Share panel (copy link, local QR code, email link);
-  the Windows share sheet is not available through Electron.
-  Plan: [`docs/PLAN-SITE-SHARING.md`](docs/PLAN-SITE-SHARING.md).
+- **Page sharing, later options** — the Windows 11 share sheet (not available through
+  Electron; needs reviewed native interop) and sharing a YouTube video at its current
+  time. The Share panel itself is implemented (see "Sharing a page").
 
 
 ## Windows prerequisites
@@ -234,6 +235,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity; Save As, print and Windows open are stubbed, after a build |
+| `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
@@ -950,6 +952,27 @@ How it works:
   click it, never automatically.
 - **Audio is King:** opening, saving, closing and private disposal never touch playback
   in other tabs (covered by `npm run test:viewer`).
+
+## Sharing a page
+
+**⤴ Share** (beside the bookmark star) opens a panel for the active tab — for example an
+Amazon product or a YouTube video:
+
+- **Copy link** — the tab's actual address (a document tab shares its web source; a
+  saved, unloaded tab shares its saved address). New tabs and local pages have nothing
+  to share.
+- **Copy clean link** — shown only when it would change something, with the exact result
+  displayed first. Amazon product pages become `https://www.amazon.…/dp/<ASIN>`; YouTube
+  links keep only the video, time and playlist (`si`, `pp`, `feature` removed); elsewhere
+  `utm_*` and a reviewed list of click IDs (`fbclid`, `gclid`, `msclkid`, …) are removed.
+  It is not a privacy guarantee; the page itself is unchanged.
+- **Copy title and link** — the page title as plain text, then the link.
+- **Email link** — opens your default email app with the link; nothing is sent by VOID
+  HORIZON.
+- **QR code** — generated on this PC (no online service) to open the page on a phone.
+
+Copying writes to the Windows clipboard only when you click. Private windows say that a
+shared link leaves the window. Sharing never reloads or pauses a page.
 
 ## Horizon Shield (current state)
 
@@ -1686,6 +1709,9 @@ listed in `THIRD-PARTY-NOTICES.txt` / `DEPENDENCIES.json` beside packaged builds
 `argparse` 1.0.10, which only mammoth's command-line tool loads; VOID HORIZON uses the
 library entry point and never loads it. npm's suggested fix is a downgrade to mammoth
 0.3.29, which is not taken.
+Page sharing adds `qrcode-generator` 2.0.4 (MIT, no dependencies). Its npm package carries
+only a header notice, so the full upstream LICENSE is kept in
+`assets\licenses\qrcode-generator-LICENSE.txt` and used for the packaged notices.
 No telemetry, cloud sync, remote UI assets or paid services are required or implemented.
 Submitted searches, visited sites, downloads, manual list checks and explicitly enabled
 automatic list checks make network requests. Automatic checks are off by default.

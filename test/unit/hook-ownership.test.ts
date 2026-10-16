@@ -55,9 +55,15 @@ test('only the trusted UI and document viewer protocols serve local pages', () =
   assert.deepEqual(filesMatching(/protocol\s*\.\s*handle\s*\(/), ['src/main/document-viewer.ts', 'src/main/ui-protocol.ts']);
 });
 
-test('Windows apps open only a saved viewer copy, after an explicit command; nothing calls openExternal', () => {
+test('Windows opens only a saved viewer copy or a mailto: link, after an explicit command', () => {
   assert.deepEqual(filesMatching(/\bshell\s*\.\s*openPath\s*\(/), ['src/main/browser-shell.ts']);
-  assert.deepEqual(filesMatching(/\bopenExternal\s*\(/), []);
+  assert.deepEqual(filesMatching(/\bopenExternal\s*\(/), ['src/main/browser-shell.ts']);
+  const shellSource = fs.readFileSync(path.join(SRC, 'main/browser-shell.ts'), 'utf8');
+  assert.deepEqual(shellSource.match(/openExternal\(.*\);/g), ['openExternal(mailtoLink(target.title, target.url));']);
+});
+
+test('only the trusted shell writes the clipboard, from main', () => {
+  assert.deepEqual(filesMatching(/\bclipboard\s*\.\s*write/), ['src/main/browser-shell.ts']);
 });
 
 test('list updates use only the update transport for network access', () => {

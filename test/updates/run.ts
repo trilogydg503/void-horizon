@@ -1,5 +1,6 @@
 /** Phase 2b: manual list updates in real Electron windows, with the production net.request transport. */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
 import { createNormalProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { MAX_LIST_BYTES } from '../../src/main/shield/baseline';
 import { FilterCache } from '../../src/main/shield/filter-cache';
 import { FilterUpdater } from '../../src/main/shield/filter-updates';
 import { initializeShield } from '../../src/main/shield/startup';
@@ -97,6 +99,14 @@ async function run(): Promise<void> {
     const marker = await evaluate<number>(tab.contents, 'window.pageMarker');
     const elapsed = await evaluate<number>(tab.contents, "document.querySelector('audio').currentTime");
 
+    // BUG-063: the incoming list must repair an oversized hash-named cache entry.
+    // This is only the fresh fixture cache, while real user-started fixture audio plays.
+    const updatedBytes = Buffer.from(UPDATED);
+    const cached = path.join(CACHE, `${createHash('sha256').update(updatedBytes).digest('hex')}.txt`);
+    fs.mkdirSync(CACHE, { recursive: true });
+    const corrupt = fs.openSync(cached, 'wx');
+    try { fs.ftruncateSync(corrupt, MAX_LIST_BYTES + 1); } finally { fs.closeSync(corrupt); }
+
     stage = 'update from the panel';
     await command(shell, { action: 'shield-panel', open: true });
     assert.match(await text(shell, 'panel-lists'), /EasyList \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC \(bundled\)/);
@@ -125,6 +135,9 @@ async function run(): Promise<void> {
     assert.ok(await evaluate<number>(tab.contents, "document.querySelector('audio').currentTime") > elapsed);
     assert.equal(fixture.seen('before').filter((request) => request.path === '/annoyance.html').length, 1);
     pass('a panel update swaps engines off the main thread without reloading or interrupting playback');
+    assert.deepEqual(fs.readFileSync(cached), updatedBytes);
+    assert.equal(fs.readdirSync(CACHE).some((name) => name.endsWith('.tmp')), false);
+    pass('BUG-063: the panel update atomically repairs oversized cache bytes while playback continues');
 
     await command(shell, { action: 'new-tab' });
     await load(shell, 'after');

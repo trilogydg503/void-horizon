@@ -132,11 +132,26 @@ export class DocumentViewer {
     let html: string;
     if (!document || this.documents.get(document.token) !== document) html = renderStatus('Document', 'Document closed', 'This local copy is no longer available. Open the link again from its page.');
     else if (document.status === 'failed') html = renderStatus(document.name, 'Document could not be received', 'The transfer did not complete. Nothing was saved.');
+    else if (document.choice.kind === 'pdf') return this.pdf(document);
     else html = await this.render(document);
     return new Response(html, { headers: {
       'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': VIEWER_CSP,
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
     } });
+  }
+
+  /** Chromium's built-in viewer renders this response; the bytes are the cached file, never the network. */
+  private async pdf(document: ViewerDocument): Promise<Response> {
+    try {
+      const bytes = await fs.promises.readFile(document.file);
+      return new Response(bytes, { headers: {
+        'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+      } });
+    } catch {
+      return new Response(renderStatus(document.name, 'Document could not be read', 'The local copy is unavailable.'), { headers: {
+        'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': VIEWER_CSP, 'Cache-Control': 'no-store',
+      } });
+    }
   }
 
   private async render(document: ViewerDocument): Promise<string> {

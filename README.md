@@ -35,7 +35,7 @@ tracker blocking (**Horizon Shield**).
 > **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
 > location, notifications and clipboard reads for an exact origin on the current page.
 > Normal choices are saved; private choices disappear with their window.
-> **Document viewer (part 1):** text, JSON, CSV, XML and log files open in a tab from a
+> **Document viewer:** PDFs and text, JSON, CSV, XML and log files open in a tab from a
 > single download, with Download / Open in app / Print in the toolbar.
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
@@ -171,16 +171,16 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer, remaining parts** — PDF (Chromium's built-in viewer if it can be
-  enabled safely, otherwise pdf.js), read-only DOCX, and sanitized Markdown with View
-  source. Plain text and the "Can't preview this file" page are implemented (see
-  "Document viewer"); rendering XLSX, PPTX and other office formats stays planned.
+- **Document viewer, remaining parts** — read-only DOCX and sanitized Markdown with View
+  source; PDFs embedded in page frames. Plain text, PDF and the "Can't preview this
+  file" page are implemented (see "Document viewer"); rendering XLSX, PPTX and other
+  office formats stays planned.
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
 - **Site sharing** — a trusted Share panel (copy link, local QR code, email link);
   the Windows share sheet is not available through Electron.
   Plan: [`docs/PLAN-SITE-SHARING.md`](docs/PLAN-SITE-SHARING.md).
 
-Until their parts land, PDF, DOCX and Markdown files download normally.
+Until their parts land, DOCX and Markdown files download normally.
 
 ## Windows prerequisites
 
@@ -904,8 +904,12 @@ downloading is an option in the toolbar. Part 1 (2026-10-15) covers:
 - **Plain text** — `.txt .log .json .csv .xml` in a monospace view; JSON up to 1 MiB is
   pretty-printed, the first 2 MiB of larger files is shown with a note. Nothing in the
   file is executed.
+- **PDF** (part 2) — opened PDFs show in Chromium's own sandboxed PDF viewer inside a
+  document tab, rendered from the cached copy. The viewer's own save button saves that
+  cached copy too (same as **Download**). PDFs embedded in a page's frame are still
+  shown blank (known gap; open the PDF link directly).
 - **"Can't preview this file"** — `.xlsx .xls .pptx .ppt .doc .odt .ods .odp .rtf`, with
-  Download. PDF, DOCX and Markdown still download normally until their parts land.
+  Download. DOCX and Markdown still download normally until their parts land.
 
 How it works:
 

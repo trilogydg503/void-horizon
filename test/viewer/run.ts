@@ -24,6 +24,7 @@ import { isWebsiteTab, type Tab } from '../../src/main/tabs';
 import { clearViewerCache, viewerCacheRoot } from '../../src/main/document-viewer';
 import { FixtureServer } from '../fixtures/server';
 import { captureArtifact } from '../capture';
+import { minimalPdf } from '../fixtures/pdf';
 import type { BrowserCommand, BrowserState, ShieldStatus, TabState } from '../../src/shared/browser';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -66,10 +67,12 @@ async function run(): Promise<void> {
       res.writeHead(200, { 'content-type': 'text/html' });
       res.end(`<!doctype html><title>viewer fixture</title><style>a,button{position:fixed;left:0;width:300px;height:60px;display:block}</style>
 <script src="http://ads.localhost:${(server.address() as AddressInfo).port}/ad.js"></script>
-<a id="csv" style="top:0" href="/once.csv">csv</a><a id="xlsx" style="top:80px" href="/sheet.xlsx">xlsx</a>
+<a id="csv" style="top:0" href="/once.csv">csv</a><a id="xlsx" style="top:80px" href="/sheet.xlsx">xlsx</a><a id="pdf" style="top:240px" href="/doc.pdf">pdf</a>
 <form method="post" action="/export"><input type="hidden" name="q" value="1"><button style="top:160px">export</button></form>`);
       return;
     }
+    if (url.pathname === '/doc.pdf' || url.pathname === '/framed.pdf') { res.writeHead(200, { 'content-type': 'application/pdf', 'cache-control': 'no-store' }); res.end(minimalPdf('VOID PDF FIXTURE')); return; }
+    if (url.pathname === '/framed') { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>framed</title><iframe src="/framed.pdf" width="400" height="300"></iframe>'); return; }
     if (url.pathname === '/slow-page') { setTimeout(() => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>slow</title>'); }, 1500); return; }
     if (url.pathname === '/auto') { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>auto</title><script>location.href = "/auto.txt";</script>'); return; }
     // One-time link: a second request would fail visibly.
@@ -277,6 +280,53 @@ async function run(): Promise<void> {
     await command({ action: 'close', id: report.id });
     await wait(() => fs.readdirSync(cache).length === 3);
     pass('closing a document tab deletes its cached file');
+
+    stage = 'PDF in the built-in viewer';
+    await command({ action: 'activate', id: page.id });
+    click(page.contents, 270);
+    const pdf = await rendered('doc.pdf');
+    assert.equal(count('GET /doc.pdf'), 1);
+    assert.equal(page.contents.getURL(), `${origin}/page`, 'the page that linked the PDF stays open');
+    const documentUrl = pdf.contents.getURL();
+    // Built-in viewer: extension frame plus the stream frame that renders our cached document.
+    await wait(() => pdf.contents.mainFrame.framesInSubtree.some((frame) => frame !== pdf.contents.mainFrame && frame.url === documentUrl));
+    const extension = pdf.contents.mainFrame.framesInSubtree.find((frame) => frame.url.startsWith('chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html'));
+    assert.ok(extension, 'Chromium PDF viewer frame');
+    assert.equal(browser.state().tabs.find((item) => item.id === pdf.id)?.viewer?.format, 'PDF');
+    assert.equal(await evaluate(pdf.contents, 'typeof window.horizon + typeof require'), 'undefinedundefined');
+    pass('a clicked inline PDF opens from one request in the built-in viewer inside a document tab (BUG-072)');
+    await delay(500);
+    if (await captureArtifact(pdf.contents, path.join(ROOT, 'test-results/viewer-pdf.png'))) console.log('PDF viewer screenshot captured for visual inspection');
+
+    const rows = browser.state().downloads.length;
+    const viewerSave: unknown = await extension.executeJavaScript(`(() => {
+      const viewer = document.querySelector('pdf-viewer');
+      const toolbar = viewer?.shadowRoot?.querySelector('viewer-toolbar');
+      const controls = toolbar?.shadowRoot?.querySelector('viewer-download-controls');
+      const button = controls?.shadowRoot?.querySelector('#save');
+      if (!button) return false;
+      button.click(); return true;
+    })()`);
+    assert.equal(viewerSave, true, 'built-in viewer Save button');
+    const savedPdf = path.join(temporary, 'files', 'VOID HORIZON', 'doc.pdf');
+    await wait(() => fs.existsSync(savedPdf) && fs.statSync(savedPdf).size > 0);
+    assert.equal(fs.readFileSync(savedPdf).subarray(0, 5).toString(), '%PDF-');
+    assert.match(zoneOf(savedPdf), /ZoneId=3/);
+    assert.equal(browser.state().downloads.length, rows);
+    assert.equal(count('GET /doc.pdf'), 1);
+    pass("the PDF viewer's own Save keeps the cached bytes and ZoneId=3 with no new request or download row");
+
+    const viewers = browser.state().tabs.filter((item) => item.viewer).length;
+    await command({ action: 'new-tab' });
+    await command({ action: 'navigate', input: `${origin}/framed` });
+    const framed = browser.tabs.active;
+    assert.ok(framed);
+    await wait(() => !framed.contents.isLoading() && framed.contents.getURL().endsWith('/framed'));
+    await delay(1200);
+    assert.equal(count('GET /framed.pdf'), 1);
+    assert.equal(browser.state().tabs.filter((item) => item.viewer).length, viewers);
+    assert.equal(browser.state().downloads.some((item) => item.name.includes('framed')), false);
+    pass('an embedded PDF frame is neither downloaded nor turned into a document tab');
 
     stage = 'private window';
     const privateProfile = createPrivateProfile(shield);

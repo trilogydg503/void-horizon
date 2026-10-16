@@ -6,7 +6,15 @@
   normal download path; a declined claim continues exactly as before.
 - Startup removes a previous run's cache; exit removes this run's.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+downloads = (ROOT / 'src/main/downloads.ts').read_text(encoding='utf-8')
+if 'handlers.viewer(item, contents)) return;' in downloads and 'viewerSave?: (item: DownloadItem' in downloads \
+        and 'profile.viewer.dispose();' in (ROOT / 'src/main/profiles.ts').read_text(encoding='utf-8') \
+        and 'clearViewerCache();' in (ROOT / 'src/main/main.ts').read_text(encoding='utf-8'):
+    print('viewer profile, download routing and cache lifetime: 0 changes, present and extended by viewer-08_pdf.py')
+    sys.exit(0)
 
 apply('viewer profile, download routing and cache lifetime', [
     ('src/main/profiles.ts',

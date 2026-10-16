@@ -81,7 +81,8 @@ export class BrowserShell {
     this.ui.setBackgroundColor('#00000000');
     this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
-      onNavigationError: (tab, error) => this.navigationError(tab.id, error) });
+      onNavigationError: (tab, error) => this.navigationError(tab.id, error),
+      allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
     this.bookmarkImporter = library ? new BookmarkImporter(this.window, library.bookmarks, () => this.publish()) : undefined;
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
@@ -89,7 +90,7 @@ export class BrowserShell {
     this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());
     this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
     this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window,
-      viewer: (item, contents) => this.openViewer(item, contents) });
+      viewer: (item, contents) => this.openViewer(item, contents), viewerSave: (item, contents) => this.viewerSave(item, contents) });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
@@ -389,6 +390,17 @@ export class BrowserShell {
     this.tabs.activate(target.id);
     void target.contents.loadURL(viewerUrl(document.token)).catch(() => undefined);
     this.publish();
+    return true;
+  }
+
+  /** A download of a viewer document (the built-in PDF viewer's own Save): save the cached copy instead. */
+  private viewerSave(item: DownloadItem, contents: WebContents): boolean {
+    const token = viewerToken(item.getURL());
+    if (token === undefined) return false;
+    const tab = this.tabs.all.find((candidate) => candidate.contents === contents);
+    const document = tab ? this.viewerDocument(tab) : undefined;
+    if (tab && document?.token === token && document.status === 'ready')
+      void this.saveViewerCopy(tab, document, false).then(() => this.publish(), () => this.publish());
     return true;
   }
 

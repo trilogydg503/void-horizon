@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { copyDownload } from '../../src/main/download-path';
 import {
-  decodeText, escapeHtml, JSON_PRETTY_BYTES, renderStatus, renderText, renderUnsupported, TEXT_DISPLAY_BYTES,
+  decodeText, escapeHtml, JSON_PRETTY_BYTES, pdfAsDownload, renderStatus, renderText, renderUnsupported, TEXT_DISPLAY_BYTES,
   VIEWER_CSP, VIEWER_MAX_BYTES, viewerChoice,
 } from '../../src/main/viewer-format';
 
@@ -20,8 +20,11 @@ test('viewer routing: the extension decides; MIME only for names without one', (
     assert.equal(viewerChoice(name, 'text/plain', 10), undefined, name);
   assert.deepEqual(viewerChoice('download', 'text/csv; charset=utf-8', 10), { kind: 'text', format: 'CSV' });
   assert.equal(viewerChoice('download', 'application/octet-stream', 10), undefined);
+  assert.deepEqual(viewerChoice('paper.PDF', 'application/octet-stream', 10), { kind: 'pdf', format: 'PDF' });
+  assert.deepEqual(viewerChoice('download', 'application/pdf', 10), { kind: 'pdf', format: 'PDF' });
+  assert.equal(viewerChoice('setup.exe', 'application/pdf', 10), undefined);
   // Formats with later sub-slices keep the normal download path for now.
-  for (const name of ['paper.pdf', 'letter.docx', 'notes.md']) assert.equal(viewerChoice(name, '', 10), undefined, name);
+  for (const name of ['letter.docx', 'notes.md']) assert.equal(viewerChoice(name, '', 10), undefined, name);
   assert.equal(viewerChoice('huge.csv', '', VIEWER_MAX_BYTES + 1), undefined);
   assert.equal(viewerChoice('exact.csv', '', VIEWER_MAX_BYTES)?.kind, 'text');
 });
@@ -58,6 +61,22 @@ test('viewer text: BOM decoding, replacement characters, truncation and JSON pre
   assert.match(large, /Showing the first 2\.0 MB of 6\.0 MB\. Download saves the whole file\./);
   const big = Buffer.from(`[${'1,'.repeat(JSON_PRETTY_BYTES / 2)}1]`);
   assert.doesNotMatch(renderText(big, big.length, 'big.json', 'JSON'), /\[\n/);
+});
+
+test('top-level PDF responses become downloads; frames, errors and attachments are unchanged', () => {
+  const pdf = { url: 'https://example.com/a.pdf', resourceType: 'mainFrame', statusCode: 200, responseHeaders: { 'Content-Type': ['application/pdf'] } };
+  assert.deepEqual(pdfAsDownload(pdf, {}).responseHeaders, { 'Content-Type': ['application/pdf'], 'Content-Disposition': ['attachment'] });
+  const named = { ...pdf, responseHeaders: { 'content-type': ['application/pdf; qs=1'], 'content-disposition': ['inline; filename="x.pdf"'] } };
+  assert.deepEqual(pdfAsDownload(named, {}).responseHeaders, { 'content-type': ['application/pdf; qs=1'], 'Content-Disposition': ['attachment; filename="x.pdf"'] });
+  // Headers already rewritten by the engine (e.g. $csp) are the ones extended.
+  const engine = { responseHeaders: { 'Content-Type': 'application/pdf', 'Content-Security-Policy': ['script-src none'] } };
+  assert.deepEqual(pdfAsDownload(pdf, engine).responseHeaders, { 'Content-Type': 'application/pdf', 'Content-Security-Policy': ['script-src none'], 'Content-Disposition': ['attachment'] });
+  for (const unchanged of [
+    { ...pdf, resourceType: 'subFrame' }, { ...pdf, statusCode: 404 }, { ...pdf, statusCode: 302 },
+    { ...pdf, url: 'horizon-viewer://document/x' }, { ...pdf, responseHeaders: { 'Content-Type': ['text/html'] } },
+    { ...pdf, responseHeaders: { 'Content-Type': ['application/pdf'], 'Content-Disposition': ['Attachment; filename=a.pdf'] } },
+  ]) assert.deepEqual(pdfAsDownload(unchanged, {}), {}, JSON.stringify(unchanged));
+  assert.deepEqual(pdfAsDownload(pdf, { cancel: true }), { cancel: true });
 });
 
 test('copyDownload copies without moving, renaming collisions and never overwriting without consent', () => {

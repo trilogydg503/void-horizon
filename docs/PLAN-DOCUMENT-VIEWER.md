@@ -1,7 +1,8 @@
 # Planned slice — In-browser document viewer
 
-Status: **Part 1 implemented 2026-10-15** (backbone, plain text, "Can't preview";
-see `docs/ARCHITECTURE.md`). PDF, Markdown and DOCX parts are planned.
+Status: **Parts 1–2 implemented 2026-10-15** (backbone, plain text, "Can't preview",
+PDF via Chromium's built-in viewer; see `docs/ARCHITECTURE.md`). Markdown and DOCX
+parts are planned; embedded (subframe) PDFs remain a gap.
 Recorded 2026-10-15 from the owner's brief.
 Nothing in this file is verified capability. Items marked *verify* are open
 questions for the slice's spike; record real results in `docs/ARCHITECTURE.md`.

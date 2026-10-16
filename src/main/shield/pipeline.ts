@@ -4,6 +4,7 @@ import { SiteExceptions } from './exceptions';
 import type { HorizonShield, ShieldDecision } from './shield';
 import { siteOf } from './site';
 import { requestTopUrl, type TopDetails } from './source-context';
+import { pdfAsDownload } from '../viewer-format';
 
 /** One network decision, as seen by diagnostics observers. */
 export interface RequestDecisionEvent {
@@ -54,9 +55,11 @@ export class PolicyPipeline {
       callback(pipeline.onBeforeRequest(details));
     });
     session.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
+      // Top-level PDFs take the download path into the fetch-once viewer (same single listener).
+      const respond = (response: Electron.HeadersReceivedResponse): void => callback(pdfAsDownload(details, response));
       // A site exception also skips `$csp` injection for that site's documents.
-      if (pipeline.exceptedSite(details) !== undefined) callback({});
-      else pipeline.shield.onHeadersReceived(details, callback);
+      if (pipeline.exceptedSite(details) !== undefined) respond({});
+      else pipeline.shield.onHeadersReceived(details, respond);
     });
     installed.set(session, pipeline);
     return pipeline;

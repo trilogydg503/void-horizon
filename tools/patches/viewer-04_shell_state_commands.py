@@ -7,9 +7,16 @@
 - Download copies the cached file (never a second request) and honours "Ask where to save";
   Open in app saves that copy first and only then asks Windows to open it.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
 
-SHELL_METHODS = '''  /** A validated viewable download. One grant opens one view; its bytes go to the profile's viewer cache. */
+shell = (ROOT / 'src/main/browser-shell.ts').read_text(encoding='utf-8')
+if 'private openViewer(item: DownloadItem' in shell and 'viewerSave: (item, contents) => this.viewerSave(item, contents)' in shell \
+        and 'viewer: ViewerTabState | null;' in (ROOT / 'src/shared/browser.ts').read_text(encoding='utf-8'):
+    print('viewer shell, state and commands: 0 changes, present and extended by viewer-08_pdf.py')
+    sys.exit(0)
+
+SHELL_METHODS ='''  /** A validated viewable download. One grant opens one view; its bytes go to the profile's viewer cache. */
   private openViewer(item: DownloadItem, contents: WebContents): boolean {
     const initiator = this.tabs.all.find((tab) => tab.contents === contents);
     if (!initiator || this.closing || this.window.isDestroyed()) return false;

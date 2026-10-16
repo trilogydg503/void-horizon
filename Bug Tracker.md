@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-072**
+**Next free ID: BUG-073**
 
 ## Open bug summary
 
@@ -18,6 +18,36 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-070 | Low | Open | Pending Save As records can exceed the download-history pruning limit |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
+| BUG-072 | Medium | Fixed — awaiting verification | Inline PDFs show an empty built-in viewer instead of the document |
+
+## BUG-072 — Inline PDFs show an empty built-in viewer instead of the document
+
+- **Severity/status:** Medium (common documents unusable; no security impact found);
+  Fixed — awaiting verification (owner check on a real site PDF). Top-level PDFs only;
+  PDFs embedded in page frames remain blank (documented gap, not claimed fixed).
+- **Discovered:** 2026-10-15, PDF viewer spike for the document-viewer slice.
+- **Environment/build:** Electron 44.7.2 / Chromium 152.0.7977.149; `a6d6c95` and earlier
+  (the PDF behaviour is not new to 44.7.2; the same policy existed on 44.7.0, unmeasured).
+- **Reproduction:** Open a URL served `Content-Type: application/pdf` without
+  `Content-Disposition: attachment`.
+- **Expected/actual:** Show the PDF (or, per the owner's viewer plan, open it in the
+  fetch-once viewer). Actual: Chromium's out-of-process PDF viewer starts even with
+  `plugins` off, but `isAllowedSubframeNavigation` cancels its internal
+  `chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/<uuid>` stream frame, leaving an empty
+  viewer toolbar. README's "PDFs download normally" (`3b12bb6`) was wrong for inline PDFs.
+- **Evidence:** Throwaway probe (temp profile, loopback): without the policy the viewer
+  renders "VOID PDF PROBE"; with a copy of the policy the inner frame stays empty
+  (screenshots kept outside the repository). Attachment PDFs still download.
+- **Affected files/root cause:** `src/main/tabs.ts` subframe policy +
+  `src/main/navigation-policy.ts`; the built-in viewer was never accounted for.
+- **Fix:** Document viewer part 2: top-level PDF responses become downloads in the
+  pipeline's existing `onHeadersReceived`, open in a fetch-once viewer tab, and the
+  built-in viewer's extension frames are allowed only inside such a PDF tab
+  (`tools/patches/viewer-07_pdf_regression.py`, `tools/patches/viewer-08_pdf.py`).
+- **Verification:** Red: `npm run test:viewer` exit 1 on `a6d6c95` (no PDF document tab,
+  `test-results/pdf-red.log`). Green: viewer 18/18, unit 19/19 for the touched files;
+  screenshot `test-results/viewer-pdf.png` shows the rendered page in a VOID HORIZON tab.
+- **Fixing commit(s):** Pending in the ensuing PDF commit.
 
 ## BUG-071 — Script-opened `about:blank` popup with site content is labelled "New tab"
 

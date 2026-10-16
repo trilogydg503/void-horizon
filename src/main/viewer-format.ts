@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
-export type ViewerKind = 'text' | 'unsupported';
+export type ViewerKind = 'text' | 'pdf' | 'unsupported';
 export interface ViewerChoice { readonly kind: ViewerKind; readonly format: string }
 
 /** Known larger transfers keep the normal download path; the viewer never re-requests. */
@@ -47,10 +47,33 @@ export function viewerChoice(name: string, mime: string, total: number): ViewerC
   if (total > VIEWER_MAX_BYTES) return undefined;
   const extension = path.extname(name).toLowerCase();
   const type = mime.split(';')[0]!.trim().toLowerCase();
+  if (extension ? extension === '.pdf' : type === 'application/pdf' || type === 'application/x-pdf') return { kind: 'pdf', format: 'PDF' };
   const text = extension ? TEXT_EXTENSIONS.get(extension) : TEXT_TYPES.get(type);
   if (text) return { kind: 'text', format: text };
   const other = extension ? UNSUPPORTED_EXTENSIONS.get(extension) : UNSUPPORTED_TYPES.get(type);
   return other ? { kind: 'unsupported', format: other } : undefined;
+}
+
+interface HeaderDetails { readonly url: string; readonly resourceType: string; readonly statusCode: number; readonly responseHeaders?: Record<string, string[]> }
+interface HeaderResponse { cancel?: boolean; responseHeaders?: Record<string, string | string[]> }
+
+/**
+ * Top-level web PDF responses take the download path, so they open in the fetch-once viewer
+ * and the linking page keeps its tab. Frames, errors, attachments and other types are unchanged.
+ */
+export function pdfAsDownload(details: HeaderDetails, response: HeaderResponse): HeaderResponse {
+  if (response.cancel || details.resourceType !== 'mainFrame' || details.statusCode < 200 || details.statusCode > 299 || !/^https?:/i.test(details.url)) return response;
+  const headers: Record<string, string | string[]> = response.responseHeaders ?? details.responseHeaders ?? {};
+  const values = (name: string): string[] => Object.entries(headers)
+    .filter(([key]) => key.toLowerCase() === name).flatMap(([, value]) => Array.isArray(value) ? value : [value]);
+  const type = values('content-type')[0]?.split(';')[0]?.trim().toLowerCase();
+  if (type !== 'application/pdf' && type !== 'application/x-pdf') return response;
+  const disposition = values('content-disposition')[0]?.trim() ?? '';
+  if (/^attachment\b/i.test(disposition)) return response;
+  const parameters = disposition.replace(/^inline\b/i, '').trim();
+  const next: Record<string, string | string[]> = Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== 'content-disposition'));
+  next['Content-Disposition'] = [parameters.startsWith(';') ? `attachment${parameters}` : 'attachment'];
+  return { ...response, responseHeaders: next };
 }
 
 export function escapeHtml(text: string): string {

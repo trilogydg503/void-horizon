@@ -4,6 +4,46 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Document viewer part 2: PDF (Claude Code, 2026-10-15, BUG-072)
+
+Measured on Electron 44.7.2 / Chromium 152.0.7977.149 with throwaway probes (temp
+profile, loopback, outside the repository):
+
+| Probe | Result |
+| --- | --- |
+| Inline `application/pdf`, `plugins: false` | Built-in viewer renders. Electron's OOPIF PDF viewer does not depend on `plugins` |
+| Same, with a copy of our subframe policy | Empty viewer: policy cancels the internal `chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/<uuid>` stream frame (BUG-072) |
+| `index.html` extension frame | Created by the browser without `will-frame-navigate`; only the stream frame passes through it |
+| `Content-Disposition: attachment` | `will-download`, no viewer |
+| PDF from `session.protocol.handle` (plain or privileged scheme) | Renders; handler called once |
+| Viewer's own Save button | Re-requests the document URL → `will-download` for that URL |
+
+Design, keeping the owner's preferred PDFium viewer and the fetch-once/trusted-toolbar rules:
+
+- `pdfAsDownload` (pure, `viewer-format.ts`) runs inside the pipeline's existing single
+  `onHeadersReceived` listener, after Ghostery's CSP decision: a 2xx top-level http(s)
+  `application/pdf` response without `attachment` gets `Content-Disposition: attachment`
+  (filename parameters kept). Frames, errors and other types are untouched. Chromium then
+  hands it to the download path → viewer claim → cache, exactly like part 1.
+- `horizon-viewer:` serves the cached PDF as `application/pdf` (no CSP on that response; the
+  viewer is Chromium's own sandboxed extension). The linking page keeps its tab.
+- `isPdfViewerFrame` recognises only `chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai`;
+  `TabManager` allows it only when `allowPdfViewer(tab)` — the tab's committed URL is its
+  own viewer document and that document is a PDF. Every other tab keeps refusing extension
+  frames (unit + native evidence).
+- A download whose URL is a viewer document (the PDF viewer's Save) is offered first to
+  the owner's `viewerSave`, which prevents the transfer and runs the trusted cached-copy
+  save. No download row, no request.
+
+Known limits: PDFs in page subframes stay blank (no grant model for embedded documents);
+the PDF viewer's own Print button and our Print on a PDF tab are NOT RUN manually; the
+built-in viewer's annotation/"Save with changes" path is not supported (saves the original).
+
+Evidence: red `npm run test:viewer` on `a6d6c95` timed out waiting for a PDF document tab
+(`test-results/pdf-red.log`, exit 1); green 18/18 (`pdf-green.log`) with one server request,
+extension + stream frames present, Save via the viewer's own button → `doc.pdf` with
+`%PDF-` and ZoneId=3, no new row/request, embedded PDF neither downloaded nor opened.
+
 ## Document viewer part 1 (Claude Code, 2026-10-15)
 
 Plan and owner requirements: [`PLAN-DOCUMENT-VIEWER.md`](PLAN-DOCUMENT-VIEWER.md). Part 1

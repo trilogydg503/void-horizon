@@ -3,6 +3,7 @@ import {
   isAllowedPopupTarget,
   isAllowedSubframeNavigation,
   isAllowedTopLevelNavigation,
+  isPdfViewerFrame,
   isWebUrl,
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
@@ -92,6 +93,8 @@ export class TabManager {
     topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean;
     onVisit?: (tab: Tab, url: string) => void; onTitle?: (tab: Tab, title: string) => void;
     onNavigationError?: (tab: Tab, error: unknown) => void;
+    /** True only while `tab` shows a document-viewer PDF: its built-in viewer frames may load. */
+    allowPdfViewer?: (tab: Tab) => boolean;
   } = {}) {
     this.fullscreen = new FullscreenController(window, () => this.activeId, () => { this.layout(); this.options.onChange?.(); });
     window.on('resize', this.onResize);
@@ -251,7 +254,7 @@ export class TabManager {
     contents.on('will-frame-navigate', (event) => {
       const allowed = event.isMainFrame
         ? isAllowedTopLevelNavigation(event.url)
-        : isAllowedSubframeNavigation(event.url);
+        : isAllowedSubframeNavigation(event.url) || (isPdfViewerFrame(event.url) && this.options.allowPdfViewer?.(tab) === true);
       if (!allowed) {
         event.preventDefault();
       }

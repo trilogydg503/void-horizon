@@ -4,7 +4,13 @@ Like popups, a document view needs the user's intent: a recent page gesture, an
 address-bar/restore navigation, or a gesture-admitted popup. Each grant opens at most one
 view. A tab whose navigation became a download and shows nothing else may be reused.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+tabs = (ROOT / 'src/main/tabs.ts').read_text(encoding='utf-8')
+if 'consumeViewerGrant(tab: Tab, firstUrl: string)' in tabs and 'isPdfViewerFrame,\n  isWebUrl,' in tabs:
+    print('viewer tab grants: 0 changes, present and extended by viewer-08_pdf.py')
+    sys.exit(0)
 
 apply('viewer tab grants', [
     ('src/main/tabs.ts',

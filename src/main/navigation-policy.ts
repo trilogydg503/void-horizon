@@ -34,6 +34,14 @@ export function isAllowedSubframeNavigation(raw: string): boolean {
   return isWebUrl(raw) || (protocol !== undefined && SUBFRAME_LOCAL_SCHEMES.has(protocol));
 }
 
+/** Chromium's built-in PDF viewer (component extension; ID measured on Electron 44.7.2). */
+export const PDF_VIEWER_HOST = 'mhjfbmdgcfjbbpaeojofohoefgiehjai';
+
+/** Frames of the built-in PDF viewer. TabManager allows them only inside a document-viewer PDF tab. */
+export function isPdfViewerFrame(raw: string): boolean {
+  try { const url = new URL(raw); return url.protocol === 'chrome-extension:' && url.host === PDF_VIEWER_HOST; } catch { return false; }
+}
+
 /** Window-open targets that may become a new tab. */
 export function isAllowedPopupTarget(raw: string): boolean {
   return isWebUrl(raw) || raw === 'about:blank';

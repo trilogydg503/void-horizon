@@ -11,6 +11,8 @@ interface Owner {
   owns: (id: number) => boolean; changed: () => void; window: BaseWindow;
   /** Claims a validated viewable document (fetch once, shown in a tab) before the download path. */
   viewer?: (item: DownloadItem, contents: WebContents) => boolean;
+  /** A download of a viewer document (the built-in PDF viewer's own Save); never a transfer. */
+  viewerSave?: (item: DownloadItem, contents: WebContents) => boolean;
 }
 /** "Ask where to save": the owner's answer for one transfer. Paths come only from the native dialog. */
 type Choice =
@@ -64,6 +66,7 @@ export class DownloadManager {
       // Unregistered contents (including trusted UI) never get a filesystem destination.
       if (!owner) { event.preventDefault(); return; }
       const [ownerId, handlers] = owner;
+      if (handlers.viewerSave?.(item, contents)) { event.preventDefault(); return; }
       const url = item.getURL();
       // Page-generated files keep no URL: a data: URL can be large, and Retry cannot use it.
       const kind = downloadKind(url);

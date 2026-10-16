@@ -48,7 +48,9 @@ Native PDF suite **22/22 PASS** covers the toolbar's own Save, trusted Download,
 Ask/cancel, exact HTTP/POST server counts, iframe replacement, 17 MiB multi-block byte
 identity, ZoneId=3, private cleanup and advancing audio. Boundary/lifetime units cover
 oversize/malformed replies, concurrent work, timeout, late departure, capability
-revocation and installation authority. Full source/fresh package gates follow in HANDOFF.
+revocation and installation authority. Full source **729/729 PASS** and fresh Windows
+package **52/52 PASS**, exit 0; all 65 app modules and 12 assets match. BUG-076 closed
+in `ad332a6`. [Exact commands/limits](VERIFY-PDF-ORIGINAL-2026-10-15.md).
 
 ## PDF popup follow-up (Codex, 2026-10-15; native fixtures verified)
 

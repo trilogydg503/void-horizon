@@ -3,8 +3,8 @@
 Status: **Parts 1–4 implemented 2026-10-15** (backbone, plain text, "Can't preview",
 PDF via Chromium's built-in viewer, Markdown, DOCX; see `docs/ARCHITECTURE.md`).
 Owner confirmed PDF viewing and printing on 2026-10-15. The BUG-076 original-byte
-embedded-save follow-up passes native fixtures 22/22 and full source 729/729,
-exit 0; the fresh package gate is running. XLSX/PPTX rendering remains open.
+embedded-save follow-up (`ad332a6`) passes native fixtures 22/22, full source 729/729
+and fresh Windows package 52/52, exit 0; BUG-076 is closed. XLSX/PPTX rendering remains open.
 See [source audit](AUDIT-2026-10-15.md). Earlier packaged builds still have the embedded gap.
 Recorded 2026-10-15 from the owner's brief.
 Nothing in this file is verified capability. Items marked *verify* are open

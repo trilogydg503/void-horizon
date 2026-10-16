@@ -8,7 +8,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-076 | Medium | Fixed — awaiting verification | Native embedded-PDF Save may request a one-time HTTP document again |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
@@ -106,7 +105,7 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-076 — Native embedded-PDF Save may request a one-time HTTP document again
 
-- **Severity/status:** Medium; Fixed — awaiting verification (original-byte export integration).
+- **Severity/status:** Medium; Verified/Closed (original-byte export integration).
 - **Discovered:** 2026-10-15 audit of embedded PDF controls.
 - **Environment/build:** Electron 44.7.2; native PDF component outside the fetch-once cache.
 - **Reproduction:** Embed an inline HTTP PDF whose no-store URL expires after its first response; use the native Save control.
@@ -114,8 +113,8 @@ output destination and normal/private modes were not specified and are not infer
 - **Evidence:** Native one-time embedded reproduction `test-results/bug076-red.log` fails with **2 server requests instead of 1** after Save. Pinned component exposes getSaveDataBlock/releaseSaveInBlockBuffers and ORIGINAL request type. Existing ordinary reusable links may still succeed.
 - **Affected files/root cause:** Document viewer/download integration; embedded response bytes are owned by Chromium, not the app's viewer cache.
 - **Fix:** Fixed local component behavior reads ORIGINAL bytes in bounded blocks (100 MiB total, engine-bounded first block, 4 MiB subsequent blocks, timeouts), then creates a local component blob. Only an installed live browser component in the exact owned contents can admit its capability URL to the existing download manager. No website/app IPC bridge, network request hook or refetch fallback. Cached viewer copies remain unchanged.
-- **Verification:** Typecheck/lint/build PASS; full `npm test` **729/729 PASS**, exit 0 (234 unit + 495 native), `test-results/bug076-full.log`. Ten boundary/authority/lifecycle units and native PDF **22/22** cover Ask/cancel, one-time HTTP/POST, native Save, original bytes/ZoneId, iframe replacement, 17 MiB multi-block export, private disposal and advancing audible media. Fresh packaged gate is running; closure awaits its result.
-- **Fixing commit(s):** None.
+- **Verification:** Typecheck/lint/build PASS; full `npm test` **729/729 PASS**, exit 0 (234 unit + 495 native), `test-results/bug076-full.log`. Ten boundary/authority/lifecycle units and native PDF **22/22** cover Ask/cancel, one-time HTTP/POST, native Save, original bytes/ZoneId, iframe replacement, 17 MiB multi-block export, private disposal and advancing audible media. Fresh `pdf-original-save-2026-10-15` Windows package **52/52 PASS**, exit 0 (`bug076-packaged.log`): ASAR save produces identical bytes and ZoneId=3 with exactly one server request. All 65 modules and 12 assets byte-match. Original owner-site saving/native picker presentation NOT RUN; scope and reproduction in [verification](docs/VERIFY-PDF-ORIGINAL-2026-10-15.md).
+- **Fixing commit(s):** `ad332a6`.
 
 ## BUG-077 — Unknown-length viewer downloads bypass the advertised 100 MiB limit
 

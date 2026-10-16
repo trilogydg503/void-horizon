@@ -6,7 +6,26 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Latest catch-up build — automated release ledger
+## Latest original-save build — automated release ledger
+
+`pdf-original-save-2026-10-15`, product `ad332a6`: **52/52 packaged checks PASS**,
+exit 0; all 65 app modules and 12 assets match. Full source **729/729 PASS**,
+exit 0 (234 unit + 495 native); typecheck/lint/build PASS.
+
+- [x] BUG-076 native PDF 22/22: trusted and native Save, original HTTP/POST bytes
+  without refetch, Ask/cancel, iframe replacement, 17 MiB multi-block export,
+  ZoneId=3, private disposal and advancing audible media.
+- [x] ASAR original-save regression, both new packages, complete packaged gate,
+  byte freshness, executable fuses and notices.
+- [x] Local owner-acceptance and implementation commits; 28 related patches replay unchanged.
+- [x] Owner PDF viewing/printing manual PASS, reported 2026-10-15 on the prior candidate.
+- [ ] Original owner-site saving in the new candidate; real picker presentation
+  and remaining manual checks below. No specific printer/private mode inferred.
+
+BUG-076 is closed within its documented original-copy/first-component scope.
+This remains a tested unsigned development preview. [Exact evidence](VERIFY-PDF-ORIGINAL-2026-10-15.md).
+
+## Earlier catch-up build — automated release ledger
 
 `pdf-queue-2026-10-15` has **51/51 packaged checks PASS**, exit 0; all 64 app modules
 and 12 assets match. Cache (`b8ab811`), Save As queue (`ab4ae0d`), PDF popup/control

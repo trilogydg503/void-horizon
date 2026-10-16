@@ -1,5 +1,77 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Final original-PDF save handoff
+
+- **Branch:** `main`. **Implementation HEAD:** `ad332a6`. Owner viewing/printing
+  acceptance: `c8cdd3c`. This final evidence/handoff ships in the ensuing docs commit;
+  it intentionally does not reference its own hash. Before that commit, only the
+  intended final docs are dirty. No unrelated user edits left behind. Next agent
+  must recheck Git. Local commits work with approved Git access and required local
+  identity; no global identity/ACL changes, reset, history rewrite or push.
+- **Delivered:** BUG-076 component ORIGINAL-byte export, DownloadManager ownership
+  integration, trusted/native Save paths and unit/native/ASAR regressions. Print
+  remains as previously owner-accepted. Fixed source is in `pdf-export.ts`,
+  `pdf-controls.ts`, `downloads.ts`, `browser-shell.ts`; patch scripts accompany
+  edits. Architecture and [exact verification](docs/VERIFY-PDF-ORIGINAL-2026-10-15.md)
+  explain API review, privilege boundaries, original-only/first-component scope,
+  100 MiB cap, deadlines and object-URL lifetime. No dependency/lockfile changes.
+- **Automated PASS:** `npm run typecheck`, `npm run lint`, `npm run build`;
+  `npm run test:pdf-popups` 22/22 (`bug076-native-verified.log`);
+  final `npm test` **729/729**, exit 0 (**234 unit + 495 native**),
+  `test-results/bug076-full.log`. Red reproduction remains in `bug076-red.log`:
+  two server requests instead of one before the fix. Native evidence includes
+  original bytes/ZoneId, native Save, Ask/cancel, HTTP/POST, iframe replacement,
+  17 MiB multi-block export, private cleanup and audible advancing playback.
+- **Packaging PASS:** `node scripts/package-windows.mjs --build-label=pdf-original-save-2026-10-15`
+  and same with `--fixture`, `bug076-package.log`.
+  `npm run test:packaged -- --build-label=pdf-original-save-2026-10-15`
+  **52/52 PASS**, exit 0, `bug076-packaged.log`, `packaged-results.json`:
+  all **65 app modules + 12 assets** byte-match, fuses/notices, production
+  instance/startup/cookies, ASAR workers/viewer/original PDF saving, downloads,
+  private storage and media. Source run finished before packaged native execution.
+- **Production:** `release\pdf-original-save-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 `766BD973AD25A571C767D27E99FD3BC6372A745FBA046A69F08E914446A8E35D`.
+  Keep the whole folder. `-fixture` is test-only; older packages retained unchanged.
+  No owner-profile launch or active-playback interruption performed.
+- **Bugs:** BUG-076 Verified/Closed in `ad332a6`; owner report closes BUG-072/073/075.
+  BUG-021 remains upstream Blocked; BUG-041/056/058/064/071 await their existing
+  manual gates; BUG-065/066 remain Investigating. **Next free ID BUG-081**, unchanged.
+  No implication that synthetic passes close those older owner/investigation gates.
+- **NOT RUN:** original owner-site Save/native picker appearance, detailed printer
+  or private-mode manual results beyond the owner's report, new clean install,
+  live dependency/advisory audit, benchmark/Brave comparison. No actual printer
+  invoked by fixtures. Runtime component internals require upgrade revalidation.
+- **Safety:** tests only use disposable TEMP profiles/files and loopback servers.
+  Explicit private downloads remain, as documented. No owner files/profile,
+  clipboard, credentials, OS network/trust/firewall settings or ACL changes.
+- **Next concrete task:** complete the remaining release/manual evidence ledger
+  before adding another viewer format. At a convenient playback stop, close the
+  old build, launch the production folder above, repeat the original PDF flow and
+  Download with Ask on: cancel once, then save and open the copy. Acceptance:
+  displayed PDF/printed output remains correct, saved copy opens correctly, no
+  expired-link failure, existing files protected and audio uninterrupted in another
+  tab. Record the actual mode/dialog/output and result without inferring untested
+  paths. Continue the remaining RC gates/BUG-064 original recovery check afterward.
+  XLSX/PPTX still show Can't preview; no new format work claimed.
+
+### Patch replay evidence
+
+All 28 relevant scripts ran sequentially via `python tools/patches/<name>.py`;
+each reported zero changes, followed by `git diff --check` PASS. Exact stems:
+
+- `BUG-063_cache_reuse_bound`, `BUG-063_native_recovery_regression`,
+  `BUG-070_save_queue_bound`, `BUG-070_native_queue_regression`.
+- `BUG-073_pdf_popup_controls`, `BUG-073_blank_commit`,
+  `BUG-073_pdf_fixture_completion`, `BUG-073_pdf_regression_command`, `BUG-073_pdf_review`.
+- `BUG-074_native_pdf_save_intent`, `BUG-075_pdf_control_probe`, `BUG-075_pdf_controller_print`.
+- `BUG-077_viewer_transfer_bound`, `BUG-077_native_transfer_limit`,
+  `BUG-078_native_pdf_source_control`, `BUG-079_defer_preview_cancel`,
+  `BUG-080_pdf_fixture_readiness`, `catchup_2026_10_15_patch_replay`.
+- `BUG-076_component_original_export`, `BUG-076_embedded_save_regression`,
+  `BUG-076_export_lifetime`, `BUG-076_native_save_paths`, `BUG-076_native_block_coverage`,
+  `BUG-076_controls_regressions`, `BUG-076_component_replacement`,
+  `BUG-076_packaged_regression`, `BUG-076_install_deadline`, `BUG-076_replay_guards`.
+
 ## 2026-10-15 — BUG-076 original-byte embedded PDF save milestone
 
 - `main`, incoming owner-acceptance commit `c8cdd3c`; previous implementation

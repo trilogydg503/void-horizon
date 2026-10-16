@@ -50,12 +50,12 @@ pages, and **Ctrl+P**. PDF printing targets the loaded component's print control
 Electron hides the cached-PDF toolbar's print button. Unknown-length previews stop
 beyond 100 MiB, with cancellation deferred out of Chromium's progress callback.
 
-New package: [VOID HORIZON executable](release/pdf-queue-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe).
-Keep its entire folder. Its Windows package gate passes **51/51** and full source
-verification passes **713/713**, exit 0, after a test-only popup readiness correction. It includes the
-cache, queue and PDF fixes. Existing candidates are retained.
+New package: [VOID HORIZON executable](release/pdf-original-save-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe).
+Keep its entire folder. Its Windows package gate passes **52/52** and full source
+verification passes **729/729**, exit 0. It includes the cache, queue, PDF controls
+and original-byte embedded-save fixes. Existing candidates are retained.
 
-Native popup tests now pass **16/16**, including real PDF rendering, original-byte
+Native popup tests now pass **22/22**, including real PDF rendering, original-byte
 saves, private cleanup, a chunked oversized transfer and advancing audible media.
 Print/Ctrl+P dispatch is tested with only the printer action stubbed. On 2026-10-15
 the owner also confirmed PDF viewing and printing both work; BUG-072/073/075 are closed.
@@ -65,8 +65,10 @@ locally through the component and saved through Downloads, without requesting th
 again. The expanded native suite passes **22/22**, including native Save, Ask/cancel,
 POST, iframe replacement, private saving, a 17 MiB multi-block file and audible media.
 Full source verification passes **729/729**, exit 0 (234 unit + 495 native), with
-typecheck/lint/build PASS. The fresh package gate is running for this follow-up. See the
-[audit and exact verification](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
+typecheck/lint/build PASS. Fresh package **52/52 PASS**, with all 65 modules and 12
+assets byte-matching; BUG-076 is closed in `ad332a6`. See the
+[original-save verification](docs/VERIFY-PDF-ORIGINAL-2026-10-15.md),
+[audit](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
 [handoff](HANDOFF.md). The previous `share-2026-10-15` candidate is retained for rollback.
 
 After a build, run the new regression with:
@@ -121,9 +123,9 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/pdf-queue-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/pdf-original-save-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 (2026-10-15: cache and Save As queue bounds, PDF popup/embedded rendering and trusted
-Download/Print controls; Electron 44.7.2; source 713/713, package 51/51 PASS) after
+Download/Print and original-byte Save; Electron 44.7.2; source 729/729, package 52/52 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -218,7 +220,7 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer, remaining gaps** — final source/package acceptance of original-byte embedded PDF saving (BUG-076), and rendering XLSX,
+- **Document viewer, remaining gaps** — rendering XLSX,
   PPTX and other office formats (they show "Can't preview this file" with Download).
   Text, PDF, Markdown and DOCX are implemented (see "Document viewer").
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
@@ -389,8 +391,9 @@ aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
 The latest automated candidate is under
-`release\pdf-queue-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
-Full source 713/713 and package 51/51 pass; original-site and printer acceptance remain manual.
+`release\pdf-original-save-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
+Full source 729/729 and package 52/52 pass. Owner viewing/printing PASS is recorded;
+original-site saving and remaining detailed release checks are manual.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -1328,6 +1331,17 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
+2026-10-15 embedded PDF original-save milestone: **`npm test` 729/729 PASS**, exit 0
+(**234 unit + 495 native**), `test-results/bug076-full.log`; typecheck/lint/build PASS.
+Native PDF **22/22** includes one-time HTTP/POST, native Save, Ask/cancel, component
+replacement, 17 MiB multi-block bytes/ZoneId, private cleanup and uninterrupted audio.
+Fresh `pdf-original-save-2026-10-15` package **52/52 PASS**, exit 0; all **65 app modules
+and 12 assets** byte-match (`bug076-packaged.log`). All 28 related patch scripts replay
+unchanged. BUG-076 fixed in `ad332a6`; owner PDF viewing/printing PASS recorded in
+`c8cdd3c`. Original-site Save and native dialog presentation remain NOT RUN. No new
+clean install, advisory/currentness audit or performance/Brave comparison was run.
+[Exact commands and limits](docs/VERIFY-PDF-ORIGINAL-2026-10-15.md).
+
 2026-10-15 catch-up: **`npm test` 713/713 PASS**, exit 0 (**224 unit + 489 native**),
 `test-results/catchup-final-verified-full.log`; typecheck/lint/build PASS. Fresh
 `pdf-queue-2026-10-15` Windows package gate **51/51 PASS**, exit 0, all **64 app modules +
@@ -1335,7 +1349,8 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 `3c1df56` (PDF follow-up, BUG-073/074/075/077/078/079/080). All 18 related patch scripts
 replay unchanged. Source includes native Save As 22/22, viewer 25/25, PDF popup 16/16,
 update/media 6/6, accessibility 85/85 and HTTPS 14/14. Original owner-site/physical-print
-acceptance remains NOT RUN; BUG-076 stays Open. Earlier dated evidence follows.
+acceptance was NOT RUN at that milestone; BUG-076 was still Open then. The owner's
+later viewing/printing PASS and verified save fix are recorded above. Earlier dated evidence follows.
 
 2026-10-14 catch-up: overwrite retry is delivered in `66d7b34`; harness repairs are
 `6994c7d` and `be16a41`. Final candidate `save-retry-final-2026-10-14` is verified.

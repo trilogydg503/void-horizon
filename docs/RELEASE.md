@@ -3,7 +3,28 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## 2026-10-15 PDF and queue catch-up build
+## 2026-10-15 embedded PDF original-save build — latest
+
+Product commit `ad332a6` fixes BUG-076: original embedded PDF saves export the
+component's received bytes through Downloads, avoiding expired-link/POST refetches.
+Production: `release\pdf-original-save-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+SHA-256: `766BD973AD25A571C767D27E99FD3BC6372A745FBA046A69F08E914446A8E35D`.
+Keep the whole folder. Earlier candidates are retained; `-fixture` is test-only.
+
+Typecheck/lint/build PASS. Full source **729/729 PASS**, exit 0 (234 unit + 495
+native), including PDF 22/22. Fresh package **52/52 PASS**, exit 0: all **65 app
+modules + 12 assets** match, fuses/notices, first-request protection, ASAR conversion,
+one-time embedded original PDF bytes/ZoneId, downloads/private storage/media and
+production launch/startup/cookies pass. No dependency/lockfile change. See
+[verification](VERIFY-PDF-ORIGINAL-2026-10-15.md) for exact commands and boundaries.
+
+Owner viewing/printing PASS was recorded before this save milestone (`c8cdd3c`);
+original-site Save, native picker appearance and the remaining RC manual gates
+are NOT RUN. First component only, original-copy PDF exports up to 100 MiB;
+annotation/edited saves retain upstream behavior. No daily-driver acceptance,
+fresh dependency-currentness audit or clean install is claimed.
+
+## Earlier 2026-10-15 PDF and queue catch-up build
 
 `release\pdf-queue-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
 BUG-063 cache bounds, BUG-070 unanswered Save As admission, the PDF popup/embedded
@@ -23,7 +44,7 @@ Source typecheck/lint/build PASS; final `npm test` **713/713 PASS**, exit 0 (224
 Evidence: `test-results/catchup-final-verified-full.log`, `catchup-packaged.log`.
 Owner PDF viewing and printing are manual PASS as reported 2026-10-15, closing
 BUG-072/073/075. Specific printer/private-mode and Save As presentation were not
-specified. BUG-076 is still open for saving expired embedded HTTP PDFs.
+specified. BUG-076 was open at this milestone; the later original-save build above fixes it.
 No general daily-driver acceptance or dependency-currentness claim is made here.
 
 ## Earlier 2026-10-15 PDF audit build — unverified, retained

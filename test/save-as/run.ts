@@ -23,6 +23,7 @@ import type { BrowserCommand, BrowserState, DownloadState, ShieldStatus } from '
 import { captureArtifact } from '../capture';
 import { FixtureServer } from '../fixtures/server';
 import { holdFixtureFile } from '../fixtures/file-lock';
+import { checkSaveQueue } from './queue';
 import { disableNativeOcclusionForTests } from '../harness';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -537,6 +538,9 @@ async function run(): Promise<void> {
     } finally {
       bounded.window.destroy(); boundedGate.release(CANCEL); await unlockBounded();
     }
+    stage = 'BUG-070 pending Save As admission';
+    await checkSaveQueue(ROOT, profile, status, shield, origin, retryAudio.contents, CHOSEN);
+    pass('BUG-070: eight unanswered saves bound admission and 100-row history; bytes, owned dialogs, recovery, private isolation and audio survive');
   } catch (error: unknown) {
     console.error(`Failure during ${stage}:`, error);
     const rendered = await evaluate(ui, "({ panelHidden: document.getElementById('downloads-panel').hidden, rows: [...document.querySelectorAll('#download-list article')].map((row) => ({ id: row.dataset.id, text: row.textContent, reveal: row.querySelector('[data-action=download-reveal]').hidden })) })").catch(() => 'unavailable');

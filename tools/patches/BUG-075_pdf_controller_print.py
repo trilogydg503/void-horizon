@@ -1,5 +1,14 @@
 """Electron hides PDFium's Chrome-preview button; dispatch to the loaded PDF controller."""
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+if all(marker in (ROOT / file).read_text(encoding='utf-8') for file, marker in [
+    ('src/main/pdf-controls.ts', 'viewer.currentController.print(); return true;'),
+    ('test/pdf-popups/run.ts', 'viewer.currentController.print = () => window.__prints++'),
+    ('test/unit/pdf-controls.test.ts', 'pdf.loadProgress_ = 99;'),
+]):
+    print('BUG-075 component print controller: 0 changes, present with BUG-076 save integration')
+    sys.exit(0)
 
 apply('BUG-075 component print controller', [
     ('src/main/pdf-controls.ts',

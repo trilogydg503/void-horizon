@@ -22,7 +22,8 @@ import { chosenDestination, copyDownload, destinationKind, downloadKind, downloa
 import { chosenDownloadFolder } from './download-folder';
 import { ensureInternetZone, MAX_VIEWER_DOCUMENTS, viewerToken, viewerUrl, type ViewerDocument } from './document-viewer';
 import { viewerChoice } from './viewer-format';
-import { pdfAction, pdfFrame, pdfOriginalUrl } from './pdf-controls';
+import { pdfAction, pdfFrame } from './pdf-controls';
+import { ensurePdfExport, pdfExportSource } from './pdf-export';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
@@ -61,7 +62,6 @@ export class BrowserShell {
   /** This window's tabs showing a document view → viewer token. */
   private readonly viewerTabs = new Map<number, string>();
   private viewerSaving = false;
-  private readonly nativePdfSaves = new WeakMap<WebContents, { url: string; until: number }>();
   private shareNotice = '';
   private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
 
@@ -95,7 +95,8 @@ export class BrowserShell {
     this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());
     this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
     this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window,
-      viewer: (item, contents) => this.openViewer(item, contents), viewerSave: (item, contents) => this.viewerSave(item, contents) });
+      viewer: (item, contents) => this.openViewer(item, contents), viewerSave: (item, contents) => this.viewerSave(item, contents),
+      pdfExport: (url, contents) => pdfExportSource(contents, url) });
     this.ui.webContents.on('will-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-frame-navigate', (event) => event.preventDefault());
     this.ui.webContents.on('will-redirect', (event) => event.preventDefault());
@@ -357,11 +358,9 @@ export class BrowserShell {
           if (!pdfFrame(target.contents) || command.action !== 'viewer-download' && command.action !== 'viewer-print')
             throw new Error('No document is open in this tab');
           if (command.action === 'viewer-download') {
-            const url = await pdfOriginalUrl(target.contents);
-            this.nativePdfSaves.set(target.contents, { url, until: Date.now() + 5000 });
+            await ensurePdfExport(target.contents);
           }
-          try { await pdfAction(target.contents, command.action === 'viewer-print' ? 'print' : 'download'); }
-          catch (error: unknown) { this.nativePdfSaves.delete(target.contents); throw error; }
+          await pdfAction(target.contents, command.action === 'viewer-print' ? 'print' : 'download');
           break;
         }
         if (document.status !== 'ready') throw new Error('The document has not been received yet');
@@ -394,6 +393,9 @@ export class BrowserShell {
     if (this.tabs.fullscreen.pageId !== undefined) this.setPanel(false);
     this.layoutUi();
     this.pageTools.sync(this.tabs.all, this.tabs.active?.id);
+    // Browser-created component only. No website bridge or repeated page injection.
+    for (const tab of this.tabs.all) if (!this.viewerDocument(tab) && pdfFrame(tab.contents))
+      void ensurePdfExport(tab.contents).catch(() => undefined);
     this.saveTabs();
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
@@ -411,11 +413,6 @@ export class BrowserShell {
     const name = safeDownloadName(item.getFilename());
     const choice = viewerChoice(name, item.getMimeType(), item.getTotalBytes());
     const url = item.getURL();
-    const save = this.nativePdfSaves.get(contents);
-    if (save && save.until < Date.now()) this.nativePdfSaves.delete(contents);
-    else if (save && save.url === url && choice?.kind === 'pdf') {
-      this.nativePdfSaves.delete(contents); return false; // Explicit Save follows the normal download/Ask path.
-    }
     if (!choice || this.profile.viewer.size >= MAX_VIEWER_DOCUMENTS || !this.tabs.consumeViewerGrant(initiator, item.getURLChain()[0] ?? url)) return false;
     const page = downloadKind(url) === 'page';
     let document: ViewerDocument | undefined;

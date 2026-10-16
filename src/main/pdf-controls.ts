@@ -28,10 +28,14 @@ export function pdfActionSource(action: 'download' | 'print'): string {
     if (viewer?.loadProgress_ !== 100 || typeof viewer.currentController?.print !== 'function') return false;
     viewer.currentController.print(); return true;
   })()`;
+  // Bounded original-byte export, installed only in a browser-created website PDF.
+  // The old button remains the cached-viewer path, where Save already copies local bytes.
+  const originalExport = `if (typeof window.__horizonPdfSaveOriginal === 'function') return window.__horizonPdfSaveOriginal();`;
   const selector = action === 'download'
     ? "toolbar?.shadowRoot?.querySelector('viewer-download-controls')?.shadowRoot?.querySelector('#save')"
     : "toolbar?.shadowRoot?.querySelector('#print')";
   return `(() => {
+    ${originalExport}
     const viewer = document.querySelector('pdf-viewer');
     const toolbar = viewer?.shadowRoot?.querySelector('viewer-toolbar');
     const button = ${selector};

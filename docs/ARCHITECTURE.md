@@ -4,6 +4,52 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Embedded original-PDF saving (BUG-076, 2026-10-15)
+
+Owner acceptance of the previous candidate closes BUG-072/073/075 for PDF viewing
+and printing. No printer model or private-mode result was specified. BUG-076 is a
+separate reproduced save problem: a no-store one-time embedded PDF produces a second
+request on Save and fails when the URL has expired (`bug076-red.log`: 2 instead of 1).
+
+`pdf-export.ts` adds fixed, checked-in behavior only to a discovered browser-created
+PDF component under an owned tab. Its `ORIGINAL` save uses PDFium's `getSaveDataBlock`
+API, which returns original received bytes; it never invokes the URL-saving path.
+The first call uses size zero as required by Chromium's native bounds checks and
+returns at most its 16,000,000-byte block limit. Further blocks are at most 4 MiB.
+Total is capped at 100 MiB with stable size/nonempty/header checks, 5-second request
+deadlines and a 30-second overall export limit. Main-process installation also has
+a five-second deadline. Timeouts cannot accumulate repeated requests in that document;
+reopen it to retry. Page departure discards late replies and revokes the local blob.
+
+The completed PDF becomes one local capability blob inside the isolated component.
+Only its exact pinned extension origin plus UUID URL, an installed live component
+in those owned contents, and recorded redacted source can classify that blob as a
+supported download. Website-origin policy is unchanged; no app IPC, privileged bridge,
+preload or new `webRequest` listener is added. The existing download manager handles
+Ask/cancel, queue/active limits, filename sanitizing, placement, NTFS marking and private
+records. It skips automatic document-viewer claiming for this local save and offers no
+network Retry. The normal source label identifies the original PDF with credentials,
+query and fragment removed; generated documents retain their page-origin label.
+
+The component's original `save_` operation and the trusted Download PDF action share
+this behavior. Edited/annotation saves retain upstream behavior; original-copy export
+does not promise annotation saving. The first PDF component in a tab is the supported
+target, consistent with the existing controls. Cached viewer Save still copies its
+existing file and uses its earlier interception. There is no original-URL fallback.
+Temporary blocks/blob references stay in the component: at most 100 MiB of bytes plus
+Blob-construction overhead, one live object URL per component, revoked after 30 seconds,
+on replacement by a new save, or on departure. No app-data export cache was added.
+
+Reviewed primary implementation: [Chromium controller](https://github.com/chromium/chromium/blob/main/chrome/browser/resources/pdf/controller.ts)
+and [PDF plugin original block handling](https://github.com/chromium/chromium/blob/main/pdf/pdf_view_web_plugin.cc).
+The pinned Electron 44.7.2 component's actual API shape and original bytes are verified
+by native fixtures; upstream main alone is not runtime proof. Revalidate on upgrades.
+Native PDF suite **22/22 PASS** covers the toolbar's own Save, trusted Download, owned
+Ask/cancel, exact HTTP/POST server counts, iframe replacement, 17 MiB multi-block byte
+identity, ZoneId=3, private cleanup and advancing audio. Boundary/lifetime units cover
+oversize/malformed replies, concurrent work, timeout, late departure, capability
+revocation and installation authority. Full source/fresh package gates follow in HANDOFF.
+
 ## PDF popup follow-up (Codex, 2026-10-15; native fixtures verified)
 
 The latest source extends the original cached-document path with contextual same-origin
@@ -17,10 +63,10 @@ navigation. The address bar/restore policy and remote isolation flags are unchan
 controls, and executes fixed Save / loaded-controller Print actions there. Electron
 hides the cached PDF's Chrome print-preview button, so clicking it was a native test
 failure; dispatch now uses the component controller after 100% load. Chrome exposes native PDF
-Download/Print, page Print and Ctrl+P. Explicit native saves reserve one matching source
-URL for five seconds so the existing automatic viewer claim cannot consume a Save.
-Cached PDF Download still copies original bytes; native embedded HTTP Save can refetch
-an expiring URL (BUG-076 Open). Multi-PDF tabs address the first component.
+Download/Print, page Print and Ctrl+P. The initial five-second original-URL Save
+reservation is superseded by BUG-076's component-byte export described above.
+Cached PDF Download still copies its cached original bytes. Multi-PDF tabs address
+the first component.
 
 `DocumentViewer.claim()` now cancels observed/updated-total overflow beyond 100 MiB,
 checks the done event again, deletes partial bytes and settles the waiting response with

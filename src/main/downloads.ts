@@ -13,6 +13,8 @@ interface Owner {
   viewer?: (item: DownloadItem, contents: WebContents) => boolean;
   /** A download of a viewer document (the built-in PDF viewer's own Save); never a transfer. */
   viewerSave?: (item: DownloadItem, contents: WebContents) => boolean;
+  /** Redacted source for a local original-byte export by the owned browser PDF component. */
+  pdfExport?: (url: string, contents: WebContents) => string | undefined;
 }
 /** "Ask where to save": the owner's answer for one transfer. Paths come only from the native dialog. */
 type Choice =
@@ -69,12 +71,13 @@ export class DownloadManager {
       if (handlers.viewerSave?.(item, contents)) { event.preventDefault(); return; }
       const url = item.getURL();
       // Page-generated files keep no URL: a data: URL can be large, and Retry cannot use it.
-      const kind = downloadKind(url);
+      const pdfSource = handlers.pdfExport?.(url, contents);
+      const kind = pdfSource === undefined ? downloadKind(url) : 'page';
       // Viewable documents open in the owner's viewer: the bytes land in its cache, never here.
-      if (handlers.viewer && kind !== undefined && !(kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
+      if (pdfSource === undefined && handlers.viewer && kind !== undefined && !(kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
         && handlers.viewer(item, contents)) return;
       const entry: Entry = { owner: ownerId, folder: this.folder, url: kind === 'web' ? url : '', state: {
-        id: this.nextId++, name: safeDownloadName(item.getFilename()), source: kind === 'page' ? pageSource(url) : downloadSource(url),
+        id: this.nextId++, name: safeDownloadName(item.getFilename()), source: pdfSource ?? (kind === 'page' ? pageSource(url) : downloadSource(url)),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),
         status: 'progressing', path: '', detail: '', retryPending: false, retryable: kind === 'web', choosing: false,
       } };

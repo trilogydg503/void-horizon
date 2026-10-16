@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { app, type WebContents, type WebFrameMain } from 'electron';
+import { app, dialog, type WebContents, type WebFrameMain } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { clearViewerCache, viewerToken } from '../../src/main/document-viewer';
 import { applyAppHardening } from '../../src/main/hardening';
@@ -40,6 +40,8 @@ async function wait(check: () => boolean | Promise<boolean>): Promise<void> {
 const js = async <T>(contents: WebContents | WebFrameMain, code: string): Promise<T> => await contents.executeJavaScript(code) as T;
 const pass = (name: string): void => { results.push(name); console.log(`PASS [pdf-popups] ${name}`); };
 const pdf = minimalPdf('VOID POPUP PDF');
+const largePdf = Buffer.concat([pdf, Buffer.alloc(17 * 1024 * 1024, 32)]);
+const replacementPdf = minimalPdf('REPLACEMENT PDF');
 
 async function readyPdf(tab: Tab): Promise<WebFrameMain> {
   let frame: WebFrameMain | undefined;
@@ -53,10 +55,12 @@ async function readyPdf(tab: Tab): Promise<WebFrameMain> {
 async function run(): Promise<void> {
   await app.whenReady(); installCosmeticIpc(isWebsiteTab);
   const counts = new Map<string, number>();
+  const methods = new Map<string, string[]>();
   const count = (name: string): number => counts.get(name) ?? 0;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url!, 'http://site.localhost');
     counts.set(url.pathname, count(url.pathname) + 1);
+    methods.set(url.pathname, [...(methods.get(url.pathname) ?? []), req.method ?? 'UNKNOWN']);
     if (url.pathname === '/oversized.pdf') {
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename=oversized.pdf' });
       res.write(pdf);
@@ -69,7 +73,7 @@ async function run(): Promise<void> {
     }
     if (url.pathname.endsWith('.pdf')) {
       if (count(url.pathname) > 1) { res.writeHead(410); res.end('one-time document expired'); return; }
-      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' }); res.end(pdf); return;
+      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' }); res.end(url.pathname === '/large-embedded.pdf' ? largePdf : url.pathname === '/replacement.pdf' ? replacementPdf : pdf); return;
     }
     if (url.pathname === '/fixture') {
       res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -92,6 +96,14 @@ document.getElementById('open').onclick = async () => {
   } else popup.location = source;
 };
 </script>`); return;
+    }
+    if (url.pathname === '/large-embedded') {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('<!doctype html><title>large PDF</title><iframe src="/large-embedded.pdf" width="700" height="500"></iframe>'); return;
+    }
+    if (url.pathname === '/post-embedded') {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('<!doctype html><title>POST PDF</title><iframe name="statement" width="700" height="500"></iframe><form method="POST" action="/post-embedded.pdf" target="statement"><input name="statement" value="fixture"></form><script>document.querySelector("form").submit()</script>'); return;
     }
     if (url.pathname === '/embedded') {
       res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -186,6 +198,90 @@ document.getElementById('open').onclick = async () => {
     await readyPdf(embedded);
     assert.equal(count('/embedded.pdf'), 1);
     pass('an HTTP PDF frame reaches PDFium 100%; the parent keeps its URL');
+    const embeddedFrame = await readyPdf(embedded);
+    console.log('PDF export capabilities', await embeddedFrame.executeJavaScript(`(() => {
+      const viewer = document.querySelector('pdf-viewer');
+      return { block: typeof viewer?.currentController?.getSaveDataBlock,
+        release: typeof viewer?.currentController?.releaseSaveInBlockBuffers,
+        requestTypes: chrome.pdfViewerPrivate.SaveRequestType };
+    })()`));
+    const beforeEmbedded = new Set(profile.downloads.list(browser.window.id).map((row) => row.id));
+    await command({ action: 'viewer-download', id: embedded.id });
+    await wait(() => count('/embedded.pdf') > 1 || profile.downloads.list(browser.window.id).some((row) => !beforeEmbedded.has(row.id)));
+    assert.equal(count('/embedded.pdf'), 1, 'saving a received embedded PDF must not refetch its expired URL');
+    const embeddedSave = profile.downloads.list(browser.window.id).find((row) => !beforeEmbedded.has(row.id))!;
+    await wait(() => profile.downloads.list(browser.window.id).find((row) => row.id === embeddedSave.id)?.status === 'completed');
+    assert.deepEqual(fs.readFileSync(embeddedSave.path), pdf);
+    assert.match(fs.readFileSync(`${embeddedSave.path}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+    pass('BUG-076: embedded HTTP Save preserves original bytes and ZoneId with exactly one server request');
+    // The PDFium toolbar's own original Save must also avoid its old URL-refetch path.
+    const beforeNative = new Set(profile.downloads.list(browser.window.id).map((row) => row.id));
+    await embeddedFrame.executeJavaScript("document.querySelector('pdf-viewer').shadowRoot.querySelector('viewer-toolbar').shadowRoot.querySelector('viewer-download-controls').shadowRoot.querySelector('#save').click()", true);
+    await wait(() => profile.downloads.list(browser.window.id).some((row) => !beforeNative.has(row.id) && row.status === 'completed'));
+    const nativeSave = profile.downloads.list(browser.window.id).find((row) => !beforeNative.has(row.id))!;
+    assert.deepEqual(fs.readFileSync(nativeSave.path), pdf); assert.equal(count('/embedded.pdf'), 1);
+    assert.match(nativeSave.source, /embedded\.pdf$/); assert.equal(nativeSave.retryable, false);
+    pass('BUG-076: PDFium original Save uses the same local bytes and normal download records without Retry');
+
+    const originalDialog = dialog.showSaveDialog.bind(dialog);
+    profile.downloads.setAskWhereToSave(true);
+    let answers = 0;
+    const chosen = path.join(temporary, 'chosen-embedded.pdf');
+    dialog.showSaveDialog = (...args: unknown[]) => {
+      assert.equal(args[0], browser.window); answers++;
+      return Promise.resolve(answers === 1 ? { canceled: true, filePath: '' } : { canceled: false, filePath: chosen });
+    };
+    try {
+      const prior = new Set(profile.downloads.list(browser.window.id).map((row) => row.id));
+      await command({ action: 'viewer-download', id: embedded.id });
+      await wait(() => profile.downloads.list(browser.window.id).some((row) => !prior.has(row.id) && row.status === 'cancelled' && !row.choosing));
+      assert.equal(fs.existsSync(chosen), false);
+      await command({ action: 'viewer-download', id: embedded.id });
+      await wait(() => profile.downloads.list(browser.window.id).some((row) => row.path === chosen && row.status === 'completed'));
+      assert.equal(answers, 2); assert.deepEqual(fs.readFileSync(chosen), pdf);
+      assert.match(fs.readFileSync(`${chosen}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+      assert.equal(count('/embedded.pdf'), 1);
+      pass('BUG-076: owned Ask/cancel/save keeps original bytes and ZoneId without a second request');
+    } finally { dialog.showSaveDialog = originalDialog; profile.downloads.setAskWhereToSave(false); }
+
+    stage = 'replacement PDF in the same iframe';
+    await embedded.contents.executeJavaScript("document.querySelector('iframe').src = '/replacement.pdf'");
+    await wait(async () => {
+      const frame = await readyPdf(embedded);
+      return await js<string>(frame, "document.querySelector('pdf-viewer').originalUrl") === `${origin}/replacement.pdf`;
+    });
+    const priorReplacement = new Set(profile.downloads.list(browser.window.id).map((row) => row.id));
+    await command({ action: 'viewer-download', id: embedded.id });
+    await wait(() => profile.downloads.list(browser.window.id).some((row) => !priorReplacement.has(row.id) && row.status === 'completed'));
+    const replacementSave = profile.downloads.list(browser.window.id).find((row) => !priorReplacement.has(row.id))!;
+    assert.deepEqual(fs.readFileSync(replacementSave.path), replacementPdf);
+    assert.match(replacementSave.source, /replacement\.pdf$/); assert.equal(count('/replacement.pdf'), 1);
+    pass('BUG-076: replacing a PDF in the same iframe saves the new document and correct source once');
+
+    stage = 'embedded POST save';
+    await command({ action: 'new-tab' });
+    await command({ action: 'navigate', input: `${origin}/post-embedded` });
+    const post = browser.tabs.active!; await readyPdf(post);
+    const priorPost = new Set(profile.downloads.list(browser.window.id).map((row) => row.id));
+    await command({ action: 'viewer-download', id: post.id });
+    await wait(() => profile.downloads.list(browser.window.id).some((row) => !priorPost.has(row.id) && row.status === 'completed'));
+    const postSave = profile.downloads.list(browser.window.id).find((row) => !priorPost.has(row.id))!;
+    assert.deepEqual(fs.readFileSync(postSave.path), pdf); assert.equal(count('/post-embedded.pdf'), 1);
+    pass('BUG-076: a one-time embedded POST result saves its received original bytes without resubmitting');
+
+    assert.deepEqual(methods.get('/post-embedded.pdf'), ['POST']);
+    stage = 'multi-block original PDF';
+    await command({ action: 'new-tab' });
+    await command({ action: 'navigate', input: `${origin}/large-embedded` });
+    const large = browser.tabs.active!; await readyPdf(large);
+    const priorLarge = new Set(profile.downloads.list(browser.window.id).map((row) => row.id));
+    await command({ action: 'viewer-download', id: large.id });
+    await wait(() => profile.downloads.list(browser.window.id).some((row) => !priorLarge.has(row.id) && row.status === 'completed'));
+    const largeSave = profile.downloads.list(browser.window.id).find((row) => !priorLarge.has(row.id))!;
+    assert.deepEqual(fs.readFileSync(largeSave.path), largePdf);
+    assert.match(fs.readFileSync(`${largeSave.path}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+    assert.deepEqual(methods.get('/large-embedded.pdf'), ['GET']);
+    pass('BUG-076: a real 17 MiB original PDF saves through multiple blocks with byte identity and one request');
 
     stage = 'unknown-length preview cap';
     await command({ action: 'new-tab' });
@@ -209,10 +305,15 @@ document.getElementById('open').onclick = async () => {
     await privateBrowser.tabs.active!.contents.executeJavaScript("document.querySelector('iframe').src = '/private.pdf'");
     await readyPdf(privateBrowser.tabs.active!);
     assert.equal(count('/private.pdf'), 1);
+    await privateBrowser.command({ action: 'viewer-download', id: privateBrowser.tabs.active!.id });
+    await wait(() => privateProfile.downloads.list(privateBrowser.window.id).some((row) => row.status === 'completed'));
+    const privateSave = privateProfile.downloads.list(privateBrowser.window.id).find((row) => row.status === 'completed')!;
+    assert.deepEqual(fs.readFileSync(privateSave.path), pdf); assert.equal(count('/private.pdf'), 1);
     privateBrowser.window.destroy();
     await wait(() => !privateBrowser.tabs.all.length);
     await disposePrivateProfile(privateProfile);
-    pass('private PDF rendering stays in the disposable private session and disposes with it');
+    assert.equal(fs.existsSync(privateSave.path), true, 'explicit private downloads remain on disk');
+    pass('private PDF renders/saves once, disposes its component/session and keeps only its explicit saved download');
 
     const previous = await js<number>(media.contents, 'window.__updates');
     await delay(500);

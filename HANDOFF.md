@@ -1,5 +1,39 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — BUG-076 original-byte embedded PDF save milestone
+
+- `main`, incoming owner-acceptance commit `c8cdd3c`; previous implementation
+  `3c1df56`. This entry ships with the ensuing BUG-076 implementation commit.
+  Intended source/tests/docs/patch scripts are dirty until that commit; no unrelated
+  owner edits, profiles or playback touched. Local Git identity is verified;
+  approved Git writes work, with no global config, ACL change or push.
+- Reproduced BUG-076 with an expiring no-store embedded PDF: Save makes two HTTP
+  requests instead of one (`test-results/bug076-red.log`). Fixed component-only
+  original-byte export in `pdf-export.ts`, routed through the existing download
+  manager. No original-URL fallback, new request hook, website IPC or dependency.
+  Existing cached viewer saves and Print are preserved.
+- Bounded original-copy export: 100 MiB total, engine-bounded initial block then
+  4 MiB blocks, five-second block/install and 30-second overall deadlines, one
+  export at a time, late-departure discard and object-URL revocation. First PDF
+  component only; annotation/edited saves retain upstream behavior. Revalidate
+  internal component APIs on runtime upgrades. See ARCHITECTURE for exact authority.
+- Windows 11 / Electron 44.7.2 / Chromium 152.0.7977.149; Node 24.19.0, npm 11.17.0,
+  Python 3.14.7. Lockfile/pins unchanged. `npm run typecheck`, `npm run lint` PASS;
+  build in final `npm test` PASS. **729/729 source PASS**, exit 0: **234 unit + 495
+  native**, `test-results/bug076-full.log`. Ten new units cover malformed/oversize,
+  authority, timeout, lifetime and revocation boundaries. Native PDF **22/22 PASS**,
+  including actual component Save, trusted Download, Ask/cancel, one-time HTTP/POST,
+  replacement, 17 MiB multi-block bytes, ZoneId=3, private cleanup and advancing audio.
+- Production and test-only companion builds PASS for `pdf-original-save-2026-10-15`;
+  fresh packaged gate is running. All 28 related patch scripts replay zero changes;
+  `git diff --check` PASS. BUG-076 remains Fixed — awaiting verification until the
+  package result. Next ID BUG-081. No new bug ID allocated.
+- All native fixtures use TEMP profiles and loopback servers. No owner profile,
+  saved files, clipboard, OS network/trust/firewall settings or actual printer used.
+  Owner's viewing/printing PASS is recorded below; no original-site Save acceptance
+  inferred. Next: finish the package gate, close BUG-076 if successful and record
+  implementation hash, candidate path, final evidence and remaining manual gates.
+
 ## 2026-10-15 — Owner confirms PDF viewing and printing; BUG-076 continuation
 
 - Incoming `main` / `39e527a`, clean. Owner reports: “pdf viewing works and so does

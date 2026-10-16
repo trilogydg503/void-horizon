@@ -60,7 +60,12 @@ saves, private cleanup, a chunked oversized transfer and advancing audible media
 Print/Ctrl+P dispatch is tested with only the printer action stubbed. On 2026-10-15
 the owner also confirmed PDF viewing and printing both work; BUG-072/073/075 are closed.
 No particular printer or private-mode result was specified. BUG-076 (saving an embedded
-HTTP PDF whose URL has expired) remains open. See the
+HTTP PDF whose URL has expired) now has a source fix: its original bytes are exported
+locally through the component and saved through Downloads, without requesting the URL
+again. The expanded native suite passes **22/22**, including native Save, Ask/cancel,
+POST, iframe replacement, private saving, a 17 MiB multi-block file and audible media.
+Full source verification passes **729/729**, exit 0 (234 unit + 495 native), with
+typecheck/lint/build PASS. The fresh package gate is running for this follow-up. See the
 [audit and exact verification](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
 [handoff](HANDOFF.md). The previous `share-2026-10-15` candidate is retained for rollback.
 
@@ -213,7 +218,7 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer, remaining gaps** — owner-site and physical-print acceptance of the embedded/popup PDF fix, fetch-once saving of embedded HTTP PDFs (BUG-076), and rendering XLSX,
+- **Document viewer, remaining gaps** — final source/package acceptance of original-byte embedded PDF saving (BUG-076), and rendering XLSX,
   PPTX and other office formats (they show "Can't preview this file" with Download).
   Text, PDF, Markdown and DOCX are implemented (see "Document viewer").
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
@@ -959,9 +964,14 @@ downloading is an option in the toolbar. Part 1 (2026-10-15) covers:
   component and shows **Download PDF / Print PDF** in trusted chrome; native rendering,
   saves and print dispatch pass. Real Windows/physical printing remains unverified.
   With several PDFs, those controls address the first component in the tab.
-  Generated blob documents retain their creating origin. Embedded HTTP PDF Save can
-  request the source again, so expiring links remain BUG-076; the cached document path
-  still saves without a second server request. Annotation/edited-copy saving is not
+  Generated blob documents retain their creating origin. Original-byte embedded PDF
+  saving (BUG-076 follow-up) uses the component's received bytes instead of requesting
+  an expiring HTTP URL again. It follows Downloads/Ask, cancellation, safe filenames,
+  source labels and Windows marking. The PDFium original Save button uses that path
+  too. Up to 100 MiB can be saved this way; an unsupported, stalled or oversized export
+  reports failure without refetching. A timeout requires reopening the document before
+  retrying. The first component in a multi-PDF tab is supported by these controls.
+  The cached document path still copies its original file. Annotation/edited-copy saving is not
   supported by the cached original-copy action.
 - **Markdown** (part 3) — `.md`/`.markdown` rendered as a reading page. Raw HTML in the
   file is shown as text; only web links remain (relative links resolve to the file's

@@ -3,7 +3,12 @@
 The expected URL comes from the browser-created PDF component, expires in five
 seconds, belongs to one webContents, and is consumed only by that PDF download.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+if 'ensurePdfExport' in (ROOT / 'src/main/browser-shell.ts').read_text(encoding='utf-8'):
+    print('native PDF explicit save intent: 0 changes, superseded by BUG-076 original-byte export')
+    sys.exit(0)
 
 apply('native PDF explicit save intent', [
     ('src/main/pdf-controls.ts',

@@ -46,7 +46,7 @@ test('BUG-074/075: PDF commands click only the component save/print control, ref
   const pdf = { loadProgress_: 100, currentController: { print: () => { printed++; } },
     shadowRoot: { querySelector: (selector: string) => selector === 'viewer-toolbar' ? toolbar : undefined } };
   const document = { querySelector: (selector: string) => selector === 'pdf-viewer' ? pdf : undefined };
-  assert.equal(vm.runInNewContext(pdfActionSource('download'), { document }), true);
+  assert.equal(vm.runInNewContext(pdfActionSource('download'), { document, window: {} }), true);
   assert.equal(vm.runInNewContext(pdfActionSource('print'), { document }), true);
   assert.deepEqual([downloaded, printed], [1, 1]);
   pdf.loadProgress_ = 99;

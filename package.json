@@ -60,7 +60,10 @@
     "@ghostery/adblocker": "2.20.1",
     "@ghostery/adblocker-electron": "2.20.1",
     "@ghostery/adblocker-electron-preload": "2.20.1",
+    "dompurify": "3.4.17",
     "htmlparser2": "12.0.0",
+    "mammoth": "1.13.0",
+    "markdown-it": "15.0.2",
     "tldts": "7.4.18"
   },
   "devDependencies": {

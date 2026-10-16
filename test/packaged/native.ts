@@ -26,6 +26,8 @@ import { verifyPrivateStorage } from './private-storage';
 import { verifyPackagedFrameCosmetics } from './frame-cosmetics';
 import { verifyPackagedPlayer } from './player';
 import { PlayerFixture } from '../fixtures/youtube-player';
+import { minimalPdf } from '../fixtures/pdf';
+import { minimalDocx } from '../fixtures/zip';
 
 const ROOT = path.join(__dirname, '../../..');
 const DATA = process.argv.find((arg) => arg.startsWith('--fixture-dir='))?.slice(14) ?? '';
@@ -71,6 +73,13 @@ async function run(): Promise<void> {
   const cookies = new CookieServer(); await cookies.start();
   let retryRequests = 0;
   const server = http.createServer((request, response) => {
+    const viewerDocument = request.url === '/viewer.md' ? { type: 'text/markdown', body: Buffer.from('# Packaged viewer\n\n<script>window.__ran = 1</script>') }
+      : request.url === '/viewer.docx' ? { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', body: minimalDocx(['Packaged viewer', { text: 'script link', link: 'javascript:alert(1)' }]) }
+        : request.url === '/viewer.pdf' ? { type: 'application/pdf', body: minimalPdf('PACKAGED VIEWER') } : undefined;
+    if (viewerDocument) {
+      response.writeHead(200, { 'content-type': viewerDocument.type, ...(viewerDocument.type === 'application/pdf' ? {} : { 'content-disposition': `attachment; filename="${request.url!.slice(1)}"` }) });
+      response.end(viewerDocument.body); return;
+    }
     if (request.url === '/retry' && ++retryRequests === 1) {
       response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="retry.txt"', 'content-length': 1000 });
       response.write('incomplete'); return; // Hold a real partial transfer until the Cancel click.
@@ -154,6 +163,25 @@ async function run(): Promise<void> {
       assert.equal(latest().retryable, false);
     }
     pass('BUG-046 packaged blob and data link downloads save exact bytes with page attribution and ZoneId=3');
+
+    stage = 'packaged document viewer';
+    const viewerBase = `http://127.0.0.1:${address.port}`;
+    for (const [name, selector] of [['viewer.md', 'article h1'], ['viewer.docx', 'article p'], ['viewer.pdf', '']] as const) {
+      const documentTab = shell.tabs.createTab(profile);
+      await shell.tabs.navigate(documentTab, `${viewerBase}/${name}`).catch(() => undefined);
+      await wait(() => documentTab.contents.getURL().startsWith('horizon-viewer://document/') && !documentTab.contents.isLoading());
+      assert.equal(shell.state().tabs.find((item) => item.id === documentTab.id)?.viewer?.status, 'ready', name);
+      if (selector) {
+        await wait(async () => await js<string | null>(documentTab.contents, `document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`) === 'Packaged viewer');
+        assert.equal(await js(documentTab.contents, "document.querySelectorAll('script, a[href]').length + (window.__ran ?? 0)"), 0);
+      } else {
+        const documentUrl = documentTab.contents.getURL();
+        await wait(() => documentTab.contents.mainFrame.framesInSubtree.some((frame) => frame !== documentTab.contents.mainFrame && frame.url === documentUrl));
+      }
+      await shell.tabs.closeTab(documentTab.id);
+    }
+    assert.equal(profile.downloads.list(shell.window.id).some((row) => row.name.startsWith('viewer.')), false);
+    pass('packaged viewer converts Markdown/DOCX in its ASAR worker, cleans them with DOMPurify and shows inline PDFs in the built-in viewer');
 
     stage = 'packaged page Save As and Retry controls';
     const chosen = path.join(DATA, 'chosen'); fs.mkdirSync(chosen);

@@ -35,8 +35,8 @@ tracker blocking (**Horizon Shield**).
 > **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
 > location, notifications and clipboard reads for an exact origin on the current page.
 > Normal choices are saved; private choices disappear with their window.
-> **Document viewer:** PDFs and text, JSON, CSV, XML and log files open in a tab from a
-> single download, with Download / Open in app / Print in the toolbar.
+> **Document viewer:** PDF, Word (.docx), Markdown and text/JSON/CSV/XML/log files open
+> in a tab from a single download, with Download / Open in app / Print in the toolbar.
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
@@ -171,16 +171,14 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer, remaining parts** — read-only DOCX and sanitized Markdown with View
-  source; PDFs embedded in page frames. Plain text, PDF and the "Can't preview this
-  file" page are implemented (see "Document viewer"); rendering XLSX, PPTX and other
-  office formats stays planned.
+- **Document viewer, remaining gaps** — PDFs embedded in page frames, and rendering XLSX,
+  PPTX and other office formats (they show "Can't preview this file" with Download).
+  Text, PDF, Markdown and DOCX are implemented (see "Document viewer").
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
 - **Site sharing** — a trusted Share panel (copy link, local QR code, email link);
   the Windows share sheet is not available through Electron.
   Plan: [`docs/PLAN-SITE-SHARING.md`](docs/PLAN-SITE-SHARING.md).
 
-Until their parts land, DOCX and Markdown files download normally.
 
 ## Windows prerequisites
 
@@ -908,8 +906,17 @@ downloading is an option in the toolbar. Part 1 (2026-10-15) covers:
   document tab, rendered from the cached copy. The viewer's own save button saves that
   cached copy too (same as **Download**). PDFs embedded in a page's frame are still
   shown blank (known gap; open the PDF link directly).
+- **Markdown** (part 3) — `.md`/`.markdown` rendered as a reading page. Raw HTML in the
+  file is shown as text; only web links remain (relative links resolve to the file's
+  web address) and `javascript:` and other non-web links are dropped. **View source**
+  switches to the plain text and back. Files over 2 MB are shown as text.
+- **Word documents** (part 4) — `.docx` rendered read-only (up to 25 MB). Embedded
+  pictures show; files linked outside the document are never read. Encrypted, ZIP64
+  and over-expanding ("zip bomb") documents get "Can't preview this document".
+- **Images in Markdown/Word documents** stay blocked until you click **Load images (N)**
+  for that document; the requests still go through Horizon Shield.
 - **"Can't preview this file"** — `.xlsx .xls .pptx .ppt .doc .odt .ods .odp .rtf`, with
-  Download. DOCX and Markdown still download normally until their parts land.
+  Download.
 
 How it works:
 
@@ -925,7 +932,9 @@ How it works:
   download path. Documents over 100 MB
   and more than 16 open documents per window profile also use the normal path.
 - **Untrusted page, trusted toolbar.** The document tab has no scripts (strict CSP), no
-  app bridge, no Node, and loads nothing remote. The toolbar's **Download** (follows
+  app bridge, no Node, and loads nothing remote (until Load images). Markdown and Word
+  files are converted off the UI thread with memory and time limits, then cleaned with
+  DOMPurify in a separate hidden page that cannot connect anywhere. The toolbar's **Download** (follows
   **Ask where to save each file**), **Open in app** and **Print** belong to the browser.
   The address field shows the document's source; the URL strip says "Local copy of …".
 - **Download / Open in app** copy the cached file into your download folder (or the
@@ -1668,6 +1677,14 @@ Keep Electron's Chromium runtime current and review dependency advisories before
 release. Phase 2b declares Ghostery's core engine, `@ghostery/adblocker` 2.20.1
 (MPL-2.0), as a direct dependency. It was already installed as a dependency of the
 Electron package, at the same version and integrity. The off-thread list parser needs it.
+The document viewer (2026-10-15) adds, unmodified from npm: `markdown-it` 15.0.2 (MIT),
+`mammoth` 1.13.0 (BSD-2-Clause) and `dompurify` 3.4.17, used under the Apache-2.0 option
+of its "MPL-2.0 OR Apache-2.0" licence. Their transitive packages and licence texts are
+listed in `THIRD-PARTY-NOTICES.txt` / `DEPENDENCIES.json` beside packaged builds.
+`npm audit` reports a moderate `sprintf-js` advisory (GHSA-hp3w-g68c-fv3c) through
+`argparse` 1.0.10, which only mammoth's command-line tool loads; VOID HORIZON uses the
+library entry point and never loads it. npm's suggested fix is a downgrade to mammoth
+0.3.29, which is not taken.
 No telemetry, cloud sync, remote UI assets or paid services are required or implemented.
 Submitted searches, visited sites, downloads, manual list checks and explicitly enabled
 automatic list checks make network requests. Automatic checks are off by default.

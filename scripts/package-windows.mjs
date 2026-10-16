@@ -35,6 +35,14 @@ const notices = ['VOID HORIZON third-party software notices', '',
   'Preferred MPL source code is linked per module below; npm archives contain the distributed builds.',
   'Keep these notices with the complete application folder.', ''];
 const inventory = [];
+// Reviewed 2026-10-15: these npm packages publish their licence only as a README "License" section.
+const README_LICENSES = new Set(['isarray@1.0.0']);
+async function readmeLicense(modulePath) {
+  const readme = await fs.readFile(path.join(modulePath, 'README.md'), 'utf8');
+  const start = readme.search(/^##\s+License\s*$/im);
+  if (start < 0) throw new Error(`README licence section missing: ${modulePath}`);
+  return readme.slice(start).trim();
+}
 try {
   await fs.writeFile(path.join(stage, 'package.json'), JSON.stringify({
     name: pkg.name, productName: pkg.productName, version: pkg.version, description: pkg.description,
@@ -65,32 +73,46 @@ try {
   }
   // Electron is a runtime builtin here. Ghostery's Electron peer makes npm mark
   // the npm Electron installer and its tree as production; never ship that tree.
+  // Node resolution: a dependency nested under its dependent wins over the hoisted copy.
+  const resolveLocked = (name, from) => {
+    for (let base = from; ; base = base.includes('/node_modules/') ? base.slice(0, base.lastIndexOf('/node_modules/')) : '') {
+      const candidate = `${base ? `${base}/` : ''}node_modules/${name}`;
+      if (lock.packages[candidate]) return candidate;
+      if (!base) return undefined;
+    }
+  };
   const needed = new Set();
-  function visit(name) {
-    if (name === 'electron' || needed.has(name)) return;
-    needed.add(name);
-    const record = lock.packages[`node_modules/${name}`];
-    if (!record) throw new Error(`Missing locked dependency: ${name}`);
-    for (const dependency of Object.keys(record.dependencies ?? {})) visit(dependency);
+  function visit(name, from) {
+    if (name === 'electron') return;
+    const relative = resolveLocked(name, from);
+    if (!relative) throw new Error(`Missing locked dependency: ${name} (from ${from || 'app'})`);
+    if (needed.has(relative)) return;
+    needed.add(relative);
+    for (const dependency of Object.keys(lock.packages[relative].dependencies ?? {})) visit(dependency, relative);
   }
-  Object.keys(pkg.dependencies).forEach(visit);
-  for (const name of [...needed].sort()) {
-    const relative = `node_modules/${name}`;
+  Object.keys(pkg.dependencies).forEach((name) => visit(name, ''));
+  for (const relative of [...needed].sort()) {
     const record = lock.packages[relative];
-    if (!/^node_modules\/(?:@[\w.-]+\/)?[\w.-]+$/.test(relative)) throw new Error(`Review nested production dependency before packaging: ${relative}`);
+    const segment = '(?:@[\\w.-]+\\/)?[\\w.-]+';
+    if (!new RegExp(`^node_modules\\/${segment}(?:\\/node_modules\\/${segment})?$`).test(relative)) throw new Error(`Review deeply nested production dependency before packaging: ${relative}`);
+    const parent = relative.includes('/node_modules/') ? relative.slice(0, relative.lastIndexOf('/node_modules/')) : undefined;
+    if (parent !== undefined && !needed.has(parent)) throw new Error(`Nested dependency without its packaged parent: ${relative}`);
     const modulePath = path.join(root, relative);
     const meta = JSON.parse(await fs.readFile(path.join(modulePath, 'package.json'), 'utf8'));
     if (meta.version !== record.version) throw new Error(`Installed/locked version mismatch: ${relative}`);
-    const licenses = (await fs.readdir(modulePath)).filter((name) => /^(license|licence|copying|notice)(\.|$)/i.test(name));
-    if (!licenses.length) throw new Error(`Missing license text: ${meta.name}`);
+    const licenses = (await fs.readdir(modulePath)).filter((name) => /^(license|licence|copying|notice)([-_.]|$)/i.test(name));
+    const readmeText = !licenses.length && README_LICENSES.has(`${meta.name}@${meta.version}`) ? await readmeLicense(modulePath) : undefined;
+    if (!licenses.length && readmeText === undefined) throw new Error(`Missing license text: ${meta.name}`);
     const source = meta.license === 'MPL-2.0' ? mplSources.sources.find((item) => item.name === meta.name && item.version === meta.version) : undefined;
     if (meta.license === 'MPL-2.0' && (!source || !/^[0-9a-f]{40}$/.test(source.gitHead) || !source.preferredSource.startsWith('https://github.com/'))) {
       throw new Error(`Review preferred MPL source after dependency changes: ${meta.name} ${meta.version}`);
     }
-    await copy(relative);
+    // A nested dependency ships inside its parent's folder (copied with the parent).
+    if (parent === undefined) await copy(relative);
     notices.push(`${meta.name} ${meta.version} (${meta.license})`, `Source archive: ${record.resolved}`);
     if (source) notices.push(`Preferred source code: ${source.preferredSource}`);
     for (const file of licenses) notices.push(`--- ${file} ---`, await fs.readFile(path.join(modulePath, file), 'utf8'));
+    if (readmeText !== undefined) notices.push('--- README.md (License section) ---', readmeText);
     notices.push('');
     inventory.push({ name: meta.name, version: meta.version, license: meta.license, source: record.resolved, integrity: record.integrity,
       ...(source ? { preferredSource: source.preferredSource, gitHead: source.gitHead } : {}) });

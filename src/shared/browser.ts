@@ -17,7 +17,7 @@ export type BrowserCommand =
   | { action: 'shield-site'; id: number; enabled: boolean }
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel'; open: boolean }
-  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print'; id: number }
+  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
   | { action: 'history-search'; query: string }
@@ -34,6 +34,10 @@ export interface ViewerTabState {
   /** Redacted source label: no credentials, query or fragment. */
   source: string;
   status: 'receiving' | 'ready' | 'failed'; received: number; total: number;
+  /** Markdown only: whether the source text is shown; null for other formats. */
+  sourceView: boolean | null;
+  /** Remote images held back until Load images, and whether they were loaded. */
+  remoteImages: number; imagesLoaded: boolean;
 }
 export interface TabState {
   id: number; title: string; url: string; loading: boolean; audible: boolean;
@@ -203,7 +207,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':
-    case 'viewer-download': case 'viewer-open': case 'viewer-print':
+    case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
       break;

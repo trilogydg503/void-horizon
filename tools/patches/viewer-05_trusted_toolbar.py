@@ -4,7 +4,14 @@ The document itself is untrusted content in the tab; Download / Open in app / Pr
 the trusted shell UI and act only on the active tab's viewer document. The address field
 shows the document's web source, the URL strip says it is a local copy.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
+
+ui = (ROOT / 'src/ui/browser.ts').read_text(encoding='utf-8')
+if 'function viewerLabel(viewer: ViewerTabState)' in ui and "element('viewer-tools').hidden = !active?.viewer;" in ui \
+        and 'id="viewer-download"' in (ROOT / 'src/ui/index.html').read_text(encoding='utf-8'):
+    print('viewer trusted toolbar: 0 changes, present and extended by viewer-09_markdown_docx.py')
+    sys.exit(0)
 
 apply('viewer trusted toolbar', [
     ('src/ui/index.html',

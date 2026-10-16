@@ -11,13 +11,18 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { app, type DownloadItem, type Session } from 'electron';
-import { renderStatus, renderText, renderUnsupported, TEXT_DISPLAY_BYTES, VIEWER_CSP, formatBytes, type ViewerChoice } from './viewer-format';
+import { sanitizeHtml } from './document-sanitizer';
+import {
+  MARKDOWN_MAX_BYTES, renderRich, renderStatus, renderText, renderUnsupported, TEXT_DISPLAY_BYTES, VIEWER_CSP, formatBytes, type ViewerChoice,
+} from './viewer-format';
 
 export const VIEWER_SCHEME = 'horizon-viewer';
 const URL_PREFIX = `${VIEWER_SCHEME}://document/`;
 /** Live documents per profile; further downloads use the normal download path. */
 export const MAX_VIEWER_DOCUMENTS = 16;
+const CONVERT_DEADLINE_MS = 20000;
 
 export interface ViewerDocument {
   readonly token: string;
@@ -34,6 +39,14 @@ export interface ViewerDocument {
   item?: DownloadItem;
   /** Resolves when the transfer completes, fails or the document is removed. */
   readonly settled: Promise<void>;
+  /** Markdown: show the source text instead of the rendered page. */
+  sourceView: boolean;
+  /** The owner chose Load images for this document. */
+  imagesAllowed: boolean;
+  /** Remote images the sanitized page references (known after the first render). */
+  remoteImages: number;
+  /** Converted and sanitized once; reloads and toggles reuse it. */
+  prepared?: Promise<{ html: string; remoteImages: number }>;
 }
 
 export const viewerUrl = (token: string): string => `${URL_PREFIX}${token}`;
@@ -90,7 +103,8 @@ export class DocumentViewer {
     fs.closeSync(fs.openSync(file, 'wx'));
     let settle!: () => void;
     const settled = new Promise<void>((resolve) => { settle = resolve; });
-    const document: ViewerDocument = { ...details, token, file, status: 'receiving', received: 0, total: item.getTotalBytes(), item, settled };
+    const document: ViewerDocument = { ...details, token, file, status: 'receiving', received: 0, total: item.getTotalBytes(), item, settled,
+      sourceView: false, imagesAllowed: false, remoteImages: 0 };
     this.settlers.set(token, settle);
     this.documents.set(token, document);
     item.setSavePath(file);
@@ -130,12 +144,14 @@ export class DocumentViewer {
     const document = this.find(viewerToken(url));
     if (document?.status === 'receiving') await document.settled;
     let html: string;
+    let csp = VIEWER_CSP;
     if (!document || this.documents.get(document.token) !== document) html = renderStatus('Document', 'Document closed', 'This local copy is no longer available. Open the link again from its page.');
     else if (document.status === 'failed') html = renderStatus(document.name, 'Document could not be received', 'The transfer did not complete. Nothing was saved.');
     else if (document.choice.kind === 'pdf') return this.pdf(document);
+    else if (document.choice.kind === 'markdown' || document.choice.kind === 'docx') ({ html, csp } = await this.rich(document));
     else html = await this.render(document);
     return new Response(html, { headers: {
-      'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': VIEWER_CSP,
+      'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp,
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
     } });
   }
@@ -151,6 +167,21 @@ export class DocumentViewer {
       return new Response(renderStatus(document.name, 'Document could not be read', 'The local copy is unavailable.'), { headers: {
         'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': VIEWER_CSP, 'Cache-Control': 'no-store',
       } });
+    }
+  }
+
+  /** Markdown/DOCX: converted once in a worker, cleaned by DOMPurify, kept in memory for reloads. */
+  private async rich(document: ViewerDocument): Promise<{ html: string; csp: string }> {
+    if (document.sourceView || document.choice.kind === 'markdown' && document.received > MARKDOWN_MAX_BYTES)
+      return { html: await this.render(document), csp: VIEWER_CSP };
+    document.prepared ??= convertDocument(document.choice.kind === 'docx' ? 'docx' : 'markdown', document.file, document.sourceUrl).then(sanitizeHtml);
+    try {
+      const prepared = await document.prepared;
+      document.remoteImages = prepared.remoteImages;
+      return renderRich(prepared.html, document.name, document.imagesAllowed ? 'web' : 'embedded');
+    } catch (error: unknown) {
+      return { csp: VIEWER_CSP, html: renderStatus(document.name, "Can't preview this document",
+        `${error instanceof Error ? error.message : 'It could not be converted.'} Use Download in the toolbar to save a copy.`) };
     }
   }
 
@@ -178,6 +209,28 @@ export class DocumentViewer {
 export function ensureInternetZone(file: string): boolean {
   try { if (/ZoneId=3/.test(fs.readFileSync(`${file}:Zone.Identifier`, 'utf8'))) return true; } catch { /* Missing: add below. */ }
   try { fs.writeFileSync(`${file}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n'); return true; } catch { return false; }
+}
+
+/** Markdown/DOCX conversion in a worker: bounded heap and time; the worker never sees the network. */
+function convertDocument(kind: 'markdown' | 'docx', file: string, base: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, 'document-convert-worker.js'), {
+      workerData: { kind, file, base }, resourceLimits: { maxOldGenerationSizeMb: 256, maxYoungGenerationSizeMb: 32 },
+    });
+    let settled = false;
+    const finish = (error?: Error, html?: string): void => {
+      if (settled) return;
+      settled = true; clearTimeout(timer); void worker.terminate();
+      if (error || html === undefined) reject(error ?? new Error('The document could not be converted.')); else resolve(html);
+    };
+    const timer = setTimeout(() => finish(new Error('The document took too long to convert.')), CONVERT_DEADLINE_MS);
+    worker.once('message', (message: { ok: boolean; html?: unknown; detail?: unknown }) => {
+      if (message.ok && typeof message.html === 'string') finish(undefined, message.html);
+      else finish(new Error(typeof message.detail === 'string' ? message.detail : 'The document could not be converted.'));
+    });
+    worker.once('error', () => finish(new Error('The document could not be converted safely (memory or format limit).')));
+    worker.once('exit', () => finish(new Error('The converter stopped before finishing.')));
+  });
 }
 
 function removeQuietly(file: string): void {

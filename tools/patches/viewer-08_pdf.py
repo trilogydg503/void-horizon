@@ -11,9 +11,16 @@ Save re-requests the document URL. So:
   inside a viewer tab whose document is a PDF;
 - the viewer's own Save of a viewer document becomes the trusted cached-copy save.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
 
-PDF_HEADERS = r'''
+if 'export function pdfAsDownload(' in (ROOT / 'src/main/viewer-format.ts').read_text(encoding='utf-8') \
+        and 'callback(pdfAsDownload(details, response))' in (ROOT / 'src/main/shield/pipeline.ts').read_text(encoding='utf-8') \
+        and 'allowPdfViewer?.(tab) === true' in (ROOT / 'src/main/tabs.ts').read_text(encoding='utf-8'):
+    print('viewer PDF part (BUG-072): 0 changes, present (ViewerKind extended by viewer-09_markdown_docx.py)')
+    sys.exit(0)
+
+PDF_HEADERS =r'''
 interface HeaderDetails { readonly url: string; readonly resourceType: string; readonly statusCode: number; readonly responseHeaders?: Record<string, string[]> }
 interface HeaderResponse { cancel?: boolean; responseHeaders?: Record<string, string | string[]> }
 

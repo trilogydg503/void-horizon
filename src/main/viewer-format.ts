@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
-export type ViewerKind = 'text' | 'pdf' | 'unsupported';
+export type ViewerKind = 'text' | 'pdf' | 'markdown' | 'docx' | 'unsupported';
 export interface ViewerChoice { readonly kind: ViewerKind; readonly format: string }
 
 /** Known larger transfers keep the normal download path; the viewer never re-requests. */
@@ -48,6 +48,8 @@ export function viewerChoice(name: string, mime: string, total: number): ViewerC
   const extension = path.extname(name).toLowerCase();
   const type = mime.split(';')[0]!.trim().toLowerCase();
   if (extension ? extension === '.pdf' : type === 'application/pdf' || type === 'application/x-pdf') return { kind: 'pdf', format: 'PDF' };
+  if (extension ? extension === '.md' || extension === '.markdown' : type === 'text/markdown' || type === 'text/x-markdown') return { kind: 'markdown', format: 'Markdown' };
+  if (extension ? extension === '.docx' : type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return { kind: 'docx', format: 'Word document' };
   const text = extension ? TEXT_EXTENSIONS.get(extension) : TEXT_TYPES.get(type);
   if (text) return { kind: 'text', format: text };
   const other = extension ? UNSUPPORTED_EXTENSIONS.get(extension) : UNSUPPORTED_TYPES.get(type);
@@ -135,6 +137,37 @@ export function renderText(bytes: Uint8Array, size: number, name: string, format
 /** Shown while bytes arrive and when a transfer fails; the trusted toolbar carries details. */
 export function renderStatus(name: string, heading: string, detail: string): string {
   return page(name, `<div class="card"><h1>${escapeHtml(heading)}</h1><p class="meta">${escapeHtml(name)}</p><p>${escapeHtml(detail)}</p></div>`);
+}
+
+/** Markdown above this size is shown as text; DOCX above its cap gets "Can't preview". */
+export const MARKDOWN_MAX_BYTES = 2 * 1024 * 1024;
+export const DOCX_MAX_BYTES = 25 * 1024 * 1024;
+
+const RICH_STYLE = [
+  STYLE,
+  'article { max-width: 860px; margin: 0 auto; padding: 24px 28px 64px; line-height: 1.6; overflow-wrap: anywhere; }',
+  'article img { max-width: 100%; height: auto; } a { color: LinkText; }',
+  'article pre, article code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }',
+  'article pre { padding: 12px; border: 1px solid GrayText; overflow-x: auto; white-space: pre; }',
+  'article table { border-collapse: collapse; } article th, article td { border: 1px solid GrayText; padding: 4px 8px; }',
+  'article blockquote { margin-left: 0; padding-left: 16px; border-left: 3px solid GrayText; }',
+].join('\n');
+
+/** `embedded`: data: images inside the document only. `web`: also web images, after Load images. */
+export type ViewerImages = 'embedded' | 'web';
+
+export function richCsp(images: ViewerImages): string {
+  return [
+    "default-src 'none'", `style-src 'sha256-${createHash('sha256').update(RICH_STYLE).digest('base64')}'`,
+    `img-src ${images === 'web' ? 'data: https: http:' : 'data:'}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+/** Wrap DOMPurify output (the caller sanitizes) in a reading layout with its CSP. */
+export function renderRich(sanitized: string, name: string, images: ViewerImages): { html: string; csp: string } {
+  const csp = richCsp(images);
+  return { csp, html: `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">`
+    + `<meta name="referrer" content="no-referrer"><title>${escapeHtml(name)}</title><style>${RICH_STYLE}</style></head><body><article>${sanitized}</article></body></html>` };
 }
 
 export function renderUnsupported(name: string, format: string, size: number): string {

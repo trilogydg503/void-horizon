@@ -86,7 +86,12 @@ function render(state: BrowserState): void {
   element('real-url').textContent = shownUrl;
   element('real-url').title = shownUrl;
   element('viewer-tools').hidden = !active?.viewer;
-  for (const id of ['viewer-download', 'viewer-open', 'viewer-print']) element<HTMLButtonElement>(id).disabled = active?.viewer?.status !== 'ready';
+  for (const id of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images']) element<HTMLButtonElement>(id).disabled = active?.viewer?.status !== 'ready';
+  const viewer = active?.viewer;
+  element('viewer-source').hidden = viewer?.sourceView === null || viewer === undefined;
+  element('viewer-source').textContent = viewer?.sourceView ? 'View rendered' : 'View source';
+  element('viewer-images').hidden = !viewer || viewer.remoteImages === 0 || viewer.imagesLoaded;
+  element('viewer-images').textContent = `Load images (${viewer?.remoteImages ?? 0})`;
   element('message').textContent = state.message;
   element('restore-notice').textContent = state.restore.notice;
   element('restore-notice').hidden = state.restore.notice === '';
@@ -279,7 +284,7 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
-for (const action of ['viewer-download', 'viewer-open', 'viewer-print'] as const) element(action).addEventListener('click', () => {
+for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images'] as const) element(action).addEventListener('click', () => {
   const id = current?.activeId;
   if (typeof id === 'number') void command({ action, id });
 });

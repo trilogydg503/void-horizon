@@ -334,11 +334,20 @@ export class BrowserShell {
           this.profile.downloads.chooseFolder(this.downloadOwner, (downloadFolder) => { this.preferences?.update({ downloadFolder }); });
         else { this.profile.downloads.resetFolder(this.downloadOwner); this.preferences?.update({ downloadFolder: null }); }
         break;
-      case 'viewer-download': case 'viewer-open': case 'viewer-print': {
+      case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': {
         const target = this.tabs.all.find((item) => item.id === command.id);
         const document = target ? this.viewerDocument(target) : undefined;
         if (!target || !document) throw new Error('No document is open in this tab');
         if (document.status !== 'ready') throw new Error('The document has not been received yet');
+        if (command.action === 'viewer-source') {
+          if (document.choice.kind !== 'markdown') throw new Error('Only Markdown has a source view');
+          document.sourceView = !document.sourceView; target.contents.reload(); break;
+        }
+        if (command.action === 'viewer-images') {
+          if (document.remoteImages === 0 || document.imagesAllowed) throw new Error('This document has no blocked images');
+          // One explicit choice per document; requests still pass Shield in this tab's session.
+          document.imagesAllowed = true; target.contents.reload(); break;
+        }
         if (command.action === 'viewer-print') target.contents.print({ silent: false, printBackground: true });
         else await this.saveViewerCopy(target, document, command.action === 'viewer-open');
         break;
@@ -417,6 +426,8 @@ export class BrowserShell {
     return document ? {
       name: document.name, format: document.choice.format, unsupported: document.choice.kind === 'unsupported',
       source: document.source, status: document.status, received: document.received, total: document.total,
+      sourceView: document.choice.kind === 'markdown' ? document.sourceView : null,
+      remoteImages: document.remoteImages, imagesLoaded: document.imagesAllowed,
     } : null;
   }
 

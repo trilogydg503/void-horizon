@@ -5,9 +5,15 @@
 - The built-in viewer's own Save becomes the trusted cached-copy save (no request, no row).
 - An embedded PDF frame is neither downloaded nor turned into a document tab.
 """
-from patchlib import apply
+import sys
+from patchlib import ROOT, apply
 
-STAGE = r'''    stage = 'PDF in the built-in viewer';
+# Later scripts insert before the same anchor, so contiguity cannot prove this was applied.
+if "stage = 'PDF in the built-in viewer';" in (ROOT / 'test/viewer/run.ts').read_text(encoding='utf-8'):
+    print('viewer PDF regression: 0 changes, already present')
+    sys.exit(0)
+
+STAGE =r'''    stage = 'PDF in the built-in viewer';
     await command({ action: 'activate', id: page.id });
     click(page.contents, 270);
     const pdf = await rendered('doc.pdf');

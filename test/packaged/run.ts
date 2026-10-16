@@ -65,7 +65,7 @@ async function run(): Promise<void> {
   await productionCookies(exe, DATA, pass);
   await launch(fixture, [`--fixture-dir=${DATA}`]);
   const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number };
-  assert.equal(native.passed, 31);
+  assert.equal(native.passed, 32);
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
   const passed = results.length + instance.passed + native.passed + startupCache.checks.length;
   fs.writeFileSync(path.join(ROOT, 'test-results/packaged-results.json'), JSON.stringify({ results, passed, production: exe, fixture, profile: DATA }, null, 2));

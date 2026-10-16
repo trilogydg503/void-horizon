@@ -4,6 +4,56 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Document viewer parts 3–4: Markdown and DOCX (Claude Code, 2026-10-15)
+
+New pinned dependencies (registry-checked 2026-10-15): `markdown-it` 15.0.2 (MIT, ships its
+types), `mammoth` 1.13.0 (BSD-2-Clause), `dompurify` 3.4.17 ("MPL-2.0 OR Apache-2.0", used
+under Apache-2.0). DOMPurify 3.4.17 was three days old; chosen over 3.4.16 for its namespace/
+literal-text/`isValidAttribute` hardening (release notes reviewed; `IN_PLACE` is not used).
+`jsdom` was rejected: ~20 dependencies including an HTTP client, and DOMPurify's own guidance
+favours a real browser DOM.
+
+- **Routing**: `.md`/`.markdown` (`text/markdown`) and `.docx` (WordprocessingML MIME).
+- **Conversion** (`document-convert.ts`, only inside `document-convert-worker.ts`): a worker
+  thread per document, `maxOldGenerationSizeMb` 256 / young 32, 20 s deadline, terminate on
+  any outcome. Markdown: `html: false`, core rule keeps only http(s) link/image targets,
+  resolving relative ones against the document's web source (none for page-generated files);
+  >2 MiB is shown as text. DOCX: ≤25 MiB; `inspectZip` reads the central directory before
+  any inflate (≤2000 entries, ≤128 MiB declared, ≤200× per entry >1 MiB, no ZIP64/encryption);
+  mammoth with `externalFileAccess: false`. Lying declarations are bounded by the worker limits.
+- **Sanitizer** (`document-sanitizer.ts`): hidden `WebContentsView`, in-memory
+  `horizon-sanitizer` session with all permissions denied, `data:` page whose only content is
+  `default-src 'none'`, `images: false`, navigation/window-open refused, no preload. DOMPurify
+  is injected; main sends HTML via `executeJavaScript` and gets `{ html, remoteImages }`;
+  counting uses an inert `<template>`. Config: HTML profile; forbids style/form controls/
+  frames/object/embed/link/meta/base/SVG/MathML/template/media/dialog, the `style`, `srcset`,
+  `ping`, `formaction`, `target`, `id`, `name`, `background` attributes; URIs must be http(s)
+  (DOMPurify's own rule keeps `data:` only for `img`). 32 M-character input cap, 15 s deadline,
+  recreated after any failure, closed at `will-quit`. It is shared by normal and private
+  profiles but holds no storage or network state.
+- **Display**: `renderRich` wraps the sanitized output in a reading layout; per-document CSP
+  `default-src 'none'`, hashed style, `img-src data:` until **Load images**, then
+  `data: https: http:` for that document only. Image requests go through the tab's session
+  (Shield, private isolation). Prepared output is cached in memory per document, so reload,
+  View source / View rendered and Load images never re-convert or re-request.
+- Commands `viewer-source` (Markdown only) and `viewer-images` (only while images are held)
+  are owner-bound like the other viewer commands.
+
+Evidence: unit `document-convert.test.ts` (links, images, ZIP checks, DOCX, CSP) and viewer
+suite 25/25 (`test-results/rich-native.log`): direct DOMPurify check against handler/
+`javascript:`/SVG/MathML/frame/form/style/`noscript` mXSS payloads; Markdown raw HTML as text,
+web-only resolved links, 2 images held → Load images → badge requested once, ad-host image
+blocked by Shield; source toggle without requests; rendered link navigates normally; DOCX
+renders read-only with the `javascript:` hyperlink dropped; zip-bomb DOCX refused; audio
+continues throughout.
+
+Packaging fix in the same milestone: `scripts/package-windows.mjs` resolved every dependency at
+the top level, so nested production dependencies (now `mammoth/node_modules/@xmldom/xmldom`,
+`mammoth/node_modules/xmlbuilder`, `markdown-it/node_modules/argparse`) would have been noticed
+and inventoried with dev-hoisted versions. It now resolves nested-before-hoisted from each
+dependent, accepts one nesting level and notices/inventories the version actually shipped
+(`tools/patches/packaging-nested-deps.py`).
+
 ## Document viewer part 2: PDF (Claude Code, 2026-10-15, BUG-072)
 
 Measured on Electron 44.7.2 / Chromium 152.0.7977.149 with throwaway probes (temp

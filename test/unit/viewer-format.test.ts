@@ -23,8 +23,7 @@ test('viewer routing: the extension decides; MIME only for names without one', (
   assert.deepEqual(viewerChoice('paper.PDF', 'application/octet-stream', 10), { kind: 'pdf', format: 'PDF' });
   assert.deepEqual(viewerChoice('download', 'application/pdf', 10), { kind: 'pdf', format: 'PDF' });
   assert.equal(viewerChoice('setup.exe', 'application/pdf', 10), undefined);
-  // Formats with later sub-slices keep the normal download path for now.
-  for (const name of ['letter.docx', 'notes.md']) assert.equal(viewerChoice(name, '', 10), undefined, name);
+  // DOCX and Markdown routing: test/unit/document-convert.test.ts.
   assert.equal(viewerChoice('huge.csv', '', VIEWER_MAX_BYTES + 1), undefined);
   assert.equal(viewerChoice('exact.csv', '', VIEWER_MAX_BYTES)?.kind, 'text');
 });

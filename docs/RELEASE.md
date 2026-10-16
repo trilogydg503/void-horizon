@@ -23,6 +23,15 @@ runs Electron 44.7.0; on 2026-10-15 the source moved to **44.7.2** (full source
 `41170BEE72C7EF5792C86DAC0447CAD9F26C72FEC612A00A034BA4D370E351C3`): full source 632/632,
 packaged **50/50** PASS, exit 0; 57 app modules + 12 assets byte-match. The `...-fixture`
 companion is test-only; all older packages are retained for rollback.
+
+**Current candidate (2026-10-15):** `release\viewer-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
+built from `5a155af` (document viewer parts 1–4, BUG-071/072, Electron 44.7.2; `version` 44.7.2).
+SHA-256 `CD0C8B2075A6A7C5FDE59F35A2AE46F0D6BA852ADB1039553E25F423A5221B82`. Full source
+`npm test` 669/669 and `npm run test:packaged -- --build-label=viewer-2026-10-15` **51/51** PASS,
+exit 0: 62 app modules + 12 assets byte-match; the new packaged check opens Markdown, DOCX and an
+inline PDF from ASAR. `DEPENDENCIES.json` lists 52 production packages with nested versions.
+Manual NOT RUN: real printing, Windows "Open in app" with an Office/Notepad handler, the
+built-in PDF viewer's own Print, and owner checks of BUG-071/072 on real sites.
 [Upstream release](https://github.com/electron/electron/releases/tag/v44.7.2).
 
 Historical 2026-10-13 candidate:

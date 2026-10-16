@@ -1,5 +1,29 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Claude Code: document viewer parts 1–4 candidate
+
+- Commits: `a6d6c95` viewer part 1 (cache, routing, trusted toolbar, text, "Can't preview");
+  `8d0c189` BUG-072/PDF part (built-in PDFium viewer from the cache, narrow extension-frame
+  allowance, PDF header rule in the pipeline's single `onHeadersReceived`); `5a155af`
+  Markdown/DOCX (markdown-it 15.0.2, mammoth 1.13.0, DOMPurify 3.4.17 in an isolated hidden
+  renderer, worker limits, ZIP checks, Load images / View source) + packaging fix for nested
+  production dependencies and licence files. This entry is in the ensuing docs commit.
+- **Verification (Windows 11, Electron 44.7.2):** typecheck/lint/build PASS; `npm test`
+  **669/669** PASS, exit 0 (204 unit + 465 native; viewer 25/25); packaged
+  `viewer-2026-10-15` **51/51** PASS incl. new ASAR viewer check. `npm audit`: 3 moderate =
+  one `sprintf-js` advisory via mammoth's CLI-only `argparse` 1.0.10, not loaded by the app
+  (README licensing notes). All session patch scripts replay as no-ops (explicit guards).
+- Findings fixed before commit (red logs kept): startup `about:blank` grant
+  (`viewer1-full.log`), grant spent by an unrelated download during a pending navigation
+  (`viewer1-full2.log`), patch-script re-insertion on replay (restored, guarded).
+- Candidate `release\viewer-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+  (SHA-256 in RELEASE.md). Earlier candidates retained.
+- Open: BUG-071/072 Fixed — awaiting owner verification; embedded (subframe) PDFs blank;
+  XLSX/PPTX not rendered; manual print / Open in app / PDF-viewer Print NOT RUN.
+  Next free **BUG-073**.
+- **Next:** page sharing slice (`docs/PLAN-SITE-SHARING.md`, owner scope: share the current
+  page's link, e.g. Amazon product / YouTube video).
+
 ## 2026-10-15 — Claude Code: Electron 44.7.2 + BUG-071 candidate
 
 - Owner decisions: viewable documents open in the viewer by default with Download as

@@ -47,7 +47,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Verification:** Red: `npm run test:viewer` exit 1 on `a6d6c95` (no PDF document tab,
   `test-results/pdf-red.log`). Green: viewer 18/18, unit 19/19 for the touched files;
   screenshot `test-results/viewer-pdf.png` shows the rendered page in a VOID HORIZON tab.
-- **Fixing commit(s):** Pending in the ensuing PDF commit.
+- **Fixing commit(s):** `8d0c189`. Packaged `viewer-2026-10-15` (`5a155af`) **51/51** PASS,
+  including an inline PDF rendered by the built-in viewer from ASAR.
 
 ## BUG-071 — Script-opened `about:blank` popup with site content is labelled "New tab"
 

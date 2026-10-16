@@ -8,7 +8,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-080 | Low | Fixed — awaiting verification | PDF popup fixture can send its click before the intended document is ready |
 | BUG-073 | Medium | Fixed — awaiting verification | Generated-PDF popup navigation is refused; blank popup intent is lost |
 | BUG-075 | Medium | Fixed — awaiting verification | Printing has no page control/shortcut and PDF Print targets the wrapper |
 | BUG-076 | Medium | Open | Native embedded-PDF Save may request a one-time HTTP document again |
@@ -24,7 +23,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-080 — PDF popup fixture can send its click before the intended document is ready
 
-- **Severity/status:** Low; Fixed — awaiting verification (test harness).
+- **Severity/status:** Low; Verified/Closed (test harness).
 - **Discovered:** 2026-10-15 final full source run.
 - **Environment/build:** Windows 11 / Electron 44.7.2; source suite and independent packaged gate were running concurrently.
 - **Reproduction:** Native PDF popup suite passes alone but the full run times out before its first popup exists; other native windows may take focus.
@@ -32,8 +31,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Evidence:** `catchup-final-full.log` line in popup-admission wait, no PDF pass; earlier isolated 16/16 passes. Timing/focus cause inferred from the inadequate readiness predicate, not an observed production navigation defect.
 - **Affected files/root cause:** `test/pdf-popups/run.ts`; ambiguous readiness and desktop focus dependency.
 - **Fix:** Wait for exact fixture URL, completed loading and installed onclick, then existing test-only focus emulation and explicit owner/content focus before real input. Serialize final full source and packaged gates.
-- **Verification:** Final full rerun pending; no product/security change.
-- **Fixing commit(s):** Pending PDF milestone.
+- **Verification:** PDF popup stage passes 16/16 within `catchup-final-verified-full.log`, including all four real-click popup routes and overflow/private/audio checks; no product/security change. Complete final source run **713/713 PASS**, exit 0; fresh package **51/51 PASS**.
+- **Fixing commit(s):** `3c1df56`.
 
 ## BUG-079 — Preview overflow cancellation re-enters Chromium download observers
 
@@ -46,7 +45,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `DocumentViewer.claim()` calls DownloadItem.cancel while Chromium dispatches its updated observer.
 - **Fix:** Mark overflow immediately; schedule one cancellation on the next event-loop turn, only if the document still owns the active item. Final completion still enforces the cap.
 - **Verification:** Unit regression asserts no synchronous cancellation; real transfer rerun passes without the native fatal in `catchup-pdf-verified.log` (16/16 native PASS). Partial bytes removed and private/audio lifecycle passes. No sandbox/runtime setting changed.
-- **Fixing commit(s):** Pending PDF milestone.
+- **Fixing commit(s):** `3c1df56`.
 
 ## BUG-078 — Native PDF toolbar shows an unusable Markdown View source action
 
@@ -59,7 +58,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/ui/browser.ts` checked for undefined but viewer state is null for website PDFs.
 - **Fix:** Hide the source control when no cached viewer exists; keep it for Markdown only.
 - **Verification:** Native hidden source/image control assertions pass for all four PDF routes in `catchup-pdf-verified.log` (16/16 PASS); captures visually inspected.
-- **Fixing commit(s):** Pending PDF milestone.
+- **Fixing commit(s):** `3c1df56`.
 
 ## BUG-073 — Generated-PDF popup navigation is refused; blank popup intent is lost
 
@@ -72,7 +71,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** Navigation policy and tab popup/grant lifecycle; all blob navigations treated as unsupported, deferred popup intent not represented.
 - **Fix:** Admit site-created blobs only when their HTTP(S) origin equals the actual initiating frame origin. Keep the one existing blank-popup grant until its first navigation and bind it to that URL; preserve popup gesture gating and all remote isolation flags.
 - **Verification:** All 224 units PASS in catch-up with approved access; native popup suite 16/16 and viewer 25/25 PASS. Four HTTP/blob routes render at 100% and save original bytes from one response; parent/isolation/private/audio checks pass. Typecheck/lint/build PASS. Original site still required; see `docs/AUDIT-2026-10-15.md`.
-- **Fixing commit(s):** Pending PDF milestone; Git writes work with approved access.
+- **Fixing commit(s):** `3c1df56`; Git writes work with approved access.
 
 ## BUG-074 — Embedded PDF stream frames are refused outside a cached viewer tab
 
@@ -85,7 +84,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `tabs.ts`, `navigation-policy.ts`, trusted UI and `pdf-controls.ts`; tab-wide cached-viewer gate omitted real website embeds.
 - **Fix:** Permit only a UUID stream child beneath the exact built-in PDF viewer `index.html` document. Page attempts to load that extension document still fail. Detect the browser-created component from the actual frame tree and expose Download PDF / Print PDF through its own controls.
 - **Verification:** Native PDFium 100% rendering passes for embedded HTTP/blob frames, including blank/private popups. Blob saves preserve bytes after recent interaction; other extension navigation remains refused. `catchup-pdf-verified.log` 16/16 PASS; rendered PDF capture visually inspected. Physical printing remains a separate BUG-075 gate.
-- **Fixing commit(s):** Pending PDF milestone.
+- **Fixing commit(s):** `3c1df56`.
 
 ## BUG-075 — Printing has no page control/shortcut and PDF Print targets the wrapper
 
@@ -98,7 +97,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** Browser commands, shell, trusted UI and `pdf-controls.ts`; incomplete print routing/coverage.
 - **Fix:** Page Print and Ctrl+P, owner-bound tab commands, loaded PDFium controller for PDFs, cancellation/failure feedback for ordinary page printing. Electron hides the cached PDF's Print button; the first native run exposed that failure and the controller path fixes it. No silent printing.
 - **Verification:** Command validation and controller readiness checks pass. Native Print/Ctrl+P dispatch passes across all four PDF routes in the 16/16 popup suite with only the printer action stubbed. Physical printer / Windows Print to PDF NOT RUN; do not call dispatch proof a physical-output PASS.
-- **Fixing commit(s):** Pending PDF milestone.
+- **Fixing commit(s):** `3c1df56`.
 
 ## BUG-076 — Native embedded-PDF Save may request a one-time HTTP document again
 
@@ -124,13 +123,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `document-viewer.ts`, `viewer-format.ts`; missing runtime bound for unknown/changing totals.
 - **Fix:** Cancel when observed bytes or updated declared total exceeds 100 MiB; guard completion again, remove partial bytes, settle protocol waiters and show a safe explanation without automatic redownload. `tools/patches/BUG-077_viewer_transfer_bound.py` and completion guard in the PDF fixture/review scripts.
 - **Verification:** Claim/update/done units pass for unknown/changing/final sizes and valid completion. Real chunked 101 MiB Chromium transfer fails visibly, removes partial data, settles and never refetches in `catchup-pdf-verified.log` (16/16 PASS). BUG-079 deferred cancellation removes the initially observed native reentrancy fatal. Typecheck/lint/build PASS.
-- **Fixing commit(s):** Pending PDF milestone.
+- **Fixing commit(s):** `3c1df56`.
 
 ## BUG-072 — Inline PDFs show an empty built-in viewer instead of the document
 
 - **Severity/status:** Medium (common documents unusable; no security impact found);
-  Fixed — awaiting verification (owner check on a real site PDF). Top-level PDFs only;
-  PDFs embedded in page frames remain blank (documented gap, not claimed fixed).
+  Fixed — awaiting verification (owner check on a real site PDF). The original fix
+  covered top-level PDFs; embedded rendering is subsequently fixed/verified in BUG-074.
 - **Discovered:** 2026-10-15, PDF viewer spike for the document-viewer slice.
 - **Environment/build:** Electron 44.7.2 / Chromium 152.0.7977.149; `a6d6c95` and earlier
   (the PDF behaviour is not new to 44.7.2; the same policy existed on 44.7.0, unmeasured).

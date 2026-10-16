@@ -16,7 +16,7 @@ and overflow follow-ups are included. Existing folders/manual results are retain
 - [x] Native update/media 6/6, Save As queue/placement 22/22, viewer 25/25, PDF popup 16/16.
 - [x] Both packages, complete packaged gate 51/51, byte freshness/fuses/notices.
 - [x] Local Git write/commit capability restored through approved commands.
-- [ ] Final complete source run after BUG-080 fixture readiness/focus correction.
+- [x] Final complete source run after BUG-080 fixture readiness/focus correction: **713/713 PASS**, exit 0 (224 unit + 489 native).
 - [ ] Original owner popup flow, native Save As presentation and actual PDF printer output.
 - [ ] BUG-076 embedded HTTP one-time Save (known open gap).
 

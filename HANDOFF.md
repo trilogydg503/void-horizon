@@ -1,5 +1,70 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Codex: final verified catch-up handoff
+
+- **Branch:** `main`. **Implementation HEAD:** `3c1df56`. This final evidence/handoff
+  is included in the ensuing docs commit; it intentionally does not reference its
+  own hash. Before that commit the only changes are intended documentation updates.
+  No unrelated owner edits remain uncommitted. Recheck Git status at next startup.
+- **Commits work:** repository-local identity set/verified correctly; approved Git
+  writes succeed. Normal sandboxed `.git` writes still deny access. Never changed
+  global identity or filesystem ACLs. Nothing pushed.
+- **Implementation commits:** `b8ab811` BUG-063 cache-reuse bound; `ab4ae0d` BUG-070
+  unanswered Save As admission; `3c1df56` completes/reviews the incoming PDF popup,
+  embedded rendering, trusted Download/Print/Ctrl+P and overflow work, plus native
+  BUG-078/079 fixes and BUG-080 fixture readiness. Incoming dirty work is preserved
+  in these commits, rather than discarded or overwritten.
+
+### Final verification — automated PASS, Windows 11 Pro 10.0.26300
+
+Environment: Node 24.19.0, npm 11.17.0, Git 2.55.0.windows.3, Python 3.14.7;
+Electron 44.7.2 / Chromium 152.0.7977.149. Dependency lockfile/pins unchanged.
+
+| Exact command/check | Result/evidence |
+| --- | --- |
+| `npm run typecheck`; `npm run lint`; build in `npm test` | PASS, exit 0 after final code and fixture correction |
+| `npm test` | **713/713 PASS**, exit 0: **224 unit + 489 native**, `test-results/catchup-final-verified-full.log` |
+| Relevant full-run suites | updates 6/6, Save As 22/22, viewer 25/25, PDF popup 16/16, accessibility 85/85, media 13/13, HTTPS 14/14, instance 7/7, startup 7/7 (zero cache errors), sockets 2/2, launcher 6/6 |
+| `node scripts/package-windows.mjs --build-label=pdf-queue-2026-10-15` | PASS, new production folder; `catchup-package.log` |
+| Same command with `--fixture` | PASS, separate test-only companion |
+| `npm run test:packaged -- --build-label=pdf-queue-2026-10-15` | **51/51 PASS**, exit 0; `catchup-packaged.log`, `packaged-results.json`; all **64 modules + 12 assets** byte-match, fuses/notices, production launch/cookies/startup, ASAR workers/viewer/downloads/ZoneId/private storage/media |
+| All 18 cache/queue/PDF/follow-up Python patches | Replay zero changes; no output/source drift |
+| `git diff --check`; final PDF/toolbar captures | PASS; actual rendering and corrected toolbar visually inspected |
+| Real original website, Windows Save As appearance, physical/Windows PDF printer output | **NOT RUN**; printer dispatch/dialog answers stubbed in native fixtures |
+| New clean install, live advisory/latest-version audit, benchmark/Brave comparison | **NOT RUN**, no dependency changes/currentness claim |
+
+Initial sandboxed test was BLOCKED by spawn EPERM. Approved baseline ran and found
+the hidden cached-PDF Print button. A real oversize fixture then found BUG-079's
+native observer-reentrancy fatal; deferred cancellation fixes it. The first combined
+full run timed out before a popup existed while independent package windows ran;
+BUG-080 now waits for exact URL/loading/onclick readiness and uses existing test-only
+focus emulation. The final full run ran alone and passed. Earlier failed logs are
+retained; neither failure nor an assertion count with a native fatal is called PASS.
+No sandbox/TLS/permission setting was weakened.
+
+### Candidate, bugs and next action
+
+Production: `release\pdf-queue-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+SHA-256 **`3DAC822E08BE456DD4FA7C407C1FD9898CF5EB61CD177BDB1FC58B8BFBF31643`**.
+Keep the whole folder; `-fixture` is not distributable. Older packages remain intact.
+No app installed/launched against the owner's normal profile or active playback.
+
+Closed with relevant evidence: BUG-063/070/074/077/078/079/080. **BUG-073** awaits
+the original site; **BUG-075** awaits actual printer output; **BUG-076 Open** remains
+for Save of embedded HTTP PDFs whose one-time URL has expired. Earlier BUG-021
+upstream Blocked; BUG-041/056/058/064/071/072 owner gates and BUG-065/066 investigations
+remain. Passing this run alone does not close those older owner/investigation gates.
+**Next free ID: BUG-081.**
+
+Next owner check, at a playback stop: close the old build, launch the new production
+folder, repeat the original loading-popup PDF flow in normal/private windows, save
+the PDF and test actual Windows/physical printing. No original-site fix is inferred
+from synthetic fixtures alone. Next engineering slice: BUG-076, reviewed bounded
+capture/export of original embedded PDF bytes; acceptance requires one server-observed
+HTTP/POST response, correct saved bytes/ZoneId, no refetch, private cleanup and audio.
+All tests here use disposable TEMP profiles/files and loopback servers; no owner
+profile, Downloads, clipboard, credentials, OS trust/proxy/DNS/firewall or ACL changes.
+
 ## 2026-10-15 — Codex: catch-up, Git restored, cache/queue/PDF native verification
 
 - Owner asked to catch up, check commits and continue. Incoming `main` / `d87c9c7`

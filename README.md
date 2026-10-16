@@ -51,8 +51,8 @@ Electron hides the cached-PDF toolbar's print button. Unknown-length previews st
 beyond 100 MiB, with cancellation deferred out of Chromium's progress callback.
 
 New package: [VOID HORIZON executable](release/pdf-queue-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe).
-Keep its entire folder. Its Windows package gate passes **51/51**; the final complete
-source rerun is pending after a test-only popup readiness correction. It includes the
+Keep its entire folder. Its Windows package gate passes **51/51** and full source
+verification passes **713/713**, exit 0, after a test-only popup readiness correction. It includes the
 cache, queue and PDF fixes. Existing candidates are retained.
 
 Native popup tests now pass **16/16**, including real PDF rendering, original-byte
@@ -115,10 +115,11 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/share-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(2026-10-15: page sharing, document viewer for text/PDF/Markdown/DOCX, BUG-071/072,
-Electron 44.7.2; packaged gate 51/51 PASS) after closing any older build; keep its whole
-folder. Manual release gates remain open. `viewer-2026-10-15`, `electron-4472-2026-10-15`
+Launch the latest [VOID HORIZON executable](release/pdf-queue-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(2026-10-15: cache and Save As queue bounds, PDF popup/embedded rendering and trusted
+Download/Print controls; Electron 44.7.2; source 713/713, package 51/51 PASS) after
+closing any older build at a playback stop; keep its whole folder. Manual release
+gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
 The older `release\0.0.1` package remains available and unchanged.
 
@@ -211,7 +212,7 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Document viewer, remaining gaps** — native acceptance of the embedded/popup PDF source fix, fetch-once saving of embedded HTTP PDFs (BUG-076), and rendering XLSX,
+- **Document viewer, remaining gaps** — owner-site and physical-print acceptance of the embedded/popup PDF fix, fetch-once saving of embedded HTTP PDFs (BUG-076), and rendering XLSX,
   PPTX and other office formats (they show "Can't preview this file" with Download).
   Text, PDF, Markdown and DOCX are implemented (see "Document viewer").
   Plan: [`docs/PLAN-DOCUMENT-VIEWER.md`](docs/PLAN-DOCUMENT-VIEWER.md).
@@ -381,9 +382,9 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest previously verified candidate is under
-`release\share-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
-PDF audit source/packages need their own native acceptance; see the audit section above.
+The latest automated candidate is under
+`release\pdf-queue-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
+Full source 713/713 and package 51/51 pass; original-site and printer acceptance remain manual.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -952,8 +953,8 @@ downloading is an option in the toolbar. Part 1 (2026-10-15) covers:
   file is executed.
 - **PDF** (part 2) — opened PDFs show in Chromium's own sandboxed PDF viewer inside a
   document tab, rendered from the cached copy. The viewer's own save button saves that
-  cached copy too (same as **Download**). The previously verified package still has
-  an embedded-PDF gap. The new source permits a PDF stream only beneath the built-in
+  cached copy too (same as **Download**). The older `share-2026-10-15` package has
+  an embedded-PDF gap. The current source permits a PDF stream only beneath the built-in
   component and shows **Download PDF / Print PDF** in trusted chrome; native rendering,
   saves and print dispatch pass. Real Windows/physical printing remains unverified.
   With several PDFs, those controls address the first component in the tab.
@@ -1316,6 +1317,15 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Current verification
 
+2026-10-15 catch-up: **`npm test` 713/713 PASS**, exit 0 (**224 unit + 489 native**),
+`test-results/catchup-final-verified-full.log`; typecheck/lint/build PASS. Fresh
+`pdf-queue-2026-10-15` Windows package gate **51/51 PASS**, exit 0, all **64 app modules +
+12 assets** byte-match. Implementation commits: `b8ab811` (BUG-063), `ab4ae0d` (BUG-070),
+`3c1df56` (PDF follow-up, BUG-073/074/075/077/078/079/080). All 18 related patch scripts
+replay unchanged. Source includes native Save As 22/22, viewer 25/25, PDF popup 16/16,
+update/media 6/6, accessibility 85/85 and HTTPS 14/14. Original owner-site/physical-print
+acceptance remains NOT RUN; BUG-076 stays Open. Earlier dated evidence follows.
+
 2026-10-14 catch-up: overwrite retry is delivered in `66d7b34`; harness repairs are
 `6994c7d` and `be16a41`. Final candidate `save-retry-final-2026-10-14` is verified.
 New BUG-067 reproduces download-history pruning losing an open Save again row; its
@@ -1335,8 +1345,8 @@ That candidate runs Electron 44.7.0. **Update 2026-10-15:** the source now pins
 **Electron 44.7.2** (Chromium 152.0.7977.149, Node 24.21.0;
 [upstream release](https://github.com/electron/electron/releases/tag/v44.7.2) with
 ANGLE/Chromium/PDFium/V8 backports). Full source `npm test` **631/631 PASS**, exit 0, on
-44.7.2. BUG-063 now has the source fix described above, awaiting native verification;
-BUG-070 pending-download admission remains open. Native Save again picker/owner
+44.7.2. Subsequent catch-up closes BUG-063 with native update/media evidence and
+BUG-070 with the bounded unanswered-save queue. Native Save again picker/owner
 refusal acceptance, cross-volume/non-NTFS behavior and remaining manual gates NOT RUN.
 
 2026-10-13 owner overwrite follow-up: the native replacement prompt is visible, but

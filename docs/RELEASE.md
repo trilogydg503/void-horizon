@@ -7,19 +7,21 @@ installer, daily-driver recommendation or Brave security equivalence claim.
 
 `release\pdf-queue-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
 BUG-063 cache bounds, BUG-070 unanswered Save As admission, the PDF popup/embedded
-follow-up, page Print/Ctrl+P, and BUG-077/078/079 fixes. Keep its complete folder.
+follow-up, page Print/Ctrl+P, and BUG-077/078/079 fixes (`3c1df56`). Keep its complete folder.
 SHA-256: `3DAC822E08BE456DD4FA7C407C1FD9898CF5EB61CD177BDB1FC58B8BFBF31643`.
 
-Production and test-companion packaging PASS. `npm run test:packaged --
---build-label=pdf-queue-2026-10-15` **51/51 PASS**, exit 0: all **64 app modules +
+Production and test-companion packaging PASS.
+`npm run test:packaged -- --build-label=pdf-queue-2026-10-15` **51/51 PASS**, exit 0: all **64 app modules +
 12 assets** byte-match, fuses/notices/provenance, production instance/startup/cookies,
 ASAR workers/viewer, downloads/NTFS marking, private storage and media. New PDF popup
 paths are verified separately in the source suite (16/16); the package gate's existing
 viewer checks cover Markdown/DOCX and cached inline PDF, not every popup route.
 The `-fixture` companion is test-only. Existing candidates are retained unchanged.
 
-Source typecheck/lint/build PASS; final full source rerun is pending after a test-only
-popup-readiness/focus correction (BUG-080). Real owner-site/Save As/physical printing
+Source typecheck/lint/build PASS; final `npm test` **713/713 PASS**, exit 0 (224 unit +
+489 native), after a test-only popup-readiness/focus correction (BUG-080).
+Evidence: `test-results/catchup-final-verified-full.log`, `catchup-packaged.log`.
+Real owner-site/Save As/physical printing
 remain manual gates. BUG-076 is still open for saving expired embedded HTTP PDFs.
 No general daily-driver acceptance or dependency-currentness claim is made here.
 

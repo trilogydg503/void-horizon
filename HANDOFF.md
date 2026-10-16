@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Owner confirms PDF viewing and printing; BUG-076 continuation
+
+- Incoming `main` / `39e527a`, clean. Owner reports: “pdf viewing works and so does
+  the printing. just tested all good now!” Recorded manual PASS for the reported
+  PDF viewing/printing behavior, closing BUG-072/073/075. Do not infer printer type,
+  destination, normal/private mode, Save As or expiring embedded-document coverage.
+- Required local Git identity is verified from `.git/config`; approved writes work.
+  Initial `npm run typecheck`, `npm run lint`, `npm run build` PASS. Dependency pins
+  and prior verified `pdf-queue-2026-10-15` package remain unchanged at this milestone.
+- This owner-acceptance entry ships in the ensuing docs commit; implementation HEAD
+  is still `3c1df56`. No owner files/profile/playback or OS settings touched.
+- Continue BUG-076: reproduce an embedded one-time HTTP PDF Save with server counts,
+  then review the pinned component's bounded original-byte export. Required evidence:
+  one request, identical saved bytes/Windows marking, cancellation, private cleanup,
+  unchanged started audio, unit/native/full source and fresh packaged gates.
+  Next free ID stays BUG-081; existing unrelated open/investigating gates remain.
+
 ## 2026-10-15 — Codex: final verified catch-up handoff
 
 - **Branch:** `main`. **Implementation HEAD:** `3c1df56`. This final evidence/handoff

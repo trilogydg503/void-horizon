@@ -17,7 +17,8 @@ and overflow follow-ups are included. Existing folders/manual results are retain
 - [x] Both packages, complete packaged gate 51/51, byte freshness/fuses/notices.
 - [x] Local Git write/commit capability restored through approved commands.
 - [x] Final complete source run after BUG-080 fixture readiness/focus correction: **713/713 PASS**, exit 0 (224 unit + 489 native).
-- [ ] Original owner popup flow, native Save As presentation and actual PDF printer output.
+- [x] Owner PDF viewing and printing: manual PASS reported 2026-10-15; printer type and profile mode not specified.
+- [ ] Native Save As presentation and any remaining detailed printer/private-mode checks not covered by that report.
 - [ ] BUG-076 embedded HTTP one-time Save (known open gap).
 
 This is a tested development preview; manual acceptance is still incomplete. The

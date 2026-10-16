@@ -21,8 +21,9 @@ The `-fixture` companion is test-only. Existing candidates are retained unchange
 Source typecheck/lint/build PASS; final `npm test` **713/713 PASS**, exit 0 (224 unit +
 489 native), after a test-only popup-readiness/focus correction (BUG-080).
 Evidence: `test-results/catchup-final-verified-full.log`, `catchup-packaged.log`.
-Real owner-site/Save As/physical printing
-remain manual gates. BUG-076 is still open for saving expired embedded HTTP PDFs.
+Owner PDF viewing and printing are manual PASS as reported 2026-10-15, closing
+BUG-072/073/075. Specific printer/private-mode and Save As presentation were not
+specified. BUG-076 is still open for saving expired embedded HTTP PDFs.
 No general daily-driver acceptance or dependency-currentness claim is made here.
 
 ## Earlier 2026-10-15 PDF audit build — unverified, retained

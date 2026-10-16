@@ -57,8 +57,9 @@ cache, queue and PDF fixes. Existing candidates are retained.
 
 Native popup tests now pass **16/16**, including real PDF rendering, original-byte
 saves, private cleanup, a chunked oversized transfer and advancing audible media.
-Print/Ctrl+P dispatch is tested with only the printer action stubbed. The owner's
-site and physical/Windows printing remain manual gates. BUG-076 (saving an embedded
+Print/Ctrl+P dispatch is tested with only the printer action stubbed. On 2026-10-15
+the owner also confirmed PDF viewing and printing both work; BUG-072/073/075 are closed.
+No particular printer or private-mode result was specified. BUG-076 (saving an embedded
 HTTP PDF whose URL has expired) remains open. See the
 [audit and exact verification](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
 [handoff](HANDOFF.md). The previous `share-2026-10-15` candidate is retained for rollback.

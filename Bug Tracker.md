@@ -8,8 +8,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-073 | Medium | Fixed — awaiting verification | Generated-PDF popup navigation is refused; blank popup intent is lost |
-| BUG-075 | Medium | Fixed — awaiting verification | Printing has no page control/shortcut and PDF Print targets the wrapper |
 | BUG-076 | Medium | Open | Native embedded-PDF Save may request a one-time HTTP document again |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
@@ -19,7 +17,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
-| BUG-072 | Medium | Fixed — awaiting verification | Inline PDFs show an empty built-in viewer instead of the document |
 
 ## BUG-080 — PDF popup fixture can send its click before the intended document is ready
 
@@ -62,7 +59,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-073 — Generated-PDF popup navigation is refused; blank popup intent is lost
 
-- **Severity/status:** Medium; Fixed — awaiting verification. Owner's original site cause remains unconfirmed.
+- **Severity/status:** Medium; Verified/Closed. Owner confirmed PDF viewing works on 2026-10-15; the original site's internal PDF route remains unidentified.
 - **Discovered:** 2026-10-15, owner reports a new page stuck on its Loading card.
 - **Environment/build:** Windows 11, incoming `d87c9c7`, Electron 44.7.2. Screenshot build not established.
 - **Reproduction:** Click a statement button that opens `about:blank`, then navigates it to a web PDF or a same-origin generated `blob:` PDF; also `window.open(blobUrl)`.
@@ -72,6 +69,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Fix:** Admit site-created blobs only when their HTTP(S) origin equals the actual initiating frame origin. Keep the one existing blank-popup grant until its first navigation and bind it to that URL; preserve popup gesture gating and all remote isolation flags.
 - **Verification:** All 224 units PASS in catch-up with approved access; native popup suite 16/16 and viewer 25/25 PASS. Four HTTP/blob routes render at 100% and save original bytes from one response; parent/isolation/private/audio checks pass. Typecheck/lint/build PASS. Original site still required; see `docs/AUDIT-2026-10-15.md`.
 - **Fixing commit(s):** `3c1df56`; Git writes work with approved access.
+
+Owner acceptance (2026-10-15): “pdf viewing works and so does the printing. just tested all good now!”
+This closes the reported viewing behavior. It does not establish private-mode, Save As,
+printer-model or one-time embedded saving coverage; BUG-076 remains separate.
 
 ## BUG-074 — Embedded PDF stream frames are refused outside a cached viewer tab
 
@@ -88,7 +89,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-075 — Printing has no page control/shortcut and PDF Print targets the wrapper
 
-- **Severity/status:** Medium; Fixed — awaiting verification.
+- **Severity/status:** Medium; Verified/Closed (owner printing PASS, 2026-10-15).
 - **Discovered:** 2026-10-15 audit and owner request for printing.
 - **Environment/build:** Windows 11, Electron 44.7.2, `d87c9c7`.
 - **Reproduction:** Press Ctrl+P in a website or trusted address field; try Print on a PDF document.
@@ -98,6 +99,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Fix:** Page Print and Ctrl+P, owner-bound tab commands, loaded PDFium controller for PDFs, cancellation/failure feedback for ordinary page printing. Electron hides the cached PDF's Print button; the first native run exposed that failure and the controller path fixes it. No silent printing.
 - **Verification:** Command validation and controller readiness checks pass. Native Print/Ctrl+P dispatch passes across all four PDF routes in the 16/16 popup suite with only the printer action stubbed. Physical printer / Windows Print to PDF NOT RUN; do not call dispatch proof a physical-output PASS.
 - **Fixing commit(s):** `3c1df56`.
+
+Owner acceptance (2026-10-15): PDF viewing and printing both work, “just tested all good now”.
+Native automated dispatch evidence is complemented by this manual PASS. Printer type,
+output destination and normal/private modes were not specified and are not inferred.
 
 ## BUG-076 — Native embedded-PDF Save may request a one-time HTTP document again
 
@@ -128,7 +133,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-072 — Inline PDFs show an empty built-in viewer instead of the document
 
 - **Severity/status:** Medium (common documents unusable; no security impact found);
-  Fixed — awaiting verification (owner check on a real site PDF). The original fix
+  Verified/Closed (owner PDF viewing PASS, 2026-10-15). The original fix
   covered top-level PDFs; embedded rendering is subsequently fixed/verified in BUG-074.
 - **Discovered:** 2026-10-15, PDF viewer spike for the document-viewer slice.
 - **Environment/build:** Electron 44.7.2 / Chromium 152.0.7977.149; `a6d6c95` and earlier

@@ -1,5 +1,54 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Claude Code: document toolbar (BUG-081) and PDF tab names (BUG-082)
+
+- **Branch:** `main`. Incoming `8ceb9ac`, clean. **Implementation HEAD:** `0aeb7db`.
+  This handoff ships in the ensuing docs commit and does not reference its own hash.
+  Local identity verified (`jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`); nothing pushed.
+- **Owner report:** "Open in App button works!" Recorded as manual PASS for Open in app
+  on the owner's build; no other path inferred. The owner's screenshot shows Download
+  above Open in app, and Print cut off under the page with only its tooltip visible.
+  The active PDF tab is titled `a01a89ae561…`.
+- **BUG-081 (fixed, awaiting owner check):** `#viewer-tools` shrank as a flex item and
+  wrapped into a column 87 px tall, crossing the 132 px header (red log
+  `test-results/bug081-red-geometry.log`). Fix in `browser.css` / `index.html` /
+  `browser.ts`:
+  - The group is a no-wrap row; primary actions come first.
+  - Text labels share leftover space.
+  - Narrow rows hide the Shield list detail at ≤1100 px and tighten spacing at ≤900 px.
+  - A group that still cannot fit (Markdown below ~780 px) scrolls sideways (mouse wheel, Tab).
+- **BUG-082 (fixed, awaiting owner check):** PDFium titled untitled viewer PDFs after the
+  URL's last segment, i.e. the cache token. `BrowserShell.tabTitle` shows the document
+  name when the title is empty, the URL or the token (red log `test-results/bug081-red.log`).
+- **Automated PASS:** `npm run typecheck`, `npm run lint`; `npm run test:viewer` 26/26
+  (`bug081-viewer.log`); `npm test` **730/730**, exit 0 (**234 unit + 496 native**,
+  accessibility 17/17 at all five scales), `test-results/bug081-full.log`. The new geometry
+  check uses the owner's toolbar (EasyList + EasyPrivacy, Bookmarks/History) at
+  1280–640 px for PDF and Markdown, including a real mouse-wheel event.
+  Both patch scripts replay zero changes; `git diff --check` PASS.
+- **Packaging PASS:** `node scripts/package-windows.mjs --build-label=doc-toolbar-2026-10-15`
+  (+ `--fixture`), `bug081-package.log`. `npm run test:packaged -- --build-label=doc-toolbar-2026-10-15`
+  **52/52 PASS**, exit 0, `bug081-packaged.log`: 65 modules + 12 assets byte-match.
+- **Production:** `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
+  SHA-256 `64BEA50B8267F1333B71A073D62DCE1FF07E95BCE8B3554D40C9059BFE40EBD6`.
+  Keep the whole folder. `-fixture` is test-only. Older packages are unchanged.
+- **NOT RUN:** owner check of the new build; the real usda.gov PDF in the new build;
+  physical printer output; Windows display scaling other than the fixture's forced
+  scales. No owner profile, files, clipboard or playback touched; TEMP profiles and
+  loopback only.
+- **Bugs:** BUG-081/082 Fixed — awaiting verification. Existing gates unchanged
+  (BUG-021 Blocked; BUG-041/056/058/064/071 awaiting; BUG-065/066 Investigating).
+  **Next free ID BUG-083.**
+- **Next:** at a playback stop, close the old build and launch the production folder
+  above. Open a PDF link (e.g. the usda.gov sample), then click Download so the long
+  "Saved a copy" message shows. Acceptance:
+  - Download / Open in app / Print sit in one row and Print opens the print dialog.
+  - The tab reads the file name.
+  - Resizing the window narrower never hides Print.
+  - Audio in another tab keeps playing.
+
+  Then close BUG-081/082 and continue the release/manual evidence ledger below.
+
 ## 2026-10-15 — Final original-PDF save handoff
 
 - **Branch:** `main`. **Implementation HEAD:** `ad332a6`. Owner viewing/printing

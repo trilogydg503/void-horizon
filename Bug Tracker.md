@@ -30,7 +30,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/browser-shell.ts`. Viewer PDFs are served at `horizon-viewer://document/<token>`; PDFium titles an untitled PDF after the URL's last path segment, which is that token. The token is an unguessable capability string, not private browsing data; history ignores viewer URLs, so nothing persisted it.
 - **Fix:** Tab state uses the document's name when a viewer tab's title is empty, the URL or the token. A real PDF metadata title is kept. No URL format or privilege change.
 - **Verification:** `npm run test:viewer` asserts the tab state and the trusted tab label read `doc.pdf` (26/26 PASS, `test-results/bug081-viewer.log`). Full-suite result is recorded in HANDOFF.
-- **Fixing commit(s):** recorded in HANDOFF after the implementation commit.
+- **Fixing commit(s):** `0aeb7db`.
 
 ## BUG-081 — Document toolbar buttons wrap and Print is hidden under the page
 
@@ -43,7 +43,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/ui/browser.css`, `src/ui/index.html`, `src/ui/browser.ts`. The group had no flex/no-wrap rules, and its content width pushed against the text labels (`#security` could not shrink at all).
 - **Fix:** The group is a no-wrap flex row, and it is the row's only content-width item that can shrink: the security, URL and message text labels share leftover space with ellipsis. Primary actions come first (Download, Open in app, Print, then View source / Load images). Rows with document actions drop the Shield list detail at ≤1100 px (state kept; BUG-045 pattern) and tighten spacing at ≤900 px. If the group still cannot fit (Markdown at ≤~780 px), it scrolls sideways with a hidden scrollbar, and the mouse wheel scrolls it. Tab focus scrolls a button into view, and focus rings stay visible. No privilege, IPC or command change.
 - **Verification:** New native geometry check in `npm run test:viewer`, using the owner's toolbar (two list names, Bookmarks/History) at 1280/1100/1000/900/801/800/700/640 px for a PDF and a Markdown document. Every visible button lies in the status row; Print is visible unscrolled; every group button can be scrolled into view. PDF never needs scrolling, and Markdown needs none at ≥800 px. Below 800 px, Markdown scrolls and a real mouse-wheel event moves the group. 26/26 PASS, `test-results/bug081-viewer.log`; capture `test-results/viewer-pdf-toolbar.png` visually inspected. Full-suite result is recorded in HANDOFF. Owner manual check: NOT RUN.
-- **Fixing commit(s):** recorded in HANDOFF after the implementation commit.
+- **Fixing commit(s):** `0aeb7db`.
 
 ## BUG-080 — PDF popup fixture can send its click before the intended document is ready
 

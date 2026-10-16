@@ -24,7 +24,14 @@ runs Electron 44.7.0; on 2026-10-15 the source moved to **44.7.2** (full source
 packaged **50/50** PASS, exit 0; 57 app modules + 12 assets byte-match. The `...-fixture`
 companion is test-only; all older packages are retained for rollback.
 
-**Current candidate (2026-10-15):** `release\viewer-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
+**Current candidate (2026-10-15, latest):** `release\share-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
+built from `f1fa00c` (adds page sharing to the viewer candidate below). SHA-256
+`59FE629690972A99BFE8BAAF59C5F319DF5DB74781C3B24520F77A3C8D5B6C44`. Full source `npm test`
+**680/680** and packaged **51/51** PASS, exit 0; 63 app modules + 12 assets byte-match;
+53 production packages inventoried. Manual NOT RUN additionally: real clipboard paste, mail
+client, phone scan of the QR code.
+
+**Previous candidate:** `release\viewer-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
 built from `5a155af` (document viewer parts 1–4, BUG-071/072, Electron 44.7.2; `version` 44.7.2).
 SHA-256 `CD0C8B2075A6A7C5FDE59F35A2AE46F0D6BA852ADB1039553E25F423A5221B82`. Full source
 `npm test` 669/669 and `npm run test:packaged -- --build-label=viewer-2026-10-15` **51/51** PASS,

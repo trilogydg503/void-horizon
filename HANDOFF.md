@@ -1,5 +1,34 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Claude Code: session end (upgrade, viewer, sharing)
+
+- Branch `main`; latest implementation **`f1fa00c`** (page sharing); this entry is in the
+  ensuing docs commit. Session commits in order: `3b12bb6` plan docs, `4d4c2fd` Electron
+  44.7.2, `347046a` BUG-071, `7d50718` candidate docs, `a6d6c95` viewer part 1, `8d0c189`
+  BUG-072/PDF, `5a155af` Markdown/DOCX + packaging, `29cadd6` docs, `f1fa00c` sharing.
+  Nothing pushed; no owner profile, Downloads folder, clipboard, playback or OS setting
+  touched (TEMP profiles, loopback servers, stubbed clipboard/mail/print/save dialogs).
+- **Final verification (Windows 11 Pro 10.0.26300, Node 24.19.0, Electron 44.7.2 /
+  Chromium 152.0.7977.149):** typecheck/lint/build PASS; `npm test` **680/680** PASS, exit 0
+  (`test-results/share-full.log`); `npm run test:packaged -- --build-label=share-2026-10-15`
+  **51/51** PASS, exit 0. All 18 session patch scripts replay as no-ops. `npm audit`: the
+  documented CLI-only `sprintf-js` moderate advisory (3 entries) only.
+- **Candidate:** `release\share-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+  (SHA-256 in RELEASE.md). Older candidates retained for rollback.
+- **Owner checks (NOT RUN by automation):** at a playback stop, close the old build, launch
+  the candidate: (1) the screenshot's popup flow shows `about:blank` / "Blank page"
+  (BUG-071); (2) open a real PDF link → document tab with Chromium's viewer (BUG-072);
+  (3) a CSV/DOCX/Markdown link → document tab, Download keeps the file in
+  `Downloads\VOID HORIZON`; (4) ⤴ Share on an Amazon product and a YouTube video → paste
+  the copied and clean links; scan the QR. Print and Open in app with real Windows apps too.
+- Open bugs: BUG-021 Blocked; BUG-041/056/058/064/071/072 awaiting verification; BUG-063,
+  BUG-070 Open; BUG-065/066 Investigating. Next free **BUG-073**.
+- Known gaps: embedded (subframe) PDFs blank; XLSX/PPTX not rendered; no Windows share
+  sheet; YouTube current-time sharing not offered.
+- **Next recommended slice:** BUG-063 (cache-reuse size bound) then BUG-070 (pending Save As
+  admission bound) — the long-standing resource follow-ups — or embedded-PDF handling if
+  the owner prefers features.
+
 ## 2026-10-15 — Claude Code: document viewer parts 1–4 candidate
 
 - Commits: `a6d6c95` viewer part 1 (cache, routing, trusted toolbar, text, "Can't preview");

@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-15 — Owner accepts BUG-081/082 build
+
+- `main`, incoming `96a4797`, clean; implementation HEAD still `0aeb7db`. This entry
+  ships in the ensuing docs commit.
+- Owner tested `release\doc-toolbar-2026-10-15` with the real usda.gov sample PDF:
+  "we are good!" The screenshots show Download / Open in app / Print on one row
+  inside the header at a narrow window. Open in app opened the saved
+  `pdf-sample_0 (2).pdf` in the owner's PDF app.
+- **Recorded as manual PASS;** BUG-081 and BUG-082 are Verified/Closed. Not shown in
+  the screenshots: the print dialog and the PDF tab label (the tab strip was scrolled),
+  so those rest on the owner's statement. Not inferred: printer output, private mode.
+- Cosmetic observation, not tracked as a bug: at very narrow widths with document
+  actions, the security / URL / message labels shrink to one or two characters plus
+  an ellipsis. A possible polish is to hide them below a minimum width.
+- Open/investigating set unchanged (BUG-021 Blocked; BUG-041/056/058/064/071 awaiting;
+  BUG-065/066 Investigating). **Next free ID BUG-083.** Next task is unchanged: the
+  release/manual evidence ledger and the BUG-064 original recovery check (see below).
+
 ## 2026-10-15 — Claude Code: document toolbar (BUG-081) and PDF tab names (BUG-082)
 
 - **Branch:** `main`. Incoming `8ceb9ac`, clean. **Implementation HEAD:** `0aeb7db`.

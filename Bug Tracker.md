@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-083**
+**Next free ID: BUG-088**
 
 ## Open bug summary
 
@@ -16,6 +16,75 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
+| BUG-083 | Medium | Open | DOCX dependency tree ships a moderate sprintf-js advisory |
+| BUG-084 | Medium | Open | Pinned Electron runtime lags current stable Chromium fixes |
+| BUG-085 | Medium | Open | Clean YouTube links lose functional search/redirect parameters |
+| BUG-087 | Medium | Open | Frame-created blob popups are compared with the top page's origin |
+
+## BUG-087 — A cross-origin child frame cannot open its own blob document
+
+- **Severity/status:** Medium; Open (compatibility; current refusal is fail-closed).
+- **Discovered:** 2026-10-17 source review and native isolated policy probe.
+- **Environment/build:** Windows 11 Pro 10.0.26300 x64 / Electron 44.7.2, implementation `0aeb7db`.
+- **Reproduction:** After building, run `node node_modules/electron/cli.js tools/audit-2026-10-17-popups.mjs`. A top page at site.localhost embeds cdn.localhost; its button creates a blob at the child origin and calls window.open. The same button in the top frame is the positive control.
+- **Expected/actual:** A user-initiated popup may open a blob created by its actual initiating owned frame, consistent with the same-origin blob policy. Top-frame creation passes. Child-frame creation is denied as `scheme`, despite matching that child's web origin and recorded input activation.
+- **Evidence:** `test-results/audit-2026-10-17-popups.json` and `.log`: top allowed/user-activation; child denied/scheme, with distinct recorded top/initiating origins. The child uses a frame-local scripted button click with Electron userGesture=true after a real input event records activation; top-contents mouse events did not reliably route into the OOPIF. This is native policy evidence, not a physical/manual click or an original-site PDF reproduction. Earlier unsuccessful probe attempts were harness issues and are not additional product defects.
+- **Affected files/root cause:** `src/main/tabs.ts` `handleWindowOpen`: blob validation passes `opener.contents.mainFrame.origin` to `isSameOriginBlob`, rather than the origin of the child frame which initiated the popup. General popup source attribution needs review.
+- **Fix:** Not implemented in this audit. Use browser-validated initiating-frame ownership/origin if the runtime exposes sufficient evidence. Do not trust a page-supplied referrer, admit arbitrary blobs or weaken sandboxing; if safe attribution is unavailable, document the embedding/API limitation explicitly.
+- **Verification:** Reproduced against actual TabManager in Electron with a top-frame positive control; no browser code, owner profile or real site modified. A repair needs owned-child/foreign-blob/opaque/gesture-denial/private/media regressions and full source/package gates.
+- **Fixing commit(s):** None.
+
+## BUG-086 — Release documentation points to the previous PDF package as latest
+
+- **Severity/status:** Low; Verified/Closed (audit ledger reconciliation).
+- **Discovered:** 2026-10-17 source/documentation audit, incoming `cfc3d6e`.
+- **Environment/build:** Windows x64; latest implementation `0aeb7db`, owner acceptance `cfc3d6e`.
+- **Reproduction:** Compare the latest HANDOFF entry and `release/doc-toolbar-2026-10-15` with README's latest launch links and the opening sections of `docs/RELEASE.md` / `docs/RC-CHECKLIST.md`.
+- **Expected/actual:** Current launch instructions identify the owner-accepted toolbar package. They instead name `pdf-original-save-2026-10-15`, which predates BUG-081/082 and its 730-check source result.
+- **Evidence:** Existing first README launch links and release/RC "latest" headings contradict HANDOFF; current toolbar executable hash matches the recorded `64BEA50B8267F1333B71A073D62DCE1FF07E95BCE8B3554D40C9059BFE40EBD6`.
+- **Affected files/root cause:** README, release and RC ledgers; new owner/build evidence was appended to HANDOFF without reconciling those entry points. No stale executable bytes inferred.
+- **Fix:** Add the current October 17 audit/candidate ledger, point current launch links to the toolbar package, label prior opening ledgers historical and retain original dated evidence.
+- **Verification:** README current-build and launch sections, release current/build commands and RC current/manual launch sections now agree on the toolbar candidate. Its file exists and executable hash matches the recorded value; `git diff --check` passes. Fresh native package-gate results are recorded separately in `docs/AUDIT-2026-10-17.md` and HANDOFF.
+- **Fixing commit(s):** Pending audit documentation commit; no browser change.
+
+## BUG-085 — Copy clean link changes the destination of YouTube search/redirect pages
+
+- **Severity/status:** Medium; Open.
+- **Discovered:** 2026-10-17 source audit and deterministic probe.
+- **Environment/build:** Windows x64, `main` / `cfc3d6e`, implementation `0aeb7db`; compiled `page-share.js`.
+- **Reproduction:** After a build, run `node tools/audit-2026-10-17.mjs`; or open a YouTube results URL with `search_query`, then Share → Copy clean link. A `/redirect?q=...` URL has the same problem.
+- **Expected/actual:** Removing tracking preserves the resource/query/destination. `https://www.youtube.com/results?search_query=ambient+music&si=tracking` becomes `https://www.youtube.com/results`; `/redirect?q=https%3A%2F%2Fexample.com%2F&si=tracking` becomes `/redirect`.
+- **Evidence:** `test-results/audit-2026-10-17-probes.json`: two mismatches; watch video/time and generic-site functional-query controls pass. No clipboard/account needed for reproduction.
+- **Affected files/root cause:** `src/main/page-share.ts` `cleanShareUrl`; the `v,t,list,index` watch-page allowlist is applied to every youtube.com route. Existing tests only exercise video URLs.
+- **Fix:** Not implemented in this audit. Apply route-specific normalization conservatively; preserve unknown functional parameters and remove only reviewed tracking keys on other routes. **Copy link** is the workaround.
+- **Verification:** Failure reproduced from the actual compiled helper. Fix needs search/redirect/embed/unknown-route controls and native Share regression, then source/package gates.
+- **Fixing commit(s):** None.
+
+## BUG-084 — Browser runtime is behind the current stable Chromium patch level
+
+- **Severity/status:** Medium; Open (runtime maintenance; no application exploit established).
+- **Discovered:** 2026-10-17 fresh npm/upstream audit.
+- **Environment/build:** Manifest/lockfile/runtime pin Electron 44.7.2, Chromium 152.0.7977.149; current toolbar package uses that runtime.
+- **Reproduction:** `npm outdated --json`; compare with the official Electron stable release listing and 44.8.0 notes.
+- **Expected/actual:** Maintain and revalidate a current stable runtime for arbitrary-web browsing. Stable 44.9.0 is available October 17; 44.8.0 already moves Chromium to 152.0.7977.167 with upstream Chromium/V8 fixes and Windows fixes.
+- **Evidence:** `test-results/audit-2026-10-17-outdated.json`; upstream links and exact limits in `docs/AUDIT-2026-10-17.md`. No CVE-specific exploitation claim or forced major migration.
+- **Affected files/root cause:** `package.json`, `package-lock.json`, packaged runtime; normal upstream maintenance since the October 15 runtime milestone.
+- **Fix:** Not implemented in this audit. Review/pin the current stable release, retain old candidate, rerun PDF internal-controller/export, beforeunload internal-event, cookie, Shield/isolation, media and all source/package checks.
+- **Verification:** Installed pins and official newer Chromium release confirmed; no upgrade or new package claimed.
+- **Fixing commit(s):** None.
+
+## BUG-083 — DOCX dependency tree includes the sprintf-js denial-of-service advisory
+
+- **Severity/status:** Medium; Open (upstream dependency advisory footprint; browser exploit not established).
+- **Discovered:** 2026-10-17 fresh online `npm audit --json`.
+- **Environment/build:** `cfc3d6e` / Electron 44.7.2; Mammoth 1.13.0 → argparse 1.0.10 → sprintf-js 1.0.3 in the installed/locked production dependency tree.
+- **Reproduction:** `npm audit --json` exits 1 and lists GHSA-hp3w-g68c-fv3c. `node tools/audit-2026-10-17.mjs` reproduces a RangeError for synthetic `%.1000000f` precision.
+- **Expected/actual:** Reviewed release dependency inventory has no unresolved advisories without a documented reachability/remediation decision. Three moderate affected nodes share this one sprintf-js advisory; zero high/critical are reported.
+- **Evidence:** `audit-2026-10-17-advisories.json`, `audit-2026-10-17-probes.json`; advisory/source URLs in the audit report. Upstream lists no patched sprintf-js release at audit time.
+- **Affected files/root cause:** Manifest/lockfile dependency closure and packaged production modules. Mammoth's CLI uses argparse; the viewer imports `lib/index.js` / `convertToHtml` in its bounded worker. Loading that actual library entry does not load argparse or sprintf-js; arbitrary web-content reachability is not established.
+- **Fix:** Not implemented. Review pruning the unused CLI dependency closure or an upstream compatible correction and revalidate packaging/licenses/DOCX; do not apply npm's suggested Mammoth 0.3.29 downgrade blindly.
+- **Verification:** Advisory inventory and underlying exception reproduced. This is not three independent flaws or proof of a remote browser compromise; final disposition requires documented reachability and dependency/package review.
+- **Fixing commit(s):** None.
 
 ## BUG-082 — Viewer PDF tab is titled with the internal cache token
 

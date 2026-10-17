@@ -41,7 +41,25 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## 2026-10-15 catch-up — PDF controls and download resource bounds
+## 2026-10-17 Windows audit and current build
+
+The latest owner-accepted build is
+[doc-toolbar-2026-10-15](release/doc-toolbar-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(`0aeb7db`, owner acceptance `cfc3d6e`). It includes the original-PDF save fix,
+the single-row document actions and PDF file-name tabs. Keep its entire folder;
+`-fixture` is test-only. Prior recorded evidence: source **730/730**, Windows package
+**52/52**. Fresh audit results and the remaining work are recorded in the
+[October 17 audit](docs/AUDIT-2026-10-17.md).
+
+New open findings: a moderate advisory in the DOCX dependency tree (browser
+reachability not established), Electron runtime maintenance, and **Copy clean link**
+losing YouTube search/redirect parameters. Use **Copy link** for those pages.
+BUG-087 also records a refused blob-document popup created by an embedded origin:
+the popup policy compares it with the top page's origin. The
+audit changes documentation and adds reproducible probes; browser behavior and
+packages are unchanged. Daily-driver/release acceptance remains incomplete.
+
+## Earlier 2026-10-15 catch-up — PDF controls and download resource bounds
 
 The new source addresses a site opening a loading popup before its PDF: same-origin
 generated blob documents, deferred popup navigation and embedded PDF stream frames.
@@ -123,9 +141,9 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/pdf-original-save-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(2026-10-15: cache and Save As queue bounds, PDF popup/embedded rendering and trusted
-Download/Print and original-byte Save; Electron 44.7.2; source 729/729, package 52/52 PASS) after
+Launch the latest [VOID HORIZON executable](release/doc-toolbar-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(2026-10-15: cache and Save As queue bounds, PDF popup/embedded rendering, original-byte
+Save and document-toolbar/tab-name fixes; Electron 44.7.2; source 730/730, package 52/52 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -377,11 +395,10 @@ and handles `C:\Void Horizon` with spaces. Run `npm run build` after source chan
 It depends on this repository and `node_modules`; it is not a packaged app. The script
 refuses to overwrite an existing shortcut. To move the repository, explicitly remove
 the old shortcut and recreate it from the new location. No terminal appears on launch.
-An unsigned packaged preview now launches directly:
+Launch the current unsigned packaged preview directly:
 
 ```powershell
-npm run package:windows
-& ".\release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -390,10 +407,12 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is under
-`release\pdf-original-save-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
-Full source 729/729 and package 52/52 pass. Owner viewing/printing PASS is recorded;
-original-site saving and remaining detailed release checks are manual.
+The latest owner-accepted candidate is under
+`release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
+Its prior source 730/730 and package 52/52 results, fresh audit verification and
+remaining release gates are distinguished in [the October 17 audit](docs/AUDIT-2026-10-17.md).
+To build another candidate, follow the labeled build commands in `docs/RELEASE.md`;
+existing output folders are never overwritten.
 Folders named `fixture` or ending in `-fixture` contain test companions, not the
 browser. After replacing a build, close existing VOID HORIZON windows before
 launching the new executable; otherwise the per-profile lock forwards to the old
@@ -1337,6 +1356,16 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-17 audit: typecheck/lint and complete `npm test` **730/730 PASS**, exit 0
+(234 unit + 496 native), using approved native process access after sandbox TEMP
+failures. Startup captures no cache errors; idle source browser binds zero sockets.
+Existing `doc-toolbar-2026-10-15` package **52/52 PASS** freshly; all 65 modules
+and 12 assets match. Default runtime/startup benchmarks also pass protection/audio
+checks; production fixture startup p50 is about one second (warm OS cache), with
+about 865–866 MiB process-tree working set after load. No Brave comparison is claimed.
+New findings, exact performance methods and remaining manual gates are in
+[the October 17 audit](docs/AUDIT-2026-10-17.md). Earlier dated evidence follows.
 
 2026-10-15 embedded PDF original-save milestone: **`npm test` 729/729 PASS**, exit 0
 (**234 unit + 495 native**), `test-results/bug076-full.log`; typecheck/lint/build PASS.

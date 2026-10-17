@@ -1,5 +1,75 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-17 — Full Windows audit, new BUG-083 through BUG-087
+
+- **Branch/base:** `main`, incoming `cfc3d6e`, initially clean. Latest browser
+  implementation remains `0aeb7db`. Audit tools/docs are the only intended edits;
+  this entry accompanies the ensuing audit commit. No unrelated owner edits,
+  dependency/lockfile/schema/browser changes or new packages. Nothing pushed.
+- **Delivered:** [full audit and ordered remaining work](docs/AUDIT-2026-10-17.md),
+  five bug records, current candidate reconciliation in README/RELEASE/RC,
+  fresh performance snapshot in `docs/PERFORMANCE.md`, and two reproducible tools.
+- **New open findings:** BUG-083 moderate sprintf-js advisory through Mammoth's CLI
+  dependency tree (three moderate nodes, one advisory, no confirmed viewer exploit);
+  BUG-084 Electron 44.7.2 is behind registry/official stable 44.9.0 and the newer
+  Chromium patch level; BUG-085 clean-link rewriting drops YouTube search/redirect
+  parameters; BUG-087 an embedded origin's blob popup is compared with the top-page
+  origin. BUG-086 stale latest-package documentation is corrected/closed.
+  **Next free ID BUG-088.** Do not apply npm's suggested Mammoth 0.3.29 downgrade.
+- **Automated PASS:** final `npm run typecheck`, `npm run lint`; approved `npm test`
+  **730/730** (234 unit + 496 native), exit 0, including clean build. All five
+  accessibility scales 17/17, startup 7/7 with zero captured cache errors, idle socket
+  probe 2/2 with zero endpoints, launcher 6/6. Log: `test-results/audit-2026-10-17-full-approved.log`.
+  The initial sandbox run passed 186/234 units and failed 48 on TEMP/persistence/
+  fixture access; it did not reach native stages. That is environment evidence,
+  not 48 product bugs; the approved rerun resolves the baseline.
+- **Windows package PASS:** existing `doc-toolbar-2026-10-15` **52/52**, exit 0,
+  `audit-2026-10-17-packaged.log`; all 65 compiled app modules and 12 assets match.
+  Fuses/notices, production restart/cookies, ASAR workers/PDF original saving,
+  private five-backend isolation/cleanup, downloads/ZoneId and media pass. Native
+  suites ran sequentially. No package rebuilt or old folder modified.
+- **Current production:** `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 freshly matches `64BEA50B8267F1333B71A073D62DCE1FF07E95BCE8B3554D40C9059BFE40EBD6`.
+  Keep the whole folder. Owner acceptance remains `cfc3d6e`; `-fixture` is test-only.
+- **Probes:** `node tools/audit-2026-10-17.mjs` reproduces two clean-link failures
+  with two preservation controls; library load does not load argparse/sprintf-js,
+  while the direct advisory primitive throws RangeError as described. Native
+  `node node_modules/electron/cli.js tools/audit-2026-10-17-popups.mjs` reproduces
+  child-blob refusal with top-frame success. It uses real input activation plus a
+  frame-local scripted click/userGesture fallback for OOPIF routing; not a physical
+  user click or original-site PDF test. Initial probe failures were corrected
+  harness issues, not additional product defects. Logs/JSON use the audit prefix.
+- **Benchmarks PASS:** default `npm run bench:runtime`, then `npm run bench:startup`,
+  exit 0. Server-observed protection and continuous started audio pass. Tab command
+  p50/p95 5.8/6.8 ms; Shield decision 3.6/6.8 microseconds. Fresh/reused startup load
+  p50 1000.2/988.1 ms, p95 1122.9/2868.6 ms; working set p50 865.2/866.0 MiB, six
+  processes, two seconds after load. Warm OS cache, n=8 each; no Brave comparison,
+  no regression/budget verdict. Runtime-harness memory is separately labeled in
+  PERFORMANCE. Retained raw files: `audit-2026-10-17-perf{-startup,}-results.json`.
+- **Fresh dependency checks:** `npm ls --depth=0` PASS; `npm audit --json` exits 1
+  (one underlying advisory, three moderate nodes, zero high/critical); `npm outdated
+  --json` exits 1 (newer versions exist). No clean `npm ci`. Upstream citations and
+  reachability distinctions are in the report. Runtime pins remain unchanged.
+- **Environment/safety:** Windows 11 Pro 10.0.26300 x64; Ryzen AI 9 365, 23.1 GiB;
+  Node 24.19.0/npm 11.17.0, Electron 44.7.2/Chromium 152.0.7977.149. Node OS query
+  succeeds; sandbox CIM query and Python WindowsApps alias fail. Git local identity
+  verified as required. No ACL/global config/network trust/proxy/firewall/default-
+  browser changes. Disposable TEMP profiles, fixture files and loopback only; no
+  owner profile, files, clipboard, real mail/printer or active browser touched.
+  UI-view fixture captures were visually reviewed; not a composed native/manual pass.
+- **Still unresolved:** BUG-021 upstream Blocked; BUG-041/056/058/064/071 awaiting
+  their original owner gates; BUG-065/066 Investigating (no new recurrence in this
+  full PASS; do not close on that basis); BUG-083/084/085/087 Open. Twelve unresolved
+  entries overall. Existing owner reports remain scoped to their named candidate/
+  flow. No new physical/manual Windows acceptance, long soak or clean install.
+- **Next concrete slice:** review/pin current supported Electron and safely resolve
+  the advisory footprint; repair clean-link semantics and owned initiating-frame
+  blob policy without relaxing arbitrary-blob/referrer/IPC/sandbox checks. Add focused
+  regressions, run full source and fresh labeled production/fixture package gates,
+  then finish M2/M5 and BUG-064 original Save again/native-picker acceptance at an
+  owner-chosen playback stop. More office formats follow those gates. Full remaining
+  daily-use/distribution backlog and acceptance boundaries are in the audit report.
+
 ## 2026-10-15 — Owner accepts BUG-081/082 build
 
 - `main`, incoming `96a4797`, clean; implementation HEAD still `0aeb7db`. This entry

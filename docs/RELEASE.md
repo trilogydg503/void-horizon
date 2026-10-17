@@ -3,7 +3,18 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## 2026-10-15 embedded PDF original-save build — latest
+## Current candidate — October 17 audit
+
+Latest owner-accepted package: `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+Implementation `0aeb7db`, acceptance `cfc3d6e`; source 730/730 and package 52/52
+are its previously recorded gates. Executable SHA-256 freshly matches
+`64BEA50B8267F1333B71A073D62DCE1FF07E95BCE8B3554D40C9059BFE40EBD6`.
+Keep the whole folder; fixture companion is test-only. This audit does not rebuild
+or replace it. [Fresh audit results and remaining gates](AUDIT-2026-10-17.md)
+supersede older currentness claims below. BUG-083/084 dependency/runtime maintenance
+and BUG-085 clean-link / BUG-087 embedded-origin popup semantics are open. It remains an unsigned preview.
+
+## Earlier 2026-10-15 embedded PDF original-save build
 
 Product commit `ad332a6` fixes BUG-076: original embedded PDF saves export the
 component's received bytes through Downloads, avoiding expired-link/POST refetches.
@@ -89,7 +100,7 @@ runs Electron 44.7.0; on 2026-10-15 the source moved to **44.7.2** (full source
 packaged **50/50** PASS, exit 0; 57 app modules + 12 assets byte-match. The `...-fixture`
 companion is test-only; all older packages are retained for rollback.
 
-**Current candidate (2026-10-15, latest):** `release\share-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
+**Historical sharing candidate (2026-10-15):** `release\share-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
 built from `f1fa00c` (adds page sharing to the viewer candidate below). SHA-256
 `59FE629690972A99BFE8BAAF59C5F319DF5DB74781C3B24520F77A3C8D5B6C44`. Full source `npm test`
 **680/680** and packaged **51/51** PASS, exit 0; 63 app modules + 12 assets byte-match;
@@ -202,8 +213,10 @@ npm ci
 npm run typecheck
 npm run lint
 npm test
-npm run package:windows
-& ".\release\0.0.1\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+node scripts/package-windows.mjs --build-label=next-rc
+node scripts/package-windows.mjs --fixture --build-label=next-rc
+npm run test:packaged -- --build-label=next-rc
+& ".\release\next-rc\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 The package runs without Node, npm or this repository installed on the destination
@@ -215,8 +228,8 @@ in the npm/native suites override it, including the now guarded launcher fixture
 profile at a time. There is no portable-profile mode, installer, default-browser
 registration, signing or automatic binary updater in this slice.
 
-The builder refuses an existing output. Preserve the prior folder under a distinct
-name before rebuilding; it never overwrites an earlier build. Old generated outputs
+Choose a fresh label if `next-rc` already exists. The builder refuses an existing
+output and never overwrites an earlier build. Old generated outputs
 are ignored by Git. Do not commit them, test profiles or download files.
 Launch the labeled production executable above (default builds use `release\0.0.1`).
 `release\fixture` and labeled/archived `*-fixture` folders are automated test

@@ -52,6 +52,53 @@ same document at the end (Audio is King).
 | Runtime | tab activation | `window.horizon.command({action:'activate'})` round trip measured in the trusted UI renderer: IPC, ownership checks, activation, layout and state snapshot. Excludes paint. |
 | Runtime | memory by process type | `app.getAppMetrics()`, 5 readings 500 ms apart, at 2 tabs, 8 tabs, and after closing 6 tabs plus 3 s. |
 
+## Audit snapshot — 2026-10-17
+
+Fresh `npm run bench:runtime` on Windows 11 Pro 10.0.26300 x64, AMD Ryzen AI 9 365
+(20 logical CPUs), 23.1 GiB RAM, Electron 44.7.2 / Chromium 152.0.7977.149.
+Incoming implementation is `0aeb7db`, audit base HEAD `cfc3d6e`; uncommitted audit
+tools/docs are reflected by `uncommittedChanges: true`. Browser code and bundled
+October 10 filters are unchanged. Other desktop applications were running; power
+plan/AC state was not recorded. The native source/package suites finished first.
+
+| Measurement | p50 | p95 | Samples |
+| --- | --- | --- | --- |
+| Shield Balanced + Strict initialization | 420.4 ms | 573.4 ms | 5 |
+| Shield decision, Balanced | 3.6 microseconds | 6.8 microseconds | 10,500 |
+| Shield decision, Strict | 3.6 microseconds | 6.8 microseconds | 10,500 |
+| Tab activation command round trip, 8 tabs | 5.8 ms | 6.8 ms | 40 |
+| Protected page load, Balanced / inspector closed | 59.2 ms | 74.1 ms | 12 |
+| Protected page load, Strict / inspector closed | 58.2 ms | 68.4 ms | 12 |
+
+Runtime harness process working set (private bytes), p50: 2 tabs **1844.3 MiB
+(1355.0 MiB)**; 8 tabs **2289.1 MiB (1336.5 MiB)**; after closing 6 tabs and settling
+3 seconds **1589.3 MiB (1091.3 MiB)**. This includes the benchmark main process,
+engines, browser UI, GPU, utilities and fixture renderers; it is not the ordinary
+production-startup memory measurement or a leak diagnosis. GC and scheduling make
+the initial/final samples unsuitable for treating every difference as retained data.
+
+All timed fixture loads passed server-observed blocking/allowed-content assertions;
+started audio retained its document and continued advancing. Timer median overhead
+was zero at the reporting resolution, not proof of zero measurement overhead.
+Results are a local baseline, with no acceptance budgets or named Brave comparison.
+Logs/retained raw data (ignored): `audit-2026-10-17-bench-runtime.log` and
+`audit-2026-10-17-perf-results.json` in `test-results/`.
+
+Fresh `npm run bench:startup` also passes, default 8 samples per kind (plus the
+warm-up/priming launches), using the production entry point and fresh/reused TEMP
+profiles. Every launch passes server-observed protection/allowed-resource checks.
+
+| Startup kind | First request p50 / p95 | Loaded p50 / p95 | Tree working set p50 | Tree private p50 |
+| --- | --- | --- | --- | --- |
+| Fresh profile | 886.6 / 975.3 ms | 1000.2 / 1122.9 ms | 865.2 MiB | 547.4 MiB |
+| Reused profile | 867.2 / 2787.3 ms | 988.1 / 2868.6 ms | 866.0 MiB | 543.5 MiB |
+
+Each tree has six processes, measured two seconds after load. This is a warm OS
+file-cache measurement, not cold-boot startup. With n=8 the p95 is the maximum;
+the slower reused-profile sample has no established cause. No claim of improvement
+over the older snapshot or Brave is made. Evidence: `audit-2026-10-17-bench-startup.log`
+and `audit-2026-10-17-perf-startup-results.json` (ignored `test-results/`).
+
 ## Baseline — 2026-10-10
 
 Environment: Windows 11 Pro 10.0.26300 x64, AMD Ryzen AI 9 365 (20 logical CPUs),

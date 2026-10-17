@@ -6,7 +6,22 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Latest original-save build — automated release ledger
+## Current candidate — October 17 audit
+
+Use **doc-toolbar-2026-10-15**, product `0aeb7db`, owner acceptance `cfc3d6e`.
+Its prior source 730/730 and package 52/52 evidence and matching executable hash
+are reconciled in the [current audit](AUDIT-2026-10-17.md). No package changed here.
+Older ledger rows and manual reports below retain their original build/date scope;
+their old "current" fields do not supersede this section.
+
+The audit tracks new dependency/runtime maintenance (BUG-083/084) and a reproduced
+YouTube clean-link defect (BUG-085) and embedded-origin blob popup refusal (BUG-087).
+Remaining owner gates include BUG-041/056/058/
+064/071 and the partial M2/M5 steps. BUG-065/066 remain Investigating; BUG-021 is
+upstream Blocked. Existing owner passes are retained, without inferring fresh
+native-dialog, printer, physical-device or candidate-wide acceptance.
+
+## Earlier original-save build — automated release ledger
 
 `pdf-original-save-2026-10-15`, product `ad332a6`: **52/52 packaged checks PASS**,
 exit 0; all 65 app modules and 12 assets match. Full source **729/729 PASS**,
@@ -177,7 +192,7 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the `startup-cache-2026-10-12` production candidate
+**Still to do (owner):** launch the current `doc-toolbar-2026-10-15` production candidate
 normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
 first launch, note whether any prompt appears (none is expected; if a firewall prompt
 appears, Cancel is safe, and report which page was open). M5: one download with Ask
@@ -189,7 +204,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\startup-cache-2026-10-12\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

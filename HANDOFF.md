@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-17 — Final audit handoff
+
+- Audit milestone is committed as **`64aaec4`** on `main`. Browser implementation
+  remains `0aeb7db`; existing production remains `doc-toolbar-2026-10-15`.
+  Tree was clean after that commit. Before this ensuing final docs commit, only
+  this handoff and BUG-086's fixing-hash record are changed. No other owner edits.
+  The next agent must recheck Git rather than infer this docs commit's own hash.
+- Complete evidence and next task are in the audit entry below and
+  [AUDIT-2026-10-17](docs/AUDIT-2026-10-17.md). Final typecheck/lint/build PASS,
+  source **730/730**, existing Windows package **52/52**, default runtime/startup
+  benchmarks PASS. No final native suite is left running; no package/profile repair
+  or functional fix was performed. No clean dependency install or new owner/manual
+  acceptance is claimed.
+- BUG-086 is closed in `64aaec4`. BUG-083/084/085/087 remain Open, alongside the
+  eight earlier unresolved entries; next free ID **BUG-088**. Runtime/dependency
+  maintenance and conservative clean-link/embedded-origin popup repairs come next,
+  followed by a fresh candidate and the remaining owner gates. Nothing pushed.
+
 ## 2026-10-17 — Full Windows audit, new BUG-083 through BUG-087
 
 - **Branch/base:** `main`, incoming `cfc3d6e`, initially clean. Latest browser

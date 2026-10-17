@@ -45,7 +45,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** README, release and RC ledgers; new owner/build evidence was appended to HANDOFF without reconciling those entry points. No stale executable bytes inferred.
 - **Fix:** Add the current October 17 audit/candidate ledger, point current launch links to the toolbar package, label prior opening ledgers historical and retain original dated evidence.
 - **Verification:** README current-build and launch sections, release current/build commands and RC current/manual launch sections now agree on the toolbar candidate. Its file exists and executable hash matches the recorded value; `git diff --check` passes. Fresh native package-gate results are recorded separately in `docs/AUDIT-2026-10-17.md` and HANDOFF.
-- **Fixing commit(s):** Pending audit documentation commit; no browser change.
+- **Fixing commit(s):** `64aaec4`; no browser change.
 
 ## BUG-085 — Copy clean link changes the destination of YouTube search/redirect pages
 

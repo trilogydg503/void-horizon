@@ -3,7 +3,21 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — text editing, October 18
+## Current automated candidate — selection polish, October 18
+
+`release\selection-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` excludes
+toolbar/button labels from new-tab selections (BUG-090), preserving welcome text
+and input editing. Includes earlier text editing, popup, clean-link and runtime
+repairs. Typecheck/lint/build PASS; source **765/765**, package **71/71**; all 68 app
+modules + 12 assets match. SHA-256:
+`95340FA06B6D96D9E29A08213C03E488E8AC40E0B59B8BCDDDB2D5FE3EF162AB`.
+[Commands/evidence and manual limits](VERIFY-SELECTION-2026-10-18.md).
+Keep whole folder; `-fixture` is test-only; previous packages preserved. The owner
+reported copy/paste working with a LibreOffice Writer screenshot; that scoped
+transfer pass does not establish acceptance of this new candidate. Original RC
+gates and detailed native clipboard/menu acceptance remain; unsigned preview.
+
+## Earlier automated candidate — text editing, October 18
 
 `release\text-editing-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
 BUG-089's native editing menus/shortcuts, private clipboard disclosure and the

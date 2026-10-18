@@ -178,6 +178,21 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await menu(document.contents); await click('Copy'); assert.match(clipboard, /Document selection/);
     pass('selectable Markdown document text uses the same owned native editing route');
 
+    await browser.command({ action: 'new-tab' });
+    const ui = browser.ui.webContents;
+    await focus(ui, ui.mainFrame, 'document.activeElement.blur();document.body.tabIndex=-1;document.body.focus()');
+    await key(ui, 'A', ['control']);
+    const selected = await js<string>(ui, 'String(getSelection())');
+    assert.match(selected, /Room to explore/);
+    assert.doesNotMatch(selected, /VOID HORIZON|New tab|Find \/ Zoom|Downloads|about:blank/);
+    await menu(ui); await click('Copy'); assert.equal(clipboard, selected);
+    await focus(ui, ui.mainFrame, "document.getElementById('address').value='Editable address Ω';document.getElementById('address').focus()");
+    await js(ui, "document.getElementById('address').dispatchEvent(new Event('input',{bubbles:true}))");
+    await key(ui, 'A', ['control']); await key(ui, 'C', ['control']); assert.equal(clipboard, 'Editable address Ω');
+    await key(ui, 'X', ['control']); assert.equal(await js(ui, "document.getElementById('address').value"), '');
+    await key(ui, 'V', ['control']); assert.equal(await js(ui, "document.getElementById('address').value"), 'Editable address Ω');
+    pass('new-tab Select all excludes browser control labels while welcome text and address editing remain copyable');
+
     privateProfile = createPrivateProfile(shield);
     privateBrowser = new BrowserShell(root, privateProfile, status, undefined, undefined, undefined, undefined, { editing: backend });
     await privateBrowser.open(`${origin()}/page`); privateBrowser.window.show(); privateBrowser.window.focus();

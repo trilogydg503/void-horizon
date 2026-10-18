@@ -41,7 +41,19 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 18 — text editing and current Windows candidate
+## October 18 — selection polish and current Windows candidate
+
+The owner confirmed copy/paste working, with a LibreOffice Writer screenshot.
+BUG-090 fixes the follow-up visible there: new-tab Select all no longer includes
+browser toolbar labels. Welcome text stays selectable and address-bar editing works.
+Launch the [selection candidate](release/selection-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes text editing and all earlier repairs below.
+Typecheck/lint/build PASS; source **765/765**, Windows package **71/71**, all 68 app
+modules and 12 assets match. [Commands, hash and scope](docs/VERIFY-SELECTION-2026-10-18.md).
+The owner clipboard PASS remains scoped to the supplied report; new-build physical
+selection, rich/plain formats and remaining RC/manual gates still need acceptance.
+
+## Earlier October 18 — text editing and Windows candidate
 
 Copy, Cut, Paste, Paste as plain text, Select all and Undo/Redo now have native
 context menus and Windows keyboard shortcuts in browser inputs and website fields.
@@ -195,10 +207,10 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/text-editing-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/selection-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 (October 18: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
-library-only DOCX packaging, clean-link/popup repairs and native text editing;
-source 764/764, package 70/70 PASS) after
+library-only DOCX packaging, clean-link/popup repairs, native text editing and selection polish;
+source 765/765, package 71/71 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -295,7 +307,8 @@ Next feature slices (owner-requested 2026-10-15):
 
 - **Text editing, remaining acceptance (owner-requested 2026-10-18)** — the first
   native shortcut/context-menu slice is implemented (see "Text copy, cut and paste").
-  Real Windows clipboard round trips, native menu selection/DPI/Narrator,
+  Owner-confirmed copying/pasting into LibreOffice Writer has a scoped PASS;
+  reverse transfers, OS formats, native menu selection/DPI/Narrator,
   PDF-plugin text and image/file/custom-editor compatibility remain unverified.
   Plan: [`docs/PLAN-TEXT-EDITING.md`](docs/PLAN-TEXT-EDITING.md).
 - **Document viewer, remaining gaps** — rendering XLSX,
@@ -460,7 +473,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\text-editing-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\selection-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -469,8 +482,8 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\text-editing-2026-10-18\VOID HORIZON-win32-x64`:
-source 764/764 and package 70/70 PASS; owner/manual acceptance is pending.
+The latest automated candidate is `release\selection-2026-10-18\VOID HORIZON-win32-x64`:
+source 765/765 and package 71/71 PASS; owner/manual acceptance of this candidate is pending.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
@@ -1151,6 +1164,11 @@ Markdown documents, including focused cross-origin fields.
 - **Ctrl+A** selects all; **Ctrl+Z** undoes; **Ctrl+Y / Ctrl+Shift+Z** redo.
 - **Ctrl+Insert** copies, **Shift+Insert** pastes and **Shift+Delete** cuts.
 
+Browser toolbar labels and button text stay out of new-tab Select all/copy.
+Welcome text and panel information remain selectable; address/Find/settings
+fields retain normal selection and editing. Use the address bar to copy the URL.
+This only styles the trusted browser interface; website/document selection is unchanged.
+
 Queued menu actions are canceled when their tab/frame navigates, loses the active
 target or closes. No page reload or media pause is needed. Private menus and the
 Private indicator tooltip explain that copied text uses the shared **Windows
@@ -1451,6 +1469,15 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-18 BUG-090: typecheck/lint/build PASS; full source **765/765** (250 unit +
+515 native), fresh `selection-2026-10-18` package **71/71**, all 68 app modules and
+12 assets match. Native selection regression fails before the fix and passes after;
+shared source/ASAR editing 10/10 covers control-free new-tab selection and preserved
+address editing, website/document/private/audio behavior. Accessibility 85/85 PASS.
+Owner clipboard transfer PASS is separately scoped to the LibreOffice screenshot;
+new-build physical menu/clipboard formats and original RC gates remain manual.
+[Evidence and hash](docs/VERIFY-SELECTION-2026-10-18.md).
 
 2026-10-18 BUG-089: typecheck/lint/build PASS; full source **764/764** (250 unit +
 514 native), fresh `text-editing-2026-10-18` Windows package **70/70**, all 68 modules

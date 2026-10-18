@@ -1,5 +1,60 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — BUG-090 selection repair verified; fresh Windows candidate
+
+- Branch `main`, incoming `45dfe00` with clean tree. Owner evidence/baseline
+  checkpoint **`f097aa9`** commits the reported clipboard PASS and safe selection
+  reproducer. This entry is included in the ensuing implementation commit;
+  fixing hash is recorded in the next docs commit. Nothing pushed.
+- Owner says "Copy and paste works!" Screenshot `2026-10-18 073901` shows VOID
+  HORIZON new-tab text in LibreOffice Writer. Scoped external-editor transfer PASS;
+  exact running executable/hash, shortcuts, reverse transfer, rich/plain formats
+  and private mode are unconfirmed. Screenshot stays in its original folder.
+- Same screenshot shows toolbar labels copied with content. Logged **BUG-090 Low**,
+  now **Verified/Closed**: `src/ui/browser.css` makes trusted header/fullscreen
+  controls, buttons and selects unselectable, retaining native input selection.
+  Welcome/panel text remains selectable; copy URLs through the address bar. Website
+  and viewer contents have separate styles. No editing backend, permission, IPC,
+  dependency, lockfile, network hook or schema changes.
+- `tools/selection-scope-probe.mjs --probe-style` reproduces incoming native
+  Ctrl+A contamination without clipboard access. New shared source/ASAR regression
+  fails before CSS fix and passes after; verifies native new-tab selection excludes
+  controls and address Select all/Copy/Cut/Paste survive via the safe seam.
+  Initial synthetic address draft omitted an input event; corrected fixture now
+  produces it like typing. Not a product defect. Two BUG-090 Python anchor patches
+  applied/replayed unchanged and expected packaged native count is 52.
+- Verification: `npm run typecheck`, `npm run lint`, `npm run build` PASS;
+  `npm run test:text-editing` **10/10**; full `npm test` **765/765**, exit 0
+  (**250 unit + 515 native**). Includes accessibility **85/85**, website/OOPIF/
+  Markdown editing, stale-target refusal, private cleanup and advancing audio.
+  Both `node scripts/package-windows.mjs --build-label=selection-2026-10-18`
+  and same with `--fixture` PASS. Fresh
+  `npm run test:packaged -- --build-label=selection-2026-10-18` **71/71 PASS**,
+  exit 0; **68 app modules + 12 assets** byte-match. No source/test edits after
+  frozen full build/package staging. Static packaging overlapped source tests;
+  native source/package suites serialized. Logs/retained JSON: `selection-*`.
+- New current automated candidate:
+  `release\selection-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 **`95340FA06B6D96D9E29A08213C03E488E8AC40E0B59B8BCDDDB2D5FE3EF162AB`**.
+  Keep whole folder; `-fixture` test-only. Older builds retained. Owner PASS does
+  not establish physical selection/formats or candidate-wide acceptance for this
+  newer package. Original RC/manual gates remain; no daily-driver claim.
+- No owner profile, clipboard, documents, active apps/media, mail/printer or OS
+  trust/proxy/defaults touched. TEMP/loopback fixtures only; clipboard methods
+  blocked, defaults canceled and Copy/Cut/Paste use an in-memory seam. Native
+  Select all/Undo/Redo remain real. No fresh install/audit/benchmark in this slice.
+  No unrelated owner edits. Intended source/tests/patches and current docs only;
+  generated artifacts stay ignored.
+- Nine older unresolved entries remain: BUG-021/083 Blocked, BUG-065/066
+  Investigating (no recurrence), BUG-041/056/058/064/071 original owner verification
+  gates. Next free **BUG-091**. Next concrete checks: at a convenient playback stop,
+  normal production reopen with retained state/no cache errors or unexpected launch
+  prompt (BUG-056/058), then original failed Save As/Save again with retained bytes
+  and cancel safety (BUG-064), plus remaining M5/RC checks. Record observations,
+  not inferred passes. Native clipboard formats, physical menu/DPI and source-site
+  popup label acceptance retain their separate scope. See
+  `docs/VERIFY-SELECTION-2026-10-18.md` and `docs/RC-CHECKLIST.md`.
+
 ## 2026-10-18 — Owner clipboard PASS; BUG-090 selection polish underway
 
 - Incoming `main` / `45dfe00`, clean tree; local Git identity/toolchain/pins checked.

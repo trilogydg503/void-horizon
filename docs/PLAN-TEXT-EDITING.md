@@ -6,6 +6,13 @@ formats or broad interface changes. Current commands and evidence are in the
 [editing ledger](VERIFY-TEXT-EDITING-2026-10-18.md). The original scope/checks below
 are retained; native Windows clipboard round trips are not inferred from test seams.
 
+October 18 owner follow-up: "Copy and paste works!" with a LibreOffice Writer
+screenshot confirms a scoped external-editor transfer. Other formats/directions
+and detailed menu acceptance remain pending. BUG-090 follows up the toolbar labels
+included in new-tab Select all; it is now verified closed with source 765/765,
+package 71/71 and shared editing 10/10 PASS. Remaining physical/formats acceptance
+stays open; [selection ledger](VERIFY-SELECTION-2026-10-18.md).
+
 ## Intended behavior
 
 - Select ordinary page/document text and use **Ctrl+C** or right-click **Copy**.

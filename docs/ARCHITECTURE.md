@@ -6,6 +6,15 @@
 
 ## Native text editing (2026-10-18, BUG-089)
 
+BUG-090 follow-up scopes `user-select: none` to trusted UI header/fullscreen
+controls, buttons and selects; input/textarea/contenteditable selection remains
+enabled. Welcome/panel text remains selectable. This stylesheet is served only to
+the trusted interface, so website/document selection is unaffected. Current URL
+copying uses the address bar. Source **765/765** and selection Windows package
+**71/71** PASS, including native editing 10/10 and accessibility 85/85. The original
+editing milestone counts below retain their scope.
+[Selection evidence](VERIFY-SELECTION-2026-10-18.md).
+
 `text-edit-policy.ts` maps exact Windows shortcuts and static context-menu labels
 to supported native edit actions. `text-editing.ts` owns one per-window controller,
 attached to trusted UI and every adopted website/document/popup contents. It checks

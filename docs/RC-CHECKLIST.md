@@ -6,7 +6,17 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Current automated candidate — text editing, October 18
+## Current automated candidate — selection polish, October 18
+
+Use **selection-2026-10-18**, including BUG-090's control-free new-tab selection,
+native text editing and the earlier repairs. Typecheck/lint/build PASS; source
+**765/765**, package **71/71**, all 68 app modules + 12 assets match.
+[Commands/hash and scope](VERIFY-SELECTION-2026-10-18.md). Nine older unresolved
+entries and original manual gates remain. The owner clipboard transfer PASS below
+retains its reported scope; physical selection/clipboard formats on this new build
+are **NOT RUN**, with no candidate-wide owner acceptance inferred.
+
+## Earlier automated candidate — text editing, October 18
 
 Use **text-editing-2026-10-18**, including native text editing menus/shortcuts,
 private clipboard disclosure and the prior popup, clean-link and runtime repairs.
@@ -238,7 +248,7 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the current `text-editing-2026-10-18` production candidate
+**Still to do (owner):** launch the current `selection-2026-10-18` production candidate
 normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
 first launch, note whether any prompt appears (none is expected; if a firewall prompt
 appears, Cancel is safe, and report which page was open). M5: one download with Ask
@@ -250,7 +260,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\text-editing-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\selection-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

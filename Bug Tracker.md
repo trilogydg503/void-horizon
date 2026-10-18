@@ -17,20 +17,19 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
-| BUG-090 | Low | Investigating | New-tab Select all includes browser toolbar labels |
 
 ## BUG-090 — New-tab Select all includes browser toolbar labels
 
-- **Severity/status:** Low; Investigating.
+- **Severity/status:** Low; Verified/Closed (2026-10-18).
 - **Discovered:** 2026-10-18, owner copy/paste confirmation screenshot and native reproduction.
 - **Environment/build:** `main` / `45dfe00`, Electron 44.9.0, Windows 11 x64; text-editing candidate generation. Screenshot executable/hash not independently established.
 - **Reproduction:** With focus outside an input on the new tab, press Ctrl+A, then Copy/Paste into an external editor. Safe native reproduction: `node node_modules/electron/cli.js tools/selection-scope-probe.mjs --probe-style` uses TEMP profiles and native Select all, never clipboard methods.
 - **Expected/actual:** Select/copy new-tab content without toolbar chrome. The selection includes VOID HORIZON, tab/close labels, navigation glyphs, Downloads and Find / Zoom before the content. Owner screenshot shows these labels in LibreOffice Writer.
 - **Evidence:** Owner `Screenshot 2026-10-18 073901.png`; `test-results/selection-style-probe.{json,log}` captures incoming native selection and a temporary style control. No owner clipboard was read or modified by the probe.
 - **Affected files/root cause:** `src/ui/browser.css`; toolbar and button labels participate in the trusted UI document selection.
-- **Fix:** Pending. Scope selection styles to trusted browser controls while preserving text inputs, page/document text and useful panel information.
-- **Verification:** Incoming typecheck PASS; native Select all reproduces label contamination. Temporary scoped style control removes labels. Regression/full source/fresh package gates pending.
-- **Fixing commit(s):** None.
+- **Fix:** Trusted UI header/fullscreen controls, buttons and selects use `user-select: none`; text inputs retain selection. Welcome and panel information remain selectable; separate website/document styles are untouched. Copy the current URL through the editable address bar.
+- **Verification:** Native Select all reproduces label contamination. New native regression fails before the fix and passes afterward; editing suite 10/10, typecheck/lint/build PASS. Full source 765/765 (250 unit + 515 native), fresh `selection-2026-10-18` Windows package 71/71; all 68 app modules + 12 assets match. Native welcome selection excludes controls, address selection/Copy/Cut/Paste survive, and existing site/OOPIF/Markdown/private/audio/accessibility checks pass. Clipboard/edit operations use safe seams and native clipboard guards. Physical selection/native clipboard formats on the new build remain manual. Exact commands/hash/scope: `docs/VERIFY-SELECTION-2026-10-18.md`. No owner clipboard access.
+- **Fixing commit(s):** Implementation verified; hash recorded in the ensuing docs commit. Baseline checkpoint `f097aa9`.
 
 ## BUG-089 — Text selections and editable fields have no editing context menu
 

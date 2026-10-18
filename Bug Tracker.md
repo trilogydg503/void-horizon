@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-089**
+**Next free ID: BUG-090**
 
 ## Open bug summary
 
@@ -17,6 +17,20 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
+| BUG-089 | Medium | Fixed — awaiting verification | Text selections and editable fields have no editing context menu |
+
+## BUG-089 — Text selections and editable fields have no editing context menu
+
+- **Severity/status:** Medium; Fixed — awaiting verification.
+- **Discovered:** 2026-10-18, owner-requested text editing implementation after BUG-087.
+- **Environment/build:** Incoming `main` / `17cee09`, Electron 44.9.0 / Windows 11 x64.
+- **Reproduction:** Run `node node_modules/electron/cli.js tools/text-editing-baseline.mjs` in a disposable fixture, select textarea text and press Shift+F10 (or right-click selected text).
+- **Expected/actual:** Offer native editing controls for selection/field. Chromium emits a real editable context-menu event with canCopy and an owned/focused frame, but there are zero app handlers and no menu. The app removes the application menu and has no replacement editing context menu.
+- **Evidence:** `test-results/text-editing-baseline.{json,log}`. Native Ctrl+A selection works. Ctrl+C/X/V were intercepted and canceled by the probe before Chromium; no real clipboard read/write and no claim that those native defaults are broken.
+- **Affected files/root cause:** `src/main/hardening.ts`, `src/main/browser-shell.ts`, `src/main/tabs.ts`; app-owned editing menu/dispatch absent.
+- **Fix:** Added a per-window native editing controller attached once to trusted UI and every adopted tab. Static menu labels use Chromium edit flags; exact shortcuts call native Copy/Cut/Paste/Plain text/Select all/Undo/Redo. Menu commands bind to the live focused owned frame and invalidate on navigation, tab/focus changes, crashes or teardown. No general clipboard IPC/read/polling; site permission policy is unchanged. Private menus and indicator explain the shared Windows clipboard.
+- **Verification:** Baseline reproduced; five policy/lifecycle units and nine native source checks PASS with a main-only in-memory clipboard/edit seam, fail-closed native clipboard stubs, real context flags, CDP child right-click and native Select all/Undo/Redo. Full source/fresh ASAR gates pending. Real Windows clipboard round trips/native menu selection remain manual acceptance; no owner clipboard touched.
+- **Fixing commit(s):** None.
 
 ## BUG-088 — Markdown parser lacks upstream reference-parsing availability fixes
 

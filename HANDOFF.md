@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — BUG-089 baseline checkpoint; text-editing gates running
+
+- Incoming `main` / `17cee09`, clean at start. Reproduced missing editing context
+  menus as BUG-089: zero app handlers despite a native editable keyboard-menu event.
+  Native Ctrl+A works; baseline canceled clipboard keys, so it does not claim native
+  Ctrl+C/X/V were broken. Next free **BUG-090**. Safe baseline probe supplies a
+  no-op clipboard backend when replayed after the new controller exists.
+- This focused checkpoint commits only the bug record, baseline probe and handoff.
+  Intended editing code/tests/docs remain dirty: native control dispatch, owned
+  frame/menu lifetime, private disclosure, five unit and nine native focused checks
+  PASS; typecheck/lint/build PASS. Full source gate is currently running and new
+  production/fixture artifacts are staged. Complete the full and ASAR gates before
+  closing BUG-089 or naming the new candidate current. No unrelated owner edits.
+- Main-only in-memory clipboard/menu seams and throwing native clipboard guards
+  preserve the owner's OS clipboard. No owner profile/files, real printer/mail or
+  OS settings touched. Detailed evidence is being written to
+  `docs/VERIFY-TEXT-EDITING-2026-10-18.md`; original manual acceptance remains distinct.
+
 ## 2026-10-18 — Final BUG-087 fixing record
 
 - `main` implementation HEAD **`be23e94`**: BUG-087 verified closed, source

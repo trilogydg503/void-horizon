@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Owner clipboard PASS; BUG-090 selection polish underway
+
+- Incoming `main` / `45dfe00`, clean tree; local Git identity/toolchain/pins checked.
+  Owner says "Copy and paste works!" and supplies `Screenshot 2026-10-18 073901.png`:
+  VOID HORIZON new-tab text appears in LibreOffice Writer. Record a scoped external-
+  editor copy/paste PASS; exact running executable/hash, reverse direction, input
+  method, formats/private mode are not established. Screenshot stays in its original
+  folder, not copied into repository. No clipboard or live owner app was touched.
+- Screenshot also reveals copied browser toolbar labels. Logged **BUG-090 Low,
+  Investigating**; next **BUG-091**. New TEMP-only `tools/selection-scope-probe.mjs`
+  reproduces via native Ctrl+A with clipboard methods blocked. Its temporary CSS
+  control removes toolbar labels while preserving welcome text. Incoming typecheck
+  PASS (`test-results/selection-baseline-typecheck.log`). Next: scoped control
+  selection styles, native content/input regression, full source and fresh package.
+- This checkpoint records owner evidence/baseline only. No production change yet.
+  Older nine unresolved entries and remaining RC gates retain their scope. Original
+  clipboard formats/physical menu/DPI gates remain; test seams are not manual passes.
+
 ## 2026-10-18 — Final BUG-089 fixing record
 
 - Current implementation HEAD **`76251d0`** on `main`; source **764/764** and new

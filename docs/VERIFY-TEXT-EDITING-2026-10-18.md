@@ -108,6 +108,15 @@ fresh install, runtime audit or new benchmark in this slice.
 
 ## Manual acceptance still required
 
+**Owner PASS, 2026-10-18:** "Copy and paste works!" The supplied
+`Screenshot 2026-10-18 073901.png` shows selected VOID HORIZON new-tab text pasted
+into LibreOffice Writer. This confirms an actual external-editor copy/paste path.
+The screenshot was viewed in the conversation and left in its original Screenshots
+folder; it was not copied into the repository. Exact executable/hash, shortcuts
+used, reverse transfer, rich/plain formats and private mode were not established.
+This scoped owner pass does not imply the remaining checks below passed. It also
+exposes toolbar-label selection contamination, tracked separately as BUG-090.
+
 Use the labeled production build with a disposable profile. Copy chosen harmless
 text to/from an external Windows editor; check Ctrl+C/X/V, context menus, rich/plain
 paste, readonly/password/native flags and focused cross-origin fields. Check native

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-090**
+**Next free ID: BUG-091**
 
 ## Open bug summary
 
@@ -17,6 +17,20 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
+| BUG-090 | Low | Investigating | New-tab Select all includes browser toolbar labels |
+
+## BUG-090 — New-tab Select all includes browser toolbar labels
+
+- **Severity/status:** Low; Investigating.
+- **Discovered:** 2026-10-18, owner copy/paste confirmation screenshot and native reproduction.
+- **Environment/build:** `main` / `45dfe00`, Electron 44.9.0, Windows 11 x64; text-editing candidate generation. Screenshot executable/hash not independently established.
+- **Reproduction:** With focus outside an input on the new tab, press Ctrl+A, then Copy/Paste into an external editor. Safe native reproduction: `node node_modules/electron/cli.js tools/selection-scope-probe.mjs --probe-style` uses TEMP profiles and native Select all, never clipboard methods.
+- **Expected/actual:** Select/copy new-tab content without toolbar chrome. The selection includes VOID HORIZON, tab/close labels, navigation glyphs, Downloads and Find / Zoom before the content. Owner screenshot shows these labels in LibreOffice Writer.
+- **Evidence:** Owner `Screenshot 2026-10-18 073901.png`; `test-results/selection-style-probe.{json,log}` captures incoming native selection and a temporary style control. No owner clipboard was read or modified by the probe.
+- **Affected files/root cause:** `src/ui/browser.css`; toolbar and button labels participate in the trusted UI document selection.
+- **Fix:** Pending. Scope selection styles to trusted browser controls while preserving text inputs, page/document text and useful panel information.
+- **Verification:** Incoming typecheck PASS; native Select all reproduces label contamination. Temporary scoped style control removes labels. Regression/full source/fresh package gates pending.
+- **Fixing commit(s):** None.
 
 ## BUG-089 — Text selections and editable fields have no editing context menu
 
@@ -29,6 +43,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/hardening.ts`, `src/main/browser-shell.ts`, `src/main/tabs.ts`; app-owned editing menu/dispatch absent.
 - **Fix:** Added a per-window native editing controller attached once to trusted UI and every adopted tab. Static menu labels use Chromium edit flags; exact shortcuts call native Copy/Cut/Paste/Plain text/Select all/Undo/Redo. Menu commands bind to the live focused owned frame and invalidate on navigation, tab/focus changes, crashes or teardown. No general clipboard IPC/read/polling; site permission policy is unchanged. Private menus and indicator explain the shared Windows clipboard.
 - **Verification:** Baseline reproduced; five policy/lifecycle units and nine shared source/ASAR checks PASS with a main-only in-memory clipboard/edit seam, fail-closed native clipboard stubs, real context flags, CDP child right-click and native Select all/Undo/Redo. Separate production-backend probe verifies actual menu popup/close, stale callbacks, owner destruction and native Copy/Paste method binding with clipboard method spies. Typecheck/lint/build PASS; full source 764/764 (250 unit + 514 native), fresh Windows package 70/70, all 68 modules + 12 assets match. Commands/hash in `docs/VERIFY-TEXT-EDITING-2026-10-18.md`. Real Windows clipboard round trips/formats and physical native menu selection remain manual acceptance; no owner clipboard touched.
+- **Owner follow-up:** 2026-10-18: "Copy and paste works!" Screenshot shows VOID HORIZON new-tab text pasted into LibreOffice Writer. Actual external-editor transfer PASS within this report; exact executable/hash, reverse transfer, shortcuts, rich/plain formats and private mode not established. BUG-090 tracks included toolbar labels separately.
 - **Fixing commit(s):** `76251d0`. Baseline checkpoint `bf3ddcc`.
 
 ## BUG-088 — Markdown parser lacks upstream reference-parsing availability fixes

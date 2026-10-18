@@ -13,8 +13,10 @@ private clipboard disclosure and the prior popup, clean-link and runtime repairs
 Typecheck/lint/build PASS; source **764/764**, fresh package **70/70**, all 68 modules
 and 12 assets match. [Commands/hash and evidence](VERIFY-TEXT-EDITING-2026-10-18.md).
 BUG-089 is verified closed for the missing editing menu. Test clipboard actions use
-safe seams; external Windows-editor transfers, rich/plain OS formats, physical
-mouse/keyboard menu selection and DPI/Narrator acceptance remain **NOT RUN**.
+safe seams. **Owner PASS (October 18):** copy/paste works; screenshot shows new-tab
+text pasted into LibreOffice Writer. Exact executable/hash and input method are
+unconfirmed. Reverse transfer, rich/plain OS formats, physical mouse/keyboard menu
+selection and DPI/Narrator acceptance remain **NOT RUN** for this candidate.
 Original owner/RC gates and nine older unresolved bug entries remain. Previous
 named reports retain their original build/date scope.
 

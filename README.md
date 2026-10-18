@@ -51,8 +51,9 @@ Launch the [text-editing candidate](release/text-editing-2026-10-18/VOID%20HORIZ
 keeping its entire folder. It includes the earlier popup, clean-link and runtime fixes.
 Typecheck/lint/build PASS; source **764/764**, fresh Windows package **70/70**,
 all 68 app modules and 12 assets match. [Evidence/hash and remaining manual checks](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
-Automated clipboard operations use safe test seams; real clipboard transfers to an
-external Windows editor and physical menu/DPI acceptance remain manual gates.
+Automated clipboard operations use safe test seams. On October 18 the owner
+confirmed copy/paste working and supplied a LibreOffice Writer screenshot.
+Reverse transfers, rich/plain formats and physical menu/DPI acceptance remain manual gates.
 [The editing plan](docs/PLAN-TEXT-EDITING.md) records the remaining acceptance work.
 
 ## Earlier October 18 — embedded-frame popup repair and Windows candidate
@@ -1458,7 +1459,8 @@ verify focus/frame ownership, native context flags, shortcuts, stale commands,
 private disclosure and advancing audio. Clipboard/edit operations use an in-memory
 seam with native clipboard guards. A separate production-menu probe verifies real
 popup lifecycle and native method binding with clipboard method spies. External
-Windows-editor round trips, OS clipboard formats and physical menu acceptance
+Windows-editor copying/pasting has a scoped owner PASS (October 18, LibreOffice
+Writer screenshot); reverse transfers, OS formats and physical menu acceptance
 remain manual. [Commands, hash and limits](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
 
 2026-10-18 BUG-087: typecheck/lint/build PASS; full source **750/750** (245 unit +

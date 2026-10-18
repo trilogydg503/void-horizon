@@ -1,5 +1,18 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Final BUG-090 fixing record
+
+- Current implementation HEAD **`b03a7a2`** on `main`; source **765/765**, fresh
+  selection package **71/71**, typecheck/lint/build PASS. BUG-090 verified closed;
+  nine older unresolved entries remain, next BUG-091. Nothing pushed.
+- Tree was clean after implementation. Only this handoff, Bug Tracker fixing hash
+  and selection ledger change in the ensuing docs commit. Candidate path/hash and
+  owner clipboard acceptance boundaries remain as recorded below. No unrelated
+  owner edits. The docs commit's own hash is intentionally not embedded here.
+- Next: original production reopen/cache/prompt and Save As/Save again acceptance,
+  followed by the remaining RC gates. Preserve owner apps/media; record observed
+  results and keep untested steps separate from the supplied LibreOffice PASS.
+
 ## 2026-10-18 — BUG-090 selection repair verified; fresh Windows candidate
 
 - Branch `main`, incoming `45dfe00` with clean tree. Owner evidence/baseline

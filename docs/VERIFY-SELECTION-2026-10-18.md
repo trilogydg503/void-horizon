@@ -65,8 +65,9 @@ runtime/fuses/notices, first-request protection, native ASAR editing 10/10,
 document conversion, downloads, private storage, media and production
 startup/cache/cookie controls pass. Source accessibility is 85/85 PASS. No later
 production/test changes after this frozen source run and package staging.
-BUG-090 is verified closed; baseline checkpoint `f097aa9`. Fixing hash is recorded
-after the implementation commit in the ensuing docs/handoff commit.
+BUG-090 is verified closed; implementation **`b03a7a2`**, baseline checkpoint
+`f097aa9`. This fixing record is included in the ensuing docs/handoff commit;
+production bytes remain unchanged.
 
 ## Safety and remaining acceptance
 

@@ -29,7 +29,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/ui/browser.css`; toolbar and button labels participate in the trusted UI document selection.
 - **Fix:** Trusted UI header/fullscreen controls, buttons and selects use `user-select: none`; text inputs retain selection. Welcome and panel information remain selectable; separate website/document styles are untouched. Copy the current URL through the editable address bar.
 - **Verification:** Native Select all reproduces label contamination. New native regression fails before the fix and passes afterward; editing suite 10/10, typecheck/lint/build PASS. Full source 765/765 (250 unit + 515 native), fresh `selection-2026-10-18` Windows package 71/71; all 68 app modules + 12 assets match. Native welcome selection excludes controls, address selection/Copy/Cut/Paste survive, and existing site/OOPIF/Markdown/private/audio/accessibility checks pass. Clipboard/edit operations use safe seams and native clipboard guards. Physical selection/native clipboard formats on the new build remain manual. Exact commands/hash/scope: `docs/VERIFY-SELECTION-2026-10-18.md`. No owner clipboard access.
-- **Fixing commit(s):** Implementation verified; hash recorded in the ensuing docs commit. Baseline checkpoint `f097aa9`.
+- **Fixing commit(s):** `b03a7a2`. Baseline checkpoint `f097aa9`.
 
 ## BUG-089 — Text selections and editable fields have no editing context menu
 

@@ -1,5 +1,20 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Final fixing records and handoff
+
+- `main` implementation HEAD **`b993430`** closes BUG-085; prior maintenance is
+  **`a111fe2`** (BUG-084/088 closed, BUG-083 packaged mitigation). Both milestones
+  are committed locally; nothing pushed. Tree was clean after the implementation
+  commit. Only this handoff, BUG-085's fixing-hash record and its verification
+  ledger change for the ensuing docs commit; no unrelated owner edits.
+- Final source **737/737**, new clean-links Windows package **53/53**, typecheck/
+  lint/build PASS. Candidate path/hash, exact commands, retained older packages,
+  safety and evidence boundaries are in the milestone below. No suite left running.
+- Ten unresolved entries, next free **BUG-089**. Next: safe BUG-087 initiating-frame
+  popup investigation on Electron 44.9.0, then original owner/RC acceptance.
+  No fresh manual acceptance or new-runtime performance result is claimed.
+  The next agent rechecks Git; this entry is included in the ensuing docs commit.
+
 ## 2026-10-18 — BUG-085 clean-link milestone
 
 - Branch `main`, incoming HEAD **`a111fe2`** (verified runtime/dependency milestone).

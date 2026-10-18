@@ -4,6 +4,9 @@ Base `main` / `a111fe2`, Windows 11 Pro 10.0.26300 x64, Electron 44.9.0 /
 Chromium 152.0.7977.167 / Node 24.22.0. Follows the verified
 [runtime/dependency milestone](MAINTENANCE-2026-10-17.md).
 
+Implementation: `b993430`; fixing-hash and final handoff records accompany the
+ensuing documentation commit. No package bytes change for that record.
+
 ## Behavior
 
 Previously every YouTube route was filtered through a watch-page query allowlist.

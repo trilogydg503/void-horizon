@@ -68,7 +68,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/page-share.ts` `cleanShareUrl`; the `v,t,list,index` watch-page allowlist is applied to every youtube.com route. Existing tests only exercise video URLs.
 - **Fix:** Replace the global YouTube query allowlist with reviewed removals (`si`, `pp`, `feature`, plus generic `utm_*`/click IDs). Preserve all other parameters on YouTube/youtu.be, including repeated unknown keys, destinations, search terms, embed controls and fragments. Host lookalikes receive only generic cleaning. Amazon product normalization is unchanged.
 - **Verification:** Two new unit regressions fail before the fix, then all six sharing units pass. Native Share 7/7 PASS with clipboard/mail stubbed; saved-but-unloaded YouTube URLs cover search/redirect/embed/unknown routes without contacting YouTube, and actual background audio advances. Original deterministic probe now has all four expected results. Final typecheck/lint/build PASS; full source 737/737 (240 unit + 497 native), fresh clean-links package 53/53 including shipped ASAR controls. Exact commands/hash and manual boundaries: `docs/VERIFY-CLEAN-LINKS-2026-10-18.md`; log prefix `test-results/bug085-*`.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `b993430`.
 
 ## BUG-084 — Browser runtime is behind the current stable Chromium patch level
 

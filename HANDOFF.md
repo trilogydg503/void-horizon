@@ -1,5 +1,48 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Verified runtime/dependency maintenance
+
+- Branch `main`, incoming implementation/docs HEAD `0d86ce0`. This entry accompanies
+  the ensuing maintenance implementation commit; recheck Git for its hash. All
+  dirty files belong to this milestone, no unrelated owner edits. Nothing pushed.
+- Electron 44.9.0 / Chromium 152.0.7977.167 / Node 24.22.0 and markdown-it 15.0.3
+  pinned exactly; npm-generated lockfile. Reviewed upstream sources in
+  [maintenance ledger](docs/MAINTENANCE-2026-10-17.md). BUG-084/088 verified closed.
+- BUG-083 packaged mitigation: new version-pinned library-only production closure
+  excludes Mammoth's unused CLI/argparse edge and sprintf-js, including nested-copy
+  bypass prevention. Only staged CLI metadata adjusted, original library unchanged;
+  notices/inventory disclose it. Three closure tests and actual ASAR checks prove
+  absence while DOCX/Markdown still work. Upstream source-install advisory remains
+  **Blocked** (one advisory, three moderate nodes, zero high/critical); no downgrade
+  or fake npm audit repair. BUG-085/087 Open. Older eight unresolved unchanged;
+  eleven unresolved overall, next free ID **BUG-089**.
+- PASS: `npm ci`, `npm run setup:electron`, `npm run typecheck`, `npm run lint`,
+  `npm run build`; focused closure/converter **8/8**; approved `npm test`
+  **734/734** (238 unit + 496 native), exit 0. Logs use
+  `test-results/maintenance-2026-10-17-*`. PDF22/22, viewer26/26, media13/13,
+  beforeunload5/5, accessibility85/85, HTTPS14/14, startup7/7 (zero cache errors),
+  idle sockets2/2 (zero endpoints), launcher6/6. All three new Python patch scripts
+  replay without edits. Final build includes test-only ASAR path normalization.
+- Fresh production and fixture packaging PASS; `npm run test:packaged --
+  --build-label=maintenance-2026-10-17` **52/52**, exit0, all65 modules+12 assets
+  match, actual executed runtime verified. Artifact dependency absence, fuses/
+  notices, production startup/cookies, ASAR workers/PDF, private storage cleanup,
+  downloads/ZoneId and advancing audible media PASS. New guard rejects older
+  vulnerable dependency archive as expected red; historical pass stays historical.
+- Candidate: `release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 `BC0048AC908AD9223C63CD8E57AB2B887F73660494083FCCD4B5DA86355AFE84`.
+  Whole folder required; `-fixture` test-only. Older owner-accepted doc-toolbar
+  package retained. No new owner/manual acceptance or upgraded-runtime benchmark;
+  original Save As/printer/mail/physical sleep/DRM/Brave and RC gates remain distinct.
+- Safety: serialized native suites, disposable TEMP profiles/files, loopback only.
+  No owner data/clipboard/printer/mail/active browser, OS trust/proxy/defaults or
+  global Git config touched. No native suite remains running at this milestone.
+- Next concrete slice: BUG-085 conservative clean-link semantics. Preserve search,
+  redirect, embed and unknown functional query parameters; only reviewed tracking
+  keys removed. Add unit/native Share regressions preserving audio, full source
+  and fresh labeled package gates. BUG-087 follows only with browser-validated
+  initiating-frame attribution; never use untrusted referrer or admit foreign blobs.
+
 ## 2026-10-17 — Final audit handoff
 
 - Audit milestone is committed as **`64aaec4`** on `main`. Browser implementation

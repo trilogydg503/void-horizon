@@ -65,7 +65,7 @@
     "dompurify": "3.4.17",
     "htmlparser2": "12.0.0",
     "mammoth": "1.13.0",
-    "markdown-it": "15.0.2",
+    "markdown-it": "15.0.3",
     "qrcode-generator": "2.0.4",
     "tldts": "7.4.18"
   },
@@ -75,7 +75,7 @@
     "@electron/packager": "20.3.0",
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
-    "electron": "44.7.2",
+    "electron": "44.9.0",
     "eslint": "10.12.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.1"

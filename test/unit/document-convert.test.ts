@@ -26,6 +26,18 @@ test('Markdown: raw HTML stays text; only web links and images survive, relative
   assert.equal(webLink('https://user:pw@example.com/', ''), undefined);
 });
 
+test('BUG-088 Markdown reference labels are limited by Unicode code points, including multiline definitions', () => {
+  for (const character of ['x', '\u{1f600}']) {
+    for (const count of [999, 1000]) {
+      const label = character.repeat(count);
+      const source = `[${label}]: https://example.com/report\n  "Title"\n\n[open][${label}]`;
+      const html = markdownToHtml(source, 'https://example.com/');
+      // An invalid definition's literal URL may be auto-linked; check the reference text.
+      assert.equal(/<a\b[^>]*>open<\/a>/.test(html), count === 999);
+    }
+  }
+});
+
 test('ZIP directory check refuses bombs, ZIP64, encryption and non-ZIP data before decompression', () => {
   assert.deepEqual(inspectZip(zip([{ name: 'a.txt', data: 'hello' }])), { entries: 1, uncompressed: 5 });
   assert.throws(() => inspectZip(Buffer.from('not a zip at all, just text')), /not a valid Word document/);

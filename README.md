@@ -41,7 +41,22 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## 2026-10-17 Windows audit and current build
+## October 18 — verified runtime/dependency maintenance candidate
+
+Source now pins **Electron 44.9.0** and **markdown-it 15.0.3**. Windows packaging
+excludes Mammoth's unused CLI and its vulnerable argparse/sprintf-js dependency
+chain, with explicit version/metadata review guards and original library code.
+The source install still reports the one upstream advisory through three moderate
+dependency nodes; no zero-advisory claim or incompatible downgrade is made.
+Clean install and typecheck/lint/build PASS; source **734/734** (238 unit + 496
+native), fresh Windows package **52/52**. Launch the
+[maintenance candidate](release/maintenance-2026-10-17/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. Executed runtime: Electron 44.9.0 / Chromium
+152.0.7977.167 / Node 24.22.0. Exact hash, commands and limits are in the
+[maintenance ledger](docs/MAINTENANCE-2026-10-17.md). Owner/manual acceptance remains
+pending for this candidate; the previous owner-accepted package below is preserved.
+
+## Earlier 2026-10-17 Windows audit and owner-accepted build
 
 The latest owner-accepted build is
 [doc-toolbar-2026-10-15](release/doc-toolbar-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
@@ -141,9 +156,9 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/doc-toolbar-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(2026-10-15: cache and Save As queue bounds, PDF popup/embedded rendering, original-byte
-Save and document-toolbar/tab-name fixes; Electron 44.7.2; source 730/730, package 52/52 PASS) after
+Launch the latest [VOID HORIZON executable](release/maintenance-2026-10-17/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(October 18 maintenance: prior PDF/Save/toolbar fixes plus Electron 44.9.0,
+Markdown 15.0.3 and library-only DOCX packaging; source 734/734, package 52/52 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -398,7 +413,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -407,7 +422,9 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest owner-accepted candidate is under
+The latest automated candidate is `release\maintenance-2026-10-17\VOID HORIZON-win32-x64`:
+source 734/734 and package 52/52 PASS; owner/manual acceptance is pending.
+The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
 remaining release gates are distinguished in [the October 17 audit](docs/AUDIT-2026-10-17.md).
@@ -1356,6 +1373,15 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-18 maintenance: clean `npm ci`/Electron setup, typecheck/lint/build PASS;
+full source **734/734** (238 unit + 496 native), fresh `maintenance-2026-10-17`
+Windows package **52/52**, all 65 modules and 12 assets match. Actual upgraded
+runtime and excluded CLI dependency closure are verified alongside DOCX/Markdown,
+PDF, media, privacy, downloads and production startup. BUG-084/088 closed;
+BUG-083 retains the upstream source-install advisory with verified shipped
+mitigation. No new owner/manual acceptance or performance benchmarks claimed.
+[Maintenance commands, logs and hash](docs/MAINTENANCE-2026-10-17.md).
 
 2026-10-17 audit: typecheck/lint and complete `npm test` **730/730 PASS**, exit 0
 (234 unit + 496 native), using approved native process access after sandbox TEMP

@@ -6,7 +6,18 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Current candidate — October 17 audit
+## Current automated candidate — maintenance finalized October 18
+
+Use **maintenance-2026-10-17**: Electron 44.9.0, markdown-it 15.0.3 and reviewed
+library-only Mammoth packaging. Clean install/typecheck/lint/build PASS, source
+**734/734**, fresh package **52/52** with all 65 modules and 12 assets matching.
+Exact executable hash, command logs and dependency residuals:
+[maintenance ledger](MAINTENANCE-2026-10-17.md). BUG-084/088 are verified closed;
+BUG-083 is upstream Blocked with packaged mitigation verified. This new candidate
+has **no owner/manual acceptance yet**. Previous named reports keep their scope.
+BUG-085/087 and the remaining owner gates below are still open.
+
+## Earlier owner-accepted candidate — October 17 audit
 
 Use **doc-toolbar-2026-10-15**, product `0aeb7db`, owner acceptance `cfc3d6e`.
 Its prior source 730/730 and package 52/52 evidence and matching executable hash
@@ -192,7 +203,7 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the current `doc-toolbar-2026-10-15` production candidate
+**Still to do (owner):** launch the current `maintenance-2026-10-17` production candidate
 normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
 first launch, note whether any prompt appears (none is expected; if a firewall prompt
 appears, Cancel is safe, and report which page was open). M5: one download with Ask
@@ -204,7 +215,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

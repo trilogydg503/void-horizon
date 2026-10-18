@@ -9,7 +9,7 @@ import { productionCookies } from './production-cookies';
 import { verifyProductionArchive } from './freshness';
 
 const ROOT = path.join(__dirname, '../../..');
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string; devDependencies: { electron: string } };
 const labelArgument = process.argv.find((argument) => argument.startsWith('--build-label='));
 const label = labelArgument?.slice('--build-label='.length);
 if (label !== undefined && !/^[a-z][a-z0-9-]{0,47}$/.test(label)) throw new Error('Invalid build label');
@@ -50,6 +50,15 @@ async function run(): Promise<void> {
   pass('executable fuse readback confirms ASAR integrity/loading and disabled Node/inspect/environment/file privileges');
   const inventory = JSON.parse(fs.readFileSync(path.join(directory, 'resources/DEPENDENCIES.json'), 'utf8')) as { name: string; version: string; license: string; preferredSource?: string }[];
   const notice = fs.readFileSync(path.join(directory, 'resources/THIRD-PARTY-NOTICES.txt'), 'utf8');
+  assert.equal(entries.some((file) => /\/node_modules\/sprintf-js(?:\/|$)/.test(file)), false, 'Unused vulnerable sprintf-js must not ship');
+  assert.equal(entries.includes('/node_modules/mammoth/bin/mammoth'), false, 'Unused Mammoth CLI must not ship');
+  for (const file of entries.filter((file) => /\/node_modules\/argparse\/package\.json$/.test(file))) {
+    const meta = JSON.parse(asar.extractFile(archive, file.slice(1).replaceAll('/', path.sep)).toString()) as { version: string };
+    assert.equal(meta.version.startsWith('1.'), false, 'The vulnerable CLI closure must not be copied indirectly');
+  }
+  const mammoth = JSON.parse(asar.extractFile(archive, path.join('node_modules', 'mammoth', 'package.json')).toString()) as { bin?: unknown; dependencies: Record<string, string> };
+  assert.equal(mammoth.bin, undefined); assert.equal(mammoth.dependencies['argparse'], undefined);
+  assert.ok(notice.includes('library-only packaging'));
   for (const item of inventory) {
     assert.ok(notice.includes(`${item.name} ${item.version}`));
     if (item.license === 'MPL-2.0') { assert.ok(item.preferredSource?.startsWith('https://github.com/')); assert.ok(notice.includes(item.preferredSource!)); }
@@ -64,11 +73,12 @@ async function run(): Promise<void> {
   assert.equal(startupCache.outcome, 'passed'); assert.equal(startupCache.checks.length, 7);
   await productionCookies(exe, DATA, pass);
   await launch(fixture, [`--fixture-dir=${DATA}`]);
-  const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number };
+  const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number; versions: { electron: string; chrome: string; node: string } };
   assert.equal(native.passed, 33);
+  assert.equal(native.versions.electron, pkg.devDependencies.electron, 'Executed packaged runtime must match the exact Electron pin');
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
   const passed = results.length + instance.passed + native.passed + startupCache.checks.length;
-  fs.writeFileSync(path.join(ROOT, 'test-results/packaged-results.json'), JSON.stringify({ results, passed, production: exe, fixture, profile: DATA }, null, 2));
+  fs.writeFileSync(path.join(ROOT, 'test-results/packaged-results.json'), JSON.stringify({ results, passed, production: exe, fixture, versions: native.versions, profile: DATA }, null, 2));
   console.log(`Packaged summary: ${passed} PASS`);
 }
 void run().catch((error: unknown) => { console.error(error); process.exitCode = 1; });

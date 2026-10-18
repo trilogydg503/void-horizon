@@ -6,6 +6,7 @@ import process from 'node:process';
 import console from 'node:console';
 import { packager } from '@electron/packager';
 import { flipFuses, FuseVersion, FuseV1Options } from '@electron/fuses';
+import { LIBRARY_ONLY, productionDependencies, includeDependencyFile, libraryMetadata } from './production-dependencies.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fixture = process.argv.includes('--fixture');
@@ -73,26 +74,8 @@ try {
     await copy('out/test/download-folder/checks.js');
     await copy('out/test/capture.js');
   }
-  // Electron is a runtime builtin here. Ghostery's Electron peer makes npm mark
-  // the npm Electron installer and its tree as production; never ship that tree.
-  // Node resolution: a dependency nested under its dependent wins over the hoisted copy.
-  const resolveLocked = (name, from) => {
-    for (let base = from; ; base = base.includes('/node_modules/') ? base.slice(0, base.lastIndexOf('/node_modules/')) : '') {
-      const candidate = `${base ? `${base}/` : ''}node_modules/${name}`;
-      if (lock.packages[candidate]) return candidate;
-      if (!base) return undefined;
-    }
-  };
-  const needed = new Set();
-  function visit(name, from) {
-    if (name === 'electron') return;
-    const relative = resolveLocked(name, from);
-    if (!relative) throw new Error(`Missing locked dependency: ${name} (from ${from || 'app'})`);
-    if (needed.has(relative)) return;
-    needed.add(relative);
-    for (const dependency of Object.keys(lock.packages[relative].dependencies ?? {})) visit(dependency, relative);
-  }
-  Object.keys(pkg.dependencies).forEach((name) => visit(name, ''));
+  // Reviewed library-only dependency edges; nested packages are copied separately.
+  const needed = productionDependencies(pkg, lock);
   for (const relative of [...needed].sort()) {
     const record = lock.packages[relative];
     const segment = '(?:@[\\w.-]+\\/)?[\\w.-]+';
@@ -111,15 +94,21 @@ try {
     if (meta.license === 'MPL-2.0' && (!source || !/^[0-9a-f]{40}$/.test(source.gitHead) || !source.preferredSource.startsWith('https://github.com/'))) {
       throw new Error(`Review preferred MPL source after dependency changes: ${meta.name} ${meta.version}`);
     }
-    // A nested dependency ships inside its parent's folder (copied with the parent).
-    if (parent === undefined) await copy(relative);
+    // Never recursively copy an unreviewed nested dependency with its parent.
+    await copy(relative, relative, (file) => includeDependencyFile(meta.name, path.relative(modulePath, file)));
+    const review = LIBRARY_ONLY[meta.name];
+    if (review) {
+      await fs.writeFile(path.join(stage, relative, 'package.json'), JSON.stringify(libraryMetadata(meta), null, 2));
+      notices.push(`${meta.name}: library-only packaging; ${review.cliFile} and its ${review.cliDependency} CLI dependency omitted. Staged package metadata reflects this; library code is unmodified.`);
+    }
     notices.push(`${meta.name} ${meta.version} (${meta.license})`, `Source archive: ${record.resolved}`);
     if (source) notices.push(`Preferred source code: ${source.preferredSource}`);
     for (const file of licenses) notices.push(`--- ${file} ---`, await fs.readFile(path.join(modulePath, file), 'utf8'));
     if (readmeText !== undefined) notices.push(supplemental ? `--- ${supplemental} (upstream LICENSE) ---` : '--- README.md (License section) ---', readmeText);
     notices.push('');
     inventory.push({ name: meta.name, version: meta.version, license: meta.license, source: record.resolved, integrity: record.integrity,
-      ...(source ? { preferredSource: source.preferredSource, gitHead: source.gitHead } : {}) });
+      ...(source ? { preferredSource: source.preferredSource, gitHead: source.gitHead } : {}),
+      ...(review ? { excludedCliDependencies: [review.cliDependency] } : {}) });
   }
   await fs.writeFile(path.join(stage, 'THIRD-PARTY-NOTICES.txt'), notices.join('\n'));
   await fs.writeFile(path.join(stage, 'DEPENDENCIES.json'), JSON.stringify(inventory, null, 2));

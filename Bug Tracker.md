@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-088**
+**Next free ID: BUG-089**
 
 ## Open bug summary
 
@@ -16,10 +16,21 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
-| BUG-083 | Medium | Open | DOCX dependency tree ships a moderate sprintf-js advisory |
-| BUG-084 | Medium | Open | Pinned Electron runtime lags current stable Chromium fixes |
+| BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
 | BUG-085 | Medium | Open | Clean YouTube links lose functional search/redirect parameters |
 | BUG-087 | Medium | Open | Frame-created blob popups are compared with the top page's origin |
+
+## BUG-088 — Markdown parser lacks upstream reference-parsing availability fixes
+
+- **Severity/status:** Medium; Verified/Closed (upstream availability fixes; no app crash established).
+- **Discovered:** 2026-10-17 maintenance review of the exact 15.0.3 upstream changelog.
+- **Environment/build:** Incoming `0d86ce0`, markdown-it 15.0.2; document conversion uses its block/inline parser in a bounded worker.
+- **Reproduction/evidence:** Upstream 15.0.3 changelog identifies quadratic multiline reference-definition parsing and unclosed inline HTML parsing, plus 999-code-point reference-label bounds and multiline-title whitespace corrections. The block-reference path is enabled in VOID HORIZON; raw HTML parsing is off. Source: https://raw.githubusercontent.com/markdown-it/markdown-it/15.0.3/CHANGELOG.md .
+- **Expected/actual:** Use reviewed patched parser behavior for untrusted Markdown. The incoming pin predates these fixes. The app's size/worker/time limits bound some impact; no native crash or exploit was reproduced and the raw-HTML-only path is not claimed reachable.
+- **Affected files/root cause:** `package.json`, `package-lock.json`, Markdown conversion; missing upstream patch release.
+- **Fix:** Pinned 15.0.3 and added a converter regression for 999/1000 Latin/astral Unicode labels with multiline titles. Raw HTML stays off; no timeout relaxation.
+- **Verification:** Clean install/build/typecheck/lint PASS; focused converter/closure 8/8, full source 734/734 (238 unit + 496 native), fresh maintenance package 52/52 including ASAR Markdown conversion. Finalized 2026-10-18; see `docs/MAINTENANCE-2026-10-17.md`.
+- **Fixing commit(s):** None yet.
 
 ## BUG-087 — A cross-origin child frame cannot open its own blob document
 
@@ -62,28 +73,28 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-084 — Browser runtime is behind the current stable Chromium patch level
 
-- **Severity/status:** Medium; Open (runtime maintenance; no application exploit established).
+- **Severity/status:** Medium; Verified/Closed (runtime maintenance; no application exploit established).
 - **Discovered:** 2026-10-17 fresh npm/upstream audit.
 - **Environment/build:** Manifest/lockfile/runtime pin Electron 44.7.2, Chromium 152.0.7977.149; current toolbar package uses that runtime.
 - **Reproduction:** `npm outdated --json`; compare with the official Electron stable release listing and 44.8.0 notes.
 - **Expected/actual:** Maintain and revalidate a current stable runtime for arbitrary-web browsing. Stable 44.9.0 is available October 17; 44.8.0 already moves Chromium to 152.0.7977.167 with upstream Chromium/V8 fixes and Windows fixes.
 - **Evidence:** `test-results/audit-2026-10-17-outdated.json`; upstream links and exact limits in `docs/AUDIT-2026-10-17.md`. No CVE-specific exploitation claim or forced major migration.
 - **Affected files/root cause:** `package.json`, `package-lock.json`, packaged runtime; normal upstream maintenance since the October 15 runtime milestone.
-- **Fix:** Not implemented in this audit. Review/pin the current stable release, retain old candidate, rerun PDF internal-controller/export, beforeunload internal-event, cookie, Shield/isolation, media and all source/package checks.
-- **Verification:** Installed pins and official newer Chromium release confirmed; no upgrade or new package claimed.
+- **Fix:** Maintenance now pins Electron 44.9.0 exactly, retaining older candidates. Reviewed upstream release notes and the unchanged internal beforeunload emitter; no sandbox/TLS/protocol relaxation.
+- **Verification:** Clean `npm ci`, setup, build/typecheck/lint PASS. Full upgraded source 734/734 and fresh maintenance package 52/52 PASS; actual executed Electron 44.9.0 / Chromium 152.0.7977.167 / Node 24.22.0 checked. Native PDF/lifecycle/media/privacy gates pass. Finalized 2026-10-18; exact logs/hash in `docs/MAINTENANCE-2026-10-17.md`.
 - **Fixing commit(s):** None.
 
 ## BUG-083 — DOCX dependency tree includes the sprintf-js denial-of-service advisory
 
-- **Severity/status:** Medium; Open (upstream dependency advisory footprint; browser exploit not established).
+- **Severity/status:** Medium; Blocked (unpatched upstream source-install advisory; packaged mitigation verified; browser exploit not established).
 - **Discovered:** 2026-10-17 fresh online `npm audit --json`.
 - **Environment/build:** `cfc3d6e` / Electron 44.7.2; Mammoth 1.13.0 → argparse 1.0.10 → sprintf-js 1.0.3 in the installed/locked production dependency tree.
 - **Reproduction:** `npm audit --json` exits 1 and lists GHSA-hp3w-g68c-fv3c. `node tools/audit-2026-10-17.mjs` reproduces a RangeError for synthetic `%.1000000f` precision.
 - **Expected/actual:** Reviewed release dependency inventory has no unresolved advisories without a documented reachability/remediation decision. Three moderate affected nodes share this one sprintf-js advisory; zero high/critical are reported.
 - **Evidence:** `audit-2026-10-17-advisories.json`, `audit-2026-10-17-probes.json`; advisory/source URLs in the audit report. Upstream lists no patched sprintf-js release at audit time.
 - **Affected files/root cause:** Manifest/lockfile dependency closure and packaged production modules. Mammoth's CLI uses argparse; the viewer imports `lib/index.js` / `convertToHtml` in its bounded worker. Loading that actual library entry does not load argparse or sprintf-js; arbitrary web-content reachability is not established.
-- **Fix:** Not implemented. Review pruning the unused CLI dependency closure or an upstream compatible correction and revalidate packaging/licenses/DOCX; do not apply npm's suggested Mammoth 0.3.29 downgrade blindly.
-- **Verification:** Advisory inventory and underlying exception reproduced. This is not three independent flaws or proof of a remote browser compromise; final disposition requires documented reachability and dependency/package review.
+- **Fix:** Maintenance excludes Mammoth 1.13.0's reviewed unused CLI/argparse edge from the Windows runtime closure, copies nested dependencies separately and removes only the staged CLI/metadata. Library code and installed upstream modules are unchanged. No incompatible downgrade. Source `npm audit` still reports three moderate nodes for the one unpatched upstream advisory; it is not claimed repaired upstream.
+- **Verification:** Three closure/copy/metadata controls PASS, full source 734/734. New guard rejects the older archive; fresh maintenance package 52/52 proves no sprintf-js, no argparse 1.x, no Mammoth CLI and successful actual DOCX conversion. Source `npm audit --json` still exits 1 with three moderate nodes, zero high/critical. Upstream patched release remains unavailable at review; do not confuse packaged exclusion with upstream repair. Finalized 2026-10-18; see `docs/MAINTENANCE-2026-10-17.md`.
 - **Fixing commit(s):** None.
 
 ## BUG-082 — Viewer PDF tab is titled with the internal cache token

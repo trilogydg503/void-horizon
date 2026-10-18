@@ -3,7 +3,22 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current candidate — October 17 audit
+## Current automated candidate — maintenance finalized October 18
+
+`release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe`:
+Electron 44.9.0 / Chromium 152.0.7977.167 / Node 24.22.0, markdown-it 15.0.3,
+Mammoth library-only packaging with reviewed CLI/advisory dependency exclusion.
+Clean install/typecheck/lint/build PASS; full source **734/734**, new package
+**52/52**, all 65 modules and 12 assets match. Executable SHA-256:
+`BC0048AC908AD9223C63CD8E57AB2B887F73660494083FCCD4B5DA86355AFE84`.
+Keep the entire folder; the `-fixture` companion is test-only. Previous packages
+are preserved. BUG-084/088 are verified closed; BUG-083 retains an upstream source-
+install advisory with verified packaged mitigation. Source npm audit is not clean.
+[Commands, provenance and evidence](MAINTENANCE-2026-10-17.md).
+No fresh owner/manual acceptance, benchmarks, signing or installer is claimed.
+BUG-085/087 and original-owner RC gates remain to do.
+
+## Earlier owner-accepted candidate — October 17 audit
 
 Latest owner-accepted package: `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
 Implementation `0aeb7db`, acceptance `cfc3d6e`; source 730/730 and package 52/52

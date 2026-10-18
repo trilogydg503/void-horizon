@@ -4,6 +4,33 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Runtime/dependency maintenance (2026-10-17)
+
+Finalized October 18: clean install/typecheck/lint/build PASS, full source 734/734,
+fresh maintenance package 52/52 with all 65 modules and 12 assets matching.
+
+Source now pins Electron 44.9.0 (Chromium 152.0.7977.167, Node 24.22.0) and
+markdown-it 15.0.3. Runtime preferences, trusted protocols/IPC, filter hooks,
+permissions and profile schemas stay unchanged. The beforeunload emitter body is
+unchanged in the two inspected Electron tags; native PDF and lifecycle gates,
+not that comparison alone, establish compatibility. The packaged verifier now
+checks the executed companion's actual runtime version against the manifest pin.
+
+`scripts/production-dependencies.mjs` is a packaging-only policy. It excludes
+Mammoth 1.13.0's unused CLI-to-argparse edge, whose installed closure brings in the
+unpatched sprintf-js advisory. Needed nested packages are copied separately rather
+than recursively riding along with a parent. Staged Mammoth metadata drops its
+unused CLI declaration/dependency and its CLI entry is absent; library code is
+unmodified. Version/library/CLI metadata changes fail closed for review. Full
+license/source notices disclose the packaging adjustment, and archive checks deny
+sprintf-js/argparse 1.x and require working DOCX conversion.
+
+No installed upstream source/metadata or lockfile dependency claim is silently
+rewritten. Source `npm audit` still reports three moderate affected nodes for the
+single unpatched advisory. This is an explicit release-artifact mitigation,
+not an upstream fix or zero-advisory source install. Exact verification, candidate
+and residual limits: [maintenance ledger](MAINTENANCE-2026-10-17.md).
+
 ## Embedded original-PDF saving (BUG-076, 2026-10-15)
 
 Owner acceptance of the previous candidate closes BUG-072/073/075 for PDF viewing

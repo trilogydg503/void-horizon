@@ -29,7 +29,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** package.json launcher:desktop and README setup instructions; lazy CLI install does not cover direct-executable shortcuts.
 - **Fix:** Prepend setup:electron to launcher:desktop. Restore reviewed exact Mammoth 1.13.0 pins through a narrow replay-safe patch, preserve the incoming diff locally, reinstall locked dependencies/runtime and rebuild; preserve the old shortcut before reinstalling/verifying the Desktop link. No profile reset or global changes.
 - **Verification:** Clean npm ci/runtime setup/build/typecheck/lint PASS; units 250/250, viewer 26/26 (including actual DOCX conversion), native launcher fixture 6/6. Updated launcher:desktop command successfully installs/verifies the actual Desktop link after preserving its old shortcut in ignored test-results. Target executable, exact project argument, working directory and icon read back correctly; target exists. Owner profile never launched. Audit returns the known three moderate nodes, zero high/critical; force-downgraded dependencies removed. Existing packaged selection build/hash unchanged. Exact evidence in HANDOFF; log prefix `test-results/launcher-recovery-*`. No new full source/package run claimed.
-- **Fixing commit(s):** Verified implementation; hash recorded in the ensuing docs commit.
+- **Fixing commit(s):** `d1d5263`.
 
 ## BUG-090 — New-tab Select all includes browser toolbar labels
 

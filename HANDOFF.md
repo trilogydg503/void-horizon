@@ -1,5 +1,17 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Final launcher recovery fixing record
+
+- Implementation HEAD **`d1d5263`**, branch `main`: BUG-091 verified closed;
+  Desktop link reinstalled/metadata verified, Electron restored, pins recovered.
+  Typecheck/lint/build PASS; units 250/250, viewer 26/26, launcher 6/6 PASS.
+- Tree clean after implementation. Only this handoff and fixing hash in Bug Tracker
+  enter the ensuing docs commit. No unrelated edits or push. Existing selection
+  package remains unchanged; known BUG-083 moderate source advisory remains.
+- Owner profile untouched. Double-click VOID HORIZON on Desktop. Original normal-
+  profile reopen/cache, Save As/Save again and RC/manual gates remain next.
+  Nine older unresolved entries remain; next free BUG-092.
+
 ## 2026-10-18 — Desktop launcher reinstalled after npm audit force cycle (BUG-091)
 
 - Incoming `main` / `f874da3`; owner ran npm ci and audit fix --force twice.

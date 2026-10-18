@@ -41,7 +41,21 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 18 — embedded-frame popup repair and current Windows candidate
+## October 18 — text editing and current Windows candidate
+
+Copy, Cut, Paste, Paste as plain text, Select all and Undo/Redo now have native
+context menus and Windows keyboard shortcuts in browser inputs and website fields.
+Selected page/Markdown text can be copied. Private menus explain that the Windows
+clipboard is shared. BUG-089 is verified closed for the missing editing menu.
+Launch the [text-editing candidate](release/text-editing-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes the earlier popup, clean-link and runtime fixes.
+Typecheck/lint/build PASS; source **764/764**, fresh Windows package **70/70**,
+all 68 app modules and 12 assets match. [Evidence/hash and remaining manual checks](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
+Automated clipboard operations use safe test seams; real clipboard transfers to an
+external Windows editor and physical menu/DPI acceptance remain manual gates.
+[The editing plan](docs/PLAN-TEXT-EDITING.md) records the remaining acceptance work.
+
+## Earlier October 18 — embedded-frame popup repair and Windows candidate
 
 BUG-087 is verified closed: an embedded site can open a generated blob document
 in a protected tab when the actual initiating frame owns that blob. Foreign/opaque
@@ -51,7 +65,7 @@ keeping its entire folder. It includes the runtime and clean-link fixes below.
 Typecheck/lint/build PASS; source **750/750**, fresh Windows package **61/61**,
 all 66 app modules and 12 assets match. [Evidence/hash](docs/VERIFY-BLOB-POPUPS-2026-10-18.md).
 Original-owner-site and remaining Windows acceptance gates remain distinct from
-these automated fixtures. [Text copy/cut/paste is planned next](docs/PLAN-TEXT-EDITING.md).
+these automated fixtures. Text editing followed in the newer candidate above.
 
 ## Earlier October 18 — clean-link repair and Windows candidate
 
@@ -180,10 +194,10 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/blob-popups-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/text-editing-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 (October 18: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
-library-only DOCX packaging, clean-link and embedded-frame popup repairs;
-source 750/750, package 61/61 PASS) after
+library-only DOCX packaging, clean-link/popup repairs and native text editing;
+source 764/764, package 70/70 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -278,11 +292,10 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
-- **Text copy/cut/paste (owner-requested 2026-10-18)** — standard shortcuts and
-  native right-click editing for selected text, browser inputs and website fields,
-  including frame targeting, plain-text paste evaluation and private-window tests.
-  This is planned, not a claim that every current native shortcut is missing.
-  Next feature milestone after BUG-087, before more office formats.
+- **Text editing, remaining acceptance (owner-requested 2026-10-18)** — the first
+  native shortcut/context-menu slice is implemented (see "Text copy, cut and paste").
+  Real Windows clipboard round trips, native menu selection/DPI/Narrator,
+  PDF-plugin text and image/file/custom-editor compatibility remain unverified.
   Plan: [`docs/PLAN-TEXT-EDITING.md`](docs/PLAN-TEXT-EDITING.md).
 - **Document viewer, remaining gaps** — rendering XLSX,
   PPTX and other office formats (they show "Can't preview this file" with Download).
@@ -348,6 +361,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity, plus document-toolbar geometry at 640–1280 px and PDF tab names (BUG-081/082); Save As, print and Windows open are stubbed, after a build |
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
+| `npm run test:text-editing` | Native keyboard/context flags and focused-frame editing with a clipboard-safe in-memory seam: Unicode, rich/plain dispatch, stale targets, documents/private and audio; shared with ASAR |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
@@ -445,7 +459,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\blob-popups-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\text-editing-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -454,8 +468,8 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\blob-popups-2026-10-18\VOID HORIZON-win32-x64`:
-source 750/750 and package 61/61 PASS; owner/manual acceptance is pending.
+The latest automated candidate is `release\text-editing-2026-10-18\VOID HORIZON-win32-x64`:
+source 764/764 and package 70/70 PASS; owner/manual acceptance is pending.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
@@ -491,6 +505,11 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+R / F5 | Reload |
 | Ctrl+J | Open / close Downloads |
 | Ctrl+P / Print | Print current page; PDF tabs target the loaded PDF component's print controller (physical printing remains a manual gate) |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy / Cut / Paste in the focused owned field or selection |
+| Ctrl+Shift+V | Paste as plain text |
+| Ctrl+A / Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Select all / Undo / Redo |
+| Ctrl+Insert / Shift+Insert / Shift+Delete | Copy / Paste / Cut alternatives |
+| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -1118,6 +1137,31 @@ Amazon product or a YouTube video:
 Copying writes to the Windows clipboard only when you click. Private windows say that a
 shared link leaves the window. Sharing never reloads or pauses a page.
 
+## Text copy, cut and paste
+
+Select page text or focus a field, then use **Ctrl+C / Ctrl+X / Ctrl+V**. Right-click
+or use **Shift+F10 / the context-menu key** for native Copy, Cut, Paste and Select all
+controls. Read-only or unavailable actions follow Chromium's edit flags. The same
+route handles address/Find/settings inputs, website fields and selectable text/
+Markdown documents, including focused cross-origin fields.
+
+- **Ctrl+Shift+V / Paste as plain text** explicitly requests plain text. Ordinary
+  Paste keeps native rich-content behavior where the field supports it.
+- **Ctrl+A** selects all; **Ctrl+Z** undoes; **Ctrl+Y / Ctrl+Shift+Z** redo.
+- **Ctrl+Insert** copies, **Shift+Insert** pastes and **Shift+Delete** cuts.
+
+Queued menu actions are canceled when their tab/frame navigates, loses the active
+target or closes. No page reload or media pause is needed. Private menus and the
+Private indicator tooltip explain that copied text uses the shared **Windows
+clipboard**, outside the private window. Native editing does not silently grant
+websites permission to read the clipboard through their own API.
+
+The native controls are implemented; verification/candidate status and remaining
+manual checks are in [the editing ledger](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
+Automated clipboard round trips use an in-memory seam and leave the owner's real
+clipboard untouched. Real OS/external-editor round trips, native menu selection/
+DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified.
+
 ## Horizon Shield (current state)
 
 - Engine: `@ghostery/adblocker-electron` 2.20.1 (MPL-2.0).
@@ -1406,6 +1450,16 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-18 BUG-089: typecheck/lint/build PASS; full source **764/764** (250 unit +
+514 native), fresh `text-editing-2026-10-18` Windows package **70/70**, all 68 modules
+and 12 assets match. Five policy/lifecycle units and nine shared source/ASAR checks
+verify focus/frame ownership, native context flags, shortcuts, stale commands,
+private disclosure and advancing audio. Clipboard/edit operations use an in-memory
+seam with native clipboard guards. A separate production-menu probe verifies real
+popup lifecycle and native method binding with clipboard method spies. External
+Windows-editor round trips, OS clipboard formats and physical menu acceptance
+remain manual. [Commands, hash and limits](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
 
 2026-10-18 BUG-087: typecheck/lint/build PASS; full source **750/750** (245 unit +
 505 native), fresh `blob-popups-2026-10-18` Windows package **61/61**, all 66 modules

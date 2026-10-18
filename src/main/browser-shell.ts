@@ -27,6 +27,7 @@ import { ensurePdfExport, pdfExportSource } from './pdf-export';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
+import { TextEditing, type TextEditingBackend } from './text-editing';
 
 const DEFAULT_MESSAGE = 'Development preview';
 type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share';
@@ -37,6 +38,7 @@ export class BrowserShell {
   readonly window: BaseWindow;
   readonly ui: WebContentsView;
   readonly tabs: TabManager;
+  private readonly editing: TextEditing;
   private readonly messages = new Map<number, string>();
   private provider: SearchProvider = 'duckduckgo';
   private closing = false;
@@ -66,7 +68,7 @@ export class BrowserShell {
   private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule } = {}) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule; editing?: TextEditingBackend } = {}) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
@@ -84,7 +86,10 @@ export class BrowserShell {
     this.window.contentView.addChildView(this.ui);
     // Transparent view so the Shield panel can float over the page while the UI is raised.
     this.ui.setBackgroundColor('#00000000');
-    this.tabs = new TabManager(this.window, { topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
+    this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
+      || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing);
+    this.editing.attach(this.ui.webContents);
+    this.tabs = new TabManager(this.window, { onContents: (contents) => this.editing.attach(contents), topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
       onNavigationError: (tab, error) => this.navigationError(tab.id, error),
       allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
@@ -389,6 +394,7 @@ export class BrowserShell {
   refresh(): void { this.publish(); }
 
   private publish(): void {
+    this.editing.refresh();
     if (this.window.isDestroyed()) return;
     if (this.tabs.fullscreen.pageId !== undefined) this.setPanel(false);
     this.layoutUi();

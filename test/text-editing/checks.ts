@@ -1,0 +1,211 @@
+/** Actual native input/context flags; only the clipboard/edit and menu actions are replaced. */
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { app, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
+import { BrowserShell } from '../../src/main/browser-shell';
+import type { TextEditingBackend } from '../../src/main/text-editing';
+import type { EditAction } from '../../src/main/text-edit-policy';
+import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
+import { HorizonShield } from '../../src/main/shield/shield';
+import { FixtureServer } from '../fixtures/server';
+import { listenLoopback } from '../fixtures/loopback';
+import { emulateFocusedPageForTests } from '../harness';
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+async function wait(check: () => boolean | Promise<boolean>): Promise<void> { const end = Date.now() + 10000; while (Date.now() < end) { if (await check()) return; await delay(25); } throw new Error('Editing fixture condition timed out'); }
+const js = async <T>(frame: WebFrameMain | WebContents, code: string): Promise<T> => await frame.executeJavaScript(code) as T;
+export async function textEditingChecks(root: string, pass: (label: string) => void): Promise<void> {
+  // Failsafe: cancel ALL clipboard keystrokes even if focus/dispatch regresses.
+  // Native C++ clipboard calls are never allowed to run in this fixture process.
+  const safety = (_event: Electron.Event, contents: WebContents): void => {
+    contents.on('before-input-event', (event, input: Input) => {
+      if (input.control && ['c','x','v','insert'].includes(input.key.toLowerCase()) || input.shift && ['insert','delete'].includes(input.key.toLowerCase())) event.preventDefault();
+    });
+    for (const action of ['copy','cut','paste','pasteAndMatchStyle'] as const)
+      contents[action] = () => { throw new Error('Fixture refused native OS clipboard access'); };
+  };
+  app.on('web-contents-created', safety);
+  let clipboard = ''; let rich = '';
+  const pending: Promise<unknown>[] = []; const actions: EditAction[] = [];
+  type Shown = { items: MenuItemConstructorOptions[]; options: PopupOptions; closed: boolean };
+  let shown: Shown | undefined;
+  const backend: TextEditingBackend = {
+    execute: (contents, action) => {
+      actions.push(action);
+      const frame = contents.focusedFrame!;
+      if (action === 'copy' || action === 'cut') pending.push(js<string>(frame, `(() => {
+        const e = document.activeElement; const s = typeof e?.selectionStart === 'number' ? e.value.slice(e.selectionStart,e.selectionEnd) : String(getSelection());
+        ${action === 'cut' ? "document.execCommand('delete');" : ''} return s; })()`).then((text) => { clipboard = text; rich = ''; }));
+      else if (action === 'paste' || action === 'pasteAndMatchStyle') pending.push(js(frame,
+        `document.execCommand(${JSON.stringify(action === 'paste' && rich ? 'insertHTML' : 'insertText')},false,${JSON.stringify(action === 'paste' && rich ? rich : clipboard)})`));
+      else contents[action](); // Native select/undo/redo do not touch the clipboard.
+    },
+    present: (items, options) => {
+      const menu = { items, options, closed: false }; shown = menu;
+      return () => { menu.closed = true; options.callback?.(); };
+    },
+  };
+  const drain = async (): Promise<void> => { await Promise.all(pending.splice(0)); await delay(30); };
+  const click = async (label: string): Promise<void> => {
+    const menu = shown!;
+    const item = shown!.items.find((item) => item.label === label)!;
+    assert.ok(item); assert.equal(item.enabled, true, label);
+    (item.click as () => void)(); await drain(); menu.closed = true; menu.options.callback?.();
+  };
+  const shield = HorizonShield.fromLists([{ name: 'Editing fixture', text: '||ads.localhost^' }]);
+  const status = { state: 'active' as const, lists: [], detail: 'Editing fixture' };
+  const profile = createNormalProfile(shield, `persist:editing-${process.pid}`);
+  const browser = new BrowserShell(root, profile, status, undefined, undefined, undefined, undefined, { editing: backend });
+  const media = new FixtureServer(); await media.start();
+  let port = 0;
+  const origin = (host = 'site'): string => `http://${host}.localhost:${port}`;
+  const server = http.createServer((request, response) => {
+    if (request.url === '/doc.md') { response.writeHead(200, { 'content-type': 'text/markdown', 'content-disposition': 'attachment; filename="editing.md"' }); response.end('# Document selection\n\nClipboard fixture text.'); return; }
+    response.setHeader('content-type', 'text/html; charset=utf-8');
+    response.end(`<!doctype html><meta charset="utf-8"><title>Editing fixture</title><style>textarea,input,div[contenteditable]{display:block;width:360px;height:70px;margin:8px}p{margin:8px}</style>
+      <textarea id="field">Initial field</textarea><input id="readonly" readonly value="Read only"><input disabled value="Disabled"><div id="rich" contenteditable>Rich field</div><p id="text">Selected page Ω text</p>
+      ${request.url === '/frame' ? '' : `<iframe src="${origin('cdn')}/frame" width="450" height="300"></iframe>`}`);
+  });
+  port = await listenLoopback(server);
+  let privateBrowser: BrowserShell | undefined; let privateProfile: ReturnType<typeof createPrivateProfile> | undefined;
+  try {
+    await browser.open(`${media.origin('site')}/media.html?t=editing`);
+    const music = browser.tabs.active!;
+    await wait(() => !music.contents.isLoading());
+    await music.contents.executeJavaScript("window.editTicks=0; document.querySelector('audio').addEventListener('timeupdate',()=>window.editTicks++); document.querySelector('audio').play()", true);
+    await wait(() => music.contents.isCurrentlyAudible());
+    const page = browser.tabs.createTab(profile);
+    page.contents.on('context-menu', (_event, params) => console.log('CHECK [editing context]', params.menuSourceType, params.frame?.url, params.frame === page.contents.focusedFrame, page.contents.isFocused()));
+    await browser.tabs.navigate(page, `${origin()}/page`);
+    await wait(() => !page.contents.isLoading() && page.contents.mainFrame.frames.length === 1);
+    const frame = page.contents.mainFrame;
+    const child = frame.frames[0]!;
+    const focus = async (contents: WebContents, target: WebFrameMain, code: string): Promise<void> => {
+      browser.window.show(); browser.window.focus(); contents.focus(); await emulateFocusedPageForTests(contents);
+      await js(target, code); await wait(() => contents.focusedFrame === target && contents.isFocused());
+    };
+    const key = async (contents: WebContents, code: string, modifiers: ('control' | 'shift')[]): Promise<void> => {
+      const count = actions.length;
+      contents.sendInputEvent({ type: 'keyDown', keyCode: code, modifiers });
+      contents.sendInputEvent({ type: 'keyUp', keyCode: code, modifiers });
+      await wait(() => actions.length > count); await drain(); assert.equal(actions.length, count + 1, 'one edit dispatch per key');
+    };
+    const menu = async (contents: WebContents, target?: WebFrameMain): Promise<Shown> => {
+      shown = undefined;
+      if (target && target !== contents.mainFrame) {
+        // Electron sendInputEvent targets the main widget, even with a focused
+        // OOPIF. Dispatch only a right-click to its own native target.
+        const targets = await contents.debugger.sendCommand('Target.getTargets') as { targetInfos: { targetId: string; type: string; url: string }[] };
+        const iframe = targets.targetInfos.find((info) => info.type === 'iframe' && info.url === target.url);
+        assert.ok(iframe, 'cross-origin frame must have its own native target');
+        const attached = await contents.debugger.sendCommand('Target.attachToTarget', { targetId: iframe.targetId, flatten: true }) as { sessionId: string };
+        try {
+          await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mousePressed', x: 30, y: 30, button: 'right', buttons: 2, clickCount: 1 }, attached.sessionId);
+          await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 30, y: 30, button: 'right', buttons: 0, clickCount: 1 }, attached.sessionId);
+        } finally { await contents.debugger.sendCommand('Target.detachFromTarget', { sessionId: attached.sessionId }); }
+      } else {
+        contents.sendInputEvent({ type: 'keyDown', keyCode: 'F10', modifiers: ['shift'] });
+        contents.sendInputEvent({ type: 'keyUp', keyCode: 'F10', modifiers: ['shift'] });
+      }
+      await wait(() => shown !== undefined); return shown!;
+    };
+    const text = 'Line 1\nΩ 😀 שלום <tag>';
+    await focus(page.contents, frame, `document.getElementById('field').value=${JSON.stringify(text)};document.getElementById('field').focus();document.getElementById('field').select()`);
+    await menu(page.contents); await click('Copy'); assert.equal(clipboard, text);
+    await js(frame, "document.getElementById('field').value='';document.getElementById('field').focus()");
+    await key(page.contents, 'V', ['control']);
+    assert.equal(await js(frame, "document.getElementById('field').value"), text);
+    pass('native keyboard context menu and Copy/Paste route exact multiline Unicode through the main-only in-memory clipboard seam');
+
+    await key(page.contents, 'A', ['control']); await key(page.contents, 'X', ['control']);
+    assert.equal(await js(frame, "document.getElementById('field').value"), ''); assert.equal(clipboard, text);
+    await key(page.contents, 'Z', ['control']); await wait(async () => await js(frame, "document.getElementById('field').value") === text);
+    await key(page.contents, 'Y', ['control']); await wait(async () => await js(frame, "document.getElementById('field').value") === '');
+    await key(page.contents, 'Insert', ['shift']); assert.equal(await js(frame, "document.getElementById('field').value"), text);
+    await key(page.contents, 'A', ['control']); await key(page.contents, 'Insert', ['control']); await key(page.contents, 'Delete', ['shift']);
+    assert.equal(clipboard, text); assert.equal(await js(frame, "document.getElementById('field').value"), '');
+    pass('Cut, native Undo/Redo, Select all and Windows Insert/Delete alternatives preserve selection and surrounding text');
+
+    clipboard = 'Rich Ω'; rich = '<b>Rich Ω</b>';
+    await focus(page.contents, frame, "document.getElementById('rich').innerHTML='';document.getElementById('rich').focus()");
+    await key(page.contents, 'V', ['control']); assert.equal(await js(frame, "document.querySelector('#rich b').textContent"), clipboard);
+    await js(frame, "document.getElementById('rich').innerHTML='';document.getElementById('rich').focus()");
+    await key(page.contents, 'V', ['control','shift']); assert.equal(actions.at(-1), 'pasteAndMatchStyle');
+    assert.equal(await js(frame, "document.getElementById('rich').textContent"), clipboard); assert.equal(await js(frame, "document.querySelector('#rich b')"), null);
+    rich = ''; clipboard = 'x'.repeat(32768);
+    await focus(page.contents, frame, "document.getElementById('field').value='';document.getElementById('field').focus()");
+    await key(page.contents, 'V', ['control']); assert.equal((await js<string>(frame, "document.getElementById('field').value")).length, 32768);
+    clipboard = ''; await key(page.contents, 'V', ['control']); assert.equal((await js<string>(frame, "document.getElementById('field').value")).length, 32768);
+    pass('normal and explicit plain-text paste dispatch separately; empty and 32 KiB fixture clipboard values stay bounded and exact');
+
+    await focus(page.contents, frame, "document.getElementById('readonly').focus();document.getElementById('readonly').select()");
+    await menu(page.contents);
+    for (const label of ['Cut','Paste','Paste as plain text']) assert.notEqual(shown!.items.find((item) => item.label === label)?.enabled, true);
+    await click('Copy'); assert.equal(clipboard, 'Read only');
+    await focus(page.contents, frame, "document.activeElement.blur();const r=document.createRange();r.selectNodeContents(document.getElementById('text'));getSelection().removeAllRanges();getSelection().addRange(r)");
+    await menu(page.contents); assert.equal(shown!.items.some((item) => item.label === 'Paste'), false); await click('Copy');
+    assert.equal(clipboard, 'Selected page Ω text');
+    pass('real Chromium edit flags restrict read-only fields; ordinary selected page text copies without editable actions');
+
+    await focus(page.contents, child, "document.getElementById('field').value='Cross origin';document.getElementById('field').focus();document.getElementById('field').select()");
+    await menu(page.contents, child); assert.equal(shown!.options.frame, child); await click('Copy'); assert.equal(clipboard, 'Cross origin');
+    await focus(browser.ui.webContents, browser.ui.webContents.mainFrame, "document.getElementById('address').value='';document.getElementById('address').focus()");
+    await key(browser.ui.webContents, 'V', ['control']); assert.equal(await js(browser.ui.webContents, "document.getElementById('address').value"), 'Cross origin');
+    pass('cross-origin focused fields and the address bar receive their own explicit edits without another frame or tab changing');
+
+    await focus(page.contents, frame, "document.getElementById('field').focus();document.getElementById('field').select()");
+    const stale = await menu(page.contents); const staleCopy = stale.items.find((item) => item.label === 'Copy')!;
+    await browser.command({ action: 'activate', id: music.id }); assert.equal(stale.closed, true);
+    const before = actions.length; (staleCopy.click as () => void)(); assert.equal(actions.length, before);
+    await browser.command({ action: 'activate', id: page.id });
+    await focus(page.contents, frame, "document.getElementById('field').focus()");
+    const navigating = await menu(page.contents); const oldPaste = navigating.items.find((item) => item.label === 'Paste')!;
+    await browser.tabs.navigate(page, `${origin()}/page`); (oldPaste.click as () => void)(); assert.equal(actions.length, before);
+    assert.equal(navigating.closed, true);
+    const closing = browser.tabs.createTab(profile);
+    await browser.tabs.navigate(closing, `${origin()}/page`);
+    await focus(closing.contents, closing.contents.mainFrame, "document.getElementById('field').focus();document.getElementById('field').select()");
+    const closingMenu = await menu(closing.contents); const closedCopy = closingMenu.items.find((item) => item.label === 'Copy')!;
+    await browser.tabs.closeTab(closing.id); (closedCopy.click as () => void)(); assert.equal(actions.length, before);
+    assert.equal(closingMenu.closed, true);
+    pass('switching tabs or navigating invalidates queued menu actions and never redirects edits to the new target');
+
+    await browser.command({ action: 'navigate', input: `${origin()}/doc.md` });
+    await wait(() => browser.state().tabs.some((tab) => tab.viewer?.status === 'ready'));
+    const document = browser.tabs.active!;
+    await wait(() => !document.contents.isLoading() && document.contents.getURL().startsWith('horizon-viewer:'));
+    await focus(document.contents, document.contents.mainFrame, "document.body.tabIndex=-1;document.body.focus();const r=document.createRange();r.selectNodeContents(document.body);getSelection().removeAllRanges();getSelection().addRange(r)");
+    console.log('CHECK [editing document]', await js(document.contents, '({selection:String(getSelection()),body:document.body.textContent.slice(0,120)})'));
+    await menu(document.contents); await click('Copy'); assert.match(clipboard, /Document selection/);
+    pass('selectable Markdown document text uses the same owned native editing route');
+
+    privateProfile = createPrivateProfile(shield);
+    privateBrowser = new BrowserShell(root, privateProfile, status, undefined, undefined, undefined, undefined, { editing: backend });
+    await privateBrowser.open(`${origin()}/page`); privateBrowser.window.show(); privateBrowser.window.focus();
+    const privateTab = privateBrowser.tabs.active!;
+    await wait(() => !privateTab.contents.isLoading());
+    await emulateFocusedPageForTests(privateTab.contents); privateTab.contents.focus();
+    await js(privateTab.contents, "document.getElementById('field').focus();document.getElementById('field').select()");
+    await menu(privateTab.contents); assert.equal(shown!.items[0]!.label, 'Private window: clipboard is shared with Windows');
+    await click('Copy'); assert.equal(clipboard, 'Initial field');
+    assert.equal(await js(privateTab.contents, "navigator.permissions.query({name:'clipboard-read'}).then(p=>p.state)"), 'denied');
+    assert.equal(await js(privateTab.contents, 'typeof window.horizon'), 'undefined');
+    const privateMenu = await menu(privateTab.contents); const retiredCopy = privateMenu.items.find((item) => item.label === 'Copy')!;
+    const retiringActions = actions.length;
+    const privateContents = [privateBrowser.ui.webContents, ...privateBrowser.tabs.all.map((tab) => tab.contents)];
+    privateBrowser.window.destroy(); await wait(() => privateContents.every((contents) => contents.isDestroyed()));
+    await disposePrivateProfile(privateProfile); privateProfile = undefined;
+    assert.equal(privateMenu.closed, true); (retiredCopy.click as () => void)(); assert.equal(actions.length, retiringActions);
+    pass('private menus disclose the shared clipboard; native permission checks still deny website reads and no page bridge appears');
+
+    const ticks = await js<number>(music.contents, 'window.editTicks'); await delay(350);
+    assert.ok(await js<number>(music.contents, 'window.editTicks') > ticks); assert.equal(music.contents.isCurrentlyAudible(), true);
+    assert.equal(await js(music.contents, "document.querySelector('audio').paused"), false);
+    pass('started audio advances through all text editing, menus, navigation and private-window disposal');
+  } finally {
+    if (privateBrowser && !privateBrowser.window.isDestroyed()) privateBrowser.window.destroy();
+    if (!browser.window.isDestroyed()) browser.window.destroy();
+    if (privateProfile) { await wait(() => privateBrowser!.tabs.all.every((tab) => tab.contents.isDestroyed())); await disposePrivateProfile(privateProfile); }
+    app.off('web-contents-created', safety);
+    server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); await media.stop();
+  }
+}

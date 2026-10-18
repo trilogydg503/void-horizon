@@ -12,6 +12,7 @@ import { BrowserShell } from '../../src/main/browser-shell';
 import { cleanShareUrl } from '../../src/main/page-share';
 import { downloadFolderChecks } from '../download-folder/checks';
 import { blobPopupChecks } from '../blob-popups/checks';
+import { textEditingChecks } from '../text-editing/checks';
 import { holdFixtureFile } from '../fixtures/file-lock';
 import { applyThirdPartyCookiePolicy } from '../../src/main/cookie-policy';
 import { applyAppHardening } from '../../src/main/hardening';
@@ -322,6 +323,9 @@ async function run(): Promise<void> {
     assert.match(fs.readFileSync(`${latest().path}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
     assert.equal(downloadRows().find((row) => row.id === interrupted.id)!.retryPending, false);
     pass('packaged HTTP Retry button sends a second server-observed request and completes at a collision-safe path');
+
+    stage = 'packaged text editing';
+    await textEditingChecks(ROOT, pass);
 
     stage = 'packaged owned blob popups';
     await blobPopupChecks(ROOT, pass);

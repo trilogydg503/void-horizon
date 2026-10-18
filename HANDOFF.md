@@ -1,5 +1,63 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Native text editing delivered; BUG-089 verified closed
+
+- Branch `main`; incoming implementation/docs HEAD `17cee09`, clean at start.
+  Baseline checkpoint **`bf3ddcc`** records the missing menu before the feature
+  milestone. This handoff is included in the ensuing implementation commit;
+  fixing hash is recorded in the next docs commit. Nothing pushed.
+- `src/main/text-edit-policy.ts` and `text-editing.ts` add static native editing
+  menus, exact Ctrl+C/X/V/A/Z/Y, Ctrl+Shift+V/Z and Insert/Delete alternatives.
+  BrowserShell/TabManager attach one controller to trusted UI and adopted contents.
+  Context flags control menu enabled state; live owned focused frame/root/URL and
+  active-tab checks refuse stale commands. Navigation, tab switch, crash, contents
+  or owner destruction dismiss pending actions and detach handlers. No clipboard
+  polling/storage/page bridge/IPC privilege or new network hooks. Private menus
+  and indicator tooltip disclose the shared Windows clipboard.
+- Verification: baseline repro retained; `npm run build`, `npm run typecheck`,
+  `npm run lint` PASS. Focused unit command (`node --test` on the two new compiled
+  unit files) **5/5**; `npm run test:text-editing` **9/9**. Complete `npm test`
+  **764/764**, exit 0 (**250 unit + 514 native**). Serialized native suites include
+  background audio, private isolation, cross-origin right-click, native context
+  flags and actual Select all/Undo/Redo. Copy/Cut/Paste use a main-only in-memory
+  seam plus global throwing native clipboard guards/canceled clipboard defaults.
+- Additional `node node_modules/electron/cli.js tools/text-editing-native-menu.mjs`
+  PASS: production backend/real menus show/close twice, native Copy/Paste methods
+  bind correctly to spies, dismissed callbacks refuse action, and owner destruction
+  closes the menu. No physical menu selection or OS clipboard data round trip.
+  Initial early-input timeout fixed by waiting for fixture load/focus; not a product
+  defect. Final lint after adding this probe PASS. The two new source/gate Python
+  patches were run twice and replayed unchanged; both probes are standalone tools.
+- Both `node scripts/package-windows.mjs --build-label=text-editing-2026-10-18`
+  and the same with `--fixture` PASS. Frozen compiled source unchanged during full
+  run/package staging. `npm run test:packaged -- --build-label=text-editing-2026-10-18`
+  **70/70 PASS**, exit 0: **68 app modules + 12 assets** match; fuses/notices,
+  protection, ASAR conversion, production startup/cookies, downloads/media/private
+  gates pass. Logs/retained JSON under `test-results/text-editing-*`; prior BUG-087
+  package JSON retained separately. Native source/package suites were serialized.
+- Current automated candidate:
+  `release\text-editing-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 **`FC4D4CC9A2BDAC91A86A3E883024900CEF40CF455E092F1EC62B8FD29A3EF8BE`**.
+  Keep whole folder; `-fixture` test-only. Older candidates and owner-accepted
+  `doc-toolbar-2026-10-15` preserved. No dependencies/lockfile changes, fresh install,
+  runtime audit or benchmarks in this milestone. Existing source advisory remains.
+- BUG-089 verified closed for missing menus; next **BUG-090**. Nine older unresolved
+  entries remain: BUG-021/083 Blocked, BUG-065/066 Investigating (no recurrence),
+  BUG-041/056/058/064/071 retain their original owner verification gates. No fresh
+  owner/manual acceptance or daily-driver recommendation is inferred.
+- Owner files/profile/clipboard, active browsers, mail/printer and OS trust/proxy/
+  defaults untouched. TEMP profiles/loopback only. No unrelated owner edits; intended
+  source/tests/patch tools and README/tracker/architecture/release/RC/plan/evidence/
+  handoff documents make up this milestone. Generated packages/logs stay ignored.
+- Next concrete task: use the current production candidate with a disposable
+  profile and harmless owner-chosen text to validate transfers to/from an external
+  Windows editor, rich/plain formats, password/readonly and focused child fields,
+  physical mouse/keyboard menu selection/placement and DPI/Narrator. Record PASS,
+  FAIL or NOT RUN in the editing/RC ledgers. Direct PDF-plugin copying and arbitrary
+  custom editors remain unverified. Then resume the older RC/manual gates before
+  expanding office formats. Exact evidence: `docs/VERIFY-TEXT-EDITING-2026-10-18.md`;
+  remaining scope: `docs/PLAN-TEXT-EDITING.md`.
+
 ## 2026-10-18 — BUG-089 baseline checkpoint; text-editing gates running
 
 - Incoming `main` / `17cee09`, clean at start. Reproduced missing editing context

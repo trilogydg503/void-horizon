@@ -3,7 +3,20 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — embedded blobs, October 18
+## Current automated candidate — text editing, October 18
+
+`release\text-editing-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
+BUG-089's native editing menus/shortcuts, private clipboard disclosure and the
+earlier popup, clean-link and maintenance repairs. Typecheck/lint/build PASS;
+source **764/764**, fresh package **70/70**, all 68 modules and 12 assets match.
+SHA-256: `FC4D4CC9A2BDAC91A86A3E883024900CEF40CF455E092F1EC62B8FD29A3EF8BE`.
+[Exact commands, evidence and limits](VERIFY-TEXT-EDITING-2026-10-18.md).
+Keep the whole folder; `-fixture` is test-only. Older packages retained. Automated
+clipboard operations use safe seams; external-editor/OS clipboard formats and
+physical menu/DPI acceptance remain manual, alongside the original RC gates.
+No fresh owner acceptance, signing or installer is claimed.
+
+## Earlier automated candidate — embedded blobs, October 18
 
 `release\blob-popups-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
 BUG-087's native initiating-frame blob validation, plus the earlier maintenance
@@ -14,7 +27,7 @@ and clean-link repairs. Typecheck/lint/build PASS, source **750/750**, fresh pac
 Keep whole folder; `-fixture` test-only. Older packages preserved. Owner/manual
 acceptance, signing/installer and original RC gates remain. BUG-083 retains its
 upstream source-install residual with verified packaged mitigation. Text editing
-is [planned](PLAN-TEXT-EDITING.md), not implemented by this candidate.
+followed in the newer candidate above; it is absent from this older candidate.
 
 ## Earlier automated candidate — clean links, October 18
 

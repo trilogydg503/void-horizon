@@ -1,8 +1,10 @@
-# Planned slice — text copy, cut and paste
+# Text copy, cut and paste — first slice and remaining acceptance
 
-Owner requested 2026-10-18. **Planned, not delivered or accepted.** Follow the
-BUG-087 popup repair with a focused Windows text-editing milestone before more
-office formats or broad interface changes.
+Owner requested 2026-10-18. **First slice implemented; full source 764/764 and
+fresh package 70/70 PASS, manual acceptance pending.** This follows BUG-087 before more office
+formats or broad interface changes. Current commands and evidence are in the
+[editing ledger](VERIFY-TEXT-EDITING-2026-10-18.md). The original scope/checks below
+are retained; native Windows clipboard round trips are not inferred from test seams.
 
 ## Intended behavior
 
@@ -23,8 +25,8 @@ office formats or broad interface changes.
 ## Implementation boundaries
 
 First reproduce current shortcuts and mouse/keyboard context-menu behavior in a
-disposable fixture. `applyAppHardening` currently removes the application menu;
-there is no app editing context-menu handler. Native Chromium editing may already
+disposable fixture. At the incoming baseline, `applyAppHardening` removes the application menu;
+there was no app editing context-menu handler. Native Chromium editing may already
 work in some focused fields. Record each actual gap, rather than claiming that
 all text copying is absent or assigning a feature request a bug ID.
 
@@ -61,5 +63,8 @@ log, upload or export clipboard contents. No clipboard polling or history.
    right-click/keyboard menus and DPI/Narrator. Automated seams alone are not that pass.
 
 Deliver a focused local implementation commit, current README controls, tracked
-reproduced defects and a precise HANDOFF. Text editing remains planned until its
-implementation and acceptance checks are complete.
+reproduced defects and a precise HANDOFF. Text editing acceptance remains incomplete
+until the remaining checks pass. The first slice now has a native editing
+controller, static context-menu policy and clipboard-safe source/ASAR fixtures;
+PDF-plugin text, image/file clipboard and arbitrary custom-editor compatibility
+remain unverified.

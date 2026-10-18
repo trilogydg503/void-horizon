@@ -4,6 +4,33 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Native text editing (2026-10-18, BUG-089)
+
+`text-edit-policy.ts` maps exact Windows shortcuts and static context-menu labels
+to supported native edit actions. `text-editing.ts` owns one per-window controller,
+attached to trusted UI and every adopted website/document/popup contents. It checks
+active target and native focus, respects Chromium's context edit flags and binds
+queued menu commands to live focused frame/root identity and URL. Navigation,
+tab/focus changes, crashes and destruction invalidate pending actions; detach is
+idempotent. The application menu remains absent and unrelated shell shortcuts stay
+owned by BrowserShell. Native menus use default runtime cursor positioning.
+
+Production dispatches WebContents Copy/Cut/Paste/Plain text/Select all/Undo/Redo;
+no clipboard strings pass through UI IPC and no clipboard read/poll/storage is
+added. Private context menus and the indicator disclose the shared Windows
+clipboard. Website clipboard-read origin controls remain independent and deny by
+default. Explicit native Paste does not grant a site persistent API read access.
+
+Main-only constructor seams replace clipboard/edit and menu actions in shared
+source/ASAR tests. Additional fixture guards cancel clipboard keys and throw on
+real native clipboard methods. Tests exercise native context flags, exact dispatch,
+real Select all/Undo/Redo, selection/field text via an in-memory seam, cross-origin
+right-clicks, stale targets, private cleanup and advancing audio. OS clipboard
+format/round-trip and physical menu acceptance remain manual, not inferred from
+the seam. Full source **764/764** and fresh Windows package **70/70** PASS. A separate
+production-menu probe verifies real popup lifetime/native binding with clipboard
+method spies. [Verification](VERIFY-TEXT-EDITING-2026-10-18.md).
+
 ## Embedded-frame blob popup admission (BUG-087, 2026-10-18)
 
 `blob-popup.ts` separates candidate syntax from actual admission. The early

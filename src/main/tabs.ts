@@ -94,7 +94,7 @@ export class TabManager {
   private readonly onResize = (): void => this.layout();
 
   constructor(private readonly window: BaseWindow, private readonly options: {
-    topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean;
+    topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean; onContents?: (contents: WebContents) => void;
     onVisit?: (tab: Tab, url: string) => void; onTitle?: (tab: Tab, title: string) => void;
     onNavigationError?: (tab: Tab, error: unknown) => void;
     /** True only while `tab` shows a document-viewer PDF: its built-in viewer frames may load. */
@@ -233,6 +233,7 @@ export class TabManager {
     attachFrameCosmetics(contents);
     profile.permissions.track(contents);
     this.tabs.set(tab.id, tab);
+    this.options.onContents?.(contents);
 
     contents.on('before-input-event', (event, input) => { if (this.options.onInput?.(input)) event.preventDefault(); });
     const changed = (): void => { this.layout(); this.options.onChange?.(); };

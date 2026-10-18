@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { app } from 'electron';
+import { applyAppHardening } from '../../src/main/hardening';
+import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { isWebsiteTab } from '../../src/main/tabs';
+import { registerUiScheme } from '../../src/main/ui-protocol';
+import { disableNativeOcclusionForTests } from '../harness';
+import { textEditingChecks } from './checks';
+const root = path.join(__dirname, '../../..');
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-text-editing-')));
+app.setPath('downloads', app.getPath('userData'));
+disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme(); app.on('window-all-closed', () => undefined);
+const results: string[] = [];
+const timer = setTimeout(() => { console.error('Text editing suite timeout'); app.exit(1); }, 90000);
+void app.whenReady().then(async () => {
+  installCosmeticIpc(isWebsiteTab);
+  await textEditingChecks(root, (label) => { results.push(label); console.log(`PASS [text-editing] ${label}`); });
+  fs.writeFileSync(path.join(root, 'test-results/text-editing-results.json'), JSON.stringify({ passed: results.length, results, runtime: process.versions }, null, 2));
+  console.log(`Text editing summary: ${results.length} PASS`); clearTimeout(timer); app.exit(0);
+}).catch((error: unknown) => { console.error(error); clearTimeout(timer); app.exit(1); });

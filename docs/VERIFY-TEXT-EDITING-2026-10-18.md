@@ -64,8 +64,8 @@ download behavior and production startup/cookies pass. Keep its entire folder;
 `text-editing-2026-10-18-fixture` is test-only. Previous packages remain intact.
 BUG-089's missing context menu is verified closed; nine older unresolved entries
 and the original owner gates retain their scope. Next free bug ID is BUG-090.
-Baseline checkpoint: `bf3ddcc`; fixing commit is recorded in Bug Tracker after the
-implementation commit, in the ensuing documentation/handoff commit.
+Baseline checkpoint: `bf3ddcc`; implementation **`76251d0`**. Fixing hash is recorded
+in this ensuing documentation/handoff commit; no production bytes changed afterward.
 
 The safe baseline probe now also supplies a no-op clipboard backend, so replaying
 it after implementation cannot accidentally invoke real native clipboard methods.

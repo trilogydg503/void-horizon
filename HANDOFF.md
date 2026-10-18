@@ -1,5 +1,18 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Final BUG-089 fixing record
+
+- Current implementation HEAD **`76251d0`** on `main`; source **764/764** and new
+  text-editing Windows package **70/70 PASS**, typecheck/lint/build PASS. BUG-089
+  verified closed for the missing menu; next BUG-090. Nothing pushed.
+- Tree was clean after that implementation commit. Only this handoff, the fixing
+  hash in Bug Tracker and the editing verification ledger change in the ensuing
+  docs commit. No unrelated owner edits; candidate bytes/hash remain unchanged.
+  The next agent rechecks Git rather than inferring the docs commit's own hash.
+- Real Windows clipboard transfers/formats and physical menu/DPI/Narrator checks
+  remain manual acceptance, followed by the older RC gates. See the milestone
+  below and `docs/VERIFY-TEXT-EDITING-2026-10-18.md` for exact boundaries and build.
+
 ## 2026-10-18 — Native text editing delivered; BUG-089 verified closed
 
 - Branch `main`; incoming implementation/docs HEAD `17cee09`, clean at start.

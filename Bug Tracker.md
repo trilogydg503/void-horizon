@@ -29,7 +29,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/hardening.ts`, `src/main/browser-shell.ts`, `src/main/tabs.ts`; app-owned editing menu/dispatch absent.
 - **Fix:** Added a per-window native editing controller attached once to trusted UI and every adopted tab. Static menu labels use Chromium edit flags; exact shortcuts call native Copy/Cut/Paste/Plain text/Select all/Undo/Redo. Menu commands bind to the live focused owned frame and invalidate on navigation, tab/focus changes, crashes or teardown. No general clipboard IPC/read/polling; site permission policy is unchanged. Private menus and indicator explain the shared Windows clipboard.
 - **Verification:** Baseline reproduced; five policy/lifecycle units and nine shared source/ASAR checks PASS with a main-only in-memory clipboard/edit seam, fail-closed native clipboard stubs, real context flags, CDP child right-click and native Select all/Undo/Redo. Separate production-backend probe verifies actual menu popup/close, stale callbacks, owner destruction and native Copy/Paste method binding with clipboard method spies. Typecheck/lint/build PASS; full source 764/764 (250 unit + 514 native), fresh Windows package 70/70, all 68 modules + 12 assets match. Commands/hash in `docs/VERIFY-TEXT-EDITING-2026-10-18.md`. Real Windows clipboard round trips/formats and physical native menu selection remain manual acceptance; no owner clipboard touched.
-- **Fixing commit(s):** Implementation verified; hash recorded in the ensuing documentation commit. Baseline checkpoint `bf3ddcc`.
+- **Fixing commit(s):** `76251d0`. Baseline checkpoint `bf3ddcc`.
 
 ## BUG-088 — Markdown parser lacks upstream reference-parsing availability fixes
 

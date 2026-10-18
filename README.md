@@ -265,6 +265,12 @@ are defined in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
+- **Text copy/cut/paste (owner-requested 2026-10-18)** — standard shortcuts and
+  native right-click editing for selected text, browser inputs and website fields,
+  including frame targeting, plain-text paste evaluation and private-window tests.
+  This is planned, not a claim that every current native shortcut is missing.
+  Next feature milestone after BUG-087, before more office formats.
+  Plan: [`docs/PLAN-TEXT-EDITING.md`](docs/PLAN-TEXT-EDITING.md).
 - **Document viewer, remaining gaps** — rendering XLSX,
   PPTX and other office formats (they show "Can't preview this file" with Download).
   Text, PDF, Markdown and DOCX are implemented (see "Document viewer").

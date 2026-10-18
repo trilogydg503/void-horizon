@@ -1,5 +1,18 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Text editing plan checkpoint; BUG-087 verification running
+
+- Owner requested tackling BUG-087 and planning real text copy/paste. Added
+  [PLAN-TEXT-EDITING](docs/PLAN-TEXT-EDITING.md) and its README roadmap entry:
+  shortcuts, native context menus, focused owned frames/fields, plain-text option,
+  permission/privacy boundaries, stubbed automated and real Windows acceptance.
+  This is planned text editing, not an implemented clipboard milestone.
+- Incoming `main` HEAD `8554f68`; this focused planning commit contains these
+  three docs only. Intended BUG-087 code/tests remain dirty and the full source
+  gate is running after focused units/native checks passed. No owner edits.
+  Continue verification and update the candidate/bug/fixing records before closing
+  BUG-087. No real clipboard, mail, printer or owner profile has been touched.
+
 ## 2026-10-18 — Final fixing records and handoff
 
 - `main` implementation HEAD **`b993430`** closes BUG-085; prior maintenance is

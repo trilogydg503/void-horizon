@@ -4,6 +4,32 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Embedded-frame blob popup admission (BUG-087, 2026-10-18)
+
+`blob-popup.ts` separates candidate syntax from actual admission. The early
+window-open handler can see a target but no initiating frame. A web-origin blob
+candidate therefore stays unshown/unadopted until its first cancellable native
+frame navigation. Its exact URL/session and the live initiator's top-frame identity
+and web origin must match the original owned opener. Only then is a hardened
+WebContentsView adopted before loading. Missing/canceled/foreign/opaque/stale
+evidence is denied; no referrer, focused-frame guess, website bridge or production
+internal Electron hook is used. Chromium's suppressed/noopener relationship stays
+suppressed; returning null to page script does not mean the protected tab was denied.
+
+Pending candidates consume one existing tab gesture, cap at eight per manager and
+expire after five seconds. Owner/opener destruction, first-load failure or rejection
+cleans temporary listeners/timers; rejected contents close outside the navigation
+observer. The native/source ASAR suite shares eight checks: actual top/child/noopener,
+isolation and first-request blocking, Chromium foreign-blob refusal plus native app
+cancellation of an unowned frame, opaque/gesture refusal, repeated teardown, private
+disposal and continuously advancing started audio. Five policy/lifecycle units pass.
+Full source/package evidence and boundaries:
+[BUG-087 verification](VERIFY-BLOB-POPUPS-2026-10-18.md).
+
+Next planned feature: [text copy/cut/paste](PLAN-TEXT-EDITING.md), including standard
+shortcuts, native editing menus and focused owned fields/frames. It is not delivered
+by the popup repair and must not silently grant website clipboard-read permission.
+
 ## Runtime/dependency maintenance (2026-10-17)
 
 Finalized October 18: clean install/typecheck/lint/build PASS, full source 734/734,

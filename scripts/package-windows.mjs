@@ -72,6 +72,7 @@ try {
     await copy('out/test/harness.js');
     await copy('out/test/fixtures', undefined, jsOnly);
     await copy('out/test/download-folder/checks.js');
+    await copy('out/test/blob-popups/checks.js');
     await copy('out/test/capture.js');
   }
   // Reviewed library-only dependency edges; nested packages are copied separately.

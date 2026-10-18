@@ -9,6 +9,7 @@ import {
   isWebUrl,
 } from './navigation-policy';
 import { isProtectedProfile, type BrowsingProfile } from './profiles';
+import { blobPopupCandidate, guardBlobPopup } from './blob-popup';
 import type { SavedTab } from './session-restore';
 import { attachFrameCosmetics } from './shield/frame-cosmetics';
 import { FullscreenController, FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
@@ -86,6 +87,7 @@ export class TabManager {
   readonly fullscreen: FullscreenController;
   private readonly tabs = new Map<number, Tab>();
   private readonly pendingCloses = new Map<number, Promise<void>>();
+  private readonly pendingBlobPopups = new Set<WebContents>();
   private activeId: number | undefined;
   private closingAll = false;
   private readonly popupDecisions: PopupDecision[] = [];
@@ -301,21 +303,21 @@ export class TabManager {
 
   private handleWindowOpen(opener: Tab, details: Electron.HandlerDetails): Electron.WindowOpenHandlerResponse {
     const activated = Date.now() - opener.lastUserActivation <= USER_ACTIVATION_MS;
+    // This checks only the candidate's scheme/web origin; the real initiating
+    // frame is unavailable here and is validated before its first navigation.
+    const blob = blobPopupCandidate(details.url);
     let reason: PopupDecision['reason'] = 'user-activation';
     if (!activated) {
       reason = 'no-user-activation';
-    } else if (!isAllowedPopupTarget(details.url) && !isSameOriginBlob(details.url, opener.contents.mainFrame.origin)) {
+    } else if ((!isAllowedPopupTarget(details.url) && !blob) || (blob && this.pendingBlobPopups.size >= 8)) {
       reason = 'scheme';
     }
     const allowed = reason === 'user-activation';
-    this.recordPopup({
-      openerId: opener.id,
-      url: details.url,
-      disposition: details.disposition,
-      allowed,
-      reason,
-      time: Date.now(),
+    const record = (accepted: boolean): void => this.recordPopup({
+      openerId: opener.id, url: details.url, disposition: details.disposition,
+      allowed: accepted, reason: accepted ? 'user-activation' : allowed ? 'scheme' : reason, time: Date.now(),
     });
+    if (!blob || !allowed) record(allowed);
     if (!allowed) {
       return { action: 'deny' };
     }
@@ -324,16 +326,24 @@ export class TabManager {
     return {
       action: 'allow',
       outlivesOpener: true,
+      overrideBrowserWindowOptions: { webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session } },
       createWindow: (options) => {
         const guest = (options as { webContents?: WebContents }).webContents;
-        const view = new WebContentsView({
-          ...(guest !== undefined ? { webContents: guest } : {}),
-          webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session },
-        });
-        const tab = this.adopt(opener.profile, view, opener.id);
-        tab.viewerGrant = Date.now(); tab.viewerGrantUrl = details.url || 'about:blank';
-        this.activate(tab.id);
-        return view.webContents;
+        if (!guest) throw new Error('Electron popup must supply its native contents');
+        const adopt = (): void => {
+          const view = new WebContentsView({ webContents: guest,
+            webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session } });
+          const tab = this.adopt(opener.profile, view, opener.id);
+          tab.viewerGrant = Date.now(); tab.viewerGrantUrl = details.url || 'about:blank';
+          this.activate(tab.id);
+        };
+        if (blob) {
+          this.pendingBlobPopups.add(guest);
+          guardBlobPopup(guest, opener.contents, this.window, details.url, adopt, (accepted) => {
+            this.pendingBlobPopups.delete(guest); record(accepted);
+          });
+        } else adopt();
+        return guest;
       },
     };
   }

@@ -1,5 +1,69 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — BUG-087 verified; text copy/paste planned
+
+- Branch `main`; incoming code/docs `8554f68`, text editing plan committed during
+  this work as **`80f0498`**. This entry accompanies the ensuing BUG-087
+  implementation commit; fixing hash is recorded in the following docs commit.
+  All dirty files belong to this milestone; no unrelated owner edits or push.
+- **Fix:** new `src/main/blob-popup.ts` defers blob adoption/showing until the
+  first cancellable native navigation. Exact target/session, unchanged opener top
+  frame, live owned initiating frame and matching blob origin are required.
+  `TabManager` consumes one app gesture, caps pending candidates at eight and
+  applies hardened preferences before creation. Five-second deadline, failure/
+  owner/opener cleanup and deferred close bound temporary contents. No internal
+  production hook, referrer guess, page bridge or sandbox/TLS relaxation.
+- Chromium suppresses `guest.opener` for child-site blobs, so that supported
+  property alone did not solve attribution. The native navigation initiator works
+  even with noopener/noreferrer. Chromium's own WindowProxy suppression remains.
+  Discovery spike uses an internal event only in its isolated fixture; production
+  uses supported APIs. Source and evidence in
+  [BUG-087 verification](docs/VERIFY-BLOB-POPUPS-2026-10-18.md).
+- **PASS:** baseline typecheck and new-runtime RED reproduction; repaired original
+  top/child probe GREEN; five policy/lifecycle units; focused native blob **8/8**;
+  `npm run typecheck`, `npm run lint`, `npm run build`; complete approved `npm test`
+  **750/750** (245 unit + 505 native), exit0. PDF22/22, viewer26/26, media13/13,
+  Save As22/22, blob8/8, accessibility85/85, HTTPS14/14, startup7/7 zero cache errors,
+  sockets2/2 zero idle endpoints, launcher6/6. Logs `test-results/bug087-*`.
+  Both Python patch scripts replay unchanged. Initial spike/foreign-refusal wait
+  errors were corrected fixture issues, not new product defects.
+- Shared native/ASAR checks cover actual top/child/noopener documents, first-request
+  blocking and isolation, Chromium foreign-blob refusals and separate actual native
+  cancellation of a same-origin frame from another view before blob scripts,
+  opaque/gesture denial, repeated teardown, private disposal and advancing audio.
+  Tests use synthetic input plus frame-local gesture dispatch; no physical click
+  or original owner-site/direct child-PDF acceptance is inferred.
+- **New package PASS:** static production/fixture builds and
+  `npm run test:packaged -- --build-label=blob-popups-2026-10-18` **61/61**, exit0.
+  All **66 modules +12 assets** match; actual runtime Electron44.9.0 / Chromium
+  152.0.7977.167 / Node24.22.0 verified. Fuses/notices, advisory closure exclusion,
+  production startup/cookies, ASAR workers/PDF/blob checks, private five-backend
+  cleanup, download bytes/ZoneId and advancing audio pass. Raw JSON retained as
+  `bug087-packaged-results.json`; preceding result retained as `bug085-packaged-results.json`.
+  Static packaging overlapped source tests; all GUI suites ran sequentially.
+- **Current automated candidate:**
+  `release\blob-popups-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 `216DDF3B632950D8E8AD2CC8543D7BB4A3CC8CC90C372E74DA91334C90ADC2CC`.
+  Keep complete folder; `-fixture` test-only. Prior clean-links/maintenance/owner-
+  accepted toolbar packages retained. No suite left running at this milestone.
+- BUG-087 verified closed. **Nine unresolved**: BUG-021 upstream Blocked;
+  BUG-041/056/058/064/071 awaiting original owner gates; BUG-065/066 Investigating
+  (no new recurrence); BUG-083 upstream source-install advisory Blocked, packaged
+  mitigation verified in `a111fe2`. **Next free ID BUG-089.** No dependency changes
+  or new advisory/currentness audit, clean install or benchmark in this slice.
+- **Next planned feature:** [text editing](docs/PLAN-TEXT-EDITING.md). First reproduce
+  actual existing shortcuts/context menus, then implement focused selected-text
+  copy/cut/paste, native menus and correct owned field/frame targeting; keep explicit
+  clipboard actions separate from origin-granted website reads. Use stubbed automated
+  clipboard/edit seams, source/ASAR/accessibility/media checks and later explicit
+  owner Windows round trips. The plan is delivered; clipboard controls are not
+  implemented by this milestone. Original owner/RC gates still precede any release/
+  daily-driver recommendation.
+- Safety: disposable TEMP profiles/files and loopback only; no real owner clipboard,
+  profile, files, mail/printer/active browser, OS trust/proxy/defaults or global Git
+  config touched. No owner/manual acceptance, physical sleep/DRM/printer/input,
+  real clipboard/mail, fresh-runtime performance or Brave comparison claimed.
+
 ## 2026-10-18 — Text editing plan checkpoint; BUG-087 verification running
 
 - Owner requested tackling BUG-087 and planning real text copy/paste. Added

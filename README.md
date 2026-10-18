@@ -41,7 +41,19 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 18 — clean-link repair and current Windows candidate
+## October 18 — embedded-frame popup repair and current Windows candidate
+
+BUG-087 is verified closed: an embedded site can open a generated blob document
+in a protected tab when the actual initiating frame owns that blob. Foreign/opaque
+origins and missing gestures remain refused. Launch the
+[blob-popup candidate](release/blob-popups-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes the runtime and clean-link fixes below.
+Typecheck/lint/build PASS; source **750/750**, fresh Windows package **61/61**,
+all 66 app modules and 12 assets match. [Evidence/hash](docs/VERIFY-BLOB-POPUPS-2026-10-18.md).
+Original-owner-site and remaining Windows acceptance gates remain distinct from
+these automated fixtures. [Text copy/cut/paste is planned next](docs/PLAN-TEXT-EDITING.md).
+
+## Earlier October 18 — clean-link repair and Windows candidate
 
 **Copy clean link** now preserves YouTube search terms, redirect destinations,
 embed/playback controls and unknown functional parameters, removing only reviewed
@@ -168,9 +180,10 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/clean-links-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/blob-popups-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 (October 18: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
-library-only DOCX packaging and clean-link repair; source 737/737, package 53/53 PASS) after
+library-only DOCX packaging, clean-link and embedded-frame popup repairs;
+source 750/750, package 61/61 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -335,6 +348,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity, plus document-toolbar geometry at 640–1280 px and PDF tab names (BUG-081/082); Save As, print and Windows open are stubbed, after a build |
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
+| `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
@@ -431,7 +445,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\blob-popups-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -440,8 +454,8 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\clean-links-2026-10-18\VOID HORIZON-win32-x64`:
-source 737/737 and package 53/53 PASS; owner/manual acceptance is pending.
+The latest automated candidate is `release\blob-popups-2026-10-18\VOID HORIZON-win32-x64`:
+source 750/750 and package 61/61 PASS; owner/manual acceptance is pending.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
@@ -1392,6 +1406,14 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-18 BUG-087: typecheck/lint/build PASS; full source **750/750** (245 unit +
+505 native), fresh `blob-popups-2026-10-18` Windows package **61/61**, all 66 modules
+and 12 assets match. Shared source/ASAR blob controls pass 8/8, plus five policy/
+lifecycle units. Native cancellation, exact frame ownership, noopener, isolation,
+first-request blocking, private disposal, repeated teardown and audio are tested.
+No owner-site/physical/manual acceptance is inferred.
+[Commands, candidate hash and boundaries](docs/VERIFY-BLOB-POPUPS-2026-10-18.md).
 
 2026-10-18 BUG-085: typecheck/lint/build PASS; full source **737/737** (240 unit +
 497 native), fresh `clean-links-2026-10-18` Windows package **53/53**, all 65 modules

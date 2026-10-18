@@ -3,7 +3,20 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — clean links, October 18
+## Current automated candidate — embedded blobs, October 18
+
+`release\blob-popups-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
+BUG-087's native initiating-frame blob validation, plus the earlier maintenance
+and clean-link repairs. Typecheck/lint/build PASS, source **750/750**, fresh package
+**61/61**, all 66 modules and 12 assets match. SHA-256:
+`216DDF3B632950D8E8AD2CC8543D7BB4A3CC8CC90C372E74DA91334C90ADC2CC`.
+[Commands/evidence and manual boundaries](VERIFY-BLOB-POPUPS-2026-10-18.md).
+Keep whole folder; `-fixture` test-only. Older packages preserved. Owner/manual
+acceptance, signing/installer and original RC gates remain. BUG-083 retains its
+upstream source-install residual with verified packaged mitigation. Text editing
+is [planned](PLAN-TEXT-EDITING.md), not implemented by this candidate.
+
+## Earlier automated candidate — clean links, October 18
 
 `release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
 the maintenance milestone below plus BUG-085's conservative YouTube query cleaning.

@@ -17,7 +17,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
-| BUG-087 | Medium | Open | Frame-created blob popups are compared with the top page's origin |
 
 ## BUG-088 — Markdown parser lacks upstream reference-parsing availability fixes
 
@@ -33,15 +32,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-087 — A cross-origin child frame cannot open its own blob document
 
-- **Severity/status:** Medium; Open (compatibility; current refusal is fail-closed).
+- **Severity/status:** Medium; Verified/Closed (2026-10-18; compatibility; initial admission remains fail-closed).
 - **Discovered:** 2026-10-17 source review and native isolated policy probe.
 - **Environment/build:** Windows 11 Pro 10.0.26300 x64 / Electron 44.7.2, implementation `0aeb7db`.
 - **Reproduction:** After building, run `node node_modules/electron/cli.js tools/audit-2026-10-17-popups.mjs`. A top page at site.localhost embeds cdn.localhost; its button creates a blob at the child origin and calls window.open. The same button in the top frame is the positive control.
 - **Expected/actual:** A user-initiated popup may open a blob created by its actual initiating owned frame, consistent with the same-origin blob policy. Top-frame creation passes. Child-frame creation is denied as `scheme`, despite matching that child's web origin and recorded input activation.
 - **Evidence:** `test-results/audit-2026-10-17-popups.json` and `.log`: top allowed/user-activation; child denied/scheme, with distinct recorded top/initiating origins. The child uses a frame-local scripted button click with Electron userGesture=true after a real input event records activation; top-contents mouse events did not reliably route into the OOPIF. This is native policy evidence, not a physical/manual click or an original-site PDF reproduction. Earlier unsuccessful probe attempts were harness issues and are not additional product defects.
 - **Affected files/root cause:** `src/main/tabs.ts` `handleWindowOpen`: blob validation passes `opener.contents.mainFrame.origin` to `isSameOriginBlob`, rather than the origin of the child frame which initiated the popup. General popup source attribution needs review.
-- **Fix:** Not implemented in this audit. Use browser-validated initiating-frame ownership/origin if the runtime exposes sufficient evidence. Do not trust a page-supplied referrer, admit arbitrary blobs or weaken sandboxing; if safe attribution is unavailable, document the embedding/API limitation explicitly.
-- **Verification:** Reproduced against actual TabManager in Electron with a top-frame positive control; no browser code, owner profile or real site modified. A repair needs owned-child/foreign-blob/opaque/gesture-denial/private/media regressions and full source/package gates.
+- **Fix:** Hold syntactically valid web-origin blob candidates unshown/unadopted until their first cancellable native navigation. Require that event's real initiating frame to be live, owned by the original opener's frame tree, and match the exact blob origin/target/session. Adopt with hardened preferences before the load proceeds; otherwise cancel before scripts and defer destruction out of the native callback. Five-second deadline, eight pending candidates, single gesture consumption and owner/opener/failure cleanup bound admission. No referrer, focused-frame guess, downloaded code, page bridge or internal Electron hook.
+- **Verification:** Electron 44.9.0 baseline still refused the child; repaired original probe accepts both actual top/child cases. Five policy/lifecycle units PASS. Native new suite 8/8 PASS: top/child/noopener, isolation/first-request blocking, foreign/opaque/gesture denial, actual unowned-frame native cancellation before scripts, repeated teardown, private disposal and advancing audio. Chromium itself refuses cross-origin foreign blob URLs before the app handler, separately from the forced unowned-frame guard control. Typecheck/lint/build PASS; full source 750/750 (245 unit + 505 native), fresh Windows package 61/61, all 66 modules/12 assets match. Exact commands/hash and boundaries in `docs/VERIFY-BLOB-POPUPS-2026-10-18.md`; `test-results/bug087-*`. Original-owner-site/physical input not claimed.
 - **Fixing commit(s):** None.
 
 ## BUG-086 — Release documentation points to the previous PDF package as latest

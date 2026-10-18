@@ -6,7 +6,18 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Current automated candidate — clean links, October 18
+## Current automated candidate — embedded blobs, October 18
+
+Use **blob-popups-2026-10-18**, including BUG-087's owned-frame blob admission,
+previous runtime/dependency and clean-link repairs. Typecheck/lint/build PASS,
+source **750/750**, package **61/61**, all 66 modules and 12 assets match.
+[Commands/hash and exact evidence](VERIFY-BLOB-POPUPS-2026-10-18.md).
+BUG-087 is verified closed; original owner/RC acceptance remains **NOT RUN** for
+this candidate. Earlier named reports retain their scope. Nine unresolved bug
+entries remain (older eight plus BUG-083's upstream source-install residual).
+Text copy/cut/paste is [planned next](PLAN-TEXT-EDITING.md).
+
+## Earlier automated candidate — clean links, October 18
 
 Use **clean-links-2026-10-18**, including the reviewed runtime/dependency upgrade
 and BUG-085 repair. Typecheck/lint/build PASS; full source **737/737**, package
@@ -213,7 +224,7 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the current `clean-links-2026-10-18` production candidate
+**Still to do (owner):** launch the current `blob-popups-2026-10-18` production candidate
 normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
 first launch, note whether any prompt appears (none is expected; if a firewall prompt
 appears, Cancel is safe, and report which page was open). M5: one download with Ask
@@ -225,7 +236,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\blob-popups-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-091**
+**Next free ID: BUG-092**
 
 ## Open bug summary
 
@@ -17,6 +17,19 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
+
+## BUG-091 — Desktop launcher setup omits Electron runtime installation after npm ci
+
+- **Severity/status:** Low; Verified/Closed (2026-10-18; launcher installation/runtime recovery).
+- **Discovered:** 2026-10-18, owner reported losing the build after npm ci/audit fix cycling.
+- **Environment/build:** `main` / `f874da3`, Windows 11 x64, Electron package 44.9.0.
+- **Reproduction:** Run npm ci, then use an existing direct Desktop shortcut or run launcher:desktop without first installing Electron. At inspection the correct Desktop shortcut exists but `node_modules/electron/dist/electron.exe` does not. The launcher command builds sources and calls a script that refuses a missing runtime; it does not run setup:electron. The Electron CLI can install lazily, but the direct executable shortcut cannot.
+- **Expected/actual:** Launcher installation prepares its runtime. An existing direct shortcut targets a missing file; fresh launcher creation after npm ci requires an undocumented-for-this-command extra setup step. README calls setup optional for launch without distinguishing direct shortcuts.
+- **Evidence:** Owner terminal report; read-only shortcut target/arguments/icon check; missing runtime before recovery. `release/selection-2026-10-18` still exists, so no packaged build loss established. npm audit force cycling leaves only Mammoth range loosening in manifest/lockfile; that is separate from the missing runtime.
+- **Affected files/root cause:** package.json launcher:desktop and README setup instructions; lazy CLI install does not cover direct-executable shortcuts.
+- **Fix:** Prepend setup:electron to launcher:desktop. Restore reviewed exact Mammoth 1.13.0 pins through a narrow replay-safe patch, preserve the incoming diff locally, reinstall locked dependencies/runtime and rebuild; preserve the old shortcut before reinstalling/verifying the Desktop link. No profile reset or global changes.
+- **Verification:** Clean npm ci/runtime setup/build/typecheck/lint PASS; units 250/250, viewer 26/26 (including actual DOCX conversion), native launcher fixture 6/6. Updated launcher:desktop command successfully installs/verifies the actual Desktop link after preserving its old shortcut in ignored test-results. Target executable, exact project argument, working directory and icon read back correctly; target exists. Owner profile never launched. Audit returns the known three moderate nodes, zero high/critical; force-downgraded dependencies removed. Existing packaged selection build/hash unchanged. Exact evidence in HANDOFF; log prefix `test-results/launcher-recovery-*`. No new full source/package run claimed.
+- **Fixing commit(s):** Verified implementation; hash recorded in the ensuing docs commit.
 
 ## BUG-090 — New-tab Select all includes browser toolbar labels
 

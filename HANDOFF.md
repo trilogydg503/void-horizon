@@ -1,5 +1,56 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Desktop launcher reinstalled after npm audit force cycle (BUG-091)
+
+- Incoming `main` / `f874da3`; owner ran npm ci and audit fix --force twice.
+  Dirty manifest/lockfile each only changed Mammoth 1.13.0 to ^1.13.0; no unrelated
+  edits. Owner asks to restore build/Desktop launcher and provide clear instructions.
+  Preserved incoming diff in ignored `launcher-recovery-owner-diff.patch`. Narrow
+  Python patch restores exact reviewed pins; lockfile now matches incoming HEAD.
+- Actual Desktop shortcut was present with correct target/arguments/icon, but
+  `node_modules/electron/dist/electron.exe` was absent. Packaged selection build
+  still exists. Electron CLI lazily installs a missing binary; direct shortcuts
+  cannot. Logged **BUG-091 Low**, now **Verified/Closed**: launcher:desktop now runs
+  setup:electron before build/shortcut creation. README distinguishes fresh
+  installation from repairing a correct existing link. Both recovery patches
+  applied and replayed unchanged. No runtime/dependency upgrade or audit suppression.
+- Ran `npm ci`, `npm run setup:electron`, `npm run build`, typecheck and lint:
+  **PASS**. `npm run test:unit` **250/250 PASS**, `npm run test:viewer` **26/26 PASS**
+  (real DOCX/Markdown/PDF), `npm run test:launcher` **6/6 PASS** with an isolated
+  profile and normal fixture window close. Final lint PASS. Source/native suites
+  serialized; no rebuild while tests read output. Full source/package gates were
+  not rerun; prior 765/765 and 71/71 keep their pre-recovery candidate scope.
+- Actual Desktop link **reinstalled and verified** using updated
+  `npm run launcher:desktop`. Existing .lnk moved to a uniquely named backup under
+  ignored test-results first; report `launcher-recovery-desktop.json` records it.
+  Readback confirms Desktop/VOID HORIZON.lnk targets the restored Electron executable,
+  argument is exactly the quoted project, working directory is C:\Void Horizon,
+  icon is the supplied .ico and executable exists. Owner profile not launched.
+  One-time repair script/logs live only under test-results; no Desktop backup deletion.
+- Fresh `npm audit --json`: **3 moderate, 0 high, 0 critical**. These are the known
+  Mammoth/argparse/sprintf-js dependency nodes for BUG-083's upstream residual;
+  source install is not advisory-free. Force changed to obsolete Mammoth and back;
+  do not repeat it. Upstream sprintf-js advisory still has no patched release.
+  Existing package excludes the unused CLI closure, as previously verified.
+  `npm fund` is optional sponsorship information, not an installation/payment step.
+- Current packaged selection executable remains intact; freshly read SHA-256
+  **95340FA06B6D96D9E29A08213C03E488E8AC40E0B59B8BCDDDB2D5FE3EF162AB**.
+  No package rebuilt. Product app source is unchanged; only launcher npm command,
+  two patch tools and recovery docs change in this milestone. Local Git identity
+  reverified; nothing pushed. Implementation hash is recorded in the ensuing docs
+  commit rather than self-referencing this commit. Generated evidence stays ignored.
+- No browser profile, clipboard, downloads, owner documents, active media, OS
+  trust/proxy/defaults or global Git config touched. Nine older unresolved entries
+  unchanged; next **BUG-092**. Owner may double-click VOID HORIZON on Desktop.
+  At a convenient playback stop, close an older running build first so single-
+  instance forwarding does not reuse it. Next acceptance remains original reopen/
+  cache/prompt, Save As/Save again and remaining RC/manual gates.
+- Fresh install when Desktop link is missing: `cd "C:\Void Horizon"`, `npm ci`,
+  `npm run launcher:desktop`. Repair an existing correct shortcut after npm ci:
+  `npm run setup:electron`, `npm run build`, then double-click it. Do not delete
+  profiles or run audit fix --force. Logs/JSON under `launcher-recovery-*` record
+  exact results. Actual owner normal-profile launch/visual acceptance is untested.
+
 ## 2026-10-18 — Final BUG-090 fixing record
 
 - Current implementation HEAD **`b03a7a2`** on `main`; source **765/765**, fresh

@@ -335,8 +335,39 @@ No administrator rights, WSL, paid API keys, or accounts are needed.
 ```powershell
 cd "C:\Void Horizon"
 npm ci
-npm run setup:electron   # optional for launch; unit tests install it once before parallel workers
+npm run setup:electron   # required for direct Desktop shortcuts after npm ci
 ```
+
+To install a **missing Desktop shortcut**, run this from PowerShell in
+`C:\Void Horizon` after `npm ci`:
+
+```powershell
+npm run launcher:desktop
+```
+
+This installs the pinned Electron runtime, builds the app and creates
+`VOID HORIZON.lnk` on your Windows Desktop with the project icon. Double-click
+**VOID HORIZON** to browse; no terminal is needed afterward. Keep the project
+folder and `node_modules` in place. A correct existing shortcut can be kept: after
+running `npm ci`, run `npm run setup:electron` and `npm run build` to repair its
+target. The creation command refuses to overwrite an existing shortcut.
+
+`npm ci` reinstalls the locked dependencies; it can remove the previously
+downloaded Electron binary. Electron's command-line launcher can download it on
+demand, but a Desktop shortcut directly targeting the executable cannot. The
+packaged app under `release\selection-2026-10-18` is independent of `node_modules`.
+
+**Dependency recovery:** do not use `npm audit fix --force` for the known BUG-083
+warning. It cycles Mammoth between a reviewed modern version and an incompatible
+old release with additional advisories. Keep the exact reviewed manifest/lockfile
+pins. `npm audit` still reports three moderate dependency nodes for one upstream
+sprintf-js advisory; Windows packages exclude the unused Mammoth CLI dependency
+chain. This is not a zero-advisory source install. `npm fund` only lists optional
+sponsor links; no payment is needed. See [maintenance evidence](docs/MAINTENANCE-2026-10-17.md).
+The [npm audit documentation](https://docs.npmjs.com/cli/v11/commands/npm-audit/)
+explains that `--force` permits breaking dependency changes; the
+[sprintf-js advisory](https://github.com/advisories/GHSA-hp3w-g68c-fv3c) currently
+lists no patched release.
 
 | Command | What it does |
 | --- | --- |
@@ -385,7 +416,7 @@ npm run setup:electron   # optional for launch; unit tests install it once befor
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
 | `npm run bench:startup` | After a build: production launches with isolated profiles; spawn → first request / page loaded and process-tree memory. Optional `-- --samples=N` |
 | `npm start` | Build and open the browser shell. Pass a URL: `npm start -- https://example.com` |
-| `npm run launcher:desktop` | Build and create `VOID HORIZON.lnk` on the Windows Desktop |
+| `npm run launcher:desktop` | Install pinned Electron, build and create a missing `VOID HORIZON.lnk` on the Windows Desktop |
 | `npm run package:windows` | Build an unsigned Windows x64 folder with ASAR, the icon, bundled lists and dependency notices; refuses existing output |
 | `npm run licenses:refresh` | Maintainer-only network check: record exact published upstream source revisions for shipped MPL dependencies; review/commit after dependency changes |
 | `npm run package:fixture` | After a build, package a separate native test companion; never distribute it |
@@ -467,6 +498,8 @@ This verifies launch and cleanup, not the owner's visible icon/taskbar appearanc
 Use `npm start`, or double-click **VOID HORIZON** on your Desktop after creating the
 launcher. The shortcut runs the compiled local build directly, uses the supplied `.ico`,
 and handles `C:\Void Horizon` with spaces. Run `npm run build` after source changes.
+After `npm ci`, run `npm run setup:electron` before using an existing shortcut.
+For first installation, `npm run launcher:desktop` performs runtime setup and build.
 It depends on this repository and `node_modules`; it is not a packaged app. The script
 refuses to overwrite an existing shortcut. To move the repository, explicitly remove
 the old shortcut and recreate it from the new location. No terminal appears on launch.

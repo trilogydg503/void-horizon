@@ -1,5 +1,19 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — Final BUG-087 fixing record
+
+- `main` implementation HEAD **`be23e94`**: BUG-087 verified closed, source
+  **750/750**, blob-popup Windows candidate **61/61**, typecheck/lint/build PASS.
+  Text editing plan committed separately as **`80f0498`**. Nothing pushed.
+- Tree was clean after the implementation commit. Only this handoff, BUG-087's
+  fixing-hash/evidence-path record and its verification ledger change in the
+  ensuing docs commit; no unrelated owner edits. Candidate path/hash, exact
+  commands and safety/manual boundaries remain in the milestone below.
+- Nine unresolved bugs, next ID **BUG-089**. Text copy/cut/paste is planned next,
+  with current-behavior reproduction and stubbed clipboard tests first. Original
+  owner/RC gates remain open. No suite running or new owner/manual acceptance.
+  The next agent rechecks Git; this entry is included in the ensuing docs commit.
+
 ## 2026-10-18 — BUG-087 verified; text copy/paste planned
 
 - Branch `main`; incoming code/docs `8554f68`, text editing plan committed during

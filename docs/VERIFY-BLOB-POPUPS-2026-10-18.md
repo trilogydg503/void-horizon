@@ -4,6 +4,9 @@ Incoming `main` / `8554f68`, Windows 11 Pro 10.0.26300 x64, Electron 44.9.0 /
 Chromium 152.0.7977.167 / embedded Node 24.22.0. Core dependency pins, profiles,
 Shield hooks, TLS and remote isolation preferences remain intact.
 
+Implementation committed as **`be23e94`**; the fixing-hash record and final handoff
+accompany the ensuing documentation commit. The text editing plan is `80f0498`.
+
 ## Root cause and reviewed route
 
 The October 17 probe reproduces on 44.9.0: a top frame opens its blob, but a

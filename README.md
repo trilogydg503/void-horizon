@@ -41,7 +41,19 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 18 — verified runtime/dependency maintenance candidate
+## October 18 — clean-link repair and current Windows candidate
+
+**Copy clean link** now preserves YouTube search terms, redirect destinations,
+embed/playback controls and unknown functional parameters, removing only reviewed
+tracking keys. BUG-085 is verified closed. Launch the
+[clean-links candidate](release/clean-links-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes the runtime/dependency maintenance below.
+Typecheck/lint/build PASS; full source **737/737**, fresh Windows package **53/53**.
+[Exact evidence and executable hash](docs/VERIFY-CLEAN-LINKS-2026-10-18.md).
+No owner/manual acceptance is inferred. BUG-087 embedded-frame blob popups and the
+original Windows release gates remain open; previous packages are preserved.
+
+## Earlier October 18 — verified runtime/dependency maintenance candidate
 
 Source now pins **Electron 44.9.0** and **markdown-it 15.0.3**. Windows packaging
 excludes Mammoth's unused CLI and its vulnerable argparse/sprintf-js dependency
@@ -156,9 +168,9 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/maintenance-2026-10-17/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(October 18 maintenance: prior PDF/Save/toolbar fixes plus Electron 44.9.0,
-Markdown 15.0.3 and library-only DOCX packaging; source 734/734, package 52/52 PASS) after
+Launch the latest [VOID HORIZON executable](release/clean-links-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(October 18: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
+library-only DOCX packaging and clean-link repair; source 737/737, package 53/53 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -413,7 +425,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -422,8 +434,8 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\maintenance-2026-10-17\VOID HORIZON-win32-x64`:
-source 734/734 and package 52/52 PASS; owner/manual acceptance is pending.
+The latest automated candidate is `release\clean-links-2026-10-18\VOID HORIZON-win32-x64`:
+source 737/737 and package 53/53 PASS; owner/manual acceptance is pending.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
@@ -1074,8 +1086,9 @@ Amazon product or a YouTube video:
   to share.
 - **Copy clean link** — shown only when it would change something, with the exact result
   displayed first. Amazon product pages become `https://www.amazon.…/dp/<ASIN>`; YouTube
-  links keep only the video, time and playlist (`si`, `pp`, `feature` removed); elsewhere
-  `utm_*` and a reviewed list of click IDs (`fbclid`, `gclid`, `msclkid`, …) are removed.
+  links remove `si`, `pp`, `feature` while keeping search terms, redirect destinations,
+  playback/embed controls, playlists and unknown functional parameters. All sites
+  also remove `utm_*` and a reviewed list of click IDs (`fbclid`, `gclid`, `msclkid`, …).
   It is not a privacy guarantee; the page itself is unchanged.
 - **Copy title and link** — the page title as plain text, then the link.
 - **Email link** — opens your default email app with the link; nothing is sent by VOID
@@ -1373,6 +1386,14 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   and `Electron` entries. VOID HORIZON never changes firewall settings itself.
 
 ## Current verification
+
+2026-10-18 BUG-085: typecheck/lint/build PASS; full source **737/737** (240 unit +
+497 native), fresh `clean-links-2026-10-18` Windows package **53/53**, all 65 modules
+and 12 assets match. Two new unit regressions have red-to-green evidence; native
+Share 7/7 preserves search/redirect/embed/unknown queries through stubbed clipboard
+and the real UI/IPC while audio advances. ASAR controls verify the shipped cleaner.
+No external YouTube navigation or manual clipboard/mail acceptance is claimed.
+[Commands, candidate hash and remaining limits](docs/VERIFY-CLEAN-LINKS-2026-10-18.md).
 
 2026-10-18 maintenance: clean `npm ci`/Electron setup, typecheck/lint/build PASS;
 full source **734/734** (238 unit + 496 native), fresh `maintenance-2026-10-17`

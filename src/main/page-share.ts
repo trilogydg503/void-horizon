@@ -14,8 +14,8 @@ const TRACKING_PARAMETERS = new Set([
   'fbclid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'twclid', 'ttclid', 'li_fat_id',
   'mc_cid', 'mc_eid', 'igshid', 'igsh', '_hsenc', '_hsmkt', 'mkt_tok',
 ]);
-/** YouTube watch links keep only these; `si`, `pp`, `feature` etc. are share/ranking identifiers. */
-const YOUTUBE_KEEP = new Set(['v', 't', 'list', 'index']);
+/** Reviewed YouTube share/ranking keys; all unknown functional parameters are preserved. */
+const YOUTUBE_TRACKING = new Set(['si', 'pp', 'feature']);
 
 /** Titles are page-controlled: plain text, no control/format characters, bounded. */
 export function shareTitle(raw: string): string {
@@ -34,7 +34,7 @@ const isAmazon = (host: string): boolean => /(?:^|\.)amazon\.(?:com|ca|co\.uk|de
 
 /**
  * The same page without tracking parts, or undefined when nothing would change. Amazon product
- * pages become their canonical `/dp/<ASIN>` link; YouTube links keep the video, time and playlist.
+ * pages become their canonical `/dp/<ASIN>` link; YouTube removes only reviewed tracking keys.
  */
 export function cleanShareUrl(raw: string): string | undefined {
   const href = shareableUrl(raw);
@@ -43,11 +43,13 @@ export function cleanShareUrl(raw: string): string | undefined {
   const host = url.hostname.toLowerCase();
   const product = isAmazon(host) ? /\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?]|$)/.exec(url.pathname) : null;
   if (product) url.href = `${url.origin}/dp/${product[1]}`;
-  else if (isYouTube(host) || host === 'youtu.be') {
-    const keep = host === 'youtu.be' ? new Set(['t']) : YOUTUBE_KEEP;
-    for (const key of [...url.searchParams.keys()]) if (!keep.has(key)) url.searchParams.delete(key);
-  } else {
-    for (const key of [...url.searchParams.keys()]) if (/^utm_/i.test(key) || TRACKING_PARAMETERS.has(key.toLowerCase())) url.searchParams.delete(key);
+  else {
+    const youtube = isYouTube(host) || host === 'youtu.be';
+    for (const key of [...url.searchParams.keys()]) {
+      const lower = key.toLowerCase();
+      if (/^utm_/i.test(key) || TRACKING_PARAMETERS.has(lower) || (youtube && YOUTUBE_TRACKING.has(lower)))
+        url.searchParams.delete(key);
+    }
   }
   if (url.search === '?') url.search = '';
   return url.href === href ? undefined : url.href;

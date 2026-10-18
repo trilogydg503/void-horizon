@@ -4,6 +4,9 @@ Started October 17; finalized October 18. First implementation slice after the W
 previous browser implementation `0aeb7db`. Dependency versions and packaging change;
 navigation, permissions, profiles and Shield policy are not relaxed.
 
+Implemented and committed locally as `a111fe2`. Its fixing-hash record accompanies
+the following clean-link milestone; this ledger retains the maintenance build scope.
+
 ## Reviewed changes
 
 - **Electron 44.7.2 → 44.9.0**, exact manifest/lockfile pins. Registry version and

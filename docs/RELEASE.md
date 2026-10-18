@@ -3,7 +3,19 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — maintenance finalized October 18
+## Current automated candidate — clean links, October 18
+
+`release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` includes
+the maintenance milestone below plus BUG-085's conservative YouTube query cleaning.
+Typecheck/lint/build PASS; full source **737/737**, fresh package **53/53**,
+all 65 modules and 12 assets match. SHA-256:
+`A5A511A281D7AD255E6388683FEF90FC556F10906392F280F2632E9848AA6995`.
+[Exact verification and limits](VERIFY-CLEAN-LINKS-2026-10-18.md).
+Whole folder required; `-fixture` test-only. Previous packages retained. No new
+owner/manual acceptance, benchmarks, signing or installer is claimed. BUG-087 and
+the original RC gates remain; BUG-083 retains its source-install upstream residual.
+
+## Earlier automated candidate — maintenance finalized October 18
 
 `release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe`:
 Electron 44.9.0 / Chromium 152.0.7977.167 / Node 24.22.0, markdown-it 15.0.3,

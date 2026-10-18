@@ -17,7 +17,6 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
-| BUG-085 | Medium | Open | Clean YouTube links lose functional search/redirect parameters |
 | BUG-087 | Medium | Open | Frame-created blob popups are compared with the top page's origin |
 
 ## BUG-088 — Markdown parser lacks upstream reference-parsing availability fixes
@@ -30,7 +29,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `package.json`, `package-lock.json`, Markdown conversion; missing upstream patch release.
 - **Fix:** Pinned 15.0.3 and added a converter regression for 999/1000 Latin/astral Unicode labels with multiline titles. Raw HTML stays off; no timeout relaxation.
 - **Verification:** Clean install/build/typecheck/lint PASS; focused converter/closure 8/8, full source 734/734 (238 unit + 496 native), fresh maintenance package 52/52 including ASAR Markdown conversion. Finalized 2026-10-18; see `docs/MAINTENANCE-2026-10-17.md`.
-- **Fixing commit(s):** None yet.
+- **Fixing commit(s):** `a111fe2`.
 
 ## BUG-087 — A cross-origin child frame cannot open its own blob document
 
@@ -60,15 +59,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-085 — Copy clean link changes the destination of YouTube search/redirect pages
 
-- **Severity/status:** Medium; Open.
+- **Severity/status:** Medium; Verified/Closed (2026-10-18).
 - **Discovered:** 2026-10-17 source audit and deterministic probe.
 - **Environment/build:** Windows x64, `main` / `cfc3d6e`, implementation `0aeb7db`; compiled `page-share.js`.
 - **Reproduction:** After a build, run `node tools/audit-2026-10-17.mjs`; or open a YouTube results URL with `search_query`, then Share → Copy clean link. A `/redirect?q=...` URL has the same problem.
 - **Expected/actual:** Removing tracking preserves the resource/query/destination. `https://www.youtube.com/results?search_query=ambient+music&si=tracking` becomes `https://www.youtube.com/results`; `/redirect?q=https%3A%2F%2Fexample.com%2F&si=tracking` becomes `/redirect`.
 - **Evidence:** `test-results/audit-2026-10-17-probes.json`: two mismatches; watch video/time and generic-site functional-query controls pass. No clipboard/account needed for reproduction.
 - **Affected files/root cause:** `src/main/page-share.ts` `cleanShareUrl`; the `v,t,list,index` watch-page allowlist is applied to every youtube.com route. Existing tests only exercise video URLs.
-- **Fix:** Not implemented in this audit. Apply route-specific normalization conservatively; preserve unknown functional parameters and remove only reviewed tracking keys on other routes. **Copy link** is the workaround.
-- **Verification:** Failure reproduced from the actual compiled helper. Fix needs search/redirect/embed/unknown-route controls and native Share regression, then source/package gates.
+- **Fix:** Replace the global YouTube query allowlist with reviewed removals (`si`, `pp`, `feature`, plus generic `utm_*`/click IDs). Preserve all other parameters on YouTube/youtu.be, including repeated unknown keys, destinations, search terms, embed controls and fragments. Host lookalikes receive only generic cleaning. Amazon product normalization is unchanged.
+- **Verification:** Two new unit regressions fail before the fix, then all six sharing units pass. Native Share 7/7 PASS with clipboard/mail stubbed; saved-but-unloaded YouTube URLs cover search/redirect/embed/unknown routes without contacting YouTube, and actual background audio advances. Original deterministic probe now has all four expected results. Final typecheck/lint/build PASS; full source 737/737 (240 unit + 497 native), fresh clean-links package 53/53 including shipped ASAR controls. Exact commands/hash and manual boundaries: `docs/VERIFY-CLEAN-LINKS-2026-10-18.md`; log prefix `test-results/bug085-*`.
 - **Fixing commit(s):** None.
 
 ## BUG-084 — Browser runtime is behind the current stable Chromium patch level
@@ -82,7 +81,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `package.json`, `package-lock.json`, packaged runtime; normal upstream maintenance since the October 15 runtime milestone.
 - **Fix:** Maintenance now pins Electron 44.9.0 exactly, retaining older candidates. Reviewed upstream release notes and the unchanged internal beforeunload emitter; no sandbox/TLS/protocol relaxation.
 - **Verification:** Clean `npm ci`, setup, build/typecheck/lint PASS. Full upgraded source 734/734 and fresh maintenance package 52/52 PASS; actual executed Electron 44.9.0 / Chromium 152.0.7977.167 / Node 24.22.0 checked. Native PDF/lifecycle/media/privacy gates pass. Finalized 2026-10-18; exact logs/hash in `docs/MAINTENANCE-2026-10-17.md`.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `a111fe2`.
 
 ## BUG-083 — DOCX dependency tree includes the sprintf-js denial-of-service advisory
 
@@ -95,7 +94,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** Manifest/lockfile dependency closure and packaged production modules. Mammoth's CLI uses argparse; the viewer imports `lib/index.js` / `convertToHtml` in its bounded worker. Loading that actual library entry does not load argparse or sprintf-js; arbitrary web-content reachability is not established.
 - **Fix:** Maintenance excludes Mammoth 1.13.0's reviewed unused CLI/argparse edge from the Windows runtime closure, copies nested dependencies separately and removes only the staged CLI/metadata. Library code and installed upstream modules are unchanged. No incompatible downgrade. Source `npm audit` still reports three moderate nodes for the one unpatched upstream advisory; it is not claimed repaired upstream.
 - **Verification:** Three closure/copy/metadata controls PASS, full source 734/734. New guard rejects the older archive; fresh maintenance package 52/52 proves no sprintf-js, no argparse 1.x, no Mammoth CLI and successful actual DOCX conversion. Source `npm audit --json` still exits 1 with three moderate nodes, zero high/critical. Upstream patched release remains unavailable at review; do not confuse packaged exclusion with upstream repair. Finalized 2026-10-18; see `docs/MAINTENANCE-2026-10-17.md`.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** `a111fe2` (packaged mitigation; upstream residual remains).
 
 ## BUG-082 — Viewer PDF tab is titled with the internal cache token
 

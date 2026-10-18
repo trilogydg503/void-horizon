@@ -122,8 +122,9 @@ Owner scope: share the current page's link (Amazon products, YouTube videos). El
 
 - `page-share.ts` (pure): `shareableUrl` (http(s), no credentials, ≤8192), `shareTitle`
   (control/format characters removed, 200 chars), `cleanShareUrl` (Amazon `/dp|/gp/product/
-  <ASIN>` → `/dp/<ASIN>` on an explicit list of Amazon domains; YouTube keeps `v,t,list,index`,
-  youtu.be keeps `t`; elsewhere `utm_*` + a reviewed click-ID list), `mailtoLink`
+  <ASIN>` → `/dp/<ASIN>` on an explicit list of Amazon domains; YouTube/youtu.be remove
+  only reviewed `si,pp,feature` keys, preserving search/destination/embed/unknown parameters;
+  all sites remove `utm_*` + a reviewed click-ID list), `mailtoLink`
   (`mailto:?subject=…&body=…`, both `encodeURIComponent`), `qrPath` (qrcode-generator 2.0.4,
   level M, byte mode, SVG path with a 4-module quiet zone; undefined when too long).
 - `BrowserShell`: panel kind `share`; `ShareState` computed only while open (QR cached per
@@ -137,8 +138,13 @@ Owner scope: share the current page's link (Amazon products, YouTube videos). El
 - UI: Share button beside the star (the status row is at its minimum-width budget); QR drawn
   with `createElementNS` rect/path, all text via `textContent`.
 
-Evidence: unit `page-share.test.ts`; `npm run test:share` 6/6 with the clipboard and mail
+Evidence: unit `page-share.test.ts` 6/6; `npm run test:share` 7/7 after BUG-085 with the clipboard and mail
 handler replaced before any window exists (the suite aborts if the stub is not installed).
+The added native cases share saved-but-unloaded YouTube search/redirect/embed/unknown
+URLs through the actual UI/IPC; they do not contact YouTube. The shipped ASAR has
+matching pure helper controls. Original pre-fix audit red and post-fix evidence stay distinct.
+Final source 737/737 and clean-links package 53/53 PASS; commands/hash and boundaries:
+[BUG-085 verification](VERIFY-CLEAN-LINKS-2026-10-18.md).
 Manual NOT RUN: real clipboard paste, real mail client, scanning the QR with a phone.
 
 ## Document viewer parts 3–4: Markdown and DOCX (Claude Code, 2026-10-15)

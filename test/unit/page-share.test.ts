@@ -23,6 +23,30 @@ test('clean links: Amazon product pages, YouTube links and click trackers; nothi
   assert.equal(cleanShareUrl('about:blank'), undefined);
 });
 
+test('YouTube cleaning preserves search, redirect and embed semantics', () => {
+  const cases = [
+    ['https://www.youtube.com/results?search_query=ambient+music&si=tracking', 'https://www.youtube.com/results?search_query=ambient+music'],
+    ['https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F%3Fx%3D1%26si%3Dkeep&si=tracking', 'https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F%3Fx%3D1%26si%3Dkeep'],
+    ['https://www.youtube.com/embed/abc?start=30&end=90&autoplay=1&controls=0&si=x#part', 'https://www.youtube.com/embed/abc?start=30&end=90&autoplay=1&controls=0#part'],
+    ['https://music.youtube.com/new-route?unknown=one&unknown=two&empty=&feature=share', 'https://music.youtube.com/new-route?unknown=one&unknown=two&empty='],
+    ['https://youtu.be/abc?t=42&list=PL1&index=2&unknown=keep&si=x', 'https://youtu.be/abc?t=42&list=PL1&index=2&unknown=keep'],
+  ];
+  for (const [raw, expected] of cases) assert.equal(cleanShareUrl(raw!), expected, raw);
+});
+
+test('YouTube cleaning removes reviewed keys without guessing unknown query semantics', () => {
+  assert.equal(cleanShareUrl('https://m.youtube.com/watch?v=abc&start=2&end=8&pp=x&SI=y&utm_source=z&gclid=w#t=2'), 'https://m.youtube.com/watch?v=abc&start=2&end=8#t=2');
+  for (const raw of [
+    'https://www.youtube.com/results?search_query=ambient+music',
+    'https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F',
+    'https://www.youtube.com/embed/abc?start=30&autoplay=0',
+    'https://www.youtube.com/watch?v=abc&future=keep',
+    'https://youtu.be/abc?t=30&list=PL1',
+    'https://www.youtube.com.attacker.test/results?search_query=x&si=keep&pp=keep&feature=keep',
+    'https://notyoutube.com/watch?v=abc&si=keep',
+  ]) assert.equal(cleanShareUrl(raw), undefined, raw);
+});
+
 test('email links are mailto: only, with an encoded subject and body', () => {
   const link = mailtoLink('<b>A&B</b>\r\nBcc: x@evil.test', 'https://example.com/a?b=1&c=2');
   assert.match(link, /^mailto:\?subject=[^&\r\n]*&body=[^&\r\n]*$/);

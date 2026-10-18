@@ -9,6 +9,7 @@ import { BookmarkImporter } from '../../src/main/bookmark-import';
 import { BookmarkStore } from '../../src/main/bookmarks';
 import { HistoryStore } from '../../src/main/history';
 import { BrowserShell } from '../../src/main/browser-shell';
+import { cleanShareUrl } from '../../src/main/page-share';
 import { downloadFolderChecks } from '../download-folder/checks';
 import { holdFixtureFile } from '../fixtures/file-lock';
 import { applyThirdPartyCookiePolicy } from '../../src/main/cookie-policy';
@@ -56,6 +57,14 @@ async function run(): Promise<void> {
   assert.equal(app.isPackaged, true);
   assert.ok(ROOT.includes('app.asar'));
   pass('ASAR runtime uses the app-data default; only disposable fixture paths are opened');
+  for (const [raw, expected] of [
+    ['https://www.youtube.com/results?search_query=ambient+music&si=x', 'https://www.youtube.com/results?search_query=ambient+music'],
+    ['https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F&si=x', 'https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F'],
+    ['https://www.youtube.com/embed/abc?start=30&autoplay=0&si=x#part', 'https://www.youtube.com/embed/abc?start=30&autoplay=0#part'],
+    ['https://music.youtube.com/future?custom=one&custom=two&feature=share', 'https://music.youtube.com/future?custom=one&custom=two'],
+  ]) assert.equal(cleanShareUrl(raw!), expected);
+  assert.equal(cleanShareUrl('https://www.youtube.com/results?search_query=ambient+music'), undefined);
+  pass('ASAR clean links preserve YouTube search, redirect, embed and unknown functional queries');
   const initialized = await initializeShield(ROOT, () => false);
   assert.ok(initialized);
   assert.equal(initialized.status.state, 'active');

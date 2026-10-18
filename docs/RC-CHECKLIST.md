@@ -6,7 +6,17 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Current automated candidate — maintenance finalized October 18
+## Current automated candidate — clean links, October 18
+
+Use **clean-links-2026-10-18**, including the reviewed runtime/dependency upgrade
+and BUG-085 repair. Typecheck/lint/build PASS; full source **737/737**, package
+**53/53**, all 65 modules and 12 assets match. BUG-085 is verified closed.
+[Commands, candidate hash and evidence](VERIFY-CLEAN-LINKS-2026-10-18.md).
+Owner/manual acceptance remains **NOT RUN** for this candidate; previous named
+reports retain their original scope. BUG-087, BUG-083's source-install residual
+and the original RC owner gates remain unresolved.
+
+## Earlier automated candidate — maintenance finalized October 18
 
 Use **maintenance-2026-10-17**: Electron 44.9.0, markdown-it 15.0.3 and reviewed
 library-only Mammoth packaging. Clean install/typecheck/lint/build PASS, source
@@ -203,7 +213,7 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the current `maintenance-2026-10-17` production candidate
+**Still to do (owner):** launch the current `clean-links-2026-10-18` production candidate
 normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
 first launch, note whether any prompt appears (none is expected; if a firewall prompt
 appears, Cancel is safe, and report which page was open). M5: one download with Ask
@@ -215,7 +225,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\maintenance-2026-10-17\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

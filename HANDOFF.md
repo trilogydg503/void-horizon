@@ -1,5 +1,61 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-18 — BUG-085 clean-link milestone
+
+- Branch `main`, incoming HEAD **`a111fe2`** (verified runtime/dependency milestone).
+  This entry accompanies the ensuing BUG-085 implementation commit; its fixing
+  hash will be recorded in the next documentation commit. All edits are intended
+  for this milestone or the prior fixing-hash record. No unrelated owner changes,
+  no push, no profile/schema/security-policy changes. Recheck Git at next startup.
+- **Delivered:** YouTube/youtu.be cleaning removes reviewed `si,pp,feature` and
+  generic tracking keys, preserving all unknown functional parameters, repeated
+  keys, empty values, fragments, search/destination/embed/time/playlist semantics.
+  Actual committed/saved source URL remains main-owned, clean preview explicit;
+  Amazon behavior unchanged. BUG-085 verified closed. See
+  [verification](docs/VERIFY-CLEAN-LINKS-2026-10-18.md).
+- **PASS:** `npm run typecheck`, `npm run lint`, final `npm run build`;
+  two new unit regressions RED then six sharing units GREEN; native Share **7/7**;
+  original audit sharing probe all4 expected outcomes (`bug085-probes.json`, older
+  audit red retained). Approved full `npm test` **737/737**, exit0: **240 unit +
+  497 native**. Log `test-results/bug085-full.log`. PDF22/22, viewer26/26, media13/13,
+  Save As22/22, accessibility85/85, HTTPS14/14, startup7/7 zero cache errors,
+  idle sockets2/2 zero endpoints, launcher6/6. No new product defect surfaced.
+- Native new Share cases use saved-but-unloaded URLs, the actual UI/IPC and
+  clipboard/mail stubs installed before windows. No YouTube request, real clipboard
+  or mail handler is used. Loaded loopback/private/document and hostile-payload
+  controls remain. Started background audio advances and stays audible throughout.
+- **New package PASS:** production and fixture builds with label
+  `clean-links-2026-10-18`; `npm run test:packaged -- --build-label=clean-links-2026-10-18`
+  **53/53**, exit0, actual ASAR link cleaner regression, all65 modules+12 assets
+  match, fuses/notices, production restart/cookies, ASAR conversion, private five-
+  backend cleanup, downloads/ZoneId and audio. Runtime matches Electron44.9.0 /
+  Chromium152.0.7977.167 / Node24.22.0. Logs use `bug085-*`. Final build includes
+  the ASAR-only regression added while source tests ran; application code unchanged
+  after the source run began. All3 BUG-085 Python patches replay unchanged.
+- **Current automated candidate:**
+  `release\clean-links-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe`.
+  SHA-256 `A5A511A281D7AD255E6388683FEF90FC556F10906392F280F2632E9848AA6995`.
+  Keep whole folder; `-fixture` test-only. Older maintenance/owner-accepted toolbar
+  packages preserved. No new owner/manual acceptance or runtime benchmark inferred.
+- **Remaining:** BUG-087 Open; BUG-083 upstream source-install advisory Blocked,
+  packaged mitigation verified in `a111fe2`; older eight unresolved unchanged
+  (BUG-021 Blocked; BUG-041/056/058/064/071 awaiting original owner gates;
+  BUG-065/066 Investigating, no recurrence here). Ten unresolved overall;
+  **next free ID BUG-089**. No native suite remains running.
+- **Next concrete slice:** BUG-087 safe initiating-frame attribution. Current
+  Electron44.9.0 `HandlerDetails` (`electron.d.ts:22551`) has URL, frame name,
+  features, disposition, referrer and post body, with no initiating frame ID.
+  Investigate supported browser-validated ownership/origin evidence; never use
+  page-provided referrer or accept a blob just because some child shares its origin.
+  Reproduce on the new runtime with the audit popup probe, then require owned-child,
+  foreign-blob/opaque/gesture/private/media regressions before relaxing any refusal.
+  If sufficient attribution is unavailable, document that runtime limitation.
+  Follow with original owner Save As/startup and remaining RC/manual release gates.
+- Disposable TEMP profiles/files and loopback only; no owner profile, active
+  playback/browser, files, printer/mail, OS network/trust/default or global Git
+  configuration touched. No new manual clipboard/mail/phone/DRM/physical sleep,
+  fresh-runtime benchmark or Brave comparison. The old audit timings retain scope.
+
 ## 2026-10-18 — Verified runtime/dependency maintenance
 
 - Branch `main`, incoming implementation/docs HEAD `0d86ce0`. This entry accompanies

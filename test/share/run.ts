@@ -128,6 +128,33 @@ async function run(): Promise<void> {
     assert.equal(copied.length, 3);
     pass('the shared address follows the committed URL; foreign tabs, extra payloads and closed-panel commands are refused');
 
+    stage = 'saved YouTube query semantics';
+    const youtubeCases = [
+      ['https://www.youtube.com/results?search_query=ambient+music&si=tracking', 'https://www.youtube.com/results?search_query=ambient+music'],
+      ['https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F&si=tracking', 'https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.com%2F'],
+      ['https://www.youtube.com/embed/abc?start=30&autoplay=0&si=tracking#part', 'https://www.youtube.com/embed/abc?start=30&autoplay=0#part'],
+      ['https://music.youtube.com/future?custom=one&custom=two&feature=share', 'https://music.youtube.com/future?custom=one&custom=two'],
+    ];
+    for (const [raw, expected] of youtubeCases) {
+      // Saved-but-unloaded tabs exercise actual Share/IPC without contacting YouTube.
+      const saved = browser.tabs.createTab(profile, { activate: false, restore: { url: raw!, title: 'Saved share fixture' } });
+      browser.tabs.activate(saved.id, false);
+      await command({ action: 'share-panel', open: true });
+      await wait(async () => evaluate<boolean>(ui, `document.getElementById('share-url').textContent === ${JSON.stringify(raw)}`));
+      assert.equal(saved.restorePending, true);
+      assert.ok(['', 'about:blank'].includes(saved.contents.getURL()), 'saved link must not load');
+      assert.equal(browser.state().share.url, raw);
+      assert.equal(browser.state().share.cleanUrl, expected);
+      const count = copied.length;
+      await evaluate(ui, "document.getElementById('share-clean').click()");
+      await wait(() => copied.length === count + 1);
+      assert.equal(copied.at(-1), expected);
+      await command({ action: 'share-panel', open: false });
+      await browser.tabs.closeTab(saved.id);
+    }
+    assert.equal(mailed.length, 1, 'clean copying never launches mail');
+    pass('saved YouTube search/redirect/embed/unknown queries survive clean copying through native Share (no external navigation)');
+
     stage = 'blank and document tabs';
     await command({ action: 'new-tab' });
     await command({ action: 'share-panel', open: true });

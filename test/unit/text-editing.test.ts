@@ -38,3 +38,11 @@ test('editing attachment is idempotent and destruction removes handlers and queu
   (paste.click as () => void)(); assert.deepEqual(f.calls, []);
   f.owner.emit('closed'); f.editor.dispose();
 });
+test('editing never hooks keyboard input, so websites keep their own shortcuts (BUG-092)', () => {
+  const f = setup();
+  assert.equal(f.contents.listenerCount('before-input-event'), 0);
+  for (const key of ['z', 'y', 'a', 'c', 'x', 'v', 'Insert', 'Delete'])
+    f.contents.emit('before-input-event', { preventDefault: () => assert.fail(`page keydown canceled: ${key}`) }, { type: 'keyDown', key, control: true, shift: false, alt: false, meta: false });
+  assert.deepEqual(f.calls, []);
+  f.owner.emit('closed');
+});

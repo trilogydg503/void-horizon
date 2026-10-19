@@ -3,7 +3,18 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — selection polish, October 18
+## Current automated candidate — page-owned editing shortcuts, October 19
+
+`release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe` lets
+websites receive Windows editing shortcuts before Chromium's native edit (BUG-092);
+the app keeps only its context menus. Includes all selection, text editing, popup,
+clean-link and runtime repairs below. Typecheck/lint/build PASS; source **766/766**,
+package **72/72**; all 68 app modules + 12 assets match. SHA-256:
+`A0012E72CB5435825E62D7371C6EED01CE7BB03C2B3C71209E6DF4F117DB0B2C`.
+[Commands/evidence and manual limits](VERIFY-PAGE-SHORTCUTS-2026-10-19.md).
+Keep whole folder; `-fixture` is test-only; previous packages preserved.
+
+## Earlier automated candidate — selection polish, October 18
 
 `release\selection-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe` excludes
 toolbar/button labels from new-tab selections (BUG-090), preserving welcome text

@@ -13,11 +13,17 @@ import { emulateFocusedPageForTests } from '../harness';
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 async function wait(check: () => boolean | Promise<boolean>): Promise<void> { const end = Date.now() + 10000; while (Date.now() < end) { if (await check()) return; await delay(25); } throw new Error('Editing fixture condition timed out'); }
 const js = async <T>(frame: WebFrameMain | WebContents, code: string): Promise<T> => await frame.executeJavaScript(code) as T;
+/** BUG-092: a web app that owns every editing shortcut, focused on an empty read-only field. */
+const OWNER_PAGE = `<!doctype html><meta charset="utf-8"><title>Shortcut owner</title><input id="locked" readonly>
+<script>window.seen=[];addEventListener('keydown',(e)=>{if(!e.ctrlKey&&!e.shiftKey)return;window.seen.push((e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+e.keyCode);e.preventDefault()},true);window.ownsEditingKeys=true;</script>`;
 export async function textEditingChecks(root: string, pass: (label: string) => void): Promise<void> {
   // Failsafe: cancel ALL clipboard keystrokes even if focus/dispatch regresses.
   // Native C++ clipboard calls are never allowed to run in this fixture process.
+  const pageOwnsKeys = new WeakSet<WebContents>();
   const safety = (_event: Electron.Event, contents: WebContents): void => {
     contents.on('before-input-event', (event, input: Input) => {
+      // Only the BUG-092 owner page is exempt: it cancels these keys itself on a read-only field.
+      if (pageOwnsKeys.has(contents)) return;
       if (input.control && ['c','x','v','insert'].includes(input.key.toLowerCase()) || input.shift && ['insert','delete'].includes(input.key.toLowerCase())) event.preventDefault();
     });
     for (const action of ['copy','cut','paste','pasteAndMatchStyle'] as const)
@@ -48,7 +54,7 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   const click = async (label: string): Promise<void> => {
     const menu = shown!;
     const item = shown!.items.find((item) => item.label === label)!;
-    assert.ok(item); assert.equal(item.enabled, true, label);
+    assert.ok(item, `${label} missing from menu: ${menu.items.map((entry) => entry.label).join(' | ')}`); assert.equal(item.enabled, true, label);
     (item.click as () => void)(); await drain(); menu.closed = true; menu.options.callback?.();
   };
   const shield = HorizonShield.fromLists([{ name: 'Editing fixture', text: '||ads.localhost^' }]);
@@ -59,6 +65,7 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   let port = 0;
   const origin = (host = 'site'): string => `http://${host}.localhost:${port}`;
   const server = http.createServer((request, response) => {
+    if (request.url === '/owner') { response.setHeader('content-type', 'text/html; charset=utf-8'); response.end(OWNER_PAGE); return; }
     if (request.url === '/doc.md') { response.writeHead(200, { 'content-type': 'text/markdown', 'content-disposition': 'attachment; filename="editing.md"' }); response.end('# Document selection\n\nClipboard fixture text.'); return; }
     response.setHeader('content-type', 'text/html; charset=utf-8');
     response.end(`<!doctype html><meta charset="utf-8"><title>Editing fixture</title><style>textarea,input,div[contenteditable]{display:block;width:360px;height:70px;margin:8px}p{margin:8px}</style>
@@ -87,7 +94,7 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
       const count = actions.length;
       contents.sendInputEvent({ type: 'keyDown', keyCode: code, modifiers });
       contents.sendInputEvent({ type: 'keyUp', keyCode: code, modifiers });
-      await wait(() => actions.length > count); await drain(); assert.equal(actions.length, count + 1, 'one edit dispatch per key');
+      await delay(80); assert.equal(actions.length, count, 'the page and Chromium, never the app, own editing shortcuts (BUG-092)');
     };
     const menu = async (contents: WebContents, target?: WebFrameMain): Promise<Shown> => {
       shown = undefined;
@@ -112,29 +119,33 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await focus(page.contents, frame, `document.getElementById('field').value=${JSON.stringify(text)};document.getElementById('field').focus();document.getElementById('field').select()`);
     await menu(page.contents); await click('Copy'); assert.equal(clipboard, text);
     await js(frame, "document.getElementById('field').value='';document.getElementById('field').focus()");
-    await key(page.contents, 'V', ['control']);
+    await menu(page.contents); await click('Paste');
     assert.equal(await js(frame, "document.getElementById('field').value"), text);
     pass('native keyboard context menu and Copy/Paste route exact multiline Unicode through the main-only in-memory clipboard seam');
 
-    await key(page.contents, 'A', ['control']); await key(page.contents, 'X', ['control']);
-    assert.equal(await js(frame, "document.getElementById('field').value"), ''); assert.equal(clipboard, text);
-    await key(page.contents, 'Z', ['control']); await wait(async () => await js(frame, "document.getElementById('field').value") === text);
-    await key(page.contents, 'Y', ['control']); await wait(async () => await js(frame, "document.getElementById('field').value") === '');
-    await key(page.contents, 'Insert', ['shift']); assert.equal(await js(frame, "document.getElementById('field').value"), text);
-    await key(page.contents, 'A', ['control']); await key(page.contents, 'Insert', ['control']); await key(page.contents, 'Delete', ['shift']);
-    assert.equal(clipboard, text); assert.equal(await js(frame, "document.getElementById('field').value"), '');
-    pass('Cut, native Undo/Redo, Select all and Windows Insert/Delete alternatives preserve selection and surrounding text');
+    const fieldValue = (): Promise<string> => js<string>(frame, "document.getElementById('field').value");
+    await key(page.contents, 'A', ['control']);
+    await wait(async () => await js<number>(frame, "(() => { const f = document.getElementById('field'); return f.selectionEnd - f.selectionStart; })()") === text.length);
+    await menu(page.contents); await click('Cut');
+    assert.equal(await fieldValue(), ''); assert.equal(clipboard, text);
+    await key(page.contents, 'Z', ['control']); await wait(async () => await fieldValue() === text);
+    await key(page.contents, 'Y', ['control']); await wait(async () => await fieldValue() === '');
+    await key(page.contents, 'Z', ['control']); await wait(async () => await fieldValue() === text);
+    await key(page.contents, 'Z', ['control', 'shift']); await wait(async () => await fieldValue() === '');
+    pass('menu Cut plus Chromium-native Select all, Undo, Redo and Ctrl+Shift+Z preserve selection and surrounding text');
 
     clipboard = 'Rich Ω'; rich = '<b>Rich Ω</b>';
     await focus(page.contents, frame, "document.getElementById('rich').innerHTML='';document.getElementById('rich').focus()");
-    await key(page.contents, 'V', ['control']); assert.equal(await js(frame, "document.querySelector('#rich b').textContent"), clipboard);
+    await menu(page.contents); await click('Paste'); assert.equal(await js(frame, "document.querySelector('#rich b').textContent"), clipboard);
     await js(frame, "document.getElementById('rich').innerHTML='';document.getElementById('rich').focus()");
-    await key(page.contents, 'V', ['control','shift']); assert.equal(actions.at(-1), 'pasteAndMatchStyle');
+    await menu(page.contents); await click('Paste as plain text'); assert.equal(actions.at(-1), 'pasteAndMatchStyle');
     assert.equal(await js(frame, "document.getElementById('rich').textContent"), clipboard); assert.equal(await js(frame, "document.querySelector('#rich b')"), null);
     rich = ''; clipboard = 'x'.repeat(32768);
     await focus(page.contents, frame, "document.getElementById('field').value='';document.getElementById('field').focus()");
-    await key(page.contents, 'V', ['control']); assert.equal((await js<string>(frame, "document.getElementById('field').value")).length, 32768);
-    clipboard = ''; await key(page.contents, 'V', ['control']); assert.equal((await js<string>(frame, "document.getElementById('field').value")).length, 32768);
+    await menu(page.contents); await click('Paste'); assert.equal((await js<string>(frame, "document.getElementById('field').value")).length, 32768);
+    // A keyboard menu opens at the caret; keep it inside the scrolled 32 KiB field.
+    await js(frame, "(() => { const f = document.getElementById('field'); f.setSelectionRange(0, 0); f.scrollTop = 0; f.focus(); })()");
+    clipboard = ''; await menu(page.contents); await click('Paste'); assert.equal((await js<string>(frame, "document.getElementById('field').value")).length, 32768);
     pass('normal and explicit plain-text paste dispatch separately; empty and 32 KiB fixture clipboard values stay bounded and exact');
 
     await focus(page.contents, frame, "document.getElementById('readonly').focus();document.getElementById('readonly').select()");
@@ -149,7 +160,7 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await focus(page.contents, child, "document.getElementById('field').value='Cross origin';document.getElementById('field').focus();document.getElementById('field').select()");
     await menu(page.contents, child); assert.equal(shown!.options.frame, child); await click('Copy'); assert.equal(clipboard, 'Cross origin');
     await focus(browser.ui.webContents, browser.ui.webContents.mainFrame, "document.getElementById('address').value='';document.getElementById('address').focus()");
-    await key(browser.ui.webContents, 'V', ['control']); assert.equal(await js(browser.ui.webContents, "document.getElementById('address').value"), 'Cross origin');
+    await menu(browser.ui.webContents); await click('Paste'); assert.equal(await js(browser.ui.webContents, "document.getElementById('address').value"), 'Cross origin');
     pass('cross-origin focused fields and the address bar receive their own explicit edits without another frame or tab changing');
 
     await focus(page.contents, frame, "document.getElementById('field').focus();document.getElementById('field').select()");
@@ -168,6 +179,22 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await browser.tabs.closeTab(closing.id); (closedCopy.click as () => void)(); assert.equal(actions.length, before);
     assert.equal(closingMenu.closed, true);
     pass('switching tabs or navigating invalidates queued menu actions and never redirects edits to the new target');
+
+    const owner = browser.tabs.createTab(profile); pageOwnsKeys.add(owner.contents);
+    await browser.tabs.navigate(owner, `${origin()}/owner`);
+    await wait(() => !owner.contents.isLoading());
+    await focus(owner.contents, owner.contents.mainFrame, "document.getElementById('locked').focus()");
+    // Refuse to send clipboard-class keys unless the page's own canceling owner is live.
+    assert.equal(await js(owner.contents, "window.ownsEditingKeys === true && document.activeElement.readOnly && document.activeElement.value === ''"), true);
+    const combos: [string, ('control' | 'shift')[], number][] = [['Z', ['control'], 90], ['Y', ['control'], 89], ['Z', ['control', 'shift'], 90],
+      ['A', ['control'], 65], ['C', ['control'], 67], ['X', ['control'], 88], ['V', ['control'], 86], ['V', ['control', 'shift'], 86],
+      ['Insert', ['control'], 45], ['Insert', ['shift'], 45], ['Delete', ['shift'], 46]];
+    for (const [code, modifiers] of combos) await key(owner.contents, code, modifiers);
+    assert.deepEqual(await js(owner.contents, 'window.seen'),
+      combos.map(([, modifiers, code]) => `${modifiers.includes('control') ? 'Ctrl+' : ''}${modifiers.includes('shift') ? 'Shift+' : ''}${code}`));
+    assert.equal(await js(owner.contents, "document.getElementById('locked').value"), '');
+    await browser.tabs.closeTab(owner.id);
+    pass('websites receive and can cancel all eleven Windows editing shortcuts before Chromium defaults; the app dispatches none (BUG-092)');
 
     await browser.command({ action: 'navigate', input: `${origin()}/doc.md` });
     await wait(() => browser.state().tabs.some((tab) => tab.viewer?.status === 'ready'));
@@ -188,9 +215,9 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await menu(ui); await click('Copy'); assert.equal(clipboard, selected);
     await focus(ui, ui.mainFrame, "document.getElementById('address').value='Editable address Ω';document.getElementById('address').focus()");
     await js(ui, "document.getElementById('address').dispatchEvent(new Event('input',{bubbles:true}))");
-    await key(ui, 'A', ['control']); await key(ui, 'C', ['control']); assert.equal(clipboard, 'Editable address Ω');
-    await key(ui, 'X', ['control']); assert.equal(await js(ui, "document.getElementById('address').value"), '');
-    await key(ui, 'V', ['control']); assert.equal(await js(ui, "document.getElementById('address').value"), 'Editable address Ω');
+    await key(ui, 'A', ['control']); await menu(ui); await click('Copy'); assert.equal(clipboard, 'Editable address Ω');
+    await menu(ui); await click('Cut'); assert.equal(await js(ui, "document.getElementById('address').value"), '');
+    await menu(ui); await click('Paste'); assert.equal(await js(ui, "document.getElementById('address').value"), 'Editable address Ω');
     pass('new-tab Select all excludes browser control labels while welcome text and address editing remain copyable');
 
     privateProfile = createPrivateProfile(shield);

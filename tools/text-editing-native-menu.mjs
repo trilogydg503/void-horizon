@@ -65,10 +65,12 @@ async function run() {
   const copy = menu.items.find((item) => item.label === 'Copy');
   assert.equal(copy.enabled, true); copy.click(); assert.deepEqual(dispatched, ['copy']);
   menu.closePopup(shell.window); await delay(100); copy.click(); assert.deepEqual(dispatched, ['copy']);
+  // BUG-092: Ctrl+V belongs to the page, then Chromium (canceled here by the guard); never the app.
   contents.sendInputEvent({ type: 'keyDown', keyCode: 'V', modifiers: ['control'] });
   contents.sendInputEvent({ type: 'keyUp', keyCode: 'V', modifiers: ['control'] });
-  await wait(() => dispatched.length === 2); assert.deepEqual(dispatched, ['copy','paste']);
-  await context(); shell.window.destroy(); await delay(150);
+  await delay(100); assert.deepEqual(dispatched, ['copy']);
+  const second = await context(); second.items.find((item) => item.label === 'Paste').click();
+  assert.deepEqual(dispatched, ['copy','paste']); shell.window.destroy(); await delay(150);
   assert.equal(shell.window.isDestroyed(), true);
   assert.equal(lifecycle.filter((item) => item === 'show').length, 2);
   assert.equal(lifecycle.filter((item) => item === 'close').length, 2);

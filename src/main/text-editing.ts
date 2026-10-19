@@ -1,5 +1,5 @@
-import { Menu, type BaseWindow, type ContextMenuParams, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
-import { editItems, editShortcut, type EditAction } from './text-edit-policy';
+import { Menu, type BaseWindow, type ContextMenuParams, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
+import { editItems, type EditAction } from './text-edit-policy';
 
 /** Main-process-only seams. No IPC command, page bridge, clipboard polling or text logging. */
 export interface TextEditingBackend {
@@ -25,22 +25,16 @@ export class TextEditing {
   }
   attach(contents: WebContents): void {
     if (this.disposed || this.attachments.has(contents)) return;
-    const input = (event: Electron.Event, value: Input): void => {
-      const action = editShortcut(value);
-      if (!action || !this.available(contents)) return;
-      // Prevent Chromium's duplicate/default clipboard path, including in tests.
-      const frame = contents.focusedFrame;
-      event.preventDefault(); this.dismiss();
-      if (this.available(contents) && contents.focusedFrame === frame) this.backend.execute(contents, action);
-    };
+    // No keyboard hook: the page sees editing shortcuts first and may cancel them,
+    // then Chromium runs the same native command, as in Chrome (BUG-092).
     const context = (_event: Electron.Event, params: ContextMenuParams): void => this.context(contents, params);
     const invalidate = (): void => { if (this.current?.contents === contents) this.dismiss(); };
     const detach = (): void => {
-      invalidate(); contents.off('before-input-event', input); contents.off('context-menu', context);
+      invalidate(); contents.off('context-menu', context);
       contents.off('did-start-navigation', invalidate); contents.off('render-process-gone', invalidate);
       contents.off('destroyed', detach); this.attachments.delete(contents);
     };
-    contents.on('before-input-event', input); contents.on('context-menu', context);
+    contents.on('context-menu', context);
     contents.on('did-start-navigation', invalidate); contents.on('render-process-gone', invalidate);
     contents.once('destroyed', detach); this.attachments.set(contents, detach);
   }

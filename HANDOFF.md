@@ -1,5 +1,44 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-19 — Claude Code: audit of Codex work since `cfc3d6e`; BUG-092 fixed
+
+- Branch `main`, incoming `8c10790`, clean at start; local Git identity verified,
+  Node 24.19.0 / npm 11.17.0 / Python 3.14.7. Baseline typecheck/lint/build PASS,
+  units 250/250, native text editing 10/10, blob popups 8/8, share 7/7. This entry
+  accompanies the BUG-092 implementation commit; its hash goes in the next docs commit.
+- **Audited:** runtime/dependency maintenance (`a111fe2`), clean links (`b993430`),
+  owned blob popups (`be23e94`), text editing (`76251d0`), selection CSS (`b03a7a2`),
+  launcher setup (`d1d5263`), packaging closure and their tests/docs. Blob admission,
+  clean-link rules, library-only packaging and selection CSS look correct.
+- **New BUG-092 Medium, Verified/Closed:** `text-editing.ts` canceled every editing
+  shortcut in `before-input-event`, so websites never saw Ctrl+Z/Y/A/C/X/V, Ctrl+Shift+V/Z
+  or Insert/Delete keydowns (breaks web-app undo, editor Select all, terminal Ctrl+C).
+  Fix removes the keyboard hook; Chromium's native Windows key bindings run after the
+  page, as in Chrome. Context menus, private disclosure and stale-target refusal unchanged.
+  Patch `tools/patches/BUG-092_page_owned_edit_shortcuts.py` (28 hunks, replays clean).
+- **PASS:** probe `tools/bug092-page-edit-keys-probe.mjs` RED before (page 0/11, app
+  11 dispatches) / GREEN after (page 11/11, app 0, native Select all/Undo/Redo work);
+  new native check RED before / GREEN after; text editing 11/11; production menu
+  probe; typecheck/lint/build; full `npm test` **766/766** (250 unit + 516 native),
+  exit 0; fresh `page-shortcuts-2026-10-19` package **72/72**, 68 modules + 12 assets
+  match. Logs `test-results/bug092-*`. Exact ledger: `docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md`.
+- **Current automated candidate:**
+  `release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`,
+  SHA-256 `A0012E72CB5435825E62D7371C6EED01CE7BB03C2B3C71209E6DF4F117DB0B2C`.
+  Older packages retained. README/RELEASE/RC current-candidate pointers updated.
+- **Not established:** native Ctrl+C/X/V/Ctrl+Shift+V defaults after a page releases
+  the key (deliberately not automated; owner clipboard untouched) and real third-party
+  web apps. Owner should recheck copy/paste with an external editor on this build.
+- **Tooling note (not a product bug):** four older Codex patch scripts
+  (`BUG-084_packaged_runtime_guard`, `BUG-085_packaged_clean_links`,
+  `BUG-087_regression_gates`, `BUG-089_editing_gates`) abort on replay with nothing
+  written because later patches changed their count/script anchors. Safe, but they are
+  no longer replayable; future gate-count patches should match a pattern or be guarded.
+- No owner profile, clipboard, files, active media, OS settings or global Git config
+  touched; nothing pushed. Nine older unresolved entries unchanged; next free **BUG-093**.
+  Next: owner copy/paste recheck on this build, then the original reopen/cache/prompt
+  (BUG-056/058) and Save As/Save again (BUG-064) acceptance and remaining RC gates.
+
 ## 2026-10-18 — Final launcher recovery fixing record
 
 - Implementation HEAD **`d1d5263`**, branch `main`: BUG-091 verified closed;

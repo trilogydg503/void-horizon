@@ -15,8 +15,11 @@ copying uses the address bar. Source **765/765** and selection Windows package
 editing milestone counts below retain their scope.
 [Selection evidence](VERIFY-SELECTION-2026-10-18.md).
 
-`text-edit-policy.ts` maps exact Windows shortcuts and static context-menu labels
-to supported native edit actions. `text-editing.ts` owns one per-window controller,
+`text-edit-policy.ts` maps static context-menu labels to supported native edit
+actions. Keyboard shortcuts are not hooked: since BUG-092 the page receives
+Ctrl+C/X/V/A/Z/Y, Ctrl+Shift+V/Z and the Insert/Delete alternatives first and
+Chromium's own Windows editing key bindings run afterwards, as in Chrome (the
+earlier `before-input-event` hook canceled the page's keydown). `text-editing.ts` owns one per-window controller,
 attached to trusted UI and every adopted website/document/popup contents. It checks
 active target and native focus, respects Chromium's context edit flags and binds
 queued menu commands to live focused frame/root identity and URL. Navigation,

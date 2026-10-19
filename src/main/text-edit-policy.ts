@@ -1,22 +1,8 @@
-import type { ContextMenuParams, Input } from 'electron';
+import type { ContextMenuParams } from 'electron';
 
 export type EditAction = 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'pasteAndMatchStyle' | 'selectAll';
 export interface EditItem { action: EditAction; label: string; enabled: boolean; separator?: boolean }
-const CONTROL_ACTIONS = new Map<string, EditAction>([
-  ['c', 'copy'], ['x', 'cut'], ['v', 'paste'], ['a', 'selectAll'], ['z', 'undo'], ['y', 'redo'], ['insert', 'copy'],
-]);
-
-/** Exact Windows edit shortcuts; leave navigation, AltGr and ordinary typing native. */
-export function editShortcut(input: Input): EditAction | undefined {
-  if (input.type !== 'keyDown' || input.alt || input.meta) return undefined;
-  const key = input.key.toLowerCase();
-  if (input.control) {
-    if (input.shift) return key === 'v' ? 'pasteAndMatchStyle' : key === 'z' ? 'redo' : undefined;
-    return CONTROL_ACTIONS.get(key);
-  }
-  if (input.shift) return key === 'insert' ? 'paste' : key === 'delete' ? 'cut' : undefined;
-  return undefined;
-}
+// No shortcut table: Chromium maps the Windows editing keys after page keydown (BUG-092).
 
 /** Labels are static; selection/title/URL never become menu labels or commands. */
 export function editItems(params: Pick<ContextMenuParams, 'isEditable' | 'editFlags'>): EditItem[] {

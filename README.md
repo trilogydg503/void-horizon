@@ -41,7 +41,20 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 18 — selection polish and current Windows candidate
+## October 19 — websites keep their own editing shortcuts (current candidate)
+
+BUG-092: the October 18 editing menus also intercepted Ctrl+Z/Y/A/C/X/V and the
+Insert/Delete alternatives, so websites never saw them (e.g. Docs undo, a web
+terminal's Ctrl+C, an editor's own Select all). Pages now get the key first and
+Chromium runs the native edit afterwards, as in Chrome; right-click menus are unchanged.
+Launch the [page-shortcuts candidate](release/page-shortcuts-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. Typecheck/lint/build PASS; source **766/766**, Windows
+package **72/72**, all 68 app modules and 12 assets match.
+[Commands, hash and scope](docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md). Please recheck
+Ctrl+C / Ctrl+V / Ctrl+Shift+V with an external editor on this build: those native
+defaults were not automated, to keep your clipboard untouched.
+
+## October 18 — selection polish (previous candidate)
 
 The owner confirmed copy/paste working, with a LibreOffice Writer screenshot.
 BUG-090 fixes the follow-up visible there: new-tab Select all no longer includes
@@ -207,10 +220,10 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/selection-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(October 18: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
-library-only DOCX packaging, clean-link/popup repairs, native text editing and selection polish;
-source 765/765, package 71/71 PASS) after
+Launch the latest [VOID HORIZON executable](release/page-shortcuts-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(October 19: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
+library-only DOCX packaging, clean-link/popup repairs, native text editing, selection polish
+and page-owned editing shortcuts; source 766/766, package 72/72 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -355,7 +368,7 @@ target. The creation command refuses to overwrite an existing shortcut.
 `npm ci` reinstalls the locked dependencies; it can remove the previously
 downloaded Electron binary. Electron's command-line launcher can download it on
 demand, but a Desktop shortcut directly targeting the executable cannot. The
-packaged app under `release\selection-2026-10-18` is independent of `node_modules`.
+packaged app under `release\page-shortcuts-2026-10-19` is independent of `node_modules`.
 
 **Dependency recovery:** do not use `npm audit fix --force` for the known BUG-083
 warning. It cycles Mammoth between a reviewed modern version and an incompatible
@@ -506,7 +519,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\selection-2026-10-18\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -515,8 +528,9 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\selection-2026-10-18\VOID HORIZON-win32-x64`:
-source 765/765 and package 71/71 PASS; owner/manual acceptance of this candidate is pending.
+The latest automated candidate is `release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64`:
+source 766/766 and package 72/72 PASS; owner/manual acceptance of this candidate is pending.
+The previous `selection-2026-10-18` candidate is preserved.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
@@ -1189,13 +1203,18 @@ shared link leaves the window. Sharing never reloads or pauses a page.
 Select page text or focus a field, then use **Ctrl+C / Ctrl+X / Ctrl+V**. Right-click
 or use **Shift+F10 / the context-menu key** for native Copy, Cut, Paste and Select all
 controls. Read-only or unavailable actions follow Chromium's edit flags. The same
-route handles address/Find/settings inputs, website fields and selectable text/
+menu handles address/Find/settings inputs, website fields and selectable text/
 Markdown documents, including focused cross-origin fields.
 
 - **Ctrl+Shift+V / Paste as plain text** explicitly requests plain text. Ordinary
   Paste keeps native rich-content behavior where the field supports it.
 - **Ctrl+A** selects all; **Ctrl+Z** undoes; **Ctrl+Y / Ctrl+Shift+Z** redo.
 - **Ctrl+Insert** copies, **Shift+Insert** pastes and **Shift+Delete** cuts.
+
+Keyboard shortcuts work as in Chrome: the website sees the key first and may use it
+itself (Google Docs undo, a web terminal's Ctrl+C, an editor's own Select all), then
+Chromium runs the native edit. VOID HORIZON only adds the context menu; it never
+intercepts these keys (BUG-092).
 
 Browser toolbar labels and button text stay out of new-tab Select all/copy.
 Welcome text and panel information remain selectable; address/Find/settings

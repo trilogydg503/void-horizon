@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-092**
+**Next free ID: BUG-093**
 
 ## Open bug summary
 
@@ -17,6 +17,19 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
+
+## BUG-092 — Websites never receive Ctrl+Z/Y/A/C/X/V keydown; app editing shortcuts swallow them
+
+- **Severity/status:** Medium; Verified/Closed (2026-10-19; native Copy/Cut/Paste defaults after page release remain owner-manual).
+- **Discovered:** 2026-10-19, Claude Code audit of the BUG-089 text-editing controller (Codex work since `cfc3d6e`).
+- **Environment/build:** `main` / `8c10790`, Electron 44.9.0, Windows 11 Pro 10.0.26300 x64; every candidate since `text-editing-2026-10-18` (including `selection-2026-10-18`).
+- **Reproduction:** `npm run build`, then `node node_modules/electron/cli.js tools/bug092-page-edit-keys-probe.mjs`. A loopback page registers a capture-phase `keydown` listener (as Google Docs, Monaco/VS Code for the web, xterm.js web terminals and spreadsheets do) and the probe sends Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z, Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Shift+V, Ctrl+Insert, Shift+Insert and Shift+Delete.
+- **Expected/actual:** As in Chrome, the page sees each keydown first and may cancel it; otherwise Chromium runs its native editing command. Actually the page receives **0 of 11** keydowns and the app dispatches its own Undo/Redo/Select all/Copy/Cut/Paste instead: web apps lose their own undo/select-all, a web terminal's Ctrl+C cannot send an interrupt, and editors get a native command applied to their hidden input.
+- **Evidence:** `test-results/bug092-page-keys-red.json` and `bug092-baseline-probe.log`. Clipboard-safe: the page cancels every clipboard-class key itself while focus is on an empty read-only field, the app backend is a recorder and native clipboard methods throw; no OS clipboard access. Non-clipboard native typing/Select all/Undo/Redo work once the page releases them.
+- **Affected files/root cause:** `src/main/text-editing.ts` (`before-input-event` handler) and `src/main/text-edit-policy.ts` (`editShortcut`). Electron documents that `preventDefault()` in `before-input-event` stops the page's keydown/keyup. The handler did so for every editing shortcut so tests could route keys through an in-memory clipboard seam, but Chromium already maps these Windows shortcuts to the same native editing commands after the page has had its chance.
+- **Fix:** Removed the keyboard hook and the unused shortcut table; the owned context menu, private clipboard disclosure and stale-target refusal are unchanged. Applied by `tools/patches/BUG-092_page_owned_edit_shortcuts.py` (28 hunks, replays unchanged). Native checks now paste/cut through the menu seam, verify Chromium-native Select all/Undo/Redo/Ctrl+Shift+Z with zero app dispatches, and add a page-owned-shortcut regression.
+- **Verification:** Probe RED before (page 0/11, app 11 dispatches; rerun with settled focus) and GREEN after (page 11/11, app 0, native editing works). New native check fails before the fix and passes after; text editing 11/11, production-menu probe PASS. Typecheck/lint/build PASS; full source 766/766 (250 unit + 516 native); fresh `page-shortcuts-2026-10-19` package 72/72, all 68 modules + 12 assets match. Clipboard-class defaults were deliberately not exercised; no OS clipboard access. Details: `docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md`.
+- **Fixing commit(s):** Pending (recorded in the ensuing docs commit).
 
 ## BUG-091 — Desktop launcher setup omits Electron runtime installation after npm ci
 

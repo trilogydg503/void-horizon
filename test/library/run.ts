@@ -162,6 +162,38 @@ async function run(): Promise<void> {
     await visit(b.shell, annoyance);
     await wait(async () => (await text(b.shell, '#bookmark')) === '★');
     assert.equal(b.shell.state().library.bookmarked, true);
+
+    stage = 'bookmark opens in a new tab';
+    const current = b.shell.tabs.active!;
+    await current.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await wait(() => current.contents.isCurrentlyAudible());
+    const keptMarker = await evaluate<number>(current.contents, 'window.pageMarker');
+    const keptTime = await evaluate<number>(current.contents, "document.querySelector('audio').currentTime");
+    const loads = documents('h2', 'annoyance.html'); const count = b.shell.tabs.all.length;
+    await click(b.shell, '#bookmarks');
+    await wait(() => b.shell.state().bookmarksPanelOpen);
+    await click(b.shell, '#bookmark-list [data-action="bookmark-open"]');
+    await wait(() => documents('h2', 'annoyance.html') === loads + 1 && !b.shell.tabs.active!.contents.isLoading());
+    await delay(300);
+    const opened = b.shell.tabs.active!;
+    assert.equal(b.shell.tabs.all.length, count + 1, 'a bookmark opens in an added tab');
+    assert.notEqual(opened.id, current.id); assert.equal(opened.contents.getURL(), annoyance);
+    assert.equal(b.shell.state().bookmarksPanelOpen, false);
+    assert.equal(current.contents.getURL(), annoyance);
+    assert.equal(await evaluate<number>(current.contents, 'window.pageMarker'), keptMarker, 'the current page is never reloaded');
+    assert.ok(await evaluate<number>(current.contents, "document.querySelector('audio').currentTime") > keptTime);
+    assert.equal(current.contents.isCurrentlyAudible(), true);
+    pass('opening a bookmark adds a new active tab and leaves the current playing page untouched');
+
+    await command(b.shell, { action: 'new-tab' });
+    const blank = b.shell.tabs.active!; const total = b.shell.tabs.all.length;
+    await command(b.shell, { action: 'bookmarks-panel', open: true });
+    await click(b.shell, '#bookmark-list [data-action="bookmark-open"]');
+    await wait(() => documents('h2', 'annoyance.html') === loads + 2 && !blank.contents.isLoading());
+    assert.equal(b.shell.tabs.all.length, total, 'no empty tab is left behind');
+    assert.equal(b.shell.tabs.active, blank); assert.equal(blank.contents.getURL(), annoyance);
+    assert.equal(current.contents.isCurrentlyAudible(), true);
+    pass('a bookmark opened from an untouched new tab loads there instead of leaving an empty tab');
     await click(b.shell, '#bookmarks');
     await click(b.shell, '#bookmark-list [data-action="bookmark-remove"]');
     await wait(() => b.library.bookmarks.size === 0 && !b.shell.state().library.bookmarked);

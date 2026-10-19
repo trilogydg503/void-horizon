@@ -331,6 +331,9 @@ export class BrowserShell {
         const library = this.requireLibrary();
         const entry = command.action === 'bookmark-open' ? library.bookmarks.find(command.id) : library.history.find(command.id);
         if (!entry) throw new Error('Unknown entry');
+        // Bookmarks open beside the current page (owner request); an untouched new tab is reused.
+        const active = this.tabs.active;
+        if (command.action === 'bookmark-open' && (!active || !isFreshTab(active))) await this.command({ action: 'new-tab' });
         // Same path as the address bar: HTTPS preference, policy and Shield apply unchanged.
         return this.command({ action: 'navigate', input: entry.url });
       }

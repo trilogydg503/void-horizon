@@ -41,7 +41,18 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 19 — websites keep their own editing shortcuts (current candidate)
+## October 19 — bookmarks open in a new tab (current candidate)
+
+**Bookmarks → Open** now loads the bookmark in a new tab and switches to it, leaving
+the page you were on (and anything playing) untouched. From an untouched new tab it
+loads there instead of adding another. History **Open** is unchanged (current tab).
+Launch the [bookmark-tabs candidate](release/bookmark-tabs-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder; it includes BUG-092 below. Typecheck/lint/build PASS;
+source **782/782** (including the real-clipboard suite), Windows package **72/72**,
+all 68 app modules and 12 assets match. SHA-256
+`A5ECDF95F18CC63BB19A354C237C177D3EDA25EB7CAF64A088B2454D0667A923`.
+
+## October 19 — websites keep their own editing shortcuts
 
 BUG-092: the October 18 editing menus also intercepted Ctrl+Z/Y/A/C/X/V and the
 Insert/Delete alternatives, so websites never saw them (e.g. Docs undo, a web
@@ -222,10 +233,10 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/page-shortcuts-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+Launch the latest [VOID HORIZON executable](release/bookmark-tabs-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
 (October 19: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
-library-only DOCX packaging, clean-link/popup repairs, native text editing, selection polish
-and page-owned editing shortcuts; source 766/766, package 72/72 PASS) after
+library-only DOCX packaging, clean-link/popup repairs, native text editing, selection polish,
+page-owned editing shortcuts and bookmarks in new tabs; source 782/782, package 72/72 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -370,7 +381,7 @@ target. The creation command refuses to overwrite an existing shortcut.
 `npm ci` reinstalls the locked dependencies; it can remove the previously
 downloaded Electron binary. Electron's command-line launcher can download it on
 demand, but a Desktop shortcut directly targeting the executable cannot. The
-packaged app under `release\page-shortcuts-2026-10-19` is independent of `node_modules`.
+packaged app under `release\bookmark-tabs-2026-10-19` is independent of `node_modules`.
 
 **Dependency recovery:** do not use `npm audit fix --force` for the known BUG-083
 warning. It cycles Mammoth between a reviewed modern version and an incompatible
@@ -522,7 +533,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\bookmark-tabs-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -531,9 +542,9 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64`:
-source 766/766 and package 72/72 PASS; owner/manual acceptance of this candidate is pending.
-The previous `selection-2026-10-18` candidate is preserved.
+The latest automated candidate is `release\bookmark-tabs-2026-10-19\VOID HORIZON-win32-x64`:
+source 782/782 and package 72/72 PASS; owner/manual acceptance of this candidate is pending.
+The previous `page-shortcuts-2026-10-19` and `selection-2026-10-18` candidates are preserved.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and
@@ -791,8 +802,11 @@ never read or write these files.
   means the page is bookmarked; click it again to remove it. The URL and title come from
   the tab itself. Only HTTP/HTTPS pages without credentials can be bookmarked (at most
   5000). **Bookmarks** (Ctrl+Shift+O) lists them newest first, with **Open** and **Remove**.
+  **Open** loads the bookmark in a **new tab** and switches to it; the page you were on
+  (and anything playing there) is left as it was. From an untouched new tab, the
+  bookmark loads in that tab instead of adding another.
 - **History** (Ctrl+H) lists visits newest first, with a search box (title or address)
-  and **Open** and **Remove** for each row. A visit is a committed top-level HTTP/HTTPS
+  and **Open** and **Remove** for each row. History **Open** still loads in the current tab. A visit is a committed top-level HTTP/HTTPS
   page load in a normal tab, including in-page address changes. Frames inside a page,
   failed loads, `about:` pages and addresses with credentials are not recorded. Reloading
   the same address in the same tab updates its time instead of adding a row. History

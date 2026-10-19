@@ -3,7 +3,17 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — page-owned editing shortcuts, October 19
+## Current automated candidate — bookmarks open in a new tab, October 19
+
+`release\bookmark-tabs-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`: Bookmarks
+→ Open adds and activates a new tab (an untouched new tab is reused), leaving the
+current page and its playback alone. Includes BUG-092 below. Typecheck/lint/build
+PASS; source **782/782** (with the real-clipboard suite), package **72/72**; all 68
+app modules + 12 assets match. SHA-256:
+`A5ECDF95F18CC63BB19A354C237C177D3EDA25EB7CAF64A088B2454D0667A923`.
+Keep whole folder; `-fixture` is test-only; previous packages preserved.
+
+## Earlier automated candidate — page-owned editing shortcuts, October 19
 
 `release\page-shortcuts-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe` lets
 websites receive Windows editing shortcuts before Chromium's native edit (BUG-092);

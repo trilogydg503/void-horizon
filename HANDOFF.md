@@ -1,5 +1,29 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-19 — Claude Code: bookmarks open in a new tab (owner request)
+
+- Branch `main`, incoming `88385c2` (clean). Owner: "when you goto bookmarks and pick
+  one, it opens a new tab instead of writing over current tab." Feature request, not a
+  defect, so no Bug Tracker ID (next free remains BUG-093). This entry rides in the commit.
+- `browser-shell.ts` `bookmark-open`: if the active tab is not an untouched new tab
+  (`isFreshTab`), run `new-tab` first, then the unchanged address-bar `navigate`
+  (HTTPS preference, policy, Shield). Same reuse rule as a second launch (`reveal`).
+  History **Open** deliberately still uses the current tab. Patch:
+  `tools/patches/bookmarks_open_new_tab.py` (`--test-only` adds just the regression).
+- **PASS:** new library checks RED first (`bookmark-tab-red.log`: "a bookmark opens in
+  an added tab"), then library **9/9**: a new active tab opens while the current playing
+  page keeps its URL, page marker (no reload) and advancing audio; an untouched new tab
+  is reused. Import 15/15; typecheck/lint/build; full `npm test` **782/782** (252 unit +
+  530 native, clipboard 12/12 with restore verified); fresh package
+  `bookmark-tabs-2026-10-19` **72/72**, 68 modules + 12 assets match. Logs
+  `test-results/bookmark-tab-*`.
+- **Current automated candidate:**
+  `release\bookmark-tabs-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`, SHA-256
+  `A5ECDF95F18CC63BB19A354C237C177D3EDA25EB7CAF64A088B2454D0667A923`. Older packages kept.
+- Owner's clipboard held a different image this run (2,054,212 bytes); backup and
+  pixel-verified restore passed. Owner/manual check of the new bookmark behavior is
+  NOT RUN. Nothing pushed. Next: owner tries the candidate; then the original RC gates.
+
 ## 2026-10-19 — Claude Code: owner-approved real clipboard suite
 
 - Branch `main`, incoming `8cd2e3b` (clean). Owner approval quoted: "Add in the test

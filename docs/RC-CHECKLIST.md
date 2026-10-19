@@ -11,8 +11,10 @@ binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 Use **page-shortcuts-2026-10-19**: websites now receive editing shortcuts first
 (BUG-092), plus every repair in the selection candidate below. Typecheck/lint/build
 PASS; source **766/766**, package **72/72**, all 68 app modules + 12 assets match.
-[Commands/hash and scope](VERIFY-PAGE-SHORTCUTS-2026-10-19.md). Native Ctrl+C/X/V and
-Ctrl+Shift+V defaults with a real external editor are **NOT RUN** on this build.
+[Commands/hash and scope](VERIFY-PAGE-SHORTCUTS-2026-10-19.md). Native Ctrl+C/X/V,
+Ctrl+Shift+V and Insert/Delete defaults now have an automated real-clipboard PASS
+on the source build ([clipboard suite](VERIFY-CLIPBOARD-2026-10-19.md), full source
+780/780). Human external-editor acceptance on this package remains **NOT RUN**.
 Nine older unresolved entries and original manual gates remain.
 
 ## Earlier automated candidate — selection polish, October 18

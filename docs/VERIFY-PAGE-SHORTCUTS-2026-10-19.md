@@ -63,10 +63,11 @@ field; the check now resets the caret first.
 
 ## Not established
 
-- Chromium's native **Copy/Cut/Paste/Paste as plain text** defaults after a page
-  releases the key were not exercised automatically, to keep the owner's clipboard
-  untouched. They follow Chromium's Windows key bindings; owner acceptance on this
-  build is **NOT RUN** (Ctrl+C/Ctrl+V into and out of an external editor, Ctrl+Shift+V).
+- At the BUG-092 commit, Chromium's native **Copy/Cut/Paste/Paste as plain text**
+  defaults were not automated. **Superseded the same day:** with owner approval,
+  `npm run test:clipboard` now exercises them against the real Windows clipboard
+  (see [clipboard verification](VERIFY-CLIPBOARD-2026-10-19.md)). Human-driven
+  external-editor acceptance on the packaged build is still **NOT RUN**.
 - Real third-party web apps (Google Docs, VS Code for the web, web terminals) were not
   loaded; the fixture reproduces their keydown pattern on loopback only.
 - Physical keyboard input, DPI and Narrator remain manual.

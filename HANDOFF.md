@@ -1,5 +1,31 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-19 — Claude Code: owner-approved real clipboard suite
+
+- Branch `main`, incoming `8cd2e3b` (clean). Owner approval quoted: "Add in the test
+  suite to do the clipboard test. My approval". This entry rides in the ensuing commit.
+- New `npm run test:clipboard` (in `npm test` after text editing): `test/clipboard/
+  {guard,plan,checks,run}.ts`. It backs up first, refuses copied files/private raw
+  formats/multiple items before any write (`plan.ts`, unit-tested), uses sentinels,
+  and restores in `finally`, verifying text exactly and images by decoded pixels. Logs
+  contain format names/sizes only. `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` → NOT RUN.
+  Gate added via `tools/patches/clipboard_suite_gate.py` (replays clean).
+  `tools/clipboard-format-probe.mjs` is a read-only format/size probe.
+- **PASS:** typecheck/lint/build; units **252/252**; clipboard **12/12** (Ctrl+C/X/V,
+  Ctrl+Shift+V, Insert/Delete, rich HTML, menu, site copy handler, cross-origin
+  frame, address bar, private, PowerShell round trips, audio, restore); skip path
+  NOT RUN; full `npm test` **780/780** (252 unit + 528 native), exit 0. Ledger:
+  `docs/VERIFY-CLIPBOARD-2026-10-19.md`. Logs `test-results/clipboard-*`.
+- Safety notes: the first format probe ran without a temp `userData`; no files in
+  `%APPDATA%\VOID HORIZON` or `%APPDATA%\Electron` changed (checked by timestamp);
+  probe fixed. The owner's clipboard (a PNG) was restored after each of the 4 runs;
+  Chromium re-encodes PNG bytes (size changed once, pixels identical). Two harness
+  failures (fixture `const` collision; OOPIF key routing) were fixed; no product bug.
+- No product source change; `page-shortcuts-2026-10-19` (72/72) stays current. The
+  packaged gate does not run real-clipboard checks. Human external-editor acceptance
+  remains NOT RUN. Agents running `npm test` while the owner works may set the skip
+  variable; otherwise the suite briefly owns the clipboard. Next free BUG-093.
+
 ## 2026-10-19 — Final BUG-092 fixing record
 
 - Implementation HEAD **`7564a49`** on `main`: BUG-092 verified closed; source

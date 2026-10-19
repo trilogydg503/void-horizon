@@ -49,6 +49,7 @@
     "test:pdf-popups": "electron out/test/pdf-popups/run.js",
     "test:blob-popups": "electron out/test/blob-popups/run.js",
     "test:text-editing": "electron out/test/text-editing/run.js",
+    "test:clipboard": "electron out/test/clipboard/run.js",
     "test:share": "electron out/test/share/run.js",
     "test:accessibility": "node scripts/test-accessibility.mjs",
     "test:inspector": "electron out/test/inspector/run.js",
@@ -57,7 +58,7 @@
     "bench:startup": "node out/test/perf/startup.js",
     "bench": "npm run build && npm run bench:runtime && npm run bench:startup",
     "launcher:desktop": "npm run setup:electron && npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:beforeunload && npm run test:private && npm run test:downloads && npm run test:download-folder && npm run test:strict && npm run test:youtube && npm run test:youtube-player && npm run test:preferences && npm run test:updates && npm run test:scheduled && npm run test:lists && npm run test:permissions && npm run test:cookies && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:import && npm run test:save-as && npm run test:viewer && npm run test:pdf-popups && npm run test:blob-popups && npm run test:text-editing && npm run test:share && npm run test:accessibility && npm run test:inspector && npm run test:https && npm run test:instance && npm run test:startup-cache && npm run test:sockets && npm run test:launcher",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:beforeunload && npm run test:private && npm run test:downloads && npm run test:download-folder && npm run test:strict && npm run test:youtube && npm run test:youtube-player && npm run test:preferences && npm run test:updates && npm run test:scheduled && npm run test:lists && npm run test:permissions && npm run test:cookies && npm run test:library && npm run test:restore && npm run test:page-tools && npm run test:media && npm run test:import && npm run test:save-as && npm run test:viewer && npm run test:pdf-popups && npm run test:blob-popups && npm run test:text-editing && npm run test:clipboard && npm run test:share && npm run test:accessibility && npm run test:inspector && npm run test:https && npm run test:instance && npm run test:startup-cache && npm run test:sockets && npm run test:launcher",
     "start": "npm run build && electron ."
   },
   "dependencies": {

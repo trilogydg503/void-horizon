@@ -50,9 +50,11 @@ Chromium runs the native edit afterwards, as in Chrome; right-click menus are un
 Launch the [page-shortcuts candidate](release/page-shortcuts-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
 keeping its entire folder. Typecheck/lint/build PASS; source **766/766**, Windows
 package **72/72**, all 68 app modules and 12 assets match.
-[Commands, hash and scope](docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md). Please recheck
-Ctrl+C / Ctrl+V / Ctrl+Shift+V with an external editor on this build: those native
-defaults were not automated, to keep your clipboard untouched.
+[Commands, hash and scope](docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md).
+With owner approval, `npm run test:clipboard` (part of `npm test`, now **780/780**)
+checks real Windows clipboard copy/cut/paste, rich and plain paste, and round trips
+with a separate process. It backs up and restores your clipboard
+([details](docs/VERIFY-CLIPBOARD-2026-10-19.md)).
 
 ## October 18 — selection polish (previous candidate)
 
@@ -420,6 +422,7 @@ lists no patched release.
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:text-editing` | Native keyboard/context flags and focused-frame editing with a clipboard-safe in-memory seam: Unicode, rich/plain dispatch, stale targets, documents/private and audio; shared with ASAR |
+| `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore, and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |

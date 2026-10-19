@@ -29,7 +29,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/text-editing.ts` (`before-input-event` handler) and `src/main/text-edit-policy.ts` (`editShortcut`). Electron documents that `preventDefault()` in `before-input-event` stops the page's keydown/keyup. The handler did so for every editing shortcut so tests could route keys through an in-memory clipboard seam, but Chromium already maps these Windows shortcuts to the same native editing commands after the page has had its chance.
 - **Fix:** Removed the keyboard hook and the unused shortcut table; the owned context menu, private clipboard disclosure and stale-target refusal are unchanged. Applied by `tools/patches/BUG-092_page_owned_edit_shortcuts.py` (28 hunks, replays unchanged). Native checks now paste/cut through the menu seam, verify Chromium-native Select all/Undo/Redo/Ctrl+Shift+Z with zero app dispatches, and add a page-owned-shortcut regression.
 - **Verification:** Probe RED before (page 0/11, app 11 dispatches; rerun with settled focus) and GREEN after (page 11/11, app 0, native editing works). New native check fails before the fix and passes after; text editing 11/11, production-menu probe PASS. Typecheck/lint/build PASS; full source 766/766 (250 unit + 516 native); fresh `page-shortcuts-2026-10-19` package 72/72, all 68 modules + 12 assets match. Clipboard-class defaults were deliberately not exercised; no OS clipboard access. Details: `docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md`.
-- **Fixing commit(s):** Pending (recorded in the ensuing docs commit).
+- **Fixing commit(s):** `7564a49`.
 
 ## BUG-091 — Desktop launcher setup omits Electron runtime installation after npm ci
 

@@ -1,5 +1,13 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-19 — Final BUG-092 fixing record
+
+- Implementation HEAD **`7564a49`** on `main`: BUG-092 verified closed; source
+  766/766, `page-shortcuts-2026-10-19` package 72/72. Tree clean after that commit;
+  only this entry and the tracker's fixing hash enter the ensuing docs commit. Nothing
+  pushed. Nine older unresolved entries remain; next free BUG-093. The next agent
+  rechecks Git rather than inferring this docs commit's hash.
+
 ## 2026-10-19 — Claude Code: audit of Codex work since `cfc3d6e`; BUG-092 fixed
 
 - Branch `main`, incoming `8c10790`, clean at start; local Git identity verified,

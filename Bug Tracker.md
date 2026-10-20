@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-093**
+**Next free ID: BUG-094**
 
 ## Open bug summary
 
@@ -17,6 +17,19 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
+
+## BUG-093 — With many tabs the far-right tabs cannot be closed: tabs never shrink and the strip never reveals them
+
+- **Severity/status:** Medium; Verified/Closed (2026-10-19; owner hands-on check of the new build pending).
+- **Discovered:** 2026-10-19, owner screenshot (7+ tabs; the rightmost "spacex at DuckDuckGo" tab is cut off with no visible ×) and native probe.
+- **Environment/build:** `main` / `3181a0b`, Electron 44.9.0, Windows 11 x64; all candidates since the accessibility milestone `03d892c`.
+- **Reproduction:** `npm run build`, then `node node_modules/electron/cli.js tools/tab-strip-probe.mjs baseline`: a 1600×1000 window with 7, 12 and 24 long-titled loopback tabs.
+- **Expected/actual:** Tabs shrink to fit; when they still overflow, the active/new tab stays in view and the mouse wheel scrolls the strip, so every tab can be closed. Actually tabs keep their full title width, the strip overflows at 12 tabs (2223/1393 px), stays scrolled to the left so the newest active tab's × is off-screen, and a wheel event over the strip does not move it; only dragging the thin scrollbar reveals the rest.
+- **Evidence:** `test-results/tab-strip-baseline.json` (12 and 24 tabs: overflow, active close hidden, wheel does not scroll; 7 tabs fit).
+- **Affected files/root cause:** `src/ui/accessibility.css` sets `.tab { flex-shrink: 0; }` (computed `flex: 0 0 auto`), overriding the intended 90–220 px shrinking in `browser.css`. `src/ui/browser.ts` never scrolls the selected tab into view and has no wheel handler for `#tabs`.
+- **Fix:** `.tab { flex: 0 1 auto; }` lets tabs shrink to the existing 90 px minimum; the selected tab is scrolled into view when it or the tab count changes; the mouse wheel scrolls an overflowing strip; middle-click closes the tab under the pointer. Applied by `tools/patches/BUG-093_reachable_tab_strip.py` (`--test-only` adds the regression alone; replays clean).
+- **Verification:** Probe GREEN (`tab-strip-fixed.json`): 12 long-titled tabs fit at 1600 px; with 24 the active close button is visible and the wheel scrolls. New shell check failed before the fix ("12 long-titled tabs shrink to fit") and passes after: shrink-to-fit, overflow with the new far-right tab in view, activation reveals a scrolled-away tab, real wheel scroll, real middle-click close, real left-click on the far-right × closes it, started audio continues. Shell 28/28; typecheck/lint/build PASS; full source 783/783 (252 unit + 531 native, accessibility 85/85 at all five scales); fresh `tab-strip-2026-10-19` package 72/72, 68 modules + 12 assets match. Logs `test-results/bug093-*`.
+- **Fixing commit(s):** Pending (recorded in the ensuing docs commit).
 
 ## BUG-092 — Websites never receive Ctrl+Z/Y/A/C/X/V keydown; app editing shortcuts swallow them
 

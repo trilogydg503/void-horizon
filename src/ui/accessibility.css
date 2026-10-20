@@ -1,6 +1,7 @@
 /* Focus and layout are local to browser controls; website zoom/styles are untouched. */
 #tabs { min-width: 0; padding: 3px; }
-.tab { flex-shrink: 0; }
+/* BUG-093: tabs shrink (90-220 px, browser.css) so the strip fits before it scrolls. */
+.tab { flex: 0 1 auto; }
 .tab button:focus-visible { outline-offset: -2px; }
 #shield-panel .panel-row h2 { flex: 1; margin: 0; align-self: center; }
 #shield-panel, #downloads-panel, #bookmarks-panel, #history-panel, #page-tools-panel {

@@ -3,7 +3,17 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — bookmarks open in a new tab, October 19
+## Current automated candidate — reachable tab strip, October 19
+
+`release\tab-strip-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`: tabs shrink
+to fit, the selected tab stays in view, the wheel scrolls an overflowing strip and
+middle-click closes a tab (BUG-093). Includes the bookmark and BUG-092 changes below.
+Typecheck/lint/build PASS; source **783/783**, package **72/72**; all 68 app modules +
+12 assets match. SHA-256:
+`986183C343E1C626FB7C6EB45780B34C04E27C4D8E2B3FB4ED659022B4CC439E`.
+Keep whole folder; `-fixture` is test-only; previous packages preserved.
+
+## Earlier automated candidate — bookmarks open in a new tab, October 19
 
 `release\bookmark-tabs-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`: Bookmarks
 → Open adds and activates a new tab (an untouched new tab is reused), leaving the

@@ -9,7 +9,7 @@ import { BrowserShell } from '../../src/main/browser-shell';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
-import { isWebsiteTab, WEBSITE_WEB_PREFERENCES } from '../../src/main/tabs';
+import { isWebsiteTab, WEBSITE_WEB_PREFERENCES, type Tab } from '../../src/main/tabs';
 import { trustedUiSender } from '../../src/main/ui-ipc';
 import { registerUiScheme, uiAsset } from '../../src/main/ui-protocol';
 import { type BrowserCommand, type BrowserState, type ShieldStatus } from '../../src/shared/browser';
@@ -284,6 +284,63 @@ async function run(): Promise<void> {
     ui.sendInputEvent({ type: 'keyUp', keyCode: 'W', modifiers: ['control'] });
     await wait(() => shell.tabs.all.length === count);
     pass('Ctrl+T from website and Ctrl+W from UI use window-owned commands');
+
+    // BUG-093: with many tabs, every tab (including the far-right one) can be closed.
+    enter('tab strip reachability');
+    const originalSize = shell.window.getSize();
+    shell.window.setSize(1600, 1000); await delay(200);
+    const strip = <T>(code: string): Promise<T> => evaluate<T>(ui, `(() => { const strip = document.getElementById('tabs'); ${code} })()`);
+    const closeVisible = (selector: string): Promise<boolean> => strip<boolean>(`const box = strip.getBoundingClientRect();
+      const close = strip.querySelector(${JSON.stringify(selector)}).lastElementChild; const r = close.getBoundingClientRect();
+      return r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === close;`);
+    const centre = (selector: string): Promise<{ x: number; y: number }> => strip(`const r = strip.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };`);
+    const startTabs = shell.tabs.all.length; const added: Tab[] = [];
+    await command({ action: 'new-tab' });
+    const music = shell.tabs.active; added.push(music);
+    await shell.tabs.navigate(music, `${fixture.origin('site')}/media.html?t=tabstrip`);
+    await music.contents.executeJavaScript("document.querySelector('audio').play()", true);
+    await wait(() => music.contents.isCurrentlyAudible());
+    for (let index = 0; index < 9; index++) {
+      await command({ action: 'new-tab' });
+      const tab = shell.tabs.active; added.push(tab);
+      await shell.tabs.navigate(tab, `${fixture.origin('site')}/basic.html?t=tabstrip${index}`);
+      await tab.contents.executeJavaScript(`document.title = 'A long fixture page title for tab strip check ${index}'`);
+    }
+    await wait(async () => shell.tabs.all.every((tab) => !tab.contents.isLoading()) && await strip<boolean>("return [...strip.querySelectorAll('.tab button:first-child')].every((b) => !b.textContent.startsWith('…'))"));
+    await delay(200);
+    assert.ok(await strip<boolean>('return strip.scrollWidth <= strip.clientWidth + 1'), `${shell.tabs.all.length} long-titled tabs shrink to fit at 1600 px`);
+    for (let index = 0; index < 14; index++) { await command({ action: 'new-tab' }); added.push(shell.tabs.active); }
+    await delay(200);
+    assert.ok(await strip<boolean>('return strip.scrollWidth > strip.clientWidth'), 'many tabs overflow the strip');
+    assert.ok(await closeVisible('.tab[aria-selected=true]'), 'the new far-right tab shows its close button');
+    await command({ action: 'activate', id: music.id }); await delay(150);
+    assert.ok(await closeVisible(`[data-id="${music.id}"]`), 'activating a scrolled-away tab reveals it');
+    await strip('strip.scrollLeft = 0; return 0'); await delay(100);
+    const box = await centre('.tab');
+    ui.sendInputEvent({ type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: -240, canScroll: true });
+    await wait(async () => await strip<number>('return strip.scrollLeft') > 0);
+    // Middle-click a tab anywhere on it; real mouse input on the trusted UI.
+    const doomed = added[1]!;
+    await strip(`strip.querySelector('[data-id="${doomed.id}"]').scrollIntoView({ inline: 'nearest' }); return 0`);
+    const target = await centre(`[data-id="${doomed.id}"] button`);
+    ui.sendInputEvent({ type: 'mouseDown', x: target.x, y: target.y, button: 'middle', clickCount: 1 });
+    ui.sendInputEvent({ type: 'mouseUp', x: target.x, y: target.y, button: 'middle', clickCount: 1 });
+    await wait(() => doomed.contents.isDestroyed());
+    // The owner's case: select the far-right tab and click its real close button.
+    const last = added.at(-1)!;
+    await command({ action: 'activate', id: last.id }); await delay(150);
+    assert.ok(await closeVisible(`[data-id="${last.id}"]`));
+    const closeAt = await centre(`[data-id="${last.id}"] button:last-child`);
+    ui.sendInputEvent({ type: 'mouseDown', x: closeAt.x, y: closeAt.y, button: 'left', clickCount: 1 });
+    ui.sendInputEvent({ type: 'mouseUp', x: closeAt.x, y: closeAt.y, button: 'left', clickCount: 1 });
+    await wait(() => last.contents.isDestroyed());
+    assert.ok(await closeVisible('.tab[aria-selected=true]'), 'the next selected tab is in view after closing');
+    assert.equal(music.contents.isCurrentlyAudible(), true, 'started audio continues through tab strip changes');
+    for (const tab of added) if (!tab.contents.isDestroyed()) await command({ action: 'close', id: tab.id });
+    assert.equal(shell.tabs.all.length, startTabs);
+    shell.window.setSize(originalSize[0]!, originalSize[1]!); await delay(200);
+    pass('tabs shrink to fit; with many tabs the selected tab stays in view, the wheel scrolls the strip, middle-click and the far-right close button close tabs');
 
     await command({ action: 'activate', id: first.id });
     await shell.tabs.navigate(first, `${fixture.origin('site')}/media.html?t=shellmedia`);

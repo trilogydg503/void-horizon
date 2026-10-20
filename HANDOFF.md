@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-19 — Claude Code: BUG-093 every tab can be closed
+
+- Branch `main`, incoming `3181a0b` (clean). Owner screenshot: with many tabs the
+  far-right tab is cut off and cannot be closed. This entry accompanies the BUG-093
+  implementation commit; its hash goes in the next docs commit. Nothing pushed.
+- **Root cause:** `src/ui/accessibility.css` (`03d892c`) set `.tab { flex-shrink: 0 }`,
+  so tabs never shrank; `browser.ts` never scrolled the selected tab into view and the
+  strip ignored the wheel. **Fix** (`tools/patches/BUG-093_reachable_tab_strip.py`):
+  `.tab { flex: 0 1 auto }` (90 px minimum kept), selected tab `scrollIntoView` when it
+  or the tab count changes, wheel scrolls `#tabs` sideways, middle-click closes a tab.
+- **PASS:** `tools/tab-strip-probe.mjs` RED baseline (12/24 tabs overflow, active × hidden,
+  wheel inert) → GREEN; new shell check RED first, then shell 28/28 with real mouse
+  wheel, middle-click and far-right × clicks and continuing audio; typecheck/lint/build;
+  full `npm test` **783/783** (252 unit + 531 native, accessibility 85/85, clipboard
+  12/12 restored); fresh `tab-strip-2026-10-19` package **72/72**.
+- **Current automated candidate:**
+  `release\tab-strip-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`, SHA-256
+  `986183C343E1C626FB7C6EB45780B34C04E27C4D8E2B3FB4ED659022B4CC439E`. Older packages kept.
+- Not established: owner hands-on use, touchpad sideways gestures, high-DPI visual
+  review of narrower tabs (automated accessibility scales pass). Nine older unresolved
+  entries remain; next free **BUG-094**.
+
 ## 2026-10-19 — Claude Code: bookmarks open in a new tab (owner request)
 
 - Branch `main`, incoming `88385c2` (clean). Owner: "when you goto bookmarks and pick

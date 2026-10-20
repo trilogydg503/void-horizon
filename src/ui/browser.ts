@@ -14,6 +14,8 @@ const address = element<HTMLInputElement>('address');
 let current: BrowserState | undefined;
 let editing = false;
 let editTab: number | null = null;
+/** BUG-093: the selected tab last scrolled into view, and the tab count at that time. */
+let revealedTab: number | null = null; let revealedCount = 0;
 const drafts = new Map<number, string>();
 const panelFocus = new PanelFocus(() => { void command({ action: 'shield-panel', open: false }); });
 installTabKeys();
@@ -58,6 +60,9 @@ function render(state: BrowserState): void {
       item = document.createElement('div'); item.className = 'tab'; item.dataset['id'] = String(tab.id); item.setAttribute('role', 'presentation');
       const activate = document.createElement('button'); activate.onclick = () => { void command({ action: 'activate', id: tab.id }); };
       const close = document.createElement('button'); close.textContent = '×'; close.setAttribute('aria-label', 'Close tab'); close.onclick = () => { void command({ action: 'close', id: tab.id }); };
+      // BUG-093: middle-click closes the tab under the pointer, anywhere on it.
+      item.addEventListener('mousedown', (event) => { if (event.button === 1) event.preventDefault(); });
+      item.addEventListener('auxclick', (event) => { if (event.button === 1) { event.preventDefault(); void command({ action: 'close', id: tab.id }); } });
       item.append(activate, close); strip.append(item);
     }
     item.setAttribute('aria-selected', String(tab.id === state.activeId));
@@ -73,6 +78,10 @@ function render(state: BrowserState): void {
     close.setAttribute('aria-label', `Close tab: ${label}`);
     close.tabIndex = tab.id === state.activeId ? 0 : -1;
   }
+  // BUG-093: a new or newly selected tab (and its close button) is scrolled into the strip.
+  const selected = strip.querySelector<HTMLElement>('.tab[aria-selected=true]');
+  if (selected && (state.activeId !== revealedTab || state.tabs.length !== revealedCount)) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  revealedTab = state.activeId; revealedCount = state.tabs.length;
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
   element<HTMLButtonElement>('stop').disabled = !active?.loading;
@@ -297,6 +306,13 @@ for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-
   const id = current?.activeId;
   if (typeof id === 'number') void command({ action, id });
 });
+// BUG-093: with more tabs than fit, the mouse wheel scrolls the tab strip sideways.
+element('tabs').addEventListener('wheel', (event) => {
+  const strip = element('tabs');
+  const delta = event.deltaX || event.deltaY;
+  if (delta === 0 || strip.scrollWidth <= strip.clientWidth) return;
+  strip.scrollLeft += delta; event.preventDefault();
+}, { passive: false });
 // A document action group too wide for the window scrolls sideways; the mouse wheel scrolls it (BUG-081).
 element('viewer-tools').addEventListener('wheel', (event) => {
   const tools = element('viewer-tools');

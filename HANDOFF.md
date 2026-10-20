@@ -1,5 +1,12 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-19 — Final BUG-093 fixing record
+
+- Implementation HEAD **`119572c`** on `main`; BUG-093 verified closed (source 783/783,
+  `tab-strip-2026-10-19` package 72/72). Only this entry and the tracker's fixing hash
+  enter the ensuing docs commit. Nothing pushed; next free BUG-094. The next agent
+  rechecks Git rather than inferring this docs commit's hash.
+
 ## 2026-10-19 — Claude Code: BUG-093 every tab can be closed
 
 - Branch `main`, incoming `3181a0b` (clean). Owner screenshot: with many tabs the

@@ -29,7 +29,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/ui/accessibility.css` sets `.tab { flex-shrink: 0; }` (computed `flex: 0 0 auto`), overriding the intended 90–220 px shrinking in `browser.css`. `src/ui/browser.ts` never scrolls the selected tab into view and has no wheel handler for `#tabs`.
 - **Fix:** `.tab { flex: 0 1 auto; }` lets tabs shrink to the existing 90 px minimum; the selected tab is scrolled into view when it or the tab count changes; the mouse wheel scrolls an overflowing strip; middle-click closes the tab under the pointer. Applied by `tools/patches/BUG-093_reachable_tab_strip.py` (`--test-only` adds the regression alone; replays clean).
 - **Verification:** Probe GREEN (`tab-strip-fixed.json`): 12 long-titled tabs fit at 1600 px; with 24 the active close button is visible and the wheel scrolls. New shell check failed before the fix ("12 long-titled tabs shrink to fit") and passes after: shrink-to-fit, overflow with the new far-right tab in view, activation reveals a scrolled-away tab, real wheel scroll, real middle-click close, real left-click on the far-right × closes it, started audio continues. Shell 28/28; typecheck/lint/build PASS; full source 783/783 (252 unit + 531 native, accessibility 85/85 at all five scales); fresh `tab-strip-2026-10-19` package 72/72, 68 modules + 12 assets match. Logs `test-results/bug093-*`.
-- **Fixing commit(s):** Pending (recorded in the ensuing docs commit).
+- **Fixing commit(s):** `119572c`.
 
 ## BUG-092 — Websites never receive Ctrl+Z/Y/A/C/X/V keydown; app editing shortcuts swallow them
 

@@ -52,6 +52,25 @@ same document at the end (Audio is King).
 | Runtime | tab activation | `window.horizon.command({action:'activate'})` round trip measured in the trusted UI renderer: IPC, ownership checks, activation, layout and state snapshot. Excludes paint. |
 | Runtime | memory by process type | `app.getAppMetrics()`, 5 readings 500 ms apart, at 2 tabs, 8 tabs, and after closing 6 tabs plus 3 s. |
 
+## Pre-release snapshot — 2026-10-21 (Electron 44.9.3)
+
+Same machine and harness, warm OS cache. Not a controlled comparison or a Brave comparison.
+
+| Measure | Result |
+| --- | --- |
+| Shield init p50/p95 (n=5) | 350 / 522.4 ms |
+| Shield decision Balanced / Strict p50/p95 (n=10,500 each) | 3.9 / 7.0 µs; 3.9 / 7.5 µs |
+| Fixture page load signal p50 (inspector closed) | 55.4 ms |
+| Tab command round trip p50/p95 (n=40) | 5.9 / 7.7 ms |
+| Harness working set p50: 2 tabs / 8 tabs / after closing 6 | 1760.8 / 2283.1 / 1556.3 MiB |
+| Startup page load p50/p95, fresh profile (n=8) | 954.2 / 974.5 ms |
+| Startup page load p50/p95, reused profile (n=8) | 949.5 / 981.3 ms |
+| Startup process-tree working set p50 (6 processes) | 860.8 / 862.4 MiB |
+| Soak, 300 tab cycles + 20 crash recoveries | contents/listeners/processes back to baseline; working set +1.6% first→last sample |
+
+Every timed load was server-verified as protected and started audio kept playing.
+Full side-by-side with 2026-10-17: [PRERELEASE-2026-10-21](PRERELEASE-2026-10-21.md).
+
 ## Audit snapshot — 2026-10-17
 
 Fresh `npm run bench:runtime` on Windows 11 Pro 10.0.26300 x64, AMD Ryzen AI 9 365

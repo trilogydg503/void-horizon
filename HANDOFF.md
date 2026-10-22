@@ -1,5 +1,37 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-21 — Claude Code: automated pre-release work (Electron 44.9.3, BUG-094, BUG-066)
+
+- Branch `main`, incoming `12a0a7d` (clean). Owner request: runtime/dependency recheck,
+  fresh benchmarks, soak/crash recovery, BUG-065/066 investigation. This entry rides in
+  the implementation commit; its hash goes in the next docs commit. Nothing pushed.
+- **Runtime:** pinned Electron **44.9.3** (security backports, electron#55149) and tldts
+  7.4.19 (PSL data); clean `npm ci`, `npx electron --version` v44.9.3. Electron 45.0.0
+  (released today) deliberately not adopted; separate migration. Beforeunload internal
+  emitter identical 44.9.0 vs 44.9.3. Audit: same 3 moderate BUG-083 nodes.
+  The owner had a bare `electron.exe` image viewer (`Pictures\ClaudeCode.webp`, generic
+  `Electron` profile) locking the runtime; the owner closed it. Not VOID HORIZON.
+- **BUG-094 new, Verified/Closed:** crashed tabs were silent blanks. Now Crashed label,
+  "Page stopped working" and Reload (F5) guidance; RED/GREEN shell check; soak asserts it.
+- **BUG-066 Closed (environmental):** netlogs prove `ERR_NETWORK_CHANGED` from Windows
+  IP/Wi-Fi changes (~9 min cadence here). HTTPS suite keeps a rolling netlog and reruns
+  once only with proof (`scripts/retry-on-network-change.mjs`, exit 75).
+  **BUG-065** stays Investigating: 50/50 repeats + 3 full runs clean.
+- **Clipboard suite fixes:** Chromium "copied from" metadata formats are dropped; an
+  unrestorable clipboard reports NOT RUN instead of stopping `npm test` (it did once).
+- **Final gates:** typecheck/lint/build; full `npm test` **785/785** (253 unit + 532
+  native, clipboard 12/12 restored, HTTPS 14/14); fresh `prerelease-2026-10-21` package
+  **72/72** on 44.9.3; soak PASS; benchmarks PASS. Ledger: `docs/PRERELEASE-2026-10-21.md`.
+- **Current automated candidate:**
+  `release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe`, SHA-256
+  `1931FA2A7D3D636CDF635EB6CD11C2B2AB501500A58A371CD78441761BC3185F`. Older packages kept.
+- New tools: `tools/soak-lifecycle.mjs`, `tools/repeat-suite.ps1`. Patches:
+  `BUG-066_network_change_evidence.py`, `BUG-094_explain_crashed_tabs.py`,
+  `clipboard_refusal_not_run.py` (all replay clean).
+- Unresolved: BUG-021/083 Blocked; BUG-041/056/058/064/071 await original owner gates;
+  BUG-065 Investigating. Next free **BUG-095**. Next: owner runs RC manual checks M1–M13
+  on this exact build plus BUG-056/058/064/071 gates; then the distribution decisions.
+
 ## 2026-10-19 — Final BUG-093 fixing record
 
 - Implementation HEAD **`119572c`** on `main`; BUG-093 verified closed (source 783/783,

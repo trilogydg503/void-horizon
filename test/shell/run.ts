@@ -342,6 +342,28 @@ async function run(): Promise<void> {
     shell.window.setSize(originalSize[0]!, originalSize[1]!); await delay(200);
     pass('tabs shrink to fit; with many tabs the selected tab stays in view, the wheel scrolls the strip, middle-click and the far-right close button close tabs');
 
+    // BUG-094: a crashed page is explained and Reload recovers it.
+    enter('crashed tab explanation');
+    const uiText = (selector: string): Promise<string> => evaluate<string>(ui, `document.querySelector(${JSON.stringify(selector)}).textContent`);
+    await command({ action: 'new-tab' });
+    const crashing = shell.tabs.active;
+    await shell.tabs.navigate(crashing, `${fixture.origin('site')}/basic.html?t=crash094`);
+    await wait(() => !crashing.contents.isLoading());
+    assert.doesNotMatch(await uiText('#message'), /stopped working/);
+    crashing.contents.forcefullyCrashRenderer();
+    await wait(async () => (await uiText('#message')).includes('stopped working'));
+    assert.match(await uiText('#message'), /Press Reload \(F5\)/);
+    assert.match(await uiText('.tab[aria-selected=true] button'), /^Crashed · /);
+    assert.equal(await uiText('#security'), 'Page stopped working');
+    const crashLoads = fixture.seen('crash094', 'site').length;
+    await command({ action: 'reload' });
+    await wait(async () => fixture.seen('crash094', 'site').length > crashLoads && !crashing.contents.isLoading() && !crashing.contents.isCrashed()
+      && !(await uiText('#message')).includes('stopped working'));
+    assert.doesNotMatch(await uiText('.tab[aria-selected=true] button'), /Crashed/);
+    assert.notEqual(await uiText('#security'), 'Page stopped working');
+    await command({ action: 'close', id: crashing.id });
+    pass('a crashed page shows Crashed and Reload guidance instead of a silent blank tab; Reload recovers it');
+
     await command({ action: 'activate', id: first.id });
     await shell.tabs.navigate(first, `${fixture.origin('site')}/media.html?t=shellmedia`);
     await first.contents.executeJavaScript("document.querySelector('audio').play()", true);

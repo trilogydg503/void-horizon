@@ -13,7 +13,7 @@ import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { isWebsiteTab } from '../../src/main/tabs';
 import { registerUiScheme } from '../../src/main/ui-protocol';
 import { disableNativeOcclusionForTests } from '../harness';
-import { backupClipboard, restoreClipboard } from './guard';
+import { backupClipboard, ClipboardRefused, restoreClipboard, type ClipboardBackup } from './guard';
 import { clipboardChecks } from './checks';
 const root = path.join(__dirname, '../../..');
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-clipboard-')));
@@ -32,7 +32,14 @@ void app.whenReady().then(async () => {
   }
   installCosmeticIpc(isWebsiteTab);
   // Fail closed: if the backup cannot be taken, nothing is written.
-  const backup = await backupClipboard();
+  let backup: ClipboardBackup;
+  try { backup = await backupClipboard(); }
+  catch (error) {
+    if (!(error instanceof ClipboardRefused)) throw error;
+    // Not a product failure: report NOT RUN and let the remaining suites run.
+    console.log(`Clipboard summary: NOT RUN (${error.message})`);
+    report('NOT RUN', { reason: error.message }); clearTimeout(timer); app.exit(0); return;
+  }
   console.log(`CHECK [clipboard] backed up: ${backup.summary.join(', ') || 'empty clipboard'}`);
   let failure: unknown;
   try {

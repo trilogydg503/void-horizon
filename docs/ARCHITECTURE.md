@@ -74,8 +74,12 @@ by the popup repair and must not silently grant website clipboard-read permissio
 Finalized October 18: clean install/typecheck/lint/build PASS, full source 734/734,
 fresh maintenance package 52/52 with all 65 modules and 12 assets matching.
 
-Source now pins Electron 44.9.0 (Chromium 152.0.7977.167, Node 24.22.0) and
-markdown-it 15.0.3. Runtime preferences, trusted protocols/IPC, filter hooks,
+Source pinned Electron 44.9.0 (Chromium 152.0.7977.167, Node 24.22.0) and
+markdown-it 15.0.3 at that milestone; since 2026-10-21 it pins the **44.9.3** security
+release (same Chromium version string with backported fixes, identical beforeunload
+emitter) and tldts 7.4.19 ([pre-release review](PRERELEASE-2026-10-21.md)). Tabs now
+observe `render-process-gone` and show Crashed/Reload guidance (BUG-094); no automatic
+reload. Runtime preferences, trusted protocols/IPC, filter hooks,
 permissions and profile schemas stay unchanged. The beforeunload emitter body is
 unchanged in the two inspected Electron tags; native PDF and lifecycle gates,
 not that comparison alone, establish compatibility. The packaged verifier now

@@ -89,7 +89,7 @@ export class BrowserShell {
     this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
       || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing);
     this.editing.attach(this.ui.webContents);
-    this.tabs = new TabManager(this.window, { onContents: (contents) => this.editing.attach(contents), topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
+    this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
       onNavigationError: (tab, error) => this.navigationError(tab.id, error),
       allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
@@ -174,7 +174,7 @@ export class BrowserShell {
         const site = tab.restorePending ? null : siteOf(url) ?? null;
         return {
           id: tab.id, title: tab.restore?.title ?? this.tabTitle(tab), url,
-          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab), viewer: this.viewerState(tab), hasPdf: pdfFrame(tab.contents) !== undefined,
+          loading: tab.contents.isLoading(), audible: tab.contents.isCurrentlyAudible(), deferred: tab.restorePending, fresh: isFreshTab(tab), viewer: this.viewerState(tab), hasPdf: pdfFrame(tab.contents) !== undefined, crashed: tab.contents.isCrashed(),
           canGoBack: tab.contents.navigationHistory.canGoBack(), canGoForward: tab.contents.navigationHistory.canGoForward(),
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };
@@ -578,6 +578,17 @@ export class BrowserShell {
         title: tab.restore?.title ?? tab.contents.getTitle(),
       };
     }), Math.max(0, all.findIndex((tab) => tab.id === this.tabs.active?.id)));
+  }
+
+  /** BUG-094: a lost renderer is explained instead of leaving a silent blank tab. */
+  private explainCrashes(contents: WebContents): void {
+    const gone = (_event: Electron.Event, details: Electron.RenderProcessGoneDetails): void => {
+      if (details.reason === 'clean-exit' || contents.isDestroyed()) return;
+      this.messages.set(contents.id, `This page stopped working (${details.reason}). Press Reload (F5) to load it again.`);
+      this.publish();
+    };
+    contents.on('render-process-gone', gone);
+    contents.once('destroyed', () => contents.off('render-process-gone', gone));
   }
 
   private navigationError(id: number, error: unknown): void {

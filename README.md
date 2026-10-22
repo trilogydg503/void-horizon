@@ -41,7 +41,19 @@ tracker blocking (**Horizon Shield**).
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 19 — every tab can be closed (current candidate)
+## October 21 — pre-release maintenance (current candidate)
+
+Electron is updated to the **44.9.3** security release (69 backported Chromium/V8/
+PDFium fixes) and the public suffix list to tldts 7.4.19. A crashed page now says so:
+the tab shows **Crashed ·**, the status reads "Page stopped working" and tells you to
+press **Reload (F5)** (BUG-094). A 300-cycle soak and 20 crash recoveries found no
+growth in tabs, processes or listeners, with music playing throughout. Launch the
+[pre-release candidate](release/prerelease-2026-10-21/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. Typecheck/lint/build PASS; source **785/785**, Windows
+package **72/72**. SHA-256 `1931FA2A7D3D636CDF635EB6CD11C2B2AB501500A58A371CD78441761BC3185F`.
+[Runtime review, benchmarks, soak and test findings](docs/PRERELEASE-2026-10-21.md).
+
+## October 19 — every tab can be closed
 
 BUG-093: with many tabs open, the far-right tabs were cut off and could not be
 closed. Tabs now shrink to fit (down to a minimum width); when even more are open,
@@ -245,10 +257,11 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/tab-strip-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(October 19: prior PDF/Save/toolbar fixes, Electron 44.9.0, Markdown 15.0.3,
+Launch the latest [VOID HORIZON executable](release/prerelease-2026-10-21/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(October 21: prior PDF/Save/toolbar fixes, Electron 44.9.3, Markdown 15.0.3,
 library-only DOCX packaging, clean-link/popup repairs, native text editing, selection polish,
-page-owned editing shortcuts, bookmarks in new tabs and a reachable tab strip; source 783/783, package 72/72 PASS) after
+page-owned editing shortcuts, bookmarks in new tabs, a reachable tab strip and crashed-tab
+guidance; source 785/785, package 72/72 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -393,7 +406,7 @@ target. The creation command refuses to overwrite an existing shortcut.
 `npm ci` reinstalls the locked dependencies; it can remove the previously
 downloaded Electron binary. Electron's command-line launcher can download it on
 demand, but a Desktop shortcut directly targeting the executable cannot. The
-packaged app under `release\tab-strip-2026-10-19` is independent of `node_modules`.
+packaged app under `release\prerelease-2026-10-21` is independent of `node_modules`.
 
 **Dependency recovery:** do not use `npm audit fix --force` for the known BUG-083
 warning. It cycles Mammoth between a reviewed modern version and an incompatible
@@ -445,11 +458,13 @@ lists no patched release.
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:text-editing` | Native keyboard/context flags and focused-frame editing with a clipboard-safe in-memory seam: Unicode, rich/plain dispatch, stale targets, documents/private and audio; shared with ASAR |
-| `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore, and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
+| `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
-| `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build |
+| `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build. Keeps a Chromium network log (deleted on pass); if a failure coincides with a proven Windows network change (Wi-Fi/IP change → `ERR_NETWORK_CHANGED`, BUG-066) it says so and reruns once |
+| `node node_modules/electron/cli.js tools/soak-lifecycle.mjs <label> 300` | Not in `npm test` (several minutes): 300 tab open/load/close cycles plus 20 renderer crash recoveries with audio playing; checks contents/listeners/processes return to baseline, Shield still blocks, crashed tabs explain themselves; writes `test-results/soak-<label>.json` |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File tools\repeat-suite.ps1 -Suite test:https -Runs 25 -Label <label>` | Repeats one native suite to hunt intermittent failures; keeps logs of failing runs only |
 | `npm test` | Build, unit tests, all local native browser suites, production instance/restart tests and guarded Windows launcher verification |
 | `npm run bench` | Build, then the runtime and startup benchmarks below (about 3 minutes; opens windows and plays the low test tone). Not part of `npm test`. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) |
 | `npm run bench:runtime` | After a build: Shield init, per-request decision cost, protected page loads (Balanced/Strict × inspector closed/capturing/paused), tab activation, memory by process type. Optional `-- --rounds=N --decision-passes=N --init-samples=N` |
@@ -545,7 +560,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\tab-strip-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on
@@ -554,9 +569,9 @@ development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. There is no installer, signing or binary auto-update.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\tab-strip-2026-10-19\VOID HORIZON-win32-x64`:
-source 783/783 and package 72/72 PASS; owner/manual acceptance of this candidate is pending.
-Earlier candidates (`bookmark-tabs-2026-10-19`, `page-shortcuts-2026-10-19`, `selection-2026-10-18`) are preserved.
+The latest automated candidate is `release\prerelease-2026-10-21\VOID HORIZON-win32-x64`:
+Electron 44.9.3, source 785/785 and package 72/72 PASS; owner/manual acceptance of this candidate is pending.
+Earlier candidates (`tab-strip-2026-10-19`, `bookmark-tabs-2026-10-19`, `page-shortcuts-2026-10-19`, `selection-2026-10-18`) are preserved.
 The previous owner-accepted candidate remains under
 `release\doc-toolbar-2026-10-15\VOID HORIZON-win32-x64`; earlier packages are preserved.
 Its prior source 730/730 and package 52/52 results, fresh audit verification and

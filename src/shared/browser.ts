@@ -51,6 +51,8 @@ export interface TabState {
   viewer: ViewerTabState | null;
   /** A browser-created PDF component exists in this website tab (including embedded PDFs). */
   hasPdf?: boolean;
+  /** BUG-094: the page's renderer is gone (crash, kill, OOM); Reload recovers it. */
+  crashed?: boolean;
   /** Registrable site of the page; null for non-web pages. */
   site: string | null; shieldOff: boolean;
   /** Network requests blocked by a rule since this tab last started loading a page. */

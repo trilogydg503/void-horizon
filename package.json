@@ -53,7 +53,7 @@
     "test:share": "electron out/test/share/run.js",
     "test:accessibility": "node scripts/test-accessibility.mjs",
     "test:inspector": "electron out/test/inspector/run.js",
-    "test:https": "electron out/test/https/run.js",
+    "test:https": "node scripts/retry-on-network-change.mjs out/test/https/run.js",
     "bench:runtime": "electron out/test/perf/run.js",
     "bench:startup": "node out/test/perf/startup.js",
     "bench": "npm run build && npm run bench:runtime && npm run bench:startup",
@@ -70,7 +70,7 @@
     "mammoth": "1.13.0",
     "markdown-it": "15.0.3",
     "qrcode-generator": "2.0.4",
-    "tldts": "7.4.18"
+    "tldts": "7.4.19"
   },
   "devDependencies": {
     "@electron/asar": "4.3.1",
@@ -78,7 +78,7 @@
     "@electron/packager": "20.3.0",
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
-    "electron": "44.9.0",
+    "electron": "44.9.3",
     "eslint": "10.12.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.1"

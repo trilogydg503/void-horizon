@@ -6,7 +6,15 @@ and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is not a public release: signing, an installer, a
 binary updater and a public license are out of scope (see `docs/RELEASE.md`).
 
-## Current automated candidate — reachable tab strip, October 19
+## Current automated candidate — pre-release maintenance, October 21
+
+Use **prerelease-2026-10-21**: Electron 44.9.3 security release, tldts 7.4.19,
+crashed-tab guidance (BUG-094) and all October 19 changes below. Typecheck/lint/build
+PASS; source **785/785** (real clipboard 12/12), package **72/72**; soak and 20 crash
+recoveries PASS ([evidence](PRERELEASE-2026-10-21.md)). Every manual check M1–M13 below
+is **NOT RUN** on this exact build; earlier owner passes keep their own build scope.
+
+## Earlier automated candidate — reachable tab strip, October 19
 
 Use **tab-strip-2026-10-19**: every tab stays closable with many open (BUG-093),
 plus the bookmark, BUG-092 and earlier changes. Typecheck/lint/build PASS; source
@@ -275,7 +283,7 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the current `tab-strip-2026-10-19` production candidate
+**Still to do (owner):** launch the current `prerelease-2026-10-21` production candidate
 normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
 first launch, note whether any prompt appears (none is expected; if a firewall prompt
 appears, Cancel is safe, and report which page was open). M5: one download with Ask
@@ -287,7 +295,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\tab-strip-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

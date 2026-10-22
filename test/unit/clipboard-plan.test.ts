@@ -8,6 +8,8 @@ test('clipboard suite backs up standard formats and drops only Windows bookkeepi
   assert.deepEqual(clipboardPlan([[]]), { keep: [] });
   assert.deepEqual(clipboardPlan([['image/png', raw('DataObject'), raw('Ole Private Data'), raw('CanUploadToCloudClipboard'), raw('CanIncludeInClipboardHistory')]]), { keep: ['image/png'] });
   assert.deepEqual(clipboardPlan([['text/plain', 'text/html', 'electron application/bookmark']]), { keep: ['text/plain', 'text/html', 'electron application/bookmark'] });
+  assert.deepEqual(clipboardPlan([['text/html', 'text/plain', raw('Chromium internal source URL'), raw('Chromium internal source RFH token')]]), { keep: ['text/html', 'text/plain'] });
+  assert.equal(clipboardPlan([['text/plain', raw('Chromium Web Custom MIME Data Format')]]).refuse, 'Windows format "Chromium Web Custom MIME Data Format"', 'site-provided custom data is content');
 });
 
 test('clipboard suite refuses copied files, private formats and multiple items before writing', () => {

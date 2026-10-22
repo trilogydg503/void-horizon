@@ -3,7 +3,18 @@
 This is a local Windows 11 x64 development preview. It is not a signed release,
 installer, daily-driver recommendation or Brave security equivalence claim.
 
-## Current automated candidate — reachable tab strip, October 19
+## Current automated candidate — pre-release maintenance, October 21
+
+`release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe`: Electron
+**44.9.3** security release (Chromium 152.0.7977.167 with backported fixes, Node
+24.22.0), tldts 7.4.19, and crashed-tab guidance (BUG-094). Typecheck/lint/build PASS;
+source **785/785**, package **72/72**, all 68 app modules + 12 assets match; soak and
+20 crash recoveries PASS. SHA-256:
+`1931FA2A7D3D636CDF635EB6CD11C2B2AB501500A58A371CD78441761BC3185F`.
+[Runtime review, benchmarks and soak](PRERELEASE-2026-10-21.md). Electron 45 is a
+separate future migration. Keep whole folder; `-fixture` is test-only.
+
+## Earlier automated candidate — reachable tab strip, October 19
 
 `release\tab-strip-2026-10-19\VOID HORIZON-win32-x64\VOID HORIZON.exe`: tabs shrink
 to fit, the selected tab stays in view, the wheel scrolls an overflowing strip and

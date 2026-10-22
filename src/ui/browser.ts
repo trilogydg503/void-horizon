@@ -69,7 +69,7 @@ function render(state: BrowserState): void {
     const button = item.firstElementChild as HTMLButtonElement;
     // Chromium reports the URL as the title of untitled pages.
     const label = tab.title && tab.title !== tab.url ? tab.title : tab.fresh || !tab.url ? 'New tab' : tab.url;
-    button.textContent = `${tab.deferred ? 'Saved · ' : ''}${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
+    button.textContent = `${tab.crashed ? 'Crashed · ' : ''}${tab.deferred ? 'Saved · ' : ''}${tab.audible ? '♪ ' : ''}${tab.loading ? '… ' : ''}${label}`;
     button.title = tab.url;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-selected', String(tab.id === state.activeId));
@@ -85,7 +85,7 @@ function render(state: BrowserState): void {
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
   element<HTMLButtonElement>('stop').disabled = !active?.loading;
-  element('security').textContent = active?.viewer ? viewerLabel(active.viewer) : active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS'
+  element('security').textContent = active?.crashed ? 'Page stopped working' : active?.viewer ? viewerLabel(active.viewer) : active?.deferred ? 'Saved tab · not loaded' : active?.url.startsWith('http:') ? 'HTTP · Not encrypted' : active?.url.startsWith('https:') ? 'HTTPS'
     // BUG-071: a page written into about:blank by its opener is not the browser's new tab.
     : active?.url.startsWith('blob:') ? 'Page-created document' : active?.fresh || !active?.url ? 'New tab' : 'Blank page · no web address';
   element('open-saved').hidden = !active?.deferred;

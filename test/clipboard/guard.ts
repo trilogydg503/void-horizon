@@ -11,6 +11,8 @@ import { clipboardPlan, RAW_FORMAT as RAW } from './plan';
 
 type Value = Blob | ClipboardBookmark;
 export interface ClipboardBackup { entries: [string, Value][]; summary: string[] }
+/** The clipboard holds content that cannot be restored faithfully; nothing was written. */
+export class ClipboardRefused extends Error {}
 
 export async function within<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -25,7 +27,7 @@ const describe = (type: string, value: Value): string => `${type} (${value insta
 export async function backupClipboard(): Promise<ClipboardBackup> {
   const items = await within(clipboard.read(), 5000, 'clipboard backup read');
   const plan = clipboardPlan(items.map((item) => item.types));
-  if (plan.refuse) throw new Error(`Clipboard holds ${plan.refuse} that cannot be restored faithfully; nothing was written. Copy some plain text or an image first, then rerun`);
+  if (plan.refuse) throw new ClipboardRefused(`Clipboard holds ${plan.refuse} that cannot be restored faithfully; nothing was written. Copy some plain text or an image first, then rerun`);
   const entries: [string, Value][] = [];
   for (const type of plan.keep) entries.push([type, await within<Value>(items[0]!.getType(type), 10000, `clipboard backup ${type}`)]);
   return { entries, summary: entries.map(([type, value]) => describe(type, value)) };

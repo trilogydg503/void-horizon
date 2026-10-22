@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-094**
+**Next free ID: BUG-095**
 
 ## Open bug summary
 
@@ -14,9 +14,21 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
 | BUG-064 | Medium | Fixed — awaiting verification | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
-| BUG-066 | Low | Investigating | HTTPS fixture times out waiting for the final explicit-HTTP indicator |
 | BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
 | BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
+
+## BUG-094 — A crashed page leaves a silent blank tab with no explanation or Reload hint
+
+- **Severity/status:** Medium; Verified/Closed (2026-10-21; owner hands-on check pending).
+- **Discovered:** 2026-10-21, Claude Code pre-release soak (`tools/soak-lifecycle.mjs`), Electron 44.9.3.
+- **Environment/build:** `main` / `12a0a7d` plus runtime 44.9.3, Windows 11 x64.
+- **Reproduction:** `node node_modules/electron/cli.js tools/soak-lifecycle.mjs <label>`; phase B crashes 20 renderers with `forcefullyCrashRenderer()` (background and active). Equivalent real cases: renderer out-of-memory, GPU/driver faults, a page killed from Task Manager.
+- **Expected/actual:** A crashed page says so and offers Reload, as Chrome's "Aw, Snap!" page does. Actually the page area goes blank while the tab keeps its title, the security text stays "HTTP · Not encrypted"/"HTTPS" and the status reads "Development preview" (`crashedTabUi` in `test-results/soak-prerelease-1021.json`). Reload does recover the page in all 20 cases, but nothing tells the user.
+- **Evidence:** Soak JSON; shell, other audio and Shield were unaffected (no wider failure).
+- **Affected files/root cause:** `src/main/browser-shell.ts` never observed `render-process-gone` for tabs; `TabState` had no crashed flag for the UI.
+- **Fix:** On a renderer loss (any reason except `clean-exit`) the tab gets the message "This page stopped working (reason). Press Reload (F5) to load it again.", the tab label is prefixed "Crashed ·" and the security text reads "Page stopped working". Reload/back/forward/navigation clear it like other per-tab messages. No automatic reload; media never auto-restarts. Patch: `tools/patches/BUG-094_explain_crashed_tabs.py`.
+- **Verification:** New shell check fails before the fix (`bug094-shell-red.log`: crash explanation wait timed out) and passes after: Crashed label, Reload guidance, "Page stopped working", then Reload recovers the page and clears all three. Final soak asserts the crash UI on all 20 crashes. Shell 29/29; full source 785/785 (253 unit + 532 native); fresh `prerelease-2026-10-21` package 72/72 on Electron 44.9.3. See `docs/PRERELEASE-2026-10-21.md`.
+- **Fixing commit(s):** Pending (recorded in the ensuing docs commit).
 
 ## BUG-093 — With many tabs the far-right tabs cannot be closed: tabs never shrink and the strip never reveals them
 
@@ -475,7 +487,9 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-066 — HTTPS fixture times out waiting for the final explicit-HTTP indicator
 
-- **Severity/status:** Low; Investigating (verification gap; no product cause established).
+- **Severity/status:** Low; Verified/Closed 2026-10-21 (environmental, not a product defect; harness now proves and states the cause).
+- **2026-10-21 root cause (Claude Code):** Repeat loops on 44.9.0 failed 4 of 105 HTTPS runs at different checks ("cold HTTPS load", "private HTTPS", "HTTPS site exception"): a cdn image/redirect never reached the server. Chromium network logs from two failures show `ERR_NETWORK_CHANGED` at the exact moment Windows reported `NETWORK_IP_ADDRESSES_CHANGED`, then a Wi-Fi connectivity flap (`CONNECTION_NONE` → `CONNECTION_WIFI`), recurring about every 9 minutes on the owner's PC. Chromium aborts in-flight connection attempts, loopback included, on such changes; the page's own timing showed both requests failing together without reaching the fixture. Pipeline review: every request callback runs and observer errors are caught, so a throwing diagnostics observer cannot stall a request. The original 2026-10-13 indicator timeout predates network logging; it is consistent with the same cause but was not captured.
+- **2026-10-21 harness change:** `test/fixtures/network-change.ts` keeps a rolling Chromium network log (deleted on pass, kept on failure) and `basic()` prints server/decision/page-resource evidence when a resource is missing. On any failure the suite checks the log for a Windows network change since the last passing check: if proven it exits 75 and `scripts/retry-on-network-change.mjs` reruns the suite once, saying so; unproven failures or a second proven one fail. Unit test covers the log parser. Patch: `tools/patches/BUG-066_network_change_evidence.py`. Verification: 25/25 HTTPS repeats on 44.9.3 and HTTPS 14/14 in the full runs; logs `test-results/bug066*`.
 - **Discovered:** 2026-10-13, BUG-064 full rerun after beforeunload passed 5/5.
 - **Environment/build:** Windows 11, Electron 44.7.0, BUG-064 candidate worktree.
 - **Reproduction:** Full `npm test`, final HTTPS stage navigates back to a plain HTTP
@@ -501,6 +515,7 @@ output destination and normal/private modes were not specified and are not infer
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
 - **Severity/status:** Low; Investigating (verification failure; no product cause established).
+- **2026-10-21 (Claude Code):** No recurrence in 50 repeat runs (`tools/repeat-suite.ps1`, 25 on Electron 44.9.0 and 25 on 44.9.3) plus three full source runs, each covering 24 Stay/Leave cycles. The BUG-066 network-change cause does not explain a destroyed fixture tab. Stays Investigating; capture lifecycle/IDs on any recurrence as planned.
 - **Discovered:** 2026-10-13 during BUG-064's full source verification.
 - **Environment/build:** Windows 11, Electron 44.7.0; unchanged beforeunload harness,
   BUG-064 candidate worktree. Prior full 626/626 passed this suite.

@@ -16,6 +16,7 @@ import { registerUiScheme } from '../../src/main/ui-protocol';
 import type { ShieldStatus } from '../../src/shared/browser';
 import { FixtureServer, FIXTURE_FILTERS } from '../fixtures/server';
 import { generateFixtureTls, trustFixtureCertificate } from '../fixtures/tls';
+import { NetworkChangeLog } from '../fixtures/network-change';
 import { disableNativeOcclusionForTests } from '../harness';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -24,6 +25,10 @@ app.setPath('userData', path.join(temporary, 'profile'));
 disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme();
 app.on('window-all-closed', () => undefined);
 let stage = 'startup';
+/** BUG-066: rolling network log; exit 75 only with proof of a Windows network change. */
+let networkLog: NetworkChangeLog | undefined;
+let lastPass = Date.now();
+const NETWORK_CHANGE_EXIT = 75;
 const checks: string[] = [];
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 async function wait(predicate: () => boolean | Promise<boolean>): Promise<void> {
@@ -32,18 +37,23 @@ async function wait(predicate: () => boolean | Promise<boolean>): Promise<void> 
   throw new Error(`Timed out: ${stage}`);
 }
 async function evaluate<T>(contents: WebContents, code: string): Promise<T> { return await contents.executeJavaScript(code) as T; }
-function pass(name: string): void { checks.push(name); console.log(`PASS [https] ${name}`); stage = name; }
+function pass(name: string): void { checks.push(name); console.log(`PASS [https] ${name}`); stage = name; lastPass = Date.now(); }
 process.on('uncaughtException', (error) => { console.error(stage, error); app.exit(1); });
 const timeout = setTimeout(() => { console.error(`HTTPS timeout: ${stage}`); app.exit(1); }, 120_000);
 
 async function run(): Promise<void> {
   await app.whenReady(); installCosmeticIpc(isWebsiteTab);
+  networkLog = new NetworkChangeLog(path.join(ROOT, 'test-results', `https-netlog-${process.pid}`));
+  await networkLog.start();
   const tls = generateFixtureTls(temporary, 'good'), rogueTls = generateFixtureTls(temporary, 'rogue');
   const server = new FixtureServer(tls), rogue = new FixtureServer(rogueTls), http = new FixtureServer();
   await server.start(); await rogue.start(); await http.start();
   const shield = HorizonShield.fromLists([{ name: 'Fixture', text: FIXTURE_FILTERS }]);
   const status: ShieldStatus = { state: 'active', lists: [{ title: 'Fixture', version: 'test' }], detail: '' };
   const profile = createNormalProfile(shield, 'persist:https');
+  // BUG-066: every Shield decision (loopback fixture URLs only), printed only when a check fails.
+  const decisions: string[] = [];
+  profile.pipeline.addObserver((event) => { if (decisions.length < 2000) decisions.push(`${event.decision.action} ${event.resourceType} ${event.url}`); });
   const removeTrust = trustFixtureCertificate(profile.session, tls);
   const shell = new BrowserShell(ROOT, profile, status);
   const owned: BrowserShell[] = [shell];
@@ -54,6 +64,16 @@ async function run(): Promise<void> {
     const expected = ['upgrade:/ws', 'http:/allowed-fetch', 'http:/ok.png', 'http:/frame.html', 'http:/frame-ok.png', 'http:/redirect'];
     // Arrival order across connections/frames is not guaranteed; a timeout falls through to the named asserts.
     await wait(() => expected.every((resource) => paths(token, 'cdn').includes(resource))).catch(() => undefined);
+    const missing = expected.filter((resource) => !paths(token, 'cdn').includes(resource));
+    if (missing.length) {
+      console.error('HTTPS request evidence', JSON.stringify({
+        token, missing,
+        server: (['site', 'cdn', 'ads', 'tracker'] as const).map((host) => `${host}: ${server.seen(token, host).map((r) => `${r.kind}:${r.path}`).join(' ')}`),
+        decisions: decisions.filter((entry) => entry.includes(`t=${token}`)),
+        image: await evaluate(tab.contents, "(() => { const i = document.getElementById('ok'); return i ? { complete: i.complete, width: i.naturalWidth, src: i.currentSrc } : null; })()").catch(() => '[unavailable]'),
+        resources: await evaluate(tab.contents, "performance.getEntriesByType('resource').map((e) => e.name.split('/').pop() + ' ' + Math.round(e.startTime) + '-' + Math.round(e.responseEnd))").catch(() => '[unavailable]'),
+      }, null, 1));
+    }
     for (const resource of expected)
       assert.ok(paths(token, 'cdn').includes(resource), `${token}: ${resource}`);
     assert.equal(server.seen(token, 'ads').length, 0); assert.equal(server.seen(token, 'tracker').length, 0);
@@ -217,8 +237,20 @@ async function run(): Promise<void> {
   }
 }
 
-void run().then(() => {
+void run().then(async () => {
+  await networkLog?.discard();
   clearTimeout(timeout); fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'test-results/https-results.json'), JSON.stringify({ checks, count: checks.length, runtime: process.versions.electron }, null, 2));
   console.log(`HTTPS summary: ${checks.length} PASS`); app.exit(0);
-}).catch((error: unknown) => { console.error(`FAIL [https] ${stage}`, error); clearTimeout(timeout); app.exit(1); });
+}).catch(async (error: unknown) => {
+  console.error(`FAIL [https] ${stage}`, error);
+  const changes = await networkLog?.changesSince(lastPass).catch(() => []) ?? [];
+  const kept = await networkLog?.keep().catch(() => []) ?? [];
+  if (kept.length) console.error(`Network logs kept: ${kept.join(', ')}`);
+  clearTimeout(timeout);
+  if (changes.length) {
+    console.error(`ENVIRONMENT [https] Windows reported ${changes.join(', ')} during "${stage}"; Chromium aborts in-flight requests on network changes (ERR_NETWORK_CHANGED).`);
+    app.exit(NETWORK_CHANGE_EXIT); return;
+  }
+  app.exit(1);
+});

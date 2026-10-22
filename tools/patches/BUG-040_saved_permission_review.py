@@ -4,7 +4,12 @@ Site permissions lists every saved Allow (bounded by the store's 500-choice cap)
 plain text, each with a Block button. Revoking needs no live frame: it can only remove an
 existing exact Allow. Granting still requires the live, active page.
 """
-from patchlib import apply
+from patchlib import already_applied, apply
+
+already_applied('BUG-040 saved permission review', [
+    ('src/main/permissions.ts', 'revoke(top: string, origin: string, kind: PermissionKind): void {'),
+    ('test/accessibility/run.ts', '// BUG-040: the saved-Allow list revokes by keyboard'),
+])
 
 apply('BUG-040 saved permission review', [
 # --- IPC ---------------------------------------------------------------------

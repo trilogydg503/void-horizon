@@ -1,5 +1,10 @@
 """Attach owned native text editing to UI and every adopted tab."""
-from patchlib import apply
+from patchlib import already_applied, apply
+
+already_applied('BUG-089 native text editing', [
+    ('src/main/browser-shell.ts', 'this.editing = new TextEditing('),
+    ('src/main/tabs.ts', 'this.options.onContents?.(contents);'),
+])
 
 apply('BUG-089 native text editing', [
     ('src/main/browser-shell.ts', "import { thirdPartyCookiesBlocked } from './cookie-policy';\n",

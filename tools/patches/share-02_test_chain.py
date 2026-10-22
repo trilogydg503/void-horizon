@@ -1,5 +1,10 @@
 """Page sharing: add the native share suite to npm scripts and the full chain."""
-from patchlib import apply
+from patchlib import already_applied, apply
+
+already_applied('share test chain', [
+    ('package.json', '"test:share": "electron out/test/share/run.js"'),
+    ('package.json', 'npm run test:share &&'),
+])
 
 apply('share test chain', [
     ('package.json',

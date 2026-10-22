@@ -14,6 +14,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def already_applied(name, markers):
+    """Exit 0 when every (relative path, marker) is present: later patches extended this one."""
+    for relative, marker in markers:
+        if marker not in (ROOT / relative).read_bytes().decode('utf-8'):
+            return
+    print(f'{name}: already present (extended by later patches); nothing written')
+    sys.exit(0)
+
+
 def apply(name, hunks):
     files = {}
     applied = 0

@@ -1,5 +1,9 @@
 """Extend keyboard/geometry regression inventory for the native details summary."""
-from patchlib import apply
+from patchlib import already_applied, apply
+
+already_applied('Permission accessibility', [
+    ('test/accessibility/run.ts', 'Site permissions summary and choices support keyboard grant/revoke'),
+])
 
 apply('Permission accessibility', [
 ('test/accessibility/run.ts', "#${panel} select:not(:disabled)`;", "#${panel} select:not(:disabled), #${panel} summary`;"),

@@ -1,5 +1,10 @@
 """Phase 3g: measured performance benchmark (fixture routes, arrival times, npm scripts)."""
-from patchlib import apply
+from patchlib import already_applied, apply
+
+already_applied('phase3g_performance', [
+    ('test/fixtures/server.ts', "import { perfFrame, perfPage } from './perf-page';"),
+    ('package.json', '"bench:runtime": "electron out/test/perf/run.js"'),
+])
 
 apply('phase3g_performance', [
     ('test/fixtures/server.ts', "import { mediaLifecyclePage } from './media-page';",

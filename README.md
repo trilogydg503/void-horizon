@@ -377,7 +377,10 @@ Next feature slices (owner-requested 2026-10-15):
 - Node.js 24 and npm (developed on Node 24.19.0, npm 11.17.0)
 - Git for Windows (its bundled OpenSSL generates disposable test certificates), or Git
   plus an `openssl` executable on PATH; no certificate-store installation is needed
-- Python 3 (only for checked-in source patch scripts; not needed to launch)
+- Python 3 (only for checked-in source patch scripts and `tools\update_baseline.py`; not
+  needed to launch). Patch replay verified identical on Python 3.15.1 and 3.14.7. Replay
+  only the script for the change at hand: older scripts either report "already present"
+  or abort with "nothing written" because later patches rewrote their anchors.
 
 No administrator rights, WSL, paid API keys, or accounts are needed.
 

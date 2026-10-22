@@ -1,5 +1,34 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-21 — Claude Code: catch-up on Python 3.15.1; patch replay guards
+
+- Branch `main`, incoming `3464b02` (clean); local identity verified. Toolchain: Node
+  24.19.0, npm 11.17.0, Git 2.55.0, **Python 3.15.1** (owner upgrade; 3.14.7 still
+  installed). Baseline: build/typecheck/lint PASS, `npm run test:unit` **253/253**.
+- Runtime recheck: `npm view electron dist-tags` → 44-x-y still **44.9.3** (pinned),
+  latest 45.0.0 (no 45.0.x yet; adoption stays a separate migration). `npm outdated`:
+  only majors plus eslint 10.13.0/typescript-eslint 8.72.0 (dev, not shipped). `npm audit`:
+  same 3 moderate BUG-083 nodes, 0 high/critical. No dependency change.
+- **Python 3.15 impact: none.** Python is used only by `tools/patches/*.py`,
+  `tools/update_baseline.py` and `tools/import_notices.py` (not by `npm test`); all use
+  explicit UTF-8/byte I/O. A replay of all 202 patch scripts in a throwaway clone
+  (scratchpad harness, `-W default`, capture scripts excluded) gives **0 differences**
+  between 3.15.1 and 3.14.7 and no warnings. `update_baseline.py` was not run (network).
+- **Tooling hazard found (not a product bug, no tracker ID):** five scripts silently
+  re-inserted code when replayed on today's tree. Worst: `BUG-089_text_editing.py` added
+  a second `TextEditing` and a duplicate `onContents` key to `browser-shell.ts`; also
+  `share-02_test_chain`/`phase3g_performance` (duplicate npm keys, second `test:share`),
+  `BUG-040_saved_permission_review`/`permission_accessibility` (duplicate checks). Fixed by
+  `tools/patches/replay_guards_2026_10_21.py`: `patchlib.already_applied(name, markers)`
+  plus a marker guard in each. Rerun with the guarded scripts: 134 clean no-ops, **no
+  script writes anything**; the rest abort before writing (`phase1a.py` via assert).
+  The "replay only the script at hand" rule still applies.
+- No product source, package or candidate change: `prerelease-2026-10-21` (72/72,
+  SHA-256 `1931FA2A…185F`) stays current. Full `npm test`/packaged gates not rerun (no
+  shipped code changed). Open bugs unchanged; next free **BUG-095**. Nothing pushed.
+- Next: owner RC manual checks M1–M13 on the current candidate plus BUG-056/058/064/071
+  gates; Electron 45 migration once a 45.0.x point release exists.
+
 ## 2026-10-21 — Final pre-release fixing record
 
 - Implementation HEAD **`0ad034a`** on `main`: Electron 44.9.3, BUG-094 verified closed,

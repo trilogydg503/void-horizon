@@ -1,5 +1,12 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-21 — Final pre-release fixing record
+
+- Implementation HEAD **`0ad034a`** on `main`: Electron 44.9.3, BUG-094 verified closed,
+  BUG-066 closed (environmental, harness proves cause). Source 785/785, package
+  `prerelease-2026-10-21` 72/72, soak PASS. Only this entry and the tracker's fixing
+  hashes enter the ensuing docs commit. Nothing pushed; next free BUG-095.
+
 ## 2026-10-21 — Claude Code: automated pre-release work (Electron 44.9.3, BUG-094, BUG-066)
 
 - Branch `main`, incoming `12a0a7d` (clean). Owner request: runtime/dependency recheck,

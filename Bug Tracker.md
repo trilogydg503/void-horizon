@@ -28,7 +28,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Affected files/root cause:** `src/main/browser-shell.ts` never observed `render-process-gone` for tabs; `TabState` had no crashed flag for the UI.
 - **Fix:** On a renderer loss (any reason except `clean-exit`) the tab gets the message "This page stopped working (reason). Press Reload (F5) to load it again.", the tab label is prefixed "Crashed ·" and the security text reads "Page stopped working". Reload/back/forward/navigation clear it like other per-tab messages. No automatic reload; media never auto-restarts. Patch: `tools/patches/BUG-094_explain_crashed_tabs.py`.
 - **Verification:** New shell check fails before the fix (`bug094-shell-red.log`: crash explanation wait timed out) and passes after: Crashed label, Reload guidance, "Page stopped working", then Reload recovers the page and clears all three. Final soak asserts the crash UI on all 20 crashes. Shell 29/29; full source 785/785 (253 unit + 532 native); fresh `prerelease-2026-10-21` package 72/72 on Electron 44.9.3. See `docs/PRERELEASE-2026-10-21.md`.
-- **Fixing commit(s):** Pending (recorded in the ensuing docs commit).
+- **Fixing commit(s):** `0ad034a`.
 
 ## BUG-093 — With many tabs the far-right tabs cannot be closed: tabs never shrink and the strip never reveals them
 
@@ -510,7 +510,7 @@ output destination and normal/private modes were not specified and are not infer
   weaken TLS or increase the timeout to manufacture PASS.
 - **Verification:** Final 2026-10-14 full source HTTPS stage 14/14 PASS within 631/631
   full PASS. Root cause remains unknown; this passing run alone does not close it.
-- **Fixing commit(s):** None; stage/state diagnostics included in `66d7b34`.
+- **Fixing commit(s):** Diagnostics `66d7b34`; network-change evidence and proven-cause rerun `0ad034a`.
 
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 

@@ -301,7 +301,11 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner), updated October 23:** only BUG-056 (normal-profile reopen) and
+**Done October 23 (owner PASS):** BUG-056 (Runs 1–3 "no cache errors", saved state
+unchanged) and BUG-058/M2 (no prompt). Nothing remains for this candidate; the next
+owner pass is M1–M13 on the Electron 45 candidate. The procedure is kept for reuse.
+
+**Procedure:** BUG-056 (normal-profile reopen) and
 BUG-058/M2 (first-launch prompt). The M5 save steps are covered by the October 23
 native gates; the full M1–M13 pass moves to the Electron 45 candidate.
 

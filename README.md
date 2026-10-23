@@ -10,10 +10,10 @@ do not imply profile sync or public distribution.
 ## Remaining-bug gates — October 23
 
 **PASS:** open-bug suite **20/20 groups**, full source **787/787** (255 unit + 532
-native), existing package **72/72**, typecheck/lint/build. BUG-041/064/071/083 are
-closed; BUG-021/056/058/065 retain the limits in [Bug Tracker](Bug%20Tracker.md).
-The owner accepted the focus-harness attribution and has not yet checked both
-ordinary-profile reopen and first-launch prompt behavior on this candidate.
+native), existing package **72/72**, typecheck/lint/build. BUG-041/056/058/064/071/083
+are closed; BUG-021/065 retain the limits in [Bug Tracker](Bug%20Tracker.md). The
+owner accepted the focus-harness attribution and passed the normal-profile reopen
+(zero stderr bytes on three launches) and first-launch prompt checks.
 
 Run `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`.
 This builds and serially checks production startup/cache output, idle listeners,
@@ -1591,8 +1591,8 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   keeps websites and media dormant until you choose to open them.
 - **`Gpu Cache Creation failed` / cache access denied on startup**: BUG-056 is
   fixed in source and the new candidate for reproduced secondary launches (BUG-056); those
-  processes exit before native shared-cache initialization. The original owner
-  reopen still needs confirmation. Preserve the profile/backup and report recurrence
+  processes exit before native shared-cache initialization. The owner's normal-profile
+  reopen passed on October 23. Preserve the profile/backup and report recurrence
   or visible page/playback failure. See [startup investigation](docs/STARTUP-CACHE.md).
 - **"Windows Defender Firewall has blocked some features of this app"**: before
   BUG-058, test fixtures listened on all network interfaces, so this prompt appeared
@@ -1601,10 +1601,13 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   idle; a website that uses WebRTC (calls, meetings) makes Chromium open UDP sockets
   and can show this prompt for a newly built executable. **Cancel is safe**: normal
   browsing keeps working. To review rules from earlier "Allow" clicks, run
-  `scripts\firewall-rules.ps1` (read-only). Removing them is optional and needs
-  administrator approval: Windows Security → Firewall & network protection →
-  Allow an app through firewall → Change settings, then remove the `void horizon.exe`
-  and `Electron` entries. VOID HORIZON never changes firewall settings itself.
+  `scripts\firewall-rules.ps1` (read-only). To remove rules for programs inside this
+  project folder only, preview with
+  `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\remove-old-firewall-rules.ps1`,
+  then rerun with `-Remove` from an administrator Terminal (it refuses otherwise and
+  never touches other programs' rules). Windows Security → Firewall & network
+  protection → Allow an app through firewall is the manual alternative. VOID HORIZON
+  never changes firewall settings itself.
 
 ## Current verification
 

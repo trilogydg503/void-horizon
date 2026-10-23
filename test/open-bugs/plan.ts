@@ -45,8 +45,8 @@ export function plan(root: string, repeat: number, label?: string): Gate[] {
 export const remaining = [
   { bug: 'BUG-021', status: 'BLOCKED', reason: 'Upstream denied Fullscreen API promises may remain pending; denial itself is tested.' },
   { bug: 'BUG-041', status: 'CLOSED', reason: 'Owner accepted the controlled harness attribution on October 23. Exact historical activation was not captured; production focus behavior is unchanged.' },
-  { bug: 'BUG-056', status: 'PARTIAL', reason: 'Isolated production reopen tested; owner profile and its original cache/ACL state are not accessed.' },
-  { bug: 'BUG-058', status: 'PARTIAL', reason: 'Listener exposure tested; Windows prompt appearance on the owner\'s first launch remains observational.' },
+  { bug: 'BUG-056', status: 'CLOSED', reason: 'Owner normal-profile launch, launch-while-running and reopen on October 23 logged zero stderr bytes; a pre-fix positive control proves the capture method.' },
+  { bug: 'BUG-058', status: 'CLOSED', reason: 'Owner first launch on October 23 showed no prompt; no firewall rule exists for any build after the loopback fix.' },
   { bug: 'BUG-064', status: 'CLOSED', reason: 'Owner-approved fixture acceptance: real native overwrite and locked-file recovery. Does not identify the historical owner file lock/ACL state.' },
   { bug: 'BUG-065', status: 'INVESTIGATING', reason: 'Stress passes cannot identify the historical destroyed-tab cause; failures retain lifecycle evidence.' },
   { bug: 'BUG-071', status: 'CLOSED', reason: 'Owner approved a fixture in place of the forgotten site; genuine scripted blank popup labeling is guarded by the shell suite.' },

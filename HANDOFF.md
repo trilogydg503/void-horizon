@@ -1,5 +1,24 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: BUG-056/058 owner acceptance; firewall cleanup script
+
+- Branch `main`, incoming `c5270fb` (clean). Owner ran the RC-CHECKLIST procedure on
+  `prerelease-2026-10-21` with the normal profile after a guarded backup: Runs 1–3
+  "no cache errors" (stderr logs 0 bytes), and "everything looks good! Nothing is
+  different with the browser when opening it up". Positive control (throwaway TEMP
+  profile, pre-fix `youtube-xhr-2026-10-11`, script kept in session scratchpad only)
+  captured `Unable to move the cache: Access is denied. (0x5)` on its secondary launch,
+  so the capture method works. **BUG-056/058 Verified/Closed**; gate metadata via
+  `tools/patches/open_bug_owner_reopen_status.py` (2 hunks; replay = 0 applied).
+  Typecheck/lint/build PASS, `open-bug-gates` units 2/2.
+- New `scripts/remove-old-firewall-rules.ps1`: preview lists the 12 Public inbound Allow
+  rules (TCP+UDP × 6 pre-fix programs under the project folder); `-Remove` refuses
+  without administrator rights (verified) and only matches program paths inside the
+  project. The owner runs the removal; agents do not change firewall settings.
+- Owner decisions: app updates come from a **share on the home network** (no GitHub,
+  no cloud) and are verified with **our own free signing key**. Design next in
+  `docs/UPDATES.md`. Open bugs: BUG-021 Blocked, BUG-065 Investigating; next free BUG-095.
+
 ## 2026-10-23 — Claude Code: review of Codex `167cdae`/`182792e`; owner steps clarified
 
 - Branch `main`, incoming `182792e` (clean). Reviewed Codex's open-bug suite and docs;

@@ -12,16 +12,15 @@ Four entries below retain their precise
 original acceptance/investigation/upstream limits. See `docs/OPEN-BUG-GATES.md`.
 Full source regression: **787/787 PASS**, clipboard 12/12 restored,
 typecheck/lint/build PASS. Suite implementation/acceptance evidence: `167cdae`.
-Owner reports the BUG-056/058 normal-profile/first-launch checks are **NOT RUN**
-on this candidate; these are not promoted from isolated fixtures.
+Later on October 23 the owner ran the normal-profile reopen/first-launch procedure
+on `prerelease-2026-10-21`: BUG-056 and BUG-058 are Verified/Closed (owner manual PASS,
+capture method proven by a pre-fix positive control).
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
-| BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 
 ## BUG-094 — A crashed page leaves a silent blank tab with no explanation or Reload hint
@@ -756,12 +755,18 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-058 — Test fixtures listen on all interfaces and raise Windows Firewall prompts
 
+- **2026-10-23 owner acceptance — Verified/Closed.** The owner launched the production
+  `prerelease-2026-10-21` package (first normal launch, launch while running, reopen)
+  and reported "everything looks good! Nothing is different with the browser when
+  opening it up". A read-only `Get-NetFirewallApplicationFilter` afterwards shows no
+  rule for that executable (or any build after the October 12 fix); the only rules
+  are the six pre-fix paths listed under Evidence, which the owner is removing.
 - **2026-10-23 gate:** Production idle listener probe 2/2 and package 72/72 PASS;
   current unit loopback scan/both-family checks also pass in the full 787/787 run.
   No firewall rule or setting changed. The owner states they have not checked both
   remaining ordinary-profile/first-launch observations on this candidate; visual
   prompt acceptance stays NOT RUN and status below is unchanged.
-- **Severity/status:** Medium; Fixed — awaiting verification. Test-harness defect with
+- **Severity/status:** Medium; Verified/Closed (2026-10-23 owner acceptance). Test-harness defect with
   a security side effect on the owner's machine (standing firewall rules). Source
   verified; 2026-10-13 fresh `download-folder-2026-10-12` production/fixture package
   gate passes 49/49 with the loopback repairs. Remaining: the owner's next new build
@@ -865,6 +870,15 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-056 — Packaged startup reports disk/GPU cache access denied
 
+- **2026-10-23 owner acceptance — Verified/Closed.** After a guarded profile backup the
+  owner ran `docs/RC-CHECKLIST.md` "Still to do (owner)" on the production
+  `prerelease-2026-10-21` package with the normal profile: launch, launch again while
+  running, close, reopen. Each run's `Start-Process -RedirectStandardError` log is
+  **0 bytes** ("Run 1/2/3: no cache errors"); owner: saved state unchanged. Positive
+  control (Claude Code, throwaway TEMP profile, pre-fix `youtube-xhr-2026-10-11`):
+  the same capture method records `Unable to move the cache: Access is denied. (0x5)`
+  on the secondary launch, so empty logs are meaningful. Control profile removed;
+  owner profile not read beyond folder timestamps.
 - **2026-10-12 reproduction:** New `npm run probe:startup-cache` runs the unchanged
   source entry and `youtube-xhr-2026-10-11` production package on separate fresh
   TEMP profiles. Both pass 6 lifecycle/storage/protection checks but capture the
@@ -879,7 +893,7 @@ output destination and normal/private modes were not specified and are not infer
   The reproduced path is a secondary startup collision; the owner's exact earlier
   process/lock state remains unknown. That reproduction led to the secondary-only
   exit fix below. [Investigation](docs/STARTUP-CACHE.md).
-- **Severity/status:** Low; Fixed — awaiting verification. The reproduced secondary
+- **Severity/status:** Low; Verified/Closed (2026-10-23 owner acceptance). The reproduced secondary
   startup collision is verified fixed in source and the rebuilt package; original
   owner reopen confirmation remains pending. Startup succeeds; functional impact and
   recurrence are not established. This is a reported runtime error, not evidence

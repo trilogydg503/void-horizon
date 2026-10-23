@@ -112,10 +112,9 @@ fixtures; BUG-083 is closed by advisory withdrawal; the owner explicitly accepte
 the BUG-041 harness attribution, closing that gate. The run's original coverage
 ledger predates those status updates and accurately labels untested original-site
 conditions as partial. BUG-021 remains Blocked; BUG-065 Investigating;
-BUG-056/058 retain original-profile/first-prompt observations. The owner confirmed
-they have not yet checked both on this candidate, so these remain NOT RUN.
-Those observations do not block running the automated suite and are not silently
-recorded as manual PASS. The broader manual M1–M13 matrix remains build-specific.
+BUG-056/058 were then closed by the owner's own normal-profile launch,
+launch-while-running and reopen on this candidate (zero stderr bytes each, no prompt;
+the capture method is proven by a pre-fix positive control). See Bug Tracker. The broader manual M1–M13 matrix remains build-specific.
 
 The Electron 45 static review was refreshed against actual current source and the
 installed Ghostery preload: no removed sandboxed preload shim/global references,

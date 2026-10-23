@@ -1,5 +1,62 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Codex: owner-approved remaining-bug acceptance suite
+
+- Branch `main`, incoming `dd9fc27`, clean; repository-local identity already
+  matches `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`. Windows 11 x64, Node
+  24.19.0 / npm 11.17.0 / Python 3.15.1; exact Electron 44.9.3 pin unchanged.
+  No incoming user edits. This entry accompanies the suite implementation commit;
+  its hash and the full source regression go in the ensuing docs commit.
+- Owner clarified **personal browser on own devices**; no profile sync/public
+  publishing implied. Owner approved remaining-bug tests and a live advisory
+  lookup. Original popup/attachment sites are forgotten; owner explicitly accepted
+  another site or a suite instead. This authorizes the deterministic fixtures.
+- Added `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`:
+  serial source/production startup, idle listener snapshot, real Save As Yes/No/
+  Cancel, Ask-off blob/ZoneId, save recovery, scripted popup, controlled focus,
+  permissions, lifecycle stress, fullscreen denial, package archive/runtime gate.
+  Unique retained logs/report; nonzero exits/timeouts/missing fresh markers fail;
+  failure stops subsequent GUI gates and records NOT RUN. Optional label omitted
+  means source only; repeats 1–50. `test:open-bugs:native` is the focused native case.
+- Native test uses **unstubbed English Windows 11 dialogs**, exact PID-scoped
+  Win32 controls and marked disposable TEMP existing-file targets. No global keys,
+  clipboard or owner file. Windows DirectUI Yes/No controls here have ID 0; UIA
+  patterns were unavailable, so native control messages replaced that trial driver.
+  Windows short/long TEMP names are compared by realpath. OS Recent items may
+  contain fixture names; none are deleted. Original audio/document remain alive.
+- `test/open-bugs/focus.ts` proves the proposed BUG-041 activation mechanism with
+  a true negative (outline lost; same control/geometry), then emulation restoring
+  the ring while still inactive. `test/beforeunload/run.ts` now captures tab/wc/owner
+  IDs, input, navigation and renderer-loss/destruction before arming. No product
+  lifecycle change, timeout relaxation, forced media resume or swallowed failure.
+- **PASS:** typecheck/lint/build; new plan units 2/2; open-bug gates **20/20**;
+  native 4/4, recovery 22/22, shell 29/29, focus control + accessibility 17/17,
+  ten beforeunload runs (240 immediate Stay/Leave cycles plus other checks), media
+  13/13; package **72/72**, all 68 modules + 12 assets match. Evidence in
+  `docs/OPEN-BUG-GATES.md`, `test-results/open-bugs-uIbNeB/report.json`.
+  Candidate SHA-256 stays `1931FA2A…185F`; no new package needed (no app changes).
+- **Advisory:** approved live `npm audit --json` exits 0, zero advisories.
+  GHSA-hp3w-g68c-fv3c was withdrawn October 22 (verified on GitHub); BUG-083
+  closed, packaged CLI closure exclusions retained. BUG-064/071 closed using the
+  authorized substitute fixtures; fixes remain `66d7b34` / `347046a`.
+- **Remaining five:** BUG-021 upstream Blocked; BUG-065 Investigating (no recurrence;
+  original cause unknown); BUG-041 attribution, BUG-056 original-profile reopen,
+  BUG-058 first-launch prompt observation retain their original acceptance limits.
+  No new product defect; next free **BUG-095**. Broader M1–M13 manual acceptance
+  remains separate; no account/site/owner-profile proof inferred from fixtures.
+- Baseline first hit sandbox `spawn EPERM`; approved rerun was interrupted during
+  the user's continue turn after private 12/12, so no full baseline PASS claimed.
+  New helper development failures were driver/control/path issues, not app bugs.
+  Full `npm test` is the next verification step for this test-only milestone.
+- **Runtime next:** public npm tags + official release list still show latest
+  45.0.0, 44-x-y 44.9.3, no 45.0.x point release. Preserve the recorded wait decision.
+  Once available: review 45 breaks, pin/clean-install/build, run full source,
+  `test:open-bugs`, fresh package gate and Windows manual gates. Existing screen
+  capture denial is tested; do not grant `display-capture` on media grants. Review
+  preloads and ASAR fd/stat behavior. Installer/feed/signing/opt-in updates follow.
+- All fixtures are disposable; owner profiles/sign-ins/files/firewall/OS settings
+  untouched. Nothing pushed. Recheck Git; do not replay historical patch scripts.
+
 ## 2026-10-23 — Claude Code: owner decision on runtime and app updates
 
 - Branch `main`, incoming `5efc180` (clean); local identity verified. Inspection plus this

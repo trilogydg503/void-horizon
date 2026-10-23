@@ -21,6 +21,8 @@
     "test:spike": "electron out/test/spike/run.js",
     "test:shell": "electron out/test/shell/run.js",
     "test:beforeunload": "electron out/test/beforeunload/run.js",
+    "test:open-bugs": "npm run build && node out/test/open-bugs/run.js",
+    "test:open-bugs:native": "electron out/test/open-bugs/native.js",
     "test:private": "electron out/test/private/run.js",
     "test:downloads": "electron out/test/downloads/run.js",
     "test:download-folder": "electron out/test/download-folder/run.js",

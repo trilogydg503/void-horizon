@@ -45,6 +45,8 @@ async function run(): Promise<void> {
   installCosmeticIpc(isWebsiteTab);
   const profile = createNormalProfile(HorizonShield.fromLists([{ name: 'Fixture', text: FIXTURE_FILTERS }]), 'persist:beforeunload');
   const shell = new BrowserShell(ROOT, profile, { state: 'active', lists: [], detail: '' });
+  shell.window.on('close', () => record(`owner=${shell.window.id} close requested`));
+  shell.window.once('closed', () => record('fixture owner closed'));
   const original = dialog.showMessageBoxSync.bind(dialog);
   let choice = 0;
   let prompts = 0;
@@ -54,12 +56,20 @@ async function run(): Promise<void> {
     const command = (payload: BrowserCommand): Promise<BrowserState> => evaluate(shell.ui.webContents, `window.horizon.command(${JSON.stringify(payload)})`);
     const arm = async (): Promise<Tab> => {
       const tab = shell.tabs.createTab(profile);
+      const identity = `tab=${tab.id} wc=${tab.contents.id} owner=${shell.window.id}`;
+      record(`created ${identity}`);
+      tab.contents.on('render-process-gone', (_event, details) => record(`${identity} renderer gone ${details.reason} exit=${details.exitCode}`));
+      tab.contents.on('destroyed', () => record(`${identity} destroyed`));
+      tab.contents.on('before-input-event', (_event, input) => record(`${identity} input ${input.type} key=${input.key}`));
+      stage += ' arming navigation';
       await shell.tabs.navigate(tab, `${fixture.origin('site')}/media.html?t=beforeunload`);
+      record(`${identity} navigation complete destroyed=${tab.contents.isDestroyed()}`);
+      stage += ' arming media';
       const lifecycle: NodeJS.EventEmitter = tab.contents;
       lifecycle.on('will-prevent-unload', (event: Electron.Event) => record(`will-prevent-unload prevented=${event.defaultPrevented}`));
       // Diagnostic only: no event is prevented or simulated by the harness.
       lifecycle.on('-before-unload-fired', (_event: Electron.Event, proceed: boolean) => record(`native completion ${proceed}`));
-      lifecycle.on('destroyed', () => record('destroyed'));
+      // Destruction is already traced before navigation, with tab/owner identity.
       await tab.contents.executeJavaScript("document.body.insertAdjacentHTML('beforeend', '<input id=unsaved>'); document.getElementById('unsaved').value='keep this draft'; window.documentToken = Math.random(); window.audioTicks = 0; document.querySelector('audio').addEventListener('timeupdate', () => window.audioTicks++); window.addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; }); document.querySelector('audio').play();", true);
       await wait(() => tab.contents.isCurrentlyAudible());
       return tab;

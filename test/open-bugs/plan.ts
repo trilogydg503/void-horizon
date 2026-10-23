@@ -1,0 +1,54 @@
+import path from 'node:path';
+
+export interface Gate {
+  id: string;
+  bugs: string[];
+  executable: 'node' | 'electron';
+  entry: string;
+  args: string[];
+  evidence: RegExp;
+  timeout: number;
+}
+export function options(args: string[]): { repeat: number; label?: string } {
+  let repeat = 10; let label: string | undefined;
+  const seen = new Set<string>();
+  for (const arg of args) {
+    const [key, value, extra] = arg.split('=');
+    if (extra !== undefined || seen.has(key!) || value === undefined) throw new Error(`Invalid or duplicate option: ${arg}`);
+    seen.add(key!);
+    if (key === '--repeat' && /^(?:[1-9]|[1-4][0-9]|50)$/.test(value)) repeat = Number(value);
+    else if (key === '--build-label' && /^[a-z][a-z0-9-]{0,47}$/.test(value)) label = value;
+    else throw new Error(`Invalid option: ${arg}`);
+  }
+  return { repeat, label };
+}
+export function plan(root: string, repeat: number, label?: string): Gate[] {
+  const executable = label === undefined ? [] : [`--packaged-exe=${path.join(root, 'release', label, 'VOID HORIZON-win32-x64/VOID HORIZON.exe')}`];
+  const gate = (id: string, bugs: string[], runtime: 'node' | 'electron', entry: string, args: string[], evidence: RegExp, timeout = 180000): Gate =>
+    ({ id, bugs, executable: runtime, entry, args, evidence, timeout });
+  return [
+    gate('startup', ['BUG-056'], 'node', 'startup-cache/run', ['--expect-clean', ...executable], /Startup cache probe: 7 PASS; 0 captured cache-error lines/),
+    gate('listeners', ['BUG-058'], 'node', 'sockets/run', ['--expect-clean', ...executable], /Socket probe: 2 PASS/),
+    gate('native-save', ['BUG-064'], 'electron', 'open-bugs/native', [], /Open-bugs native summary: 4 PASS/),
+    gate('save-recovery', ['BUG-064'], 'electron', 'save-as/run', [], /Save As summary: 22 PASS/),
+    gate('blank-popup', ['BUG-071'], 'electron', 'shell/run', [], /Shell summary: 29 PASS/),
+    gate('focus-control', ['BUG-041'], 'electron', 'open-bugs/focus', [], /Focus attribution summary: 1 PASS/),
+    gate('focus', ['BUG-041'], 'electron', 'accessibility/run', ['--test-scale=1'], /Accessibility 1: 17 PASS, 0 FAIL/),
+    gate('permissions', [], 'electron', 'permissions/run', [], /Permission summary: \d+ PASS/),
+    ...Array.from({ length: repeat }, (_, index) => gate(`lifecycle-${index + 1}`, ['BUG-065'], 'electron', 'beforeunload/run', [], /Beforeunload summary: 5 PASS/, 90000)),
+    gate('fullscreen-denial', ['BUG-021'], 'electron', 'media/run', [], /Media summary: 13 PASS/),
+    ...(label === undefined ? [] : [gate('package', ['BUG-056', 'BUG-058', 'BUG-064', 'BUG-071', 'BUG-083'], 'node', 'packaged/run', [`--build-label=${label}`], /Packaged summary: \d+ PASS/, 600000)]),
+  ];
+}
+
+/** Automated success is separate from unresolved original-site/owner/upstream evidence. */
+export const remaining = [
+  { bug: 'BUG-021', status: 'BLOCKED', reason: 'Upstream denied Fullscreen API promises may remain pending; denial itself is tested.' },
+  { bug: 'BUG-041', status: 'PARTIAL', reason: 'Controlled activation loss and focus-emulation regression tested; original failure had no activation trace, so exact attribution remains uncertain.' },
+  { bug: 'BUG-056', status: 'PARTIAL', reason: 'Isolated production reopen tested; owner profile and its original cache/ACL state are not accessed.' },
+  { bug: 'BUG-058', status: 'PARTIAL', reason: 'Listener exposure tested; Windows prompt appearance on the owner\'s first launch remains observational.' },
+  { bug: 'BUG-064', status: 'CLOSED', reason: 'Owner-approved fixture acceptance: real native overwrite and locked-file recovery. Does not identify the historical owner file lock/ACL state.' },
+  { bug: 'BUG-065', status: 'INVESTIGATING', reason: 'Stress passes cannot identify the historical destroyed-tab cause; failures retain lifecycle evidence.' },
+  { bug: 'BUG-071', status: 'CLOSED', reason: 'Owner approved a fixture in place of the forgotten site; genuine scripted blank popup labeling is guarded by the shell suite.' },
+  { bug: 'BUG-083', status: 'CLOSED', reason: 'GHSA-hp3w-g68c-fv3c withdrawn upstream October 22, verified October 23; packaged exclusion remains guarded. Advisory status must be refreshed during maintenance.' },
+] as const;

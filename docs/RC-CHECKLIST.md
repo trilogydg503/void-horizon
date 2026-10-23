@@ -3,8 +3,26 @@
 A candidate is a specific commit plus the unsigned package built from it. It is
 accepted for the owner's own daily testing only after every automated gate passes
 and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
-NOT RUN is never PASS. This is not a public release: signing, an installer, a
-binary updater and a public license are out of scope (see `docs/RELEASE.md`).
+NOT RUN is never PASS. This is the owner's personal browser for their own devices.
+Signing, an installer and opt-in app updates remain later work; no public
+distribution or profile sync is implied (see `docs/RELEASE.md`).
+
+## October 23 — repeatable remaining-bug gates
+
+The owner approved automated remaining-bug acceptance and substitute fixtures for
+the forgotten popup and attachment sites. Run
+`npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`.
+It includes actual Windows Save As/overwrite Yes and No/Cancel, Ask-off generated
+attachment/ZoneId, cache/reopen, idle listeners, popup labeling, focus controls,
+permission refusal, lifecycle repeats and package checks. Details, evidence and
+limits: [`OPEN-BUG-GATES.md`](OPEN-BUG-GATES.md).
+
+These are automated fixture results. They do not mark the historical manual
+M1–M13 table as newly passed on this candidate. Normal-profile state, first-launch
+prompt appearance, real sign-ins, physical DPI/Narrator and sleep/wake remain
+separate observations. BUG-083 is now closed: the advisory was withdrawn upstream
+October 22 and the approved October 23 live audit is clean. Electron stays 44.9.3
+pending the previously agreed 45.0.x point release.
 
 ## Current automated candidate — pre-release maintenance, October 21
 

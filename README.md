@@ -3,6 +3,37 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+This is the owner's **personal browser for their own devices**. Profiles remain
+local to each device; multi-device installation and the planned opt-in app updater
+do not imply profile sync or public distribution.
+
+## Remaining-bug gates — October 23
+
+Run `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`.
+This builds and serially checks production startup/cache output, idle listeners,
+real Windows Save As replacement and cancellation, locked-file save recovery,
+scripted blank popups, focus attribution, permissions, repeated Stay/Leave, denied
+fullscreen and the packaged candidate. Without `--build-label`, it checks source
+and explicitly omits the package gate. `--repeat` accepts 1–50 (default 10).
+
+Logs and a fresh `report.json` go to a unique `test-results/open-bugs-*` folder.
+A failed child, timeout or missing completion marker fails the command; unrun
+gates remain NOT RUN. The native dialog driver requires **English Windows 11**
+and an unlocked interactive desktop. It only selects existing files in its own
+marked TEMP folder and clicks dialogs belonging to its own process. It uses the
+real Windows picker and overwrite prompt, preserves audio, and checks NTFS
+`Zone.Identifier`. No clipboard or signed-in account is needed. Native Windows
+Recent items may include the disposable fixture filenames.
+
+The owner authorized local fixtures in place of the forgotten original popup and
+attachment sites. Real-account behavior and the owner's original profile/ACL
+state are distinct from these fixtures. See [gate scope and results](docs/OPEN-BUG-GATES.md).
+
+**BUG-083 advisory refresh:** the [upstream advisory](https://github.com/advisories/GHSA-hp3w-g68c-fv3c)
+was withdrawn October 22; the approved online October 23 `npm audit --json` reports
+zero advisories. Existing packaged CLI/dependency exclusions remain. Historical
+reports of three moderate nodes below describe the earlier audit dates.
+
 > **Status: Phase 4a development preview — unsigned Windows x64 packaging.** Tabs, address/search
 > and navigation controls work, and `npm start` blocks ads and trackers with bundled,
 > hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The

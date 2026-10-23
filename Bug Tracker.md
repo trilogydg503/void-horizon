@@ -4,6 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-095**
 
+October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
+including real native Save As and the existing production package **72/72**.
+BUG-064/071 close with explicitly accepted substitute fixtures; BUG-083 closes
+after upstream advisory withdrawal. Five entries below retain their precise
+original acceptance/investigation/upstream limits. See `docs/OPEN-BUG-GATES.md`.
+
 ## Open bug summary
 
 | ID | Severity | Status | Title |
@@ -12,10 +18,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 | BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
-| BUG-064 | Medium | Fixed — awaiting verification | Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
-| BUG-071 | Medium | Fixed — awaiting verification | Script-opened `about:blank` popup with site content is labelled "New tab" |
-| BUG-083 | Medium | Blocked | Upstream source-install advisory; packaged CLI closure excluded and verified |
 
 ## BUG-094 — A crashed page leaves a silent blank tab with no explanation or Reload hint
 
@@ -162,7 +165,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-083 — DOCX dependency tree includes the sprintf-js denial-of-service advisory
 
-- **Severity/status:** Medium; Blocked (unpatched upstream source-install advisory; packaged mitigation verified; browser exploit not established).
+- **Severity/status:** Medium; Verified/Closed (2026-10-23; advisory withdrawn upstream, packaged mitigation retained).
+- **2026-10-23 refresh:** Owner-approved online `npm audit --json` exits 0 with zero
+  advisories (`test-results/open-bugs-audit-online-2026-10-23.json`). The
+  [GitHub advisory](https://github.com/advisories/GHSA-hp3w-g68c-fv3c) was withdrawn
+  October 22 because applications should handle formatting exceptions. No patched
+  sprintf-js release or dependency change is claimed. Existing Mammoth CLI/argparse/
+  sprintf-js exclusions remain guarded by the packaged suite. Historical audit
+  results below retain their original dates. See `docs/OPEN-BUG-GATES.md`.
 - **Discovered:** 2026-10-17 fresh online `npm audit --json`.
 - **Environment/build:** `cfc3d6e` / Electron 44.7.2; Mammoth 1.13.0 → argparse 1.0.10 → sprintf-js 1.0.3 in the installed/locked production dependency tree.
 - **Reproduction:** `npm audit --json` exits 1 and lists GHSA-hp3w-g68c-fv3c. `node tools/audit-2026-10-17.mjs` reproduces a RangeError for synthetic `%.1000000f` precision.
@@ -348,8 +358,15 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-071 — Script-opened `about:blank` popup with site content is labelled "New tab"
 
-- **Severity/status:** Medium (trusted-UI truthfulness/spoofing aid); Fixed — awaiting
-  verification (owner check on the original site with the new candidate).
+- **Severity/status:** Medium (trusted-UI truthfulness/spoofing aid); Verified/Closed
+  (2026-10-23; owner-authorized substitute-site fixture acceptance).
+- **2026-10-23 acceptance:** The owner no longer remembers the original site and
+  explicitly requested another site or a test suite instead. The new open-bug gate
+  runs the genuine scripted-popup regression in the shell suite (29/29): click,
+  opener-written document, visible about:blank and truthful security label, fresh
+  new-tab distinction, continuing opener audio. This closes the accepted fixture
+  gate; no original-site sign-in or screenshot behavior is claimed. See
+  `docs/OPEN-BUG-GATES.md`; production fix remains `347046a`.
 - **Discovered:** 2026-10-15, owner screenshot of the final save-retry candidate
   (`save-retry-final-2026-10-14`, Electron 44.7.0) at 15:53. Screenshot not copied
   into the repository; other tab titles in it contain personal account details.
@@ -515,6 +532,12 @@ output destination and normal/private modes were not specified and are not infer
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
 - **Severity/status:** Low; Investigating (verification failure; no product cause established).
+- **2026-10-23 gate:** Ten additional native runs pass, including 240 immediate
+  Stay/Leave cycles plus each run's overlapping close, retained draft/audio and
+  disposal checks. `open_bug_gates.py` now attaches creation, navigation, input,
+  renderer-loss and destruction traces before media arming, with tab/webContents/
+  owner IDs. It does not suppress destruction or increase the media wait. Logs
+  remain per run even on PASS. No recurrence or root cause; status unchanged.
 - **2026-10-21 (Claude Code):** No recurrence in 50 repeat runs (`tools/repeat-suite.ps1`, 25 on Electron 44.9.0 and 25 on 44.9.3) plus three full source runs, each covering 24 Stay/Leave cycles. The BUG-066 network-change cause does not explain a destroyed fixture tab. Stays Investigating; capture lifecycle/IDs on any recurrence as planned.
 - **Discovered:** 2026-10-13 during BUG-064's full source verification.
 - **Environment/build:** Windows 11, Electron 44.7.0; unchanged beforeunload harness,
@@ -543,7 +566,17 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-064 — Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving
 
-- **Severity/status:** Medium; Fixed — awaiting verification (original owner acceptance).
+- **Severity/status:** Medium; Verified/Closed (2026-10-23; owner-approved automated
+  native-dialog and substitute-attachment acceptance).
+- **2026-10-23 acceptance:** New `test/open-bugs/native.ts` uses the actual English
+  Windows 11 Save As/overwrite dialogs without stubbing: No then Cancel preserves
+  the existing file; Yes replaces it with the exact page-generated attachment bytes
+  and NTFS ZoneId=3. Ask off also saves exact generated bytes with ZoneId=3; the
+  original document and advancing audio survive. Native gate 4/4; existing real
+  Windows sharing-lock/save-retry suite now 22/22. The owner explicitly authorized
+  substitute fixtures because the original sites are forgotten. No original owner
+  lock/ACL cause or account-specific attachment behavior is inferred. Details:
+  `docs/OPEN-BUG-GATES.md`; production fix remains `66d7b34`.
 - **Discovered:** 2026-10-13, owner screenshots/report of a generated website attachment.
 - **Environment/build:** Owner Windows 11, VOID HORIZON preview; executable hash/build
   not established from screenshots. Incoming source `97d6b34`, Electron 44.7.0.
@@ -842,6 +875,11 @@ output destination and normal/private modes were not specified and are not infer
   owner reopen confirmation remains pending. Startup succeeds; functional impact and
   recurrence are not established. This is a reported runtime error, not evidence
   that bookmarks, history or website sign-in data were erased.
+- **2026-10-23 gate:** New serial runner passes production packaged startup 7/7
+  with complete output and zero cache-error lines, preserved server-observed
+  cookies/storage and dormant restore; the final package gate repeats it and
+  passes 72/72 overall. Original normal-profile reopen remains observational;
+  no owner cache/profile/ACL was read or changed.
 - **Discovered:** 2026-10-11, owner's 21:47 screenshot of the normal-profile reopen.
 - **Environment/build:** Windows 11, packaged `youtube-xhr-2026-10-11`; launch path
   visible in PowerShell. Executable hash not independently established.
@@ -1552,6 +1590,12 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 
 - **Severity:** Low until attributed (keyboard focus visibility; may be a test-timing flake)
 - **Status:** Fixed — awaiting verification (probable harness cause shared with BUG-052)
+- **2026-10-23 gate:** Controlled A/B in `test/open-bugs/focus.ts` reproduces
+  outline solid → none on OS deactivation, with identical Shield control and
+  geometry, then solid again with test-only CDP focus emulation while the window
+  stays inactive. Native 100% accessibility suite 17/17. This proves the proposed
+  mechanism, not the exact untraced historical failure; original attribution
+  acceptance remains explicit. Production focus behavior is unchanged.
 - **2026-10-11 BUG-052 follow-up:** BUG-052 proved that OS window deactivation alone
   turns this same compound ring/geometry assertion false (outline `none`, focus and
   geometry unchanged). This record's failure captured no outline or activation state,

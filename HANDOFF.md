@@ -1,5 +1,37 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: owner decision on runtime and app updates
+
+- Branch `main`, incoming `5efc180` (clean); local identity verified. Inspection plus this
+  docs entry only; no source, package or candidate change. Tests not rerun (nothing shipped
+  changed). `npm view electron dist-tags`: 44-x-y **44.9.3** (pinned), latest **45.0.0**,
+  still no 45.0.x point release.
+- **Owner decision:** VOID HORIZON is a personal browser installed on the owner's several
+  devices (not public distribution). Owner wants app auto-updates and agreed this order:
+  1. Owner's remaining short gates on `prerelease-2026-10-21` (below).
+  2. Electron 45 migration once a 45.0.x point release exists.
+  3. Hosting/signing/license decisions for multi-device delivery.
+  4. Installer plus signed, opt-in app updates.
+- **Step 1 (owner, short list):** BUG-056 (normal launch twice, no cache errors, state kept),
+  M2 (first launch shows no prompt), M5 remainder (Ask off, `Zone.Identifier` ZoneId=3,
+  claude.ai attachment), BUG-064 (Save As onto an existing file), BUG-071 (the original
+  site's scripted popup shows `about:blank`, not "New tab"), BUG-041 (accept or reject the
+  harness attribution). The full M1–M13 pass moves to the Electron 45 candidate to avoid
+  doing it twice; earlier passes keep their own build scope.
+- **Electron 45 static review** (breaking-changes page, read 2026-10-23): no use of the
+  removed sandboxed-preload shims (`Buffer`, `setImmediate`, `events`/`timers`/`url`) in our
+  preloads or `@ghostery/adblocker-electron-preload` dist; `nodeIntegrationInSubFrames:
+  false`; no `safeStorage`/`contentTracing`. Action item: screen capture now reaches
+  `setPermissionRequestHandler` as `display-capture` (was `media`); `src/main/permissions.ts`
+  default-denies unknown permissions, so it fails closed, but add a check and decide on an
+  explicit prompt. Also check the ASAR fd/`fs.stat` symlink change against packaged reads.
+- **Step 4 notes:** today's `@electron/packager` folder build cannot self-update. Needs an
+  installer format (Squirrel.Windows built-in `autoUpdater`, or NSIS + `electron-updater`),
+  a feed host the owner chooses (no public repo implied), verified update integrity (signing
+  or a pinned app-side signature check), opt-in disclosed checks, and apply-on-user-restart
+  only (Audio is King). Profiles stay per device; this is not profile sync (AGENTS rule 8).
+- Open bugs unchanged; next free **BUG-095**. Nothing pushed.
+
 ## 2026-10-21 — Claude Code: catch-up on Python 3.15.1; patch replay guards
 
 - Branch `main`, incoming `3464b02` (clean); local identity verified. Toolchain: Node

@@ -343,7 +343,8 @@ These are decisions, not checks; nothing here is automated.
 - **MPL source availability.** Ghostery modules are MPL-2.0. The package ships
   preferred-source links (`assets/licenses/MPL-SOURCES.json`); confirm that
   satisfies your distribution channel.
-- **Signing, installer and updates.** Out of scope until you ask for them.
+- **Signing, installer and updates.** Requested 2026-10-23 for the owner's own
+  devices; planned after the Electron 45 migration (order in `HANDOFF.md`).
 
 ## D. Sign-off
 

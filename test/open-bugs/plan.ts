@@ -33,7 +33,7 @@ export function plan(root: string, repeat: number, label?: string): Gate[] {
     gate('save-recovery', ['BUG-064'], 'electron', 'save-as/run', [], /Save As summary: 22 PASS/),
     gate('blank-popup', ['BUG-071'], 'electron', 'shell/run', [], /Shell summary: 29 PASS/),
     gate('focus-control', ['BUG-041'], 'electron', 'open-bugs/focus', [], /Focus attribution summary: 1 PASS/),
-    gate('focus', ['BUG-041'], 'electron', 'accessibility/run', ['--test-scale=1'], /Accessibility 1: 17 PASS, 0 FAIL/),
+    gate('focus', ['BUG-041'], 'electron', 'accessibility/run', ['--test-scale=1'], /Accessibility 1: 18 PASS, 0 FAIL/),
     gate('permissions', [], 'electron', 'permissions/run', [], /Permission summary: \d+ PASS/),
     ...Array.from({ length: repeat }, (_, index) => gate(`lifecycle-${index + 1}`, ['BUG-065'], 'electron', 'beforeunload/run', [], /Beforeunload summary: 5 PASS/, 90000)),
     gate('fullscreen-denial', ['BUG-021'], 'electron', 'media/run', [], /Media summary: 13 PASS/),

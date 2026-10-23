@@ -21,6 +21,7 @@ import { electronTransport } from './shield/update-transport';
 import { forwardedLaunch, launchTarget, parseForwardedLaunch } from './launch';
 import { isWebsiteTab } from './tabs';
 import { registerUiScheme } from './ui-protocol';
+import { createAppUpdater } from './update/setup';
 
 // One process per profile. A second launch only forwards its address and exits here,
 // before it loads filter lists or preferences or opens any session.
@@ -86,10 +87,15 @@ async function main(): Promise<void> {
   const suspend = (): void => schedule.suspend(); const resume = (): void => schedule.resume();
   powerMonitor.on('suspend', suspend); powerMonitor.on('resume', resume);
   app.once('will-quit', () => { schedule.dispose(); powerMonitor.off('suspend', suspend); powerMonitor.off('resume', resume); });
-  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, schedule, library, savedSession,
+  // App updates from the owner's home share (docs/UPDATES.md): opt-in checks, owner-initiated restart only.
+  const appUpdater = createAppUpdater(root, { onChange: () => windows?.refreshNormal(), privateWindows: () => windows?.privateWindows.length ?? 0 });
+  app.once('will-quit', () => { appUpdater.willQuit(); appUpdater.dispose(); });
+  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, schedule, appUpdater, library, savedSession,
     cleanupFailed: () => dialog.showErrorBox('VOID HORIZON', 'Private-window cleanup could not finish. Close VOID HORIZON to discard its in-memory session. Saved downloads remain.'),
   });
   await windows.revealNormal(target);
+  // After the window exists: a waiting restart helper learns this version started.
+  appUpdater.start();
   // Launches always target normal browsing, even if only private windows remain.
   for (const forwarded of pending.splice(0)) await windows.revealNormal(forwarded);
 }

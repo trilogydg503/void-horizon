@@ -76,6 +76,7 @@ async function run(): Promise<void> {
     ['shield', 'shield-panel', 'shield-panel'], ['downloads', 'downloads-panel', 'downloads-panel'],
     ['bookmarks', 'bookmarks-panel', 'bookmarks-panel'], ['history', 'history-panel', 'history-panel'],
     ['page-tools', 'page-tools-panel', 'page-tools-panel'],
+    ['about', 'about-panel', 'about-panel'],
   ] as const;
   try {
     await shell.open(); shell.window.show(); shell.window.focus();
@@ -285,7 +286,7 @@ async function run(): Promise<void> {
           }
           assert.ok(backgroundPixels / (bitmap.length / 4) > 0.65, 'selected label backing must actually paint the contrasting background, without an unreadable text backplate');
           const tree = await ui.debugger.sendCommand('Accessibility.getFullAXTree') as { nodes: Array<{ ignored: boolean; role?: { value: string }; name?: { value: string } }> };
-          assert.ok(tree.nodes.some((node) => !node.ignored && node.role?.value === 'dialog' && node.name?.value === (trigger === 'shield' ? 'Horizon Shield' : trigger === 'page-tools' ? 'Find / Zoom' : trigger[0]!.toUpperCase() + trigger.slice(1))));
+          assert.ok(tree.nodes.some((node) => !node.ignored && node.role?.value === 'dialog' && node.name?.value === (trigger === 'shield' ? 'Horizon Shield' : trigger === 'page-tools' ? 'Find / Zoom' : trigger === 'about' ? 'About VOID HORIZON' : trigger[0]!.toUpperCase() + trigger.slice(1))));
           assert.ok(tree.nodes.some((node) => !node.ignored && node.role?.value === 'tab' && node.name?.value?.includes('Page tools fixture')));
           await captureArtifact(ui, path.join(ROOT, `test-results/accessibility-${scale}-${trigger}-contrast.png`));
         }

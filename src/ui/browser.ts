@@ -120,7 +120,8 @@ function render(state: BrowserState): void {
   renderLibrary(state);
   renderPageTools(state);
   renderShare(state);
-  const panel = state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : state.share.open ? 'share' : undefined;
+  renderAbout(state);
+  const panel = state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : state.share.open ? 'share' : state.aboutPanelOpen ? 'about' : undefined;
   const initial = panel === 'shield' ? 'shield-close' : panel === 'history' ? 'history-search' : panel === 'page-tools' && state.pageTools.available ? 'page-find' : panel ? `${panel}-close` : undefined;
   panelFocus.update(panel, initial, before, tabChanged || state.fullscreen.pageId !== null);
   if (!panel && before.inTabs && before.element && !before.element.isConnected) strip.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]')?.focus();
@@ -200,7 +201,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';
 
-  const anyPanel = state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen || state.pageToolsPanelOpen;
+  const anyPanel = state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen || state.pageToolsPanelOpen || state.aboutPanelOpen;
   document.documentElement.classList.toggle('overlay', anyPanel);
   element('backdrop').hidden = !anyPanel;
   const panel = element('shield-panel');
@@ -260,7 +261,7 @@ address.addEventListener('input', () => { editing = true; if (current?.activeId)
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   if (current?.pageToolsPanelOpen) { event.preventDefault(); void command({ action: 'page-tools-panel', open: false }); return; }
-  if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen || current?.share.open) { void command({ action: 'shield-panel', open: false }); return; }
+  if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen || current?.share.open || current?.aboutPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
   if (event.target === address && id && (editing || drafts.has(id))) {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
@@ -540,6 +541,54 @@ element('share').addEventListener('click', () => { void command({ action: 'share
 element('share-close').addEventListener('click', () => { void command({ action: 'share-panel', open: false }); });
 for (const [button, variant] of [['share-copy', 'link'], ['share-clean', 'clean'], ['share-copy-title', 'title'], ['share-email', 'email']] as const)
   element(button).addEventListener('click', () => { const id = current?.activeId; if (typeof id === 'number') void command({ action: 'share-copy', id, variant }); });
+
+/** App updates: the main process decides and words every state; this shows it and offers its actions. */
+function renderAbout(state: BrowserState): void {
+  const update = state.appUpdate;
+  const ready = update?.status === 'ready';
+  const brand = element('about');
+  const label = ready ? 'VOID HORIZON · Update ready' : 'VOID HORIZON';
+  if (brand.textContent !== label) brand.textContent = label;
+  brand.setAttribute('aria-expanded', String(state.aboutPanelOpen));
+  element('about-panel').hidden = !state.aboutPanelOpen;
+  if (!state.aboutPanelOpen) return;
+  element('about-version').textContent = update ? `Version ${update.version} · Electron ${update.electron}`
+    : state.profile === 'private' ? 'Own your horizon. App updates are managed in the normal window.' : 'Own your horizon. App updates are not available in this window.';
+  element('about-share').textContent = update?.installed ? `Update share: ${update.share}` : '';
+  element('about-checks-row').hidden = !update?.installed;
+  const busy = update?.status === 'checking' || update?.status === 'downloading' || update?.status === 'restarting';
+  const checks = element<HTMLInputElement>('about-checks');
+  checks.checked = update?.checks ?? false;
+  checks.disabled = !update || update.status === 'unavailable' || update.status === 'restarting';
+  const check = element<HTMLButtonElement>('about-check');
+  check.hidden = !update || update.status === 'unavailable';
+  check.disabled = busy || ready;
+  check.textContent = update?.status === 'checking' ? 'Checking…' : update?.status === 'downloading' ? 'Downloading…' : 'Check now';
+  const restart = element<HTMLButtonElement>('about-restart');
+  restart.hidden = !ready && update?.status !== 'restarting';
+  restart.disabled = !ready;
+  restart.textContent = update?.pending ? `Restart to update to ${update.pending}` : 'Restart to update';
+  const rollback = element<HTMLButtonElement>('about-rollback');
+  rollback.hidden = !update?.previous;
+  rollback.disabled = busy;
+  rollback.textContent = `Use previous version (${update?.previous ?? ''})`;
+  const progress = element<HTMLProgressElement>('about-progress');
+  progress.hidden = update?.status !== 'downloading';
+  progress.value = update?.progress ?? 0;
+  element('about-status').textContent = !update ? '' : [update.detail,
+    update.checkedAt ? `Last checked ${new Date(update.checkedAt).toLocaleString()}.` : '',
+    update.checks && update.nextCheckAt ? `Next check ${new Date(update.nextCheckAt).toLocaleString()}.` : '',
+  ].filter(Boolean).join(' ');
+  element('about-result').textContent = update?.lastResult ?? '';
+}
+element('about').addEventListener('click', () => { void command({ action: 'about-panel', open: !current?.aboutPanelOpen }); });
+element('about-close').addEventListener('click', () => { void command({ action: 'about-panel', open: false }); });
+element('about-check').addEventListener('click', () => { void command({ action: 'app-update-check' }); });
+element('about-restart').addEventListener('click', () => { void command({ action: 'app-update-restart' }); });
+element('about-rollback').addEventListener('click', () => { void command({ action: 'app-update-rollback' }); });
+element('about-checks').addEventListener('change', (event) => {
+  void command({ action: 'app-update-checks', enabled: (event.target as HTMLInputElement).checked });
+});
 
 let findTab: number | null = null;
 function renderPageTools(state: BrowserState): void {

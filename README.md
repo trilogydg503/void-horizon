@@ -5,8 +5,18 @@ tracker blocking (**Horizon Shield**).
 
 This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the planned opt-in app updater
-do not imply profile sync or public distribution. Planned (not yet implemented):
-signed updates from a share on the home network — see [docs/UPDATES.md](docs/UPDATES.md).
+do not imply profile sync or public distribution.
+
+**App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)), automated tests
+only so far; the owner setup (U5) has not been done. Click **VOID HORIZON** (top left) for
+**About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
+off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
+previous version**. Updates are verified with your own release key before use and are
+applied only when you choose Restart; the browser never restarts itself, and it asks
+first when audio is playing or a private window is open. Copies not installed from a
+share (the repository `release` folder, the Desktop source launcher) say so and never
+update. Release commands on the build PC: `npm run release:keygen` (once) and
+`npm run release:publish -- --build-label=<label> --share="\\<PC>\VoidHorizonUpdates"`.
 
 ## Remaining-bug gates — October 23
 

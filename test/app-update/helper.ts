@@ -1,0 +1,137 @@
+/**
+ * Updater U3 (docs/UPDATES.md): the real restart helper (scripts/update-helper.ps1) under
+ * Windows PowerShell, against a TEMP install whose "VOID HORIZON.exe" is a tiny compiled
+ * stand-in: it reports a start like the app does, or exits early, or hangs. Never touches
+ * the owner's install folder, shortcuts or profile.
+ */
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { readResult } from '../../src/main/update/install-config';
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+const TEMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vh-helper-')));
+const INSTALL = path.join(TEMP, 'install');
+const results: string[] = [];
+function pass(name: string): void { results.push(name); console.log(`PASS [update-helper] ${name}`); }
+const quote = (value: string): string => `'${value.replaceAll("'", "''")}'`;
+function powershell(command: string): { status: number | null; output: string } {
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { encoding: 'utf8', timeout: 180_000 });
+  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
+
+// A stand-in browser: reads its version and behaviour beside itself, records the launch,
+// then reports a start (ok), exits early (broken) or never reports (hang).
+const STUB = [
+  'using System; using System.IO; using System.Threading;',
+  'public static class VoidHorizonStub {',
+  '  public static int Main() {',
+  '    string dir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);',
+  '    string root = Path.GetDirectoryName(dir);',
+  '    string version = File.ReadAllText(Path.Combine(dir, "version.txt")).Trim();',
+  '    string mode = File.ReadAllText(Path.Combine(dir, "mode.txt")).Trim();',
+  '    File.AppendAllText(Path.Combine(root, "launches.txt"), version + Environment.NewLine);',
+  '    if (mode == "broken") return 3;',
+  '    if (mode == "hang") { Thread.Sleep(120000); return 0; }',
+  '    string json = "{\\"schema\\":1,\\"version\\":\\"" + version + "\\",\\"pid\\":" + System.Diagnostics.Process.GetCurrentProcess().Id + "}";',
+  '    File.WriteAllText(Path.Combine(root, "update-started.json"), json);',
+  '    Thread.Sleep(60000); return 0;',
+  '  }',
+  '}',
+].join('\n');
+
+function appFolder(version: string, mode: 'ok' | 'broken' | 'hang', stub: string): void {
+  const folder = path.join(INSTALL, `app-${version}`);
+  fs.mkdirSync(path.join(folder, 'resources'), { recursive: true });
+  fs.copyFileSync(stub, path.join(folder, 'VOID HORIZON.exe'));
+  fs.copyFileSync(path.join(ROOT, 'scripts', 'update-helper.ps1'), path.join(folder, 'resources', 'update-helper.ps1'));
+  fs.writeFileSync(path.join(folder, 'version.txt'), version); fs.writeFileSync(path.join(folder, 'mode.txt'), mode);
+}
+const current = (): string => path.basename(fs.realpathSync.native(path.join(INSTALL, 'current')));
+const launches = (): string[] => fs.readFileSync(path.join(INSTALL, 'launches.txt'), 'utf8').trim().split(/\r?\n/);
+function stopStubs(): void {
+  powershell(`Get-Process -Name 'VOID HORIZON' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith(${quote(INSTALL + '\\')}, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force`);
+}
+/** Stands in for the quitting browser: exits after `seconds`. */
+function parent(seconds: number): { pid: number; stop: () => void } {
+  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Start-Sleep -Seconds ${seconds}`], { stdio: 'ignore', windowsHide: true });
+  return { pid: child.pid!, stop: () => { child.kill(); } };
+}
+function helper(from: string, version: string, mode: 'update' | 'rollback', parentPid: number, extra: string[] = []): { status: number | null; output: string } {
+  const script = path.join(INSTALL, from, 'resources', 'update-helper.ps1');
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-InstallRoot', INSTALL,
+    '-Version', version, '-Mode', mode, '-ParentPid', String(parentPid), ...extra], { encoding: 'utf8', timeout: 240_000, windowsHide: true });
+  return { status: result.status, output: `${result.stdout}${result.stderr}${fs.existsSync(path.join(INSTALL, 'update-helper.log')) ? fs.readFileSync(path.join(INSTALL, 'update-helper.log'), 'utf8') : ''}` };
+}
+
+function main(): void {
+  const stub = path.join(TEMP, 'stub', 'VOID HORIZON.exe'); fs.mkdirSync(path.dirname(stub));
+  const compiled = powershell(`Add-Type -TypeDefinition ${quote(STUB)} -OutputAssembly ${quote(stub)} -OutputType WindowsApplication`);
+  assert.equal(compiled.status, 0, compiled.output);
+  for (const version of ['0.0.9', '0.1.0', '0.1.1']) appFolder(version, 'ok', stub);
+  fs.mkdirSync(path.join(INSTALL, 'staging-0123456789abcdef')); fs.mkdirSync(path.join(INSTALL, 'keep-me'));
+  fs.symlinkSync(path.join(INSTALL, 'app-0.1.0'), path.join(INSTALL, 'current'), 'junction');
+
+  let quitting = parent(2);
+  const updated = helper('app-0.1.1', '0.1.1', 'update', quitting.pid, ['-StartTimeoutSeconds', '30']);
+  assert.equal(updated.status, 0, updated.output);
+  assert.equal(current(), 'app-0.1.1');
+  assert.deepEqual(launches(), ['0.1.1']);
+  assert.deepEqual({ ...readResult(INSTALL), at: '' }, { outcome: 'updated', version: '0.1.1', previous: '0.1.0', at: '', detail: '' });
+  assert.deepEqual(fs.readdirSync(INSTALL).filter((name) => name.startsWith('app-') || name.startsWith('staging-') || name === 'keep-me').sort(), ['app-0.1.0', 'app-0.1.1', 'keep-me']);
+  pass('waits for the quitting browser, switches current, starts the new version and keeps only active + previous');
+
+  stopStubs(); appFolder('0.1.2', 'broken', stub);
+  quitting = parent(1);
+  const broken = helper('app-0.1.2', '0.1.2', 'update', quitting.pid, ['-StartTimeoutSeconds', '20']);
+  assert.equal(broken.status, 1, broken.output);
+  assert.equal(current(), 'app-0.1.1');
+  assert.deepEqual(launches().slice(-2), ['0.1.2', '0.1.1']);
+  assert.equal(readResult(INSTALL)?.outcome, 'reverted'); assert.equal(readResult(INSTALL)?.version, '0.1.2'); assert.equal(readResult(INSTALL)?.previous, '0.1.1');
+  pass('a version that exits before reporting a start is reverted and the working version starts again');
+
+  stopStubs(); appFolder('0.1.3', 'hang', stub);
+  quitting = parent(1);
+  const hung = helper('app-0.1.3', '0.1.3', 'update', quitting.pid, ['-StartTimeoutSeconds', '4']);
+  assert.equal(hung.status, 1, hung.output);
+  assert.equal(current(), 'app-0.1.1');
+  assert.equal(readResult(INSTALL)?.outcome, 'reverted'); assert.equal(readResult(INSTALL)?.version, '0.1.3');
+  assert.equal(powershell(`@(Get-Process -Name 'VOID HORIZON' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ${quote(path.join(INSTALL, 'app-0.1.3') + '*')} }).Count`).output.trim(), '0');
+  pass('a version that never reports a start is stopped after the timeout and reverted');
+
+  stopStubs();
+  quitting = parent(1);
+  const rolled = helper('app-0.1.1', '0.1.0', 'rollback', quitting.pid, ['-StartTimeoutSeconds', '30']);
+  assert.equal(rolled.status, 0, rolled.output);
+  assert.equal(current(), 'app-0.1.0');
+  assert.deepEqual({ ...readResult(INSTALL), at: '' }, { outcome: 'rolled-back', version: '0.1.1', previous: '0.1.0', at: '', detail: '' });
+  assert.ok(fs.existsSync(path.join(INSTALL, 'app-0.1.1')), 'rollback keeps the newer version on disk');
+  pass('Use previous version switches back and keeps the newer folder');
+
+  stopStubs();
+  const stays = parent(60);
+  try {
+    const blocked = helper('app-0.1.0', '0.1.1', 'update', stays.pid, ['-CloseTimeoutSeconds', '2']);
+    assert.equal(blocked.status, 1, blocked.output);
+    assert.equal(current(), 'app-0.1.0');
+    assert.equal(readResult(INSTALL)?.outcome, 'failed'); assert.match(readResult(INSTALL)?.detail ?? '', /did not close, so nothing was changed/);
+  } finally { stays.stop(); }
+  pass('if the browser does not close (a page stayed), nothing changes');
+
+  const missing = helper('app-0.1.0', '0.9.9', 'update', process.pid);
+  assert.equal(missing.status, 1); assert.equal(current(), 'app-0.1.0');
+  assert.equal(readResult(INSTALL)?.outcome, 'failed');
+  pass('an absent version folder is refused without touching current');
+
+  console.log(`Update helper summary: ${results.length} PASS`);
+}
+
+try { main(); } catch (error: unknown) {
+  console.error('FAIL [update-helper]', error);
+  process.exitCode = 1;
+} finally {
+  stopStubs();
+  try { fs.rmSync(TEMP, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error: unknown) { console.error('Cleanup failed', TEMP, error); }
+}

@@ -60,6 +60,9 @@ try {
   }
   await copy('assets/icons/void-horizon.ico');
   await copy('assets/licenses/MPL-SOURCES.json');
+  // The owner's release public key (docs/UPDATES.md): installed copies verify app updates with it.
+  if (await fs.access(path.join(root, 'assets/update/release-public-key.pem')).then(() => true, () => false)) await copy('assets/update/release-public-key.pem');
+  else console.log('No release key yet (npm run release:keygen): this package cannot verify app updates.');
   const provenance = JSON.parse(await fs.readFile(path.join(root, 'assets/filters/PROVENANCE.json'), 'utf8'));
   await copy('assets/filters/PROVENANCE.json');
   await copy('assets/filters/NOTICE.md');
@@ -119,7 +122,7 @@ try {
     platform: 'win32', arch: 'x64', electronVersion: pkg.devDependencies.electron,
     icon: path.join(root, 'assets/icons/void-horizon.ico'), asar: true, prune: false,
     overwrite: false, win32metadata: { ProductName: pkg.productName, FileDescription: pkg.description, 'requested-execution-level': 'asInvoker' },
-    extraResource: [path.join(stage, 'THIRD-PARTY-NOTICES.txt'), path.join(stage, 'DEPENDENCIES.json')],
+    extraResource: [path.join(stage, 'THIRD-PARTY-NOTICES.txt'), path.join(stage, 'DEPENDENCIES.json'), path.join(root, 'scripts/update-helper.ps1')],
   });
   const appDir = paths[0];
   await fs.cp(path.join(root, 'assets/filters'), path.join(appDir, 'resources/filter-notices'), { recursive: true,

@@ -65,6 +65,8 @@ async function run(): Promise<void> {
   }
   for (const file of ['LICENSE', 'LICENSES.chromium.html', 'resources/filter-notices/NOTICE.md', 'resources/filter-notices/PROVENANCE.json']) assert.ok(fs.statSync(path.join(directory, file)).size > 0);
   pass('full dependency license texts, source archives, runtime notices and filter provenance are shipped');
+  assert.ok(fs.readFileSync(path.join(directory, 'resources/update-helper.ps1')).equals(fs.readFileSync(path.join(ROOT, 'scripts/update-helper.ps1'))), 'Stale or missing restart helper');
+  pass('the app-update restart helper ships beside the archive and byte-matches its source');
   await launch(process.execPath, [path.join(ROOT, 'out/test/instance/run.js'), `--packaged-exe=${exe}`]);
   const instance = JSON.parse(fs.readFileSync(path.join(ROOT, 'test-results/packaged-instance-results.json'), 'utf8')) as { passed: number };
   assert.equal(instance.passed, 7);

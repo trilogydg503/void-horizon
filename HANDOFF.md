@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: updater U3 (in-app updates, restart helper)
+
+- New `src/main/update/{install-config,share-ops,share-worker,app-updater,setup}.ts`,
+  `scripts/update-helper.ps1`, tests `test/app-update/{helper,run}.ts`, units
+  `update-install-config`/`update-share-ops`. Existing files changed only through
+  `tools/patches/updates_u3_{shared_types,wiring,ui,packaging,fixture_node,test_chain,about_accessibility}.py`;
+  all ten updater patches replay as no-ops.
+- Behaviour: brand label opens **About VOID HORIZON**; normal window only; commands need
+  the open panel; checks opt-in via install.json; utility process (killable, 45 s check /
+  60 s idle download); Restart/rollback via native confirm when audio or private windows;
+  helper spawned at `will-quit` with absolute Windows PowerShell path. Packaged gate gains
+  one check (helper byte-match; 72 → 73 expected); accessibility 17 → 18 per scale and the
+  open-bugs focus regex updated with it.
+- PASS: typecheck, lint, build; units **271/271**; `test:install` 7/7, `test:update-helper`
+  6/6, `test:app-update` 7/7, `test:shell` 29/29, `test:accessibility` 90/90. Full `npm test`
+  and package gate NOT RUN yet (U4 runs them with real packages). Next free BUG-095.
+
 ## 2026-10-23 — Claude Code: updater U2 (install from share)
 
 - New `scripts/install-from-share.ps1` (publish copies it to the share as `install.ps1`),

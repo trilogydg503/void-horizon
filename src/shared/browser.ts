@@ -28,7 +28,10 @@ export type BrowserCommand =
   | { action: 'permissions-clear' }
   | { action: 'shield-list-enabled'; name: string; enabled: boolean }
   | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean }
-  | { action: 'permission-revoke'; top: string; origin: string; kind: PermissionKind };
+  | { action: 'permission-revoke'; top: string; origin: string; kind: PermissionKind }
+  | { action: 'about-panel'; open: boolean }
+  | { action: 'app-update-check' | 'app-update-restart' | 'app-update-rollback' }
+  | { action: 'app-update-checks'; enabled: boolean };
 /** A downloaded document shown from the local viewer cache (never fetched twice). */
 export interface ViewerTabState {
   name: string; format: string; unsupported: boolean;
@@ -136,6 +139,28 @@ export interface BookmarkImportState {
   sample: Array<{ url: string; title: string }>;
 }
 export interface FullscreenState { window: boolean; pageId: number | null; origin: string }
+/** App updates from the owner's home network share (docs/UPDATES.md). Normal window only. */
+export interface AppUpdateState {
+  version: string; electron: string;
+  /** False when this copy was not installed from a share (source, release folder): it never updates itself. */
+  installed: boolean;
+  /** The share this copy was installed from, for display; '' when not installed. */
+  share: string;
+  /** The owner's choice in install.json: check the share automatically. */
+  checks: boolean;
+  status: 'unavailable' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'failed' | 'restarting';
+  /** A complete sentence; never claims more than happened. */
+  detail: string;
+  /** The newer version being downloaded or ready to apply; '' otherwise. */
+  pending: string;
+  /** Download progress, 0 to 1. */
+  progress: number;
+  checkedAt: string; nextCheckAt: string;
+  /** The kept older version Use previous version switches to; '' when none. */
+  previous: string;
+  /** What the last restart helper reported (updated, reverted, rolled back); '' when nothing new. */
+  lastResult: string;
+}
 /** Share panel: what the active tab would share. Filled only while the panel is open. */
 export interface ShareState {
   open: boolean;
@@ -179,6 +204,9 @@ export interface BrowserState {
   listCatalog: ListCatalogEntry[] | null;
   /** Third-party cookie blocking: the saved choice (normal profile) and this launch's actual state. */
   cookies: { available: boolean; saved: boolean; active: boolean };
+  aboutPanelOpen: boolean;
+  /** Null in private windows and windows without an app updater. */
+  appUpdate: AppUpdateState | null;
 }
 export interface BrowserBridge {
   command(command: BrowserCommand): Promise<BrowserState>;
@@ -199,6 +227,15 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'permissions-clear':
       if (keys === 'action') return { action: 'permissions-clear' };
+      break;
+    case 'app-update-check': case 'app-update-restart': case 'app-update-rollback':
+      if (keys === 'action') return { action: record['action'] };
+      break;
+    case 'app-update-checks':
+      if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: 'app-update-checks', enabled: record['enabled'] };
+      break;
+    case 'about-panel':
+      if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: 'about-panel', open: record['open'] };
       break;
     case 'permission-revoke':
       if (keys === 'action,kind,origin,top' && isPermissionOrigin(record['top']) && isPermissionOrigin(record['origin']) && isPermissionKind(record['kind']))

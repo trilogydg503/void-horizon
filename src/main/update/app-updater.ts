@@ -1,0 +1,239 @@
+/**
+ * App updates from the owner's home share (docs/UPDATES.md), normal window only.
+ *
+ * Checks (opt-in, install.json) and downloads run in a killable utility process. A ready
+ * update is applied only when the owner chooses Restart: the app starts the verified
+ * helper from the new version's folder and quits through the normal path (beforeunload,
+ * saved tabs, private cleanup). It never restarts on its own; when audio plays or private
+ * windows are open, Restart asks first (Audio is King).
+ */
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { utilityProcess } from 'electron';
+import type { AppUpdateState } from '../../shared/browser';
+import { compareVersions } from './manifest';
+import { markStarted, readResult, saveChecks, type HelperResult, type InstallLookup, type Installation } from './install-config';
+import type { WorkerReply, WorkerRequest } from './share-worker';
+
+export const FIRST_CHECK_MS = 60_000;
+export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const CHECK_TIMEOUT_MS = 45_000;
+const DOWNLOAD_IDLE_MS = 60_000;
+const QUIT_CANCEL_MS = 30_000;
+
+/** The parts of an Electron UtilityProcess the updater uses (a test seam). */
+export interface WorkerProcess {
+  postMessage(message: WorkerRequest): void; kill(): boolean;
+  on(event: 'message', listener: (message: WorkerReply) => void): this;
+  on(event: 'exit', listener: (code: number) => void): this;
+}
+export interface AppUpdaterOptions {
+  readonly lookup: InstallLookup; readonly version: string; readonly electron: string;
+  /** The release public key bundled in this build; null when the build has none. */
+  readonly publicKeyPem: string | null;
+  readonly workerPath: string;
+  readonly onChange: () => void;
+  /** A native, trusted confirmation; resolves true to go ahead. */
+  readonly confirm: (message: string, detail: string, action: string) => Promise<boolean>;
+  readonly audible: () => boolean;
+  readonly privateWindows: () => number;
+  readonly quit: () => void;
+  readonly fork?: (workerPath: string) => WorkerProcess;
+  readonly spawnHelper?: (helper: string, args: string[]) => void;
+  readonly firstCheckMs?: number; readonly intervalMs?: number;
+}
+type Pending = { readonly helper: string; readonly target: string; readonly mode: 'update' | 'rollback' };
+
+const defaultFork = (workerPath: string): WorkerProcess =>
+  utilityProcess.fork(workerPath, [], { serviceName: 'VOID HORIZON updates', stdio: 'ignore' });
+/** Absolute Windows PowerShell path: never whatever "powershell" PATH would find. */
+function defaultSpawnHelper(helper: string, args: string[]): void {
+  const powershell = path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  spawn(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helper, ...args],
+    { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+}
+
+export class AppUpdater {
+  private installation: Installation | undefined;
+  private current: AppUpdateState;
+  private timer: NodeJS.Timeout | undefined;
+  private cancelTimer: NodeJS.Timeout | undefined;
+  private worker: WorkerProcess | undefined;
+  private pending: Pending | undefined;
+  private readonly skip: string;
+  private disposed = false;
+
+  constructor(private readonly options: AppUpdaterOptions) {
+    this.installation = options.lookup.installed ? options.lookup.installation : undefined;
+    const result = this.installation ? readResult(this.installation.root) : undefined;
+    // A version that failed to start or that the owner rolled back from is not offered again.
+    this.skip = result && (result.outcome === 'reverted' || result.outcome === 'rolled-back') && compareVersions(result.version, options.version) > 0 ? result.version : '';
+    const base: AppUpdateState = {
+      version: options.version, electron: options.electron, installed: this.installation !== undefined, share: this.installation?.share ?? '',
+      checks: this.installation?.checks ?? false, status: 'idle', detail: '', pending: '', progress: 0, checkedAt: '', nextCheckAt: '',
+      previous: this.installation?.previous ?? '', lastResult: this.installation && result ? this.describe(result) : '',
+    };
+    if (!options.lookup.installed) this.current = { ...base, status: 'unavailable', detail: options.lookup.reason };
+    else if (options.publicKeyPem === null) this.current = { ...base, status: 'unavailable', detail: 'This build has no release key, so it cannot verify updates. Rebuild it after running release:keygen.' };
+    else this.current = { ...base, detail: this.idleDetail(base.checks) };
+  }
+
+  get state(): AppUpdateState { return this.current; }
+
+  /** Begin automatic checks (when the owner chose them) and tell a waiting restart helper this version started. */
+  start(): void {
+    if (!this.installation) return;
+    try { markStarted(this.installation, process.pid); } catch { /* The helper then reverts; it reports why. */ }
+    this.schedule(this.options.firstCheckMs ?? FIRST_CHECK_MS);
+  }
+
+  async check(): Promise<void> {
+    if (!this.ready() || this.worker || ['checking', 'downloading', 'ready', 'restarting'].includes(this.current.status)) return;
+    const installation = this.installation!;
+    this.clearSchedule();
+    this.set({ status: 'checking', detail: `Checking ${installation.share} for a newer version…`, progress: 0 });
+    try {
+      const reply = await this.run('check', CHECK_TIMEOUT_MS, () => undefined);
+      if (reply.type !== 'checked') throw new Error('unexpected reply');
+      const result = reply.result;
+      if (result.kind === 'current') this.set({ status: 'current', detail: `VOID HORIZON ${this.options.version} is up to date (the share offers ${result.latest}).` });
+      else if (result.kind === 'skipped') this.set({ status: 'current', detail: `The share offers ${result.version}, which was rolled back or did not start. Waiting for a newer release.` });
+      else {
+        this.set({ status: 'downloading', pending: result.version, progress: 0, detail: `Downloading VOID HORIZON ${result.version} from the share…` });
+        const done = await this.run('download', DOWNLOAD_IDLE_MS, (progress) => {
+          this.set({ progress: progress.total ? progress.done / progress.total : 0, detail: `Downloading VOID HORIZON ${result.version}: ${Math.floor(100 * progress.done / Math.max(progress.total, 1))}%.` });
+        });
+        if (done.type !== 'downloaded') throw new Error('unexpected reply');
+        this.set({ status: 'ready', pending: done.version, progress: 1,
+          detail: `VOID HORIZON ${done.version} is downloaded and verified. Restart VOID HORIZON to finish; it never restarts on its own.` });
+      }
+    } catch (error: unknown) {
+      this.set({ status: 'failed', pending: '', progress: 0, detail: `${error instanceof Error ? error.message : String(error)} The installed version is unchanged.` });
+    } finally {
+      // A ready update needs no further checks until the restart; never show a stale next time.
+      this.set({ checkedAt: new Date().toISOString(), ...(this.current.status === 'ready' ? { nextCheckAt: '' } : {}) });
+      if (this.current.status !== 'ready') this.schedule(this.options.intervalMs ?? CHECK_INTERVAL_MS);
+    }
+  }
+
+  setChecks(enabled: boolean): void {
+    if (!this.installation) throw new Error('Updates are not available for this copy');
+    this.installation = saveChecks(this.installation, enabled);
+    this.set({ checks: enabled, ...(this.current.status === 'idle' ? { detail: this.idleDetail(enabled) } : {}) });
+    if (enabled) this.schedule(this.options.firstCheckMs ?? FIRST_CHECK_MS); else this.clearSchedule();
+  }
+
+  /** Owner-initiated only. Asks first when audio plays or private windows are open. */
+  async restart(): Promise<void> {
+    const installation = this.installation;
+    if (!installation || this.current.status !== 'ready' || this.pending) throw new Error('No update is ready');
+    const version = this.current.pending;
+    const helper = path.join(installation.root, `app-${version}`, 'resources', 'update-helper.ps1');
+    if (!fs.existsSync(helper)) { this.set({ status: 'failed', detail: `The downloaded version ${version} has no restart helper; it cannot be applied. The installed version is unchanged.` }); return; }
+    const warnings = this.restartWarnings();
+    if (warnings && !await this.options.confirm(`Restart VOID HORIZON to finish updating to ${version}?`, warnings, 'Restart now')) return;
+    this.begin({ helper, target: version, mode: 'update' }, `Restarting into VOID HORIZON ${version}…`);
+  }
+
+  /** Switch back to the kept older version, after an explicit confirmation. */
+  async rollback(): Promise<void> {
+    const installation = this.installation;
+    if (!installation || !this.current.previous || this.pending || this.worker) throw new Error('No previous version is available');
+    const previous = this.current.previous;
+    const helper = path.join(installation.active, 'resources', 'update-helper.ps1');
+    if (!fs.existsSync(helper)) throw new Error('This version has no restart helper');
+    const detail = [`VOID HORIZON restarts with version ${previous}. Version ${this.options.version} stays on disk and is not offered again; a newer release will be.`,
+      'Your profile is kept. If the newer version changed a settings format, the older version leaves that file unchanged.', this.restartWarnings()].filter(Boolean).join('\n\n');
+    if (!await this.options.confirm(`Switch back to VOID HORIZON ${previous}?`, detail, 'Switch back')) return;
+    this.begin({ helper, target: previous, mode: 'rollback' }, `Restarting into VOID HORIZON ${previous}…`);
+  }
+
+  /** app 'will-quit': the windows really closed, so hand over to the helper now. */
+  willQuit(): void {
+    const pending = this.pending; const installation = this.installation;
+    if (!pending || !installation) return;
+    this.pending = undefined;
+    (this.options.spawnHelper ?? defaultSpawnHelper)(pending.helper, ['-InstallRoot', installation.root, '-Version', pending.target, '-Mode', pending.mode, '-ParentPid', String(process.pid)]);
+  }
+
+  dispose(): void {
+    this.disposed = true; this.clearSchedule(); clearTimeout(this.cancelTimer);
+    this.worker?.kill(); this.worker = undefined;
+  }
+
+  private begin(pending: Pending, detail: string): void {
+    this.clearSchedule();
+    this.pending = pending;
+    const before = this.current.status;
+    this.set({ status: 'restarting', detail });
+    // A page that asks to stay cancels the quit; nothing then restarts later by surprise.
+    this.cancelTimer = setTimeout(() => {
+      if (!this.pending || this.disposed) return;
+      this.pending = undefined;
+      this.set({ status: before === 'ready' ? 'ready' : 'idle', detail: 'The restart was cancelled because a window stayed open. Nothing changed; choose Restart again when ready.' });
+    }, QUIT_CANCEL_MS);
+    this.options.quit();
+  }
+
+  private restartWarnings(): string {
+    const notes: string[] = [];
+    if (this.options.audible()) notes.push('A tab is playing audio or video; restarting stops it. Saved tabs come back without playing.');
+    const privateCount = this.options.privateWindows();
+    if (privateCount) notes.push(`${privateCount === 1 ? 'A private window is' : `${privateCount} private windows are`} open; restarting closes ${privateCount === 1 ? 'it' : 'them'} and discards private browsing data.`);
+    return notes.join('\n\n');
+  }
+
+  private ready(): boolean { return this.installation !== undefined && this.options.publicKeyPem !== null && !this.disposed; }
+
+  private run(op: WorkerRequest['op'], idleMs: number, onProgress: (progress: { done: number; total: number }) => void): Promise<WorkerReply> {
+    const installation = this.installation!;
+    const request: WorkerRequest = { op, request: { share: installation.share, publicKeyPem: this.options.publicKeyPem!, installed: this.options.version, skip: this.skip, root: installation.root, active: installation.active } };
+    return new Promise((resolve, reject) => {
+      const worker = (this.options.fork ?? defaultFork)(this.options.workerPath);
+      this.worker = worker;
+      let settled = false; let idle: NodeJS.Timeout;
+      const finish = (error: Error | undefined, reply?: WorkerReply): void => {
+        if (settled) return;
+        settled = true; clearTimeout(idle); if (this.worker === worker) this.worker = undefined;
+        worker.kill();
+        if (error) reject(error); else resolve(reply!);
+      };
+      const arm = (): void => { clearTimeout(idle); idle = setTimeout(() => finish(new Error('The update share did not answer in time.')), idleMs); };
+      worker.on('message', (reply) => {
+        if (reply.type === 'progress') { arm(); if (Number.isFinite(reply.done) && Number.isFinite(reply.total)) onProgress(reply); return; }
+        if (reply.type === 'error') finish(new Error(typeof reply.message === 'string' ? reply.message.slice(0, 500) : 'The update failed.'));
+        else finish(undefined, reply);
+      });
+      worker.on('exit', () => finish(new Error('The update process stopped unexpectedly.')));
+      arm();
+      worker.postMessage(request);
+    });
+  }
+
+  private schedule(ms: number): void {
+    this.clearSchedule();
+    if (!this.ready() || !this.installation!.checks) { this.set({ nextCheckAt: '' }); return; }
+    this.timer = setTimeout(() => { this.timer = undefined; void this.check(); }, ms);
+    this.set({ nextCheckAt: new Date(Date.now() + ms).toISOString() });
+  }
+  private clearSchedule(): void { clearTimeout(this.timer); this.timer = undefined; }
+
+  private idleDetail(checks: boolean): string {
+    return checks ? 'Checks your update share automatically every 6 hours. Updates are verified with this installation\'s release key.' : 'Automatic checks are off. Use Check now to look for a newer version on your share.';
+  }
+  private describe(result: HelperResult): string {
+    const at = new Date(result.at).toLocaleString();
+    switch (result.outcome) {
+      case 'updated': return result.version === this.options.version ? `Updated to ${result.version} on ${at}.${result.previous ? ` ${result.previous} is kept for Use previous version.` : ''}` : '';
+      case 'reverted': return `Version ${result.version} did not start on ${at}, so VOID HORIZON went back to ${result.previous}. It is not offered again; a newer release will be.`;
+      case 'rolled-back': return `You switched back from ${result.version} to ${result.previous} on ${at}. ${result.version} is not offered again; a newer release will be.`;
+      default: return `The last restart on ${at} could not finish: ${result.detail} Nothing was changed.`;
+    }
+  }
+  private set(changes: Partial<AppUpdateState>): void {
+    if (this.disposed) return;
+    this.current = { ...this.current, ...changes };
+    this.options.onChange();
+  }
+}

@@ -15,6 +15,7 @@ import type { FilterUpdater } from './shield/filter-updates';
 import type { BrowsingProfile } from './profiles';
 import type { RequestDecisionEvent } from './shield/pipeline';
 import type { FilterSchedule } from './shield/filter-schedule';
+import type { AppUpdater } from './update/app-updater';
 import { RequestInspector } from './shield/inspector';
 import { siteOf } from './shield/site';
 import { isBlankTab, isFreshTab, TabManager, WEBSITE_WEB_PREFERENCES, type Tab } from './tabs';
@@ -30,7 +31,7 @@ import { thirdPartyCookiesBlocked } from './cookie-policy';
 import { TextEditing, type TextEditingBackend } from './text-editing';
 
 const DEFAULT_MESSAGE = 'Development preview';
-type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share';
+type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share' | 'about';
 /** Normal-profile bookmarks and history; private windows never receive them. */
 export interface Library { readonly bookmarks: BookmarkStore; readonly history: HistoryStore }
 
@@ -68,7 +69,7 @@ export class BrowserShell {
   private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule; editing?: TextEditingBackend } = {}) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule; appUpdater?: AppUpdater; editing?: TextEditingBackend } = {}) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
@@ -188,6 +189,7 @@ export class BrowserShell {
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null, listCatalog: this.updater?.catalog ?? null,
       cookies: { available: this.profile.kind === 'normal' && this.preferences !== undefined, saved: this.preferences?.values.blockThirdPartyCookies ?? false, active: thirdPartyCookiesBlocked() },
+      aboutPanelOpen: panel === 'about', appUpdate: this.windows.appUpdater?.state ?? null,
       restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
       message: [this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE, this.savedSession?.notice].filter(Boolean).join(' '),
     };
@@ -305,6 +307,17 @@ export class BrowserShell {
         this.inspector.clear(); break;
       case 'shield-panel': this.setPanel(command.open); break;
       case 'share-panel': this.shareNotice = ''; this.setPanel(command.open, 'share'); break;
+      case 'about-panel': this.setPanel(command.open, 'about'); break;
+      case 'app-update-check': case 'app-update-checks': case 'app-update-restart': case 'app-update-rollback': {
+        const updater = this.windows.appUpdater;
+        // Only from the open About panel of the normal window; the updater also checks its own state.
+        if (!updater || this.profile.kind !== 'normal' || this.openPanel() !== 'about') throw new Error('Open About VOID HORIZON first');
+        if (command.action === 'app-update-check') void updater.check();
+        else if (command.action === 'app-update-checks') updater.setChecks(command.enabled);
+        else if (command.action === 'app-update-restart') await updater.restart();
+        else await updater.rollback();
+        break;
+      }
       case 'share-copy': await this.share(command.id, command.variant); break;
       case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
       case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;

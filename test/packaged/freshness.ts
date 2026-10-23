@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const MODULE_ROOTS = ['out/src/main', 'out/src/shared', 'out/ui/src/ui'];
-const OWNED_ROOTS = ['out', 'src/ui', 'assets/icons', 'assets/filters', 'assets/licenses'];
+const OWNED_ROOTS = ['out', 'src/ui', 'assets/icons', 'assets/filters', 'assets/licenses', 'assets/update'];
 
 export function productionFiles(root: string): string[] {
   const files: string[] = [];
@@ -23,6 +23,8 @@ export function productionFiles(root: string): string[] {
   }
   files.push('assets/icons/void-horizon.ico', 'assets/licenses/MPL-SOURCES.json',
     'assets/filters/PROVENANCE.json', 'assets/filters/NOTICE.md');
+  // Present once the owner has run release:keygen (docs/UPDATES.md).
+  if (fs.existsSync(path.join(root, 'assets/update/release-public-key.pem'))) files.push('assets/update/release-public-key.pem');
   const provenance = JSON.parse(fs.readFileSync(path.join(root, 'assets/filters/PROVENANCE.json'), 'utf8')) as { lists?: { file?: unknown }[] };
   assert.ok(Array.isArray(provenance.lists) && provenance.lists.length > 0, 'Missing bundled filter inventory');
   for (const list of provenance.lists) {

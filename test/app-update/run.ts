@@ -1,0 +1,173 @@
+/**
+ * Updater U3 (docs/UPDATES.md): About panel + app updater in the real browser shell, with
+ * the real utility-process worker, a TEMP install and share (real keygen/publish) and a
+ * playing fixture page. Only quitting, the helper launch and the native dialog answer are
+ * test seams, so this process never restarts itself.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { app, webContents, type WebContents } from 'electron';
+import { BrowserWindows } from '../../src/main/browser-windows';
+import { applyAppHardening } from '../../src/main/hardening';
+import { createNormalProfile } from '../../src/main/profiles';
+import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { initializeShield } from '../../src/main/shield/startup';
+import { isWebsiteTab } from '../../src/main/tabs';
+import { registerUiScheme } from '../../src/main/ui-protocol';
+import { AppUpdater } from '../../src/main/update/app-updater';
+import { findInstallation } from '../../src/main/update/install-config';
+import { type BrowserCommand, type BrowserState } from '../../src/shared/browser';
+import { captureArtifact } from '../capture';
+import { FixtureServer } from '../fixtures/server';
+import { disableNativeOcclusionForTests } from '../harness';
+import { fakePackage, makeReleaseKey, publishTo } from '../update/fixtures';
+
+const ROOT = path.join(__dirname, '../../..');
+const DATA = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-app-update-'))); app.setPath('userData', path.join(DATA, 'profile'));
+disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme(); app.on('window-all-closed', () => undefined);
+const results: string[] = []; let stage = 'startup';
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+async function wait(predicate: () => boolean | Promise<boolean>, ms = 30000): Promise<void> {
+  const end = Date.now() + ms; while (Date.now() < end) { if (await predicate()) return; await delay(25); } throw new Error(`Timed out: ${stage}`);
+}
+const evaluate = async <T>(contents: WebContents, code: string): Promise<T> => await contents.executeJavaScript(code) as T;
+function pass(name: string): void { results.push(name); console.log(`PASS [app-update] ${name}`); stage = `after ${name}`; }
+
+async function run(): Promise<void> {
+  await app.whenReady(); installCosmeticIpc(isWebsiteTab);
+  const fixture = new FixtureServer(); await fixture.start();
+  // TEMP share with 0.1.0 (installed) and 0.1.1 (offered); both carry the restart helper.
+  const key = makeReleaseKey(DATA); const share = path.join(DATA, 'share'); fs.mkdirSync(share);
+  const helper = { 'resources/update-helper.ps1': fs.readFileSync(path.join(ROOT, 'scripts', 'update-helper.ps1'), 'utf8') };
+  const installed = await fakePackage(path.join(DATA, 'p0'), '0.1.0', key.pem, helper);
+  assert.equal(publishTo(share, installed, key).status, 0);
+  assert.equal(publishTo(share, await fakePackage(path.join(DATA, 'p1'), '0.1.1', key.pem, { ...helper, 'resources/new.txt': 'abc' }), key).status, 0);
+  const install = path.join(DATA, 'install'); fs.mkdirSync(install);
+  fs.cpSync(installed, path.join(install, 'app-0.1.0'), { recursive: true });
+  fs.mkdirSync(path.join(install, 'app-0.0.9')); fs.writeFileSync(path.join(install, 'app-0.0.9', 'VOID HORIZON.exe'), 'old');
+  fs.symlinkSync(path.join(install, 'app-0.1.0'), path.join(install, 'current'), 'junction');
+  fs.writeFileSync(path.join(install, 'install.json'), JSON.stringify({ schema: 1, share, checks: false }));
+  const lookup = findInstallation(path.join(install, 'current', 'VOID HORIZON.exe'), '0.1.0', true);
+  assert.ok(lookup.installed, JSON.stringify(lookup));
+
+  const cacheDir = path.join(DATA, 'filters'); const startup = await initializeShield(ROOT, () => assert.fail('offline baseline required'), { cacheDir }); assert.ok(startup);
+  const profile = createNormalProfile(startup.shield, 'persist:app-update-normal'); profile.pipeline.configureModes(startup.status, startup.strict);
+  const created: { windows?: BrowserWindows } = {};
+  const confirms: { message: string; detail: string; action: string }[] = []; let answer = false; let quits = 0;
+  const spawned: { helper: string; args: string[] }[] = [];
+  const updater = new AppUpdater({
+    lookup, version: '0.1.0', electron: process.versions.electron, publicKeyPem: key.pem,
+    workerPath: path.join(ROOT, 'out/src/main/update/share-worker.js'), onChange: () => created.windows?.refreshNormal(),
+    confirm: (message, detail, action) => { confirms.push({ message, detail, action }); return Promise.resolve(answer); },
+    audible: () => webContents.getAllWebContents().some((contents) => !contents.isDestroyed() && contents.isCurrentlyAudible()),
+    privateWindows: () => created.windows?.privateWindows.length ?? 0,
+    quit: () => { quits++; }, spawnHelper: (script, args) => { spawned.push({ helper: script, args }); },
+    firstCheckMs: 400, intervalMs: 60 * 60 * 1000,
+  });
+  const windows = new BrowserWindows(ROOT, profile, startup.status, { appUpdater: updater }); created.windows = windows;
+  const normal = await windows.revealNormal(); updater.start();
+  const ui = normal.ui.webContents;
+  const command = (c: BrowserCommand): Promise<BrowserState> => evaluate(ui, `window.horizon.command(${JSON.stringify(c)})`);
+  const text = (id: string): Promise<string> => evaluate(ui, `document.getElementById(${JSON.stringify(id)}).textContent`);
+  const shown = (id: string): Promise<boolean> => evaluate(ui, `!document.getElementById(${JSON.stringify(id)}).hidden`);
+  const click = (id: string): Promise<void> => evaluate(ui, `document.getElementById(${JSON.stringify(id)}).click()`);
+  try {
+    assert.equal((JSON.parse(fs.readFileSync(path.join(install, 'update-started.json'), 'utf8')) as { version: string }).version, '0.1.0');
+    await assert.rejects(command({ action: 'app-update-check' }), 'refused while the About panel is closed');
+    await assert.rejects(evaluate(ui, "window.horizon.command({action:'app-update-checks',enabled:'yes'})"));
+    await assert.rejects(evaluate(ui, "window.horizon.command({action:'app-update-restart',version:'9.9.9'})"));
+    assert.equal(await text('about'), 'VOID HORIZON');
+    pass('the start marker is written; update commands need the open About panel and exact shapes');
+
+    await normal.tabs.navigate(normal.tabs.active!, `${fixture.origin('cdn')}/annoyance.html?t=app-update-media`);
+    const media = normal.tabs.active!; await media.contents.executeJavaScript("document.querySelector('audio').play()", true); await wait(() => media.contents.isCurrentlyAudible());
+    const marker = await evaluate<number>(media.contents, 'window.pageMarker'); const time = await evaluate<number>(media.contents, "document.querySelector('audio').currentTime");
+
+    await click('about'); await wait(async () => await shown('about-panel'));
+    assert.equal(await text('about-version'), `Version 0.1.0 · Electron ${process.versions.electron}`);
+    assert.equal(await text('about-share'), `Update share: ${share}`);
+    assert.equal(await evaluate<boolean>(ui, "document.getElementById('about-checks').checked"), false);
+    assert.equal(await shown('about-restart'), false);
+    assert.equal(await text('about-rollback'), 'Use previous version (0.0.9)');
+    assert.match(await text('about-status'), /Automatic checks are off/);
+    pass('the brand label opens About with version, share, the off choice and the kept previous version');
+
+    const blob = path.join(share, 'releases', '0.1.1', 'resources', 'new.txt');
+    fs.writeFileSync(blob, 'ABC');
+    await click('about-check');
+    await wait(() => updater.state.status === 'failed');
+    assert.match(updater.state.detail, /new\.txt on the share does not match the signed release; the update was refused\. The installed version is unchanged\./);
+    assert.equal(fs.existsSync(path.join(install, 'app-0.1.1')), false);
+    assert.deepEqual(fs.readdirSync(install).filter((name) => name.startsWith('staging-')), []);
+    await wait(async () => (await text('about-status')).includes('does not match the signed release'));
+    fs.writeFileSync(blob, 'abc');
+    pass('a tampered share file is refused with an honest sentence and nothing left on disk');
+
+    await click('about-checks');
+    await wait(() => updater.state.checks);
+    assert.equal((JSON.parse(fs.readFileSync(path.join(install, 'install.json'), 'utf8')) as { checks: boolean }).checks, true);
+    await wait(() => updater.state.status === 'ready');
+    assert.equal(updater.state.pending, '0.1.1');
+    assert.ok(fs.existsSync(path.join(install, 'app-0.1.1', 'resources', 'new.txt')));
+    await wait(async () => await text('about') === 'VOID HORIZON · Update ready');
+    assert.equal(await text('about-restart'), 'Restart to update to 0.1.1');
+    assert.equal(updater.state.nextCheckAt, '');
+    assert.doesNotMatch(await text('about-status'), /Next check/, 'no further check is promised while an update waits');
+    assert.equal(await evaluate<number>(media.contents, 'window.pageMarker'), marker, 'the playing page never reloaded');
+    assert.ok(media.contents.isCurrentlyAudible() && await evaluate<number>(media.contents, "document.querySelector('audio').currentTime") > time, 'audio kept playing');
+    assert.equal(quits, 0);
+    await captureArtifact(ui, path.join(ROOT, 'test-results/app-update-ready.png'));
+    pass('turning checks on saves the choice; the automatic check downloads 0.1.1 while audio keeps playing; nothing restarts');
+
+    const privateWindow = await windows.openPrivate();
+    const privateState = await evaluate<BrowserState>(privateWindow.ui.webContents, "window.horizon.command({action:'about-panel',open:true})");
+    assert.equal(privateState.appUpdate, null);
+    await assert.rejects(evaluate(privateWindow.ui.webContents, "window.horizon.command({action:'app-update-check'})"));
+    assert.match(await evaluate<string>(privateWindow.ui.webContents, "document.getElementById('about-version').textContent"), /managed in the normal window/);
+
+    answer = false;
+    await click('about-rollback'); await wait(() => confirms.length === 1);
+    assert.equal(confirms[0]!.message, 'Switch back to VOID HORIZON 0.0.9?');
+    await click('about-restart'); await wait(() => confirms.length === 2);
+    assert.equal(confirms[1]!.message, 'Restart VOID HORIZON to finish updating to 0.1.1?');
+    assert.match(confirms[1]!.detail, /playing audio or video; restarting stops it/);
+    assert.match(confirms[1]!.detail, /A private window is open; restarting closes it and discards private browsing data/);
+    await delay(200);
+    assert.equal(quits, 0); assert.equal(updater.state.status, 'ready'); assert.equal(spawned.length, 0);
+    privateWindow.window.close(); await windows.privateClosed(privateWindow);
+    pass('rollback and restart ask first (audio, private window); Not now changes nothing; private windows get no updater');
+
+    answer = true;
+    await click('about-restart'); await wait(() => quits === 1);
+    assert.equal(updater.state.status, 'restarting');
+    assert.equal(spawned.length, 0, 'the helper starts only once the app really quits');
+    updater.willQuit(); updater.willQuit();
+    assert.equal(spawned.length, 1);
+    assert.equal(spawned[0]!.helper, path.join(install, 'app-0.1.1', 'resources', 'update-helper.ps1'));
+    assert.deepEqual(spawned[0]!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid)]);
+    pass('Restart quits through the normal path and hands over to the verified helper exactly once');
+
+    const plain = new AppUpdater({ lookup: findInstallation(process.execPath, '0.1.0', false), version: '0.1.0', electron: '1.0.0', publicKeyPem: key.pem, workerPath: '', onChange: () => undefined,
+      confirm: () => Promise.resolve(false), audible: () => false, privateWindows: () => 0, quit: () => assert.fail('never quits') });
+    assert.equal(plain.state.status, 'unavailable'); assert.match(plain.state.detail, /not installed from an update share/);
+    await plain.check(); assert.equal(plain.state.status, 'unavailable');
+    const keyless = new AppUpdater({ lookup, version: '0.1.0', electron: '1.0.0', publicKeyPem: null, workerPath: '', onChange: () => undefined,
+      confirm: () => Promise.resolve(false), audible: () => false, privateWindows: () => 0, quit: () => assert.fail('never quits') });
+    assert.match(keyless.state.detail, /no release key, so it cannot verify updates/);
+    plain.dispose(); keyless.dispose();
+    pass('a source run or a build without a release key never checks and says why');
+    console.log(`App update summary: ${results.length} PASS`);
+  } finally {
+    updater.dispose();
+    for (const shell of [normal]) if (!shell.window.isDestroyed()) shell.window.destroy();
+    await fixture.stop();
+  }
+}
+
+void run().then(() => 0, (error: unknown) => { console.error('FAIL [app-update]', stage, error); return 1; }).then((code) => {
+  // Clean up before app.exit(), which ends the process at once.
+  try { fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error: unknown) { console.error('Cleanup failed', DATA, error); }
+  app.exit(code);
+});

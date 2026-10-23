@@ -5,8 +5,8 @@ owner's own devices. Updates live on a **Windows share on the home network** (no
 GitHub, no cloud, no hosted service) and are verified with **our own Ed25519
 signing key** (no paid certificate). Profiles stay per device; this is not sync.
 
-Status: **U1–U2 done** (signing/manifest module, release scripts, first-install
-script; automated tests only). The app does not check for or install updates yet; nothing below beyond U1 is
+Status: **U1–U3 done** (signing/manifest module, release scripts, first-install
+script, in-app updater with About panel, restart helper; automated tests only). The app does not check for or install updates yet; nothing below beyond U1 is
 a shipped capability until the milestones at the end record their verification.
 
 ## Trust model
@@ -132,7 +132,7 @@ will refuse updates signed by the new key until reinstalled, by design.
 | --- | --- | --- |
 | U1 | Manifest/signature module, keygen and publish scripts | **Done 2026-10-23.** `src/main/update/manifest.ts`, `scripts/release-{common,keygen,publish}.mjs`. `test/unit/update-manifest.test.ts` (7) and `release-scripts.test.ts` (1, real scripts on a TEMP share with a fake package): tampered byte, stranger key, wrong fingerprint, downgrade/equal version, traversal/device/stream/case/directory-collision paths, oversize, wrong passphrase, mismatched bundled key, tampered share manifest. The hidden terminal passphrase prompt is NOT RUN (no TTY in automation; piped input is tested) |
 | U2 | Install script, junction layout, shortcuts | **Done 2026-10-23.** `scripts/install-from-share.ps1` (published as `install.ps1`). `npm run test:install` 7/7 (also in `npm test`): real keygen/publish/install into TEMP; hash-checked copy, `current` junction, `install.json`, Desktop/Start shortcuts that keep the `current\` path (probed: Windows expands only 8.3 names, not the junction), repair rerun, foreign shortcut kept, tampered file and `../` path refused with nothing left behind, real `current` folder never replaced, 0.1.1 keeps 0.1.0. Interactive prompts and a real `\\PC\share` path: NOT RUN (owner, U5) |
-| U3 | In-app check/download/verify, Updates panel, restart and helper swap, rollback | Native tests: offline/slow share, corrupt file, downgrade refused, audio confirmation, swap and failed-start fallback |
+| U3 | In-app check/download/verify, Updates panel, restart and helper swap, rollback | **Done 2026-10-23.** `src/main/update/{install-config,share-ops,share-worker,app-updater,setup}.ts`, `scripts/update-helper.ps1` (packaged as `resources\update-helper.ps1`), About panel on the brand label. Units: install detection/config/results/commands (5), share ops (3, incl. same-length tamper, stranger key, publish-race retry, reuse of identical local files). `test:update-helper` 6/6 (real helper, compiled stand-in exe: update, early-exit revert, hang revert, rollback, browser not closing, missing version). `test:app-update` 7/7 (real shell, real utility process, playing audio never reloads/stops, tamper refused, opt-in automatic check, Not now changes nothing, private window warning and no updater, helper handed over once at will-quit). Accessibility 90/90 with the About panel. Mutation checks: hash, signature and `process.noAsar` removals each fail tests. Found in development: Electron's asar fs layer hides `app.asar` from the utility process unless `process.noAsar` is set. Real Restart into a packaged build: U4 |
 | U4 | End-to-end on packages | Build 0.1.0 and 0.1.1, publish to a TEMP share, install, update, roll back; full `npm test`; package gate |
 | U5 | Owner setup | Owner creates the share and key, publishes, installs on a second device, updates it |
 

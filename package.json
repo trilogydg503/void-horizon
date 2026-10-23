@@ -10,6 +10,8 @@
     "licenses:refresh": "node scripts/update-mpl-sources.mjs",
     "package:windows": "npm run build && node scripts/package-windows.mjs",
     "package:fixture": "node scripts/package-windows.mjs --fixture",
+    "release:keygen": "npm run build && node scripts/release-keygen.mjs",
+    "release:publish": "npm run build && node scripts/release-publish.mjs",
     "test:packaged": "node out/test/packaged/run.js",
     "setup:electron": "install-electron --no",
     "clean": "node scripts/clean.mjs",

@@ -5,8 +5,9 @@ owner's own devices. Updates live on a **Windows share on the home network** (no
 GitHub, no cloud, no hosted service) and are verified with **our own Ed25519
 signing key** (no paid certificate). Profiles stay per device; this is not sync.
 
-Status: **design, not implemented**. Nothing below is a shipped capability until the
-milestones at the end record their verification.
+Status: **U1 done** (signing/manifest module and release scripts, automated tests
+only). The app does not check for or install updates yet; nothing below beyond U1 is
+a shipped capability until the milestones at the end record their verification.
 
 ## Trust model
 
@@ -129,7 +130,7 @@ will refuse updates signed by the new key until reinstalled, by design.
 
 | # | Deliverable | Exit evidence |
 | --- | --- | --- |
-| U1 | Manifest/signature module, keygen and publish scripts | Unit tests: valid, tampered byte, wrong key, downgrade, traversal/ADS/duplicate paths, oversize, missing files |
+| U1 | Manifest/signature module, keygen and publish scripts | **Done 2026-10-23.** `src/main/update/manifest.ts`, `scripts/release-{common,keygen,publish}.mjs`. `test/unit/update-manifest.test.ts` (7) and `release-scripts.test.ts` (1, real scripts on a TEMP share with a fake package): tampered byte, stranger key, wrong fingerprint, downgrade/equal version, traversal/device/stream/case/directory-collision paths, oversize, wrong passphrase, mismatched bundled key, tampered share manifest. The hidden terminal passphrase prompt is NOT RUN (no TTY in automation; piped input is tested) |
 | U2 | Install script, junction layout, shortcuts | Native test into a throwaway TEMP install root from a TEMP "share" |
 | U3 | In-app check/download/verify, Updates panel, restart and helper swap, rollback | Native tests: offline/slow share, corrupt file, downgrade refused, audio confirmation, swap and failed-start fallback |
 | U4 | End-to-end on packages | Build 0.1.0 and 0.1.1, publish to a TEMP share, install, update, roll back; full `npm test`; package gate |

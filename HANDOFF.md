@@ -1,5 +1,21 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: updater U1 (signed manifests, keygen, publish)
+
+- Branch `main`, incoming `fa2cb2b` (design). Order agreed with the owner: the updater
+  is built now on 44.9.3, and the Electron 45 migration (still no 45.0.x) ships later as
+  the first real update through it. Design: `docs/UPDATES.md`.
+- New: `src/main/update/manifest.ts` (Ed25519 verify before parse, exact/bounded fields,
+  safe relative paths, strictly-newer versions), `scripts/release-common.mjs`,
+  `release-keygen.mjs` (passphrase-encrypted PKCS#8 key in
+  `%APPDATA%\VOID HORIZON Release Signing`, public key to `assets/update/`),
+  `release-publish.mjs` (package metadata from `app.asar`, bundled key must match,
+  share re-hash, temp+rename). npm `release:keygen`/`release:publish` via
+  `tools/patches/updates_u1_release_scripts.py` (replays clean).
+- PASS: typecheck, lint, build; units **263/263** (8 new). No key generated yet: the
+  owner runs `npm run release:keygen` in U5. Interactive hidden prompt NOT RUN.
+- Next: U2 `scripts/install-from-share.ps1` + junction layout, then U3 in-app updater.
+
 ## 2026-10-23 — Claude Code: BUG-056/058 owner acceptance; firewall cleanup script
 
 - Branch `main`, incoming `c5270fb` (clean). Owner ran the RC-CHECKLIST procedure on

@@ -1,0 +1,139 @@
+# App updates from a home network share — design
+
+Owner decisions (2026-10-23): VOID HORIZON is a personal browser installed on the
+owner's own devices. Updates live on a **Windows share on the home network** (no
+GitHub, no cloud, no hosted service) and are verified with **our own Ed25519
+signing key** (no paid certificate). Profiles stay per device; this is not sync.
+
+Status: **design, not implemented**. Nothing below is a shipped capability until the
+milestones at the end record their verification.
+
+## Trust model
+
+| Threat | Answer |
+| --- | --- |
+| Someone on the LAN, or malware on another PC, writes files to the share | Every update is refused unless `latest.json` carries a valid signature from the owner's private key. Every file is checked against the SHA-256 listed in that signed manifest. |
+| An old, correctly signed release is put back on the share (downgrade) | The app refuses any version that is not strictly newer than the installed one. Rollback is only a local, explicit owner action. |
+| A file is corrupted in transit or the share disappears mid-copy | The copy goes to a fresh staging folder; size and hash must match exactly before it is used. A failure leaves the installed version untouched. |
+| The share is offline or slow (laptop away from home) | Share access runs in a separate, killable utility process with a timeout; browsing, profile writes and Shield never wait for it. |
+| The private key is stolen | It is stored encrypted with a passphrase the owner types for each publish. Recovery: make a new key and reinstall each device manually (documented below). |
+| The very first install on a new device | Trust on first use: the installer shows the public-key fingerprint, which the owner compares with the one printed on the build PC. After that, the key is pinned inside the installed app. |
+
+There is no Windows Authenticode signature, so Windows may still show an
+"unknown publisher" warning the first time the installer is run from the share.
+Updated files are copied by the app itself, so they carry no download mark and do
+not trigger SmartScreen.
+
+## Pieces
+
+### On the build PC (this repository)
+
+- `npm run release:keygen` — creates the Ed25519 key pair once. The private key is
+  written as passphrase-encrypted PKCS#8 PEM to
+  `%APPDATA%\VOID HORIZON Release Signing\release-signing-key.pem`, outside the
+  repository and outside every browser profile. The public key goes to
+  `assets/update/release-public-key.pem`, is committed, and is bundled into the app.
+  The fingerprint (SHA-256 of the public key) is printed for comparison.
+- `npm run release:publish -- --build-label=<label> --share=<share path>` — takes an
+  existing, already-verified package folder, refuses a version that is not newer
+  than the share's current `latest.json`, copies it to `releases\<version>\` on the
+  share (never overwriting), hashes the copied files, writes `latest.json` and
+  `latest.json.sig` to temporary names and renames them into place last.
+- The owner bumps `package.json` `version` for each release (first installable
+  release: **0.1.0**). Labels stay for local candidate folders.
+
+### On the share
+
+```
+\\<build PC>\VoidHorizonUpdates\
+  latest.json            signed manifest (UTF-8 JSON, at most 1 MiB)
+  latest.json.sig        base64 Ed25519 signature over the exact bytes of latest.json
+  install.ps1            first-install script (also listed in a release manifest)
+  releases\0.1.0\...     complete app folders, one per version; older ones kept
+```
+
+`latest.json`: `schema` 1, `product` `"void-horizon"`, `platform` `"win32-x64"`,
+`version` (semver), `publishedAt`, `electron`, `keyFingerprint`, and `files`:
+`{ path, size, sha256 }` for every file in the app folder. Paths are relative,
+forward-slash, no `..`, no drive or `:`, unique ignoring case; at most 5,000 files,
+each at most 1 GiB, total at most 4 GiB.
+
+Share permissions (owner, once): other devices get **Read** only; only the build PC's
+own account writes, locally. Agents never change sharing or firewall settings.
+
+### On each device
+
+```
+%LOCALAPPDATA%\Programs\VOID HORIZON\
+  install.json           { schema, share, checks } written by the installer
+  current\               directory junction to the active app-<version> folder
+  app-0.1.0\             previous version, kept for rollback
+  app-0.1.1\             active version
+```
+
+Desktop and Start-menu shortcuts point at `current\VOID HORIZON.exe`, so taskbar pins
+survive updates. Junctions need no administrator rights. The browser profile stays
+`%APPDATA%\VOID HORIZON`, unchanged by installs and updates. A package started from
+anywhere else (the repository `release` folder, the Desktop source launcher) has no
+`install.json` and shows updates as "not installed from a share", never a working
+switch.
+
+## Update flow
+
+1. **Check** (only if `install.json` `checks` is true, which the installer asks the
+   owner about): 60 seconds after startup, then every 6 hours, plus a manual
+   **Check now**. A utility process reads `latest.json` + `.sig` with a 30-second
+   timeout, verifies the signature with the bundled public key *before* parsing JSON,
+   validates every field, and compares versions.
+2. **Download**: into `staging-<random>\` under the install root, after a free-space
+   check. A file whose path and SHA-256 match one in the active version is copied
+   locally (after re-hashing it); everything else is read from the share. Each file's
+   size and hash must match; extra or missing files fail. The finished folder is
+   renamed to `app-<version>\`. Nothing about the running browser changes.
+3. **Ready**: the toolbar and the Updates panel say "Version X is ready. Restart to
+   finish." The browser never restarts on its own. Audio is King: if a tab is playing,
+   **Restart now** first says so and asks for confirmation.
+4. **Swap**: on the owner's Restart, the app starts the helper
+   `resources\update-helper.ps1` *from the new, verified folder*, then quits through
+   the normal path (beforeunload, saved session, private cleanup). The helper waits
+   for that process to exit, repoints the `current` junction, starts the new version
+   and writes the result to `install.json`. If the new version does not report a
+   successful start within 60 seconds, the helper points `current` back.
+5. **Cleanup**: keep the active and previous versions; remove older `app-*` and stale
+   `staging-*` folders.
+
+Rollback (owner, explicit): Updates panel → **Use previous version**, which runs the
+same helper towards the kept folder. Older builds already treat newer profile schema
+files as read-only, so a rollback cannot silently rewrite newer data.
+
+## First install on another device
+
+From PowerShell on that device (no administrator rights):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC>\VoidHorizonUpdates\install.ps1"
+```
+
+The script prints the key fingerprint and version, asks to continue, copies
+`releases\<version>\` locally, checks every file against `latest.json`, creates the
+junction and shortcuts, and asks whether to check for updates automatically.
+
+## Losing or replacing the key
+
+Back up `release-signing-key.pem` and its passphrase somewhere offline (a USB stick).
+Without them no new update is accepted. To replace a key: `npm run release:keygen --
+--replace`, rebuild, publish, then rerun `install.ps1` on each device; installed apps
+will refuse updates signed by the new key until reinstalled, by design.
+
+## Milestones
+
+| # | Deliverable | Exit evidence |
+| --- | --- | --- |
+| U1 | Manifest/signature module, keygen and publish scripts | Unit tests: valid, tampered byte, wrong key, downgrade, traversal/ADS/duplicate paths, oversize, missing files |
+| U2 | Install script, junction layout, shortcuts | Native test into a throwaway TEMP install root from a TEMP "share" |
+| U3 | In-app check/download/verify, Updates panel, restart and helper swap, rollback | Native tests: offline/slow share, corrupt file, downgrade refused, audio confirmation, swap and failed-start fallback |
+| U4 | End-to-end on packages | Build 0.1.0 and 0.1.1, publish to a TEMP share, install, update, roll back; full `npm test`; package gate |
+| U5 | Owner setup | Owner creates the share and key, publishes, installs on a second device, updates it |
+
+The Electron 45 migration, once a 45.0.x point release exists, is then delivered to
+every device as an ordinary update.

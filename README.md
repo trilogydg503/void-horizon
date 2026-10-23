@@ -5,7 +5,8 @@ tracker blocking (**Horizon Shield**).
 
 This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the planned opt-in app updater
-do not imply profile sync or public distribution.
+do not imply profile sync or public distribution. Planned (not yet implemented):
+signed updates from a share on the home network — see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Remaining-bug gates — October 23
 

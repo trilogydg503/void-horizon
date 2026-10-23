@@ -48,7 +48,7 @@ capture method proven by a pre-fix positive control).
 - **Verification:** probe: a trampolined helper keeps running after its parent exits ("starting
   0.1.0" logged afterwards). `npm run test:e2e-update` 6/6 with the E2E test starting the
   helper through `launchHelper` itself: real packaged 0.1.0 → 0.1.1 → rollback to 0.1.0.
-- **Fixing commit(s):** recorded in the next docs commit.
+- **Fixing commit(s):** `7fc4d48`.
 
 ## BUG-094 — A crashed page leaves a silent blank tab with no explanation or Reload hint
 

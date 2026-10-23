@@ -1,0 +1,163 @@
+# VOID HORIZON first install from the home update share (docs/UPDATES.md). Copied to the
+# share root as install.ps1 by release:publish. On another device, from PowerShell
+# (no administrator rights):
+#   powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC>\VoidHorizonUpdates\install.ps1"
+#
+# Trust on first use: Windows PowerShell 5.1 cannot check Ed25519 signatures, so this
+# script shows the release-key fingerprint for you to compare with the one printed on
+# the build PC, then checks every copied file against latest.json. After install, the
+# app itself verifies each update's signature with the key it was installed with.
+# It never overwrites an app folder, a real folder named "current", or a shortcut to
+# another program without asking. Your browser profile (%APPDATA%\VOID HORIZON) is untouched.
+param(
+    [string]$Share = $PSScriptRoot,
+    [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Programs\VOID HORIZON'),
+    [string[]]$ShortcutFolders = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')),
+    [ValidateSet('ask', 'on', 'off')][string]$Checks = 'ask',
+    [switch]$Yes
+)
+$ErrorActionPreference = 'Stop'
+
+function Ask([string]$question, [bool]$default) {
+    if ($Yes) { return $default }
+    $suffix = if ($default) { ' [Y/n] ' } else { ' [y/N] ' }
+    $answer = Read-Host ($question + $suffix)
+    if ([string]::IsNullOrWhiteSpace($answer)) { return $default }
+    return $answer.Trim() -match '^(y|yes)$'
+}
+function Test-SafePath([string]$value) {
+    if ([string]::IsNullOrEmpty($value) -or $value.Length -gt 200) { return $false }
+    foreach ($segment in $value.Split('/')) {
+        if ($segment -cnotmatch '^[A-Za-z0-9_()+-][A-Za-z0-9 ._()+-]*$') { return $false }
+        if ($segment -match '^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$' -or $segment -match '[ .]$') { return $false }
+    }
+    return $true
+}
+function Test-ReparsePoint([string]$path) {
+    return [bool]((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)
+}
+function Get-Sha256([string]$path) { return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+function Write-JsonAtomic([string]$path, $value) {
+    $temporary = $path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+    [IO.File]::WriteAllText($temporary, ($value | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+    # [NullString]: PowerShell would pass $null to .NET as "" (no backup file wanted).
+    if (Test-Path -LiteralPath $path) { [IO.File]::Replace($temporary, $path, [NullString]::Value) } else { [IO.File]::Move($temporary, $path) }
+}
+
+# 1. Read and check latest.json (size, UTF-8, every field and path).
+$shareRoot = (Resolve-Path -LiteralPath $Share).ProviderPath
+$latestPath = Join-Path $shareRoot 'latest.json'
+$latestInfo = Get-Item -LiteralPath $latestPath
+if ($latestInfo.Length -gt 1MB) { throw 'latest.json is too large; refusing it.' }
+$strict = New-Object Text.UTF8Encoding($false, $true)
+$manifest = $strict.GetString([IO.File]::ReadAllBytes($latestPath)) | ConvertFrom-Json
+$version = [string]$manifest.version
+if ($manifest.schema -ne 1 -or $manifest.product -ne 'void-horizon' -or $manifest.platform -ne 'win32-x64') { throw 'latest.json is not a VOID HORIZON Windows x64 release.' }
+if ($version -notmatch '^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$') { throw 'latest.json has an invalid version.' }
+if ([string]$manifest.keyFingerprint -cnotmatch '^[0-9a-f]{64}$') { throw 'latest.json has an invalid key fingerprint.' }
+$files = @($manifest.files)
+if ($files.Count -eq 0 -or $files.Count -gt 5000) { throw 'latest.json has an invalid file list.' }
+$seen = @{}; $total = [long]0
+foreach ($file in $files) {
+    if (-not (Test-SafePath ([string]$file.path))) { throw "latest.json names an unsafe file path: $($file.path)" }
+    if ($seen.ContainsKey([string]$file.path)) { throw "latest.json lists a file twice: $($file.path)" }
+    if ($file.size -isnot [int] -and $file.size -isnot [long] -or $file.size -lt 0 -or $file.size -gt 1GB) { throw "latest.json has an invalid size for $($file.path)" }
+    if ([string]$file.sha256 -cnotmatch '^[0-9a-f]{64}$') { throw "latest.json has an invalid hash for $($file.path)" }
+    $seen[[string]$file.path] = $true; $total += [long]$file.size
+}
+if (-not $seen.ContainsKey('VOID HORIZON.exe') -or -not $seen.ContainsKey('resources/app.asar')) { throw 'latest.json does not list the browser executable and application archive.' }
+$source = Join-Path (Join-Path $shareRoot 'releases') $version
+
+Write-Host "VOID HORIZON $version (Electron $($manifest.electron)) from $shareRoot"
+Write-Host "Release key fingerprint: $($manifest.keyFingerprint)"
+Write-Host 'Compare it with the fingerprint release:keygen printed on the build PC before you continue.'
+Write-Host "Install folder: $InstallRoot"
+if (-not (Ask 'Install VOID HORIZON?' $true)) { Write-Host 'Nothing was installed.'; return }
+
+# 2. Never replace files of a running copy.
+$running = @(Get-Process -Name 'VOID HORIZON' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($InstallRoot, [StringComparison]::OrdinalIgnoreCase) })
+if ($running.Count -gt 0) { throw 'Close every VOID HORIZON window started from the install folder, then run this again.' }
+New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
+# Long names (no 8.3 forms): shortcuts store and report targets that way.
+$InstallRoot = (Get-Item -LiteralPath $InstallRoot).FullName
+$appDir = Join-Path $InstallRoot "app-$version"
+
+# 3. Copy into a fresh staging folder, checking every size and hash, then rename.
+if (Test-Path -LiteralPath $appDir) {
+    foreach ($file in $files) {
+        $target = Join-Path $appDir ($file.path.Replace('/', '\'))
+        if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or (Get-Item -LiteralPath $target).Length -ne $file.size -or (Get-Sha256 $target) -ne $file.sha256) {
+            throw "$appDir exists but does not match this release. Rename it aside yourself, then run this again."
+        }
+    }
+    Write-Host "app-$version is already installed and matches; repairing the shortcuts and the current link only."
+} else {
+    $drive = Get-PSDrive -Name ([IO.Path]::GetPathRoot($InstallRoot).Substring(0, 1)) -ErrorAction SilentlyContinue
+    if ($drive -and $drive.Free -lt ($total + 256MB)) { throw "Not enough free space for $([math]::Round($total / 1MB)) MiB." }
+    $staging = Join-Path $InstallRoot ('staging-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $staging | Out-Null
+    try {
+        $index = 0
+        foreach ($file in $files) {
+            $index++
+            Write-Progress -Activity 'Copying VOID HORIZON' -Status $file.path -PercentComplete ([int](100 * $index / $files.Count))
+            $from = Join-Path $source ($file.path.Replace('/', '\'))
+            if (-not (Test-Path -LiteralPath $from -PathType Leaf) -or (Test-ReparsePoint $from)) { throw "The share is missing $($file.path) or it is a link." }
+            $to = Join-Path $staging ($file.path.Replace('/', '\'))
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+            Copy-Item -LiteralPath $from -Destination $to
+            if ((Get-Item -LiteralPath $to).Length -ne $file.size -or (Get-Sha256 $to) -ne $file.sha256) { throw "$($file.path) on the share does not match latest.json; nothing was installed." }
+        }
+        Write-Progress -Activity 'Copying VOID HORIZON' -Completed
+        [IO.Directory]::Move($staging, $appDir)
+    } catch {
+        # Only our own freshly created staging folder of plain copied files.
+        if ((Split-Path -Leaf $staging) -like 'staging-*' -and (Test-Path -LiteralPath $staging)) { Remove-Item -LiteralPath $staging -Recurse -Force }
+        throw
+    }
+}
+
+# 4. Point "current" at the new folder. A junction needs no administrator rights;
+#    deleting it removes only the link, never the folder it points to.
+$current = Join-Path $InstallRoot 'current'
+# Get-Item -Force also finds a link whose target folder is gone (Test-Path does not).
+$currentItem = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
+if ($currentItem) {
+    if (-not ($currentItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "$current is a real folder, not the install link. Rename it aside yourself, then run this again." }
+    [IO.Directory]::Delete($current)
+}
+New-Item -ItemType Junction -Path $current -Target $appDir | Out-Null
+
+# 5. The owner's explicit choice about automatic checks, kept in install.json.
+$configPath = Join-Path $InstallRoot 'install.json'
+$previousChecks = $null
+if (Test-Path -LiteralPath $configPath) { try { $previousChecks = [bool]((Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json).checks) } catch { $previousChecks = $null } }
+$checksOn = switch ($Checks) {
+    'on' { $true } 'off' { $false }
+    default { Ask 'Check this share for VOID HORIZON updates automatically? Each update is verified and only applied when you restart.' $(if ($null -ne $previousChecks) { $previousChecks } else { $true }) }
+}
+Write-JsonAtomic $configPath ([ordered]@{ schema = 1; share = $shareRoot; checks = [bool]$checksOn })
+
+# 6. Shortcuts to current\VOID HORIZON.exe; a shortcut to anything else is only replaced on request.
+$exe = Join-Path $current 'VOID HORIZON.exe'
+$shell = New-Object -ComObject WScript.Shell
+foreach ($folder in $ShortcutFolders) {
+    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
+    $link = Join-Path $folder 'VOID HORIZON.lnk'
+    if (Test-Path -LiteralPath $link) {
+        $existing = $shell.CreateShortcut($link)
+        if ($existing.TargetPath -eq $exe) { continue }
+        if (-not (Ask "Replace the existing shortcut $link (it opens $($existing.TargetPath))?" $false)) { Write-Host "Kept $link unchanged."; continue }
+        $backups = Join-Path $InstallRoot 'shortcut-backups'
+        New-Item -ItemType Directory -Force -Path $backups | Out-Null
+        Move-Item -LiteralPath $link -Destination (Join-Path $backups ((Get-Date -Format 'yyyyMMdd-HHmmssfff') + ' ' + (Split-Path -Leaf (Split-Path -Parent $link)) + '.lnk'))
+    }
+    $shortcut = $shell.CreateShortcut($link)
+    $shortcut.TargetPath = $exe; $shortcut.WorkingDirectory = $current
+    $shortcut.IconLocation = $exe + ',0'; $shortcut.Description = 'VOID HORIZON - Own your horizon.'
+    $shortcut.Save()
+    if ($shell.CreateShortcut($link).TargetPath -ne $exe) { throw "Shortcut verification failed: $link" }
+    Write-Host "Shortcut: $link"
+}
+Write-Host "Installed VOID HORIZON $version in $appDir"
+Write-Host "Automatic update checks: $(if ($checksOn) { 'on' } else { 'off' })"

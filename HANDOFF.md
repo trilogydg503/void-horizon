@@ -1,5 +1,18 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: updater U2 (install from share)
+
+- New `scripts/install-from-share.ps1` (publish copies it to the share as `install.ps1`),
+  shared `test/update/fixtures.ts`, `test/install/run.ts`; npm `test:install` added to
+  `npm test` (`tools/patches/updates_u2_install_suite.py`); release test moved to the
+  shared fixtures (`updates_u2_shared_fixtures.py`). All four updater patches replay clean.
+- Findings fixed during development: shortcuts report long names (8.3 TEMP mismatch;
+  junction path itself is kept — scratchpad probe), and PowerShell passes `$null` to
+  `File.Replace` as `""` (use `[NullString]::Value`).
+- PASS: typecheck, lint, units 263/263, `test:install` **7/7**, TEMP left empty.
+  Full `npm test` not rerun for this milestone (no app source change yet).
+- Next: U3 in-app updater (utility process, Updates panel, restart helper, rollback).
+
 ## 2026-10-23 — Claude Code: updater U1 (signed manifests, keygen, publish)
 
 - Branch `main`, incoming `fa2cb2b` (design). Order agreed with the owner: the updater

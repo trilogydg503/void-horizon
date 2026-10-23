@@ -7,8 +7,9 @@ This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the planned opt-in app updater
 do not imply profile sync or public distribution.
 
-**App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)), automated tests
-only so far; the owner setup (U5) has not been done. Click **VOID HORIZON** (top left) for
+**App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
+pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
+share, publish and device installs still to do). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. Updates are verified with your own release key before use and are

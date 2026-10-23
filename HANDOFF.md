@@ -1,5 +1,21 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: U5 owner steps 1–2 done; release 0.1.0 built
+
+- Owner ran the firewall cleanup (12 rules removed; read-only check: 0 left for the
+  project folder), created `C:\VoidHorizonUpdates` and ran `npm run release:keygen`
+  (fingerprint `8bdd7bddb7f3ddc139dcbfacd578a95d167ba4eb1e36171a8c788fa25eb0a6ea`, private
+  key encrypted in `%APPDATA%\VOID HORIZON Release Signing`). **Folder not yet shared**
+  (`Get-SmbShare` finds none); build PC name `DESKTOP-HOME`.
+- Committed `assets/update/release-public-key.pem`; version 0.1.0 via
+  `tools/patches/release_0_1_0_version.py` (package.json + lockfile root; `npm ci --dry-run` OK).
+- PASS: typecheck, lint, build, units 271/271; `release-0-1-0` production + fixture package
+  gate **73/73** (74 modules, 13 curated assets incl. the key; bundled fingerprint matches);
+  exe SHA-256 `E75DBB7BD095F5EC6933FB5D96A806A8E0311E5F081614ABA6FF49D111B1F219`.
+- Next (owner): share the folder (Everyone: Read), `npm run release:publish -- --build-label=release-0-1-0 --share="C:\VoidHorizonUpdates"`,
+  then `install.ps1` from `\\DESKTOP-HOME\VoidHorizonUpdates` on each device. Real share,
+  publish prompt and installer prompts are NOT RUN until then. Next free BUG-096.
+
 ## 2026-10-23 — Claude Code: updater U4 (end to end on real packages), BUG-095
 
 - Branch `main`, incoming `0a3f842` (U3). Patches `tools/patches/updates_u4_e2e.py`

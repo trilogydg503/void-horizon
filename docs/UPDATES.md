@@ -165,7 +165,10 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    `%APPDATA%\VOID HORIZON Release Signing\release-signing-key.pem` and the passphrase to a
    USB stick.
 3. **Agent** — commit `assets/update/release-public-key.pem`, set `package.json` version to
-   0.1.0, build and gate the package (`release\release-0-1-0`).
+   0.1.0, build and gate the package (`release\release-0-1-0`). **Done 2026-10-23:** key
+   fingerprint `8bdd7bddb7f3ddc139dcbfacd578a95d167ba4eb1e36171a8c788fa25eb0a6ea` (read back
+   from the package's app.asar), package gate 73/73, exe SHA-256
+   `E75DBB7BD095F5EC6933FB5D96A806A8E0311E5F081614ABA6FF49D111B1F219`.
 4. **You — publish it** (type the passphrase):
    ```powershell
    npm run release:publish -- --build-label=release-0-1-0 --share="\\$env:COMPUTERNAME\VoidHorizonUpdates"

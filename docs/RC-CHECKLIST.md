@@ -301,11 +301,38 @@ independently established. Evidence per gate is in
 [`MANUAL-ACCEPTANCE-2026-10-11.md`](MANUAL-ACCEPTANCE-2026-10-11.md). Earlier
 candidate `b4ee3bf` results stay in HANDOFF and are not promoted to this table.
 
-**Still to do (owner):** launch the current `prerelease-2026-10-21` production candidate
-normally, then once more (BUG-056: no cache errors, saved state retained). M2: on that
-first launch, note whether any prompt appears (none is expected; if a firewall prompt
-appears, Cancel is safe, and report which page was open). M5: one download with Ask
-off, the `Zone.Identifier` check and the claude.ai attachment.
+**Still to do (owner), updated October 23:** only BUG-056 (normal-profile reopen) and
+BUG-058/M2 (first-launch prompt). The M5 save steps are covered by the October 23
+native gates; the full M1–M13 pass moves to the Electron 45 candidate.
+
+1. Close every VOID HORIZON window, then back up with [`PROFILE-BACKUP.md`](PROFILE-BACKUP.md)
+   steps 1–2 (stop before its step 4).
+2. In a Terminal (PowerShell) tab, paste this block and press Enter. The browser opens
+   with your normal profile; the block waits until you close it.
+
+   ```powershell
+   . {
+     $vh = "C:\Void Horizon\release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+     $log = Join-Path $env:TEMP "void-horizon-open-1.txt"
+     Start-Process -FilePath $vh -RedirectStandardError $log -Wait
+     $hits = Select-String -LiteralPath $log -Pattern "cache" -SimpleMatch
+     if ($hits) { $hits | ForEach-Object { $_.Line } } else { Write-Host "Run 1: no cache errors" }
+   }
+   ```
+
+   While it opens, note whether **any** Windows prompt appears (BUG-058/M2; none is
+   expected; if one does, press Cancel and note its title). Check that saved tabs,
+   bookmarks, history and the Shield setting are there.
+3. Leave the browser open. In a **second** Terminal tab, run the same block with
+   `open-1` changed to `open-2` and `Run 1` to `Run 2`. This is the launch-while-running
+   case behind BUG-056. Expected: no second window; the existing one comes forward,
+   and that tab prints "Run 2: no cache errors".
+4. Close the browser. The first tab now prints its result.
+5. Run the block once more with `open-3` / `Run 3` (a normal reopen), check your saved
+   state again, then close it.
+
+Report the three printed results plus whether a prompt appeared. Any printed cache
+line is a FAIL: send the exact text. Nothing here deletes or repairs a cache or profile.
 
 Automated fixtures do not establish taskbar/SmartScreen appearance, real native
 dialogs, devices or physical sleep/wake. Owner reports and supplied screenshots

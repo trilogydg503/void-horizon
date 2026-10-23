@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: review of Codex `167cdae`/`182792e`; owner steps clarified
+
+- Branch `main`, incoming `182792e` (clean). Reviewed Codex's open-bug suite and docs;
+  evidence files exist (`test-results/open-bugs-uIbNeB/report.json`: 20 PASS, 0 FAIL,
+  0 NOT RUN, runtime 44.9.3, candidate hash `1931fa2a…185f`). Rerun here: typecheck,
+  lint, build PASS; `npm run test:unit` **255/255**. Full `npm test` not rerun (docs only).
+- Read-only `Get-NetFirewallApplicationFilter`: Allow rules exist only for the six
+  pre-fix paths listed in BUG-058 (dev `electron.exe`, `0.0.1`, `fixture`, `rc-b4ee3bf`,
+  two Oct 11–12 `-fixture` builds); none for any later build, including
+  `prerelease-2026-10-21`. Consistent with no prompt since the fix; not the owner's
+  visual observation, so BUG-058 status unchanged. No rule changed.
+- Docs fixed: `PROFILE-BACKUP.md` step 4 pointed at the old `youtube-xhr-2026-10-11`
+  build; `RC-CHECKLIST.md` "Still to do (owner)" still listed M5 (now gate-covered) and
+  had no exact steps. It now has a numbered BUG-056/058 procedure with stderr capture.
+- `npm view electron`: 45-x-y still **45.0.0**. Owner-visible remaining work: the
+  BUG-056/058 procedure; then Electron 45 when 45.0.x exists; the two update-delivery
+  answers (feed location, verification method) are still unanswered. Next free BUG-095.
+
 ## 2026-10-23 — Final Codex verification and owner acceptance
 
 - Implementation HEAD **`167cdae`**, branch `main`; incoming tree had no user edits.

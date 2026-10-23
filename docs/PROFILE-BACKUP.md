@@ -88,8 +88,11 @@ PC/account; website sign-in data may not transfer to a different account or comp
 After the backup finishes, launch the production browser normally:
 
 ```powershell
-& "C:\Void Horizon\release\youtube-xhr-2026-10-11\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& "C:\Void Horizon\release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
+
+That is the current candidate (October 23). For the BUG-056/058 reopen check, use the
+step-by-step blocks in `RC-CHECKLIST.md` → "Still to do (owner)" instead.
 
 Do not add `--user-data-dir` for this check; that option selects a different profile.
 Confirm that your normal bookmarks, history and Shield settings are still there,

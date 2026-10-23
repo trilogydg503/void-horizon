@@ -1,5 +1,36 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Final Codex verification and owner acceptance
+
+- Implementation HEAD **`167cdae`**, branch `main`; incoming tree had no user edits.
+  This entry, final test results and BUG-041 disposition text ship in the ensuing
+  docs/acceptance commit. No app source, dependency pins or candidates changed.
+- **Final PASS:** `npm test`, exit 0, **787/787** (255 unit + 532 native), real
+  clipboard 12/12 restored; five accessibility scales 85/85, HTTPS 14/14, startup
+  7/7 with zero cache errors, sockets 2/2, launcher 6/6. Full log
+  `test-results/open-bugs-full-source.log`. Separate open-bug suite **20/20**,
+  package **72/72**; evidence/scopes in `docs/OPEN-BUG-GATES.md`.
+- Owner answered **"Accept the harness attribution"** for BUG-041 after reviewing
+  the controlled activation-loss/emulation result. BUG-041 now Verified/Closed;
+  metadata-only patch `open_bug_acceptance_status.py` replays clean. BUG-064/071
+  already close via authorized substitute fixtures; BUG-083 advisory withdrawn.
+- **Four remaining:** BUG-021 upstream Blocked; BUG-065 Investigating (no recurrence
+  in ten new repeats; improved ID/lifecycle trace retained); BUG-056/058 Fixed —
+  awaiting the original normal-profile reopen/first-launch prompt observations.
+  Owner explicitly says they have **not checked both on this build**. No manual
+  PASS inferred. No new product defect; next free **BUG-095**.
+- **Next concrete step:** at a convenient owner stop, use existing
+  `prerelease-2026-10-21` normally, reopen and launch again while running; record
+  zero cache-access errors, retained saved state and whether first launch showed a
+  Firewall prompt. Preserve owner data; do not reset/repair caches speculatively.
+  Electron remains exactly **44.9.3** until the agreed 45.0.x point release exists
+  (live tags still 45.0.0 only). Then review breaks, migrate, rerun full source plus
+  these gates and build a newly labeled package for the broader M1–M13 acceptance.
+  Installer/feed/signing/opt-in personal multi-device app updates follow that work.
+- Local-only commits; nothing pushed. Fixture-only tests, no owner profile,
+  credential, account, firewall or display-setting access/change. Recent items may
+  contain native Save As fixture names; none were deleted. Recheck Git at startup.
+
 ## 2026-10-23 — Codex: owner-approved remaining-bug acceptance suite
 
 - Branch `main`, incoming `dd9fc27`, clean; repository-local identity already

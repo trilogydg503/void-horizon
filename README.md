@@ -9,6 +9,12 @@ do not imply profile sync or public distribution.
 
 ## Remaining-bug gates — October 23
 
+**PASS:** open-bug suite **20/20 groups**, full source **787/787** (255 unit + 532
+native), existing package **72/72**, typecheck/lint/build. BUG-041/064/071/083 are
+closed; BUG-021/056/058/065 retain the limits in [Bug Tracker](Bug%20Tracker.md).
+The owner accepted the focus-harness attribution and has not yet checked both
+ordinary-profile reopen and first-launch prompt behavior on this candidate.
+
 Run `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`.
 This builds and serially checks production startup/cache output, idle listeners,
 real Windows Save As replacement and cancellation, locked-file save recovery,

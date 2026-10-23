@@ -85,6 +85,7 @@ correcting the older BUG-064 entry's historical 21-check count.
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | PASS |
 | `node --test out/test/unit/open-bug-gates.test.js` | PASS, 2/2 |
+| `npm test` | PASS, exit 0, 787/787 (255 unit + 532 native); real clipboard 12/12 restored; accessibility 85/85, HTTPS 14/14 |
 | `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10` | PASS, 20/20 groups; 0 FAIL, 0 NOT RUN |
 | Native picker/overwrite | PASS, 4/4; actual Windows Yes and No/Cancel, exact bytes and ZoneId, continuing audio |
 | Focus attribution control / accessibility | PASS, 1 A/B control + 17/17 panel checks |
@@ -94,16 +95,30 @@ correcting the older BUG-064 entry's historical 21-check count.
 | Approved live `npm audit --json` | PASS, exit 0, zero advisories; upstream GHSA withdrawn |
 
 Evidence: `test-results/open-bugs-uIbNeB/report.json` and its per-gate logs;
-`test-results/open-bugs-verified.log`; `open-bugs-focus.json`,
+`test-results/open-bugs-verified.log`; full source `test-results/open-bugs-full-source.log`;
+`open-bugs-focus.json`,
 `open-bugs-native.json`, `open-bugs-audit-online-2026-10-23.json`.
 Candidate executable SHA-256 remains
 `1931FA2A7D3D636CDF635EB6CD11C2B2AB501500A58A371CD78441761BC3185F`.
 No shipped application modules, dependency pins or packaged candidates changed.
 
+Suite implementation commit: **`167cdae`**. The ensuing documentation/acceptance
+commit records the full source result and BUG-041 owner decision; its own hash is
+intentionally omitted here. Only gate disposition text changes after the full run;
+targeted plan units, typecheck/lint/build verify that metadata update.
+
 BUG-064 and BUG-071 are closed using the owner's explicitly authorized replacement
-fixtures; BUG-083 is closed by advisory withdrawal. The run's original coverage
+fixtures; BUG-083 is closed by advisory withdrawal; the owner explicitly accepted
+the BUG-041 harness attribution, closing that gate. The run's original coverage
 ledger predates those status updates and accurately labels untested original-site
 conditions as partial. BUG-021 remains Blocked; BUG-065 Investigating;
-BUG-041/056/058 retain the original attribution/profile/first-prompt observations.
+BUG-056/058 retain original-profile/first-prompt observations. The owner confirmed
+they have not yet checked both on this candidate, so these remain NOT RUN.
 Those observations do not block running the automated suite and are not silently
 recorded as manual PASS. The broader manual M1–M13 matrix remains build-specific.
+
+The Electron 45 static review was refreshed against actual current source and the
+installed Ghostery preload: no removed sandboxed preload shim/global references,
+worker/subframe Node integration both false, no safeStorage/contentTracing or raw
+ASAR descriptors passed to native consumers found. This remains a static review
+of the 44.9.3 checkout, not an executed Electron 45 acceptance result.

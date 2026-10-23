@@ -7,15 +7,19 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
 including real native Save As and the existing production package **72/72**.
 BUG-064/071 close with explicitly accepted substitute fixtures; BUG-083 closes
-after upstream advisory withdrawal. Five entries below retain their precise
+after upstream advisory withdrawal; the owner accepted BUG-041's harness attribution.
+Four entries below retain their precise
 original acceptance/investigation/upstream limits. See `docs/OPEN-BUG-GATES.md`.
+Full source regression: **787/787 PASS**, clipboard 12/12 restored,
+typecheck/lint/build PASS. Suite implementation/acceptance evidence: `167cdae`.
+Owner reports the BUG-056/058 normal-profile/first-launch checks are **NOT RUN**
+on this candidate; these are not promoted from isolated fixtures.
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-041 | Low | Fixed — awaiting verification | Intermittent Shield-panel focus geometry failure in the full suite at 100% |
 | BUG-056 | Low | Fixed — awaiting verification | Packaged startup reports disk/GPU cache access denied |
 | BUG-058 | Medium | Fixed — awaiting verification | Test fixtures listen on all interfaces and raise Windows Firewall prompts |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
@@ -752,6 +756,11 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-058 — Test fixtures listen on all interfaces and raise Windows Firewall prompts
 
+- **2026-10-23 gate:** Production idle listener probe 2/2 and package 72/72 PASS;
+  current unit loopback scan/both-family checks also pass in the full 787/787 run.
+  No firewall rule or setting changed. The owner states they have not checked both
+  remaining ordinary-profile/first-launch observations on this candidate; visual
+  prompt acceptance stays NOT RUN and status below is unchanged.
 - **Severity/status:** Medium; Fixed — awaiting verification. Test-harness defect with
   a security side effect on the owner's machine (standing firewall rules). Source
   verified; 2026-10-13 fresh `download-folder-2026-10-12` production/fixture package
@@ -1589,13 +1598,14 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 ## BUG-041 — Intermittent Shield-panel focus geometry failure in the full suite at 100%
 
 - **Severity:** Low until attributed (keyboard focus visibility; may be a test-timing flake)
-- **Status:** Fixed — awaiting verification (probable harness cause shared with BUG-052)
+- **Status:** Verified/Closed (2026-10-23; owner explicitly accepted the harness attribution)
 - **2026-10-23 gate:** Controlled A/B in `test/open-bugs/focus.ts` reproduces
   outline solid → none on OS deactivation, with identical Shield control and
   geometry, then solid again with test-only CDP focus emulation while the window
   stays inactive. Native 100% accessibility suite 17/17. This proves the proposed
-  mechanism, not the exact untraced historical failure; original attribution
-  acceptance remains explicit. Production focus behavior is unchanged.
+  mechanism, not the exact untraced historical failure. The owner then explicitly
+  answered "Accept the harness attribution"; the reserved acceptance gate is met.
+  Production focus behavior is unchanged. Suite/diagnostics commit: `167cdae`.
 - **2026-10-11 BUG-052 follow-up:** BUG-052 proved that OS window deactivation alone
   turns this same compound ring/geometry assertion false (outline `none`, focus and
   geometry unchanged). This record's failure captured no outline or activation state,

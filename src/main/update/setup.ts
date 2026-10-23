@@ -20,5 +20,7 @@ export function createAppUpdater(root: string, hooks: { onChange: () => void; pr
       type: 'question', title: 'VOID HORIZON', message, detail, buttons: [action, 'Not now'], defaultId: 1, cancelId: 1, noLink: true,
     })).response === 0,
     quit: () => app.quit(),
+    // A launch with --user-data-dir (tests, RC checks) restarts into that same profile.
+    relaunchArgs: app.commandLine.hasSwitch('user-data-dir') ? ['-UserDataDir', app.getPath('userData')] : [],
   });
 }

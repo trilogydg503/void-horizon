@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-095**
+**Next free ID: BUG-096**
 
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
 including real native Save As and the existing production package **72/72**.
@@ -22,6 +22,33 @@ capture method proven by a pre-fix positive control).
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+
+## BUG-095 — Restart to update quits but the restart helper never runs
+
+- **Severity/status:** High for the unreleased updater (Restart would quit the browser and
+  never start the new version); Verified/Closed (2026-10-23). Never shipped: found by the
+  new end-to-end gate before any owner install.
+- **Discovered:** 2026-10-23, Claude Code, `npm run test:e2e-update` (Electron 44.9.3,
+  Windows 11 x64), on `main` after `0a3f842`.
+- **Reproduction:** start `update-helper.ps1` the way U3's `defaultSpawnHelper` did:
+  `child_process.spawn(powershell.exe, [..., '-File', helper, ...], { detached: true })`.
+- **Expected/actual:** the hidden helper waits for the browser to exit, switches `current`
+  and starts the new version. Actually powershell.exe exits 0 at once without running the
+  script: no `update-helper.log`, `current` unchanged (E2E evidence: the browser closed with
+  code 0, no helper log). A scratch probe reproduced it for detached launches with and
+  without `-WindowStyle Hidden`/`windowsHide`; only an attached launch ran the script.
+- **Root cause:** Node's `detached` on Windows uses DETACHED_PROCESS; Windows PowerShell 5.1
+  then exits without running `-File`. An attached child instead sits in Node's job object
+  and is killed when the app exits. The synchronous helper suite never launched it detached.
+- **Fix:** `launchHelper` (exported from `src/main/update/app-updater.ts`) runs a short
+  synchronous attached trampoline that `Start-Process`es the hidden helper, which breaks
+  away from the job; at `will-quit` the windows are already closed. It returns false instead
+  of throwing, so a failed launch just quits on the current version. Patch:
+  `tools/patches/updates_u4_helper_launch.py`.
+- **Verification:** probe: a trampolined helper keeps running after its parent exits ("starting
+  0.1.0" logged afterwards). `npm run test:e2e-update` 6/6 with the E2E test starting the
+  helper through `launchHelper` itself: real packaged 0.1.0 → 0.1.1 → rollback to 0.1.0.
+- **Fixing commit(s):** recorded in the next docs commit.
 
 ## BUG-094 — A crashed page leaves a silent blank tab with no explanation or Reload hint
 

@@ -5,8 +5,9 @@ owner's own devices. Updates live on a **Windows share on the home network** (no
 GitHub, no cloud, no hosted service) and are verified with **our own Ed25519
 signing key** (no paid certificate). Profiles stay per device; this is not sync.
 
-Status: **U1–U3 done** (signing/manifest module, release scripts, first-install
-script, in-app updater with About panel, restart helper; automated tests only). The app does not check for or install updates yet; nothing below beyond U1 is
+Status: **U1–U4 done** (signing/manifest module, release scripts, first-install
+script, in-app updater with About panel, restart helper, end-to-end on real packages;
+automated tests only). **U5 (your share, key and devices) is next**; see the end. The app does not check for or install updates yet; nothing below beyond U1 is
 a shipped capability until the milestones at the end record their verification.
 
 ## Trust model
@@ -133,8 +134,49 @@ will refuse updates signed by the new key until reinstalled, by design.
 | U1 | Manifest/signature module, keygen and publish scripts | **Done 2026-10-23.** `src/main/update/manifest.ts`, `scripts/release-{common,keygen,publish}.mjs`. `test/unit/update-manifest.test.ts` (7) and `release-scripts.test.ts` (1, real scripts on a TEMP share with a fake package): tampered byte, stranger key, wrong fingerprint, downgrade/equal version, traversal/device/stream/case/directory-collision paths, oversize, wrong passphrase, mismatched bundled key, tampered share manifest. The hidden terminal passphrase prompt is NOT RUN (no TTY in automation; piped input is tested) |
 | U2 | Install script, junction layout, shortcuts | **Done 2026-10-23.** `scripts/install-from-share.ps1` (published as `install.ps1`). `npm run test:install` 7/7 (also in `npm test`): real keygen/publish/install into TEMP; hash-checked copy, `current` junction, `install.json`, Desktop/Start shortcuts that keep the `current\` path (probed: Windows expands only 8.3 names, not the junction), repair rerun, foreign shortcut kept, tampered file and `../` path refused with nothing left behind, real `current` folder never replaced, 0.1.1 keeps 0.1.0. Interactive prompts and a real `\\PC\share` path: NOT RUN (owner, U5) |
 | U3 | In-app check/download/verify, Updates panel, restart and helper swap, rollback | **Done 2026-10-23.** `src/main/update/{install-config,share-ops,share-worker,app-updater,setup}.ts`, `scripts/update-helper.ps1` (packaged as `resources\update-helper.ps1`), About panel on the brand label. Units: install detection/config/results/commands (5), share ops (3, incl. same-length tamper, stranger key, publish-race retry, reuse of identical local files). `test:update-helper` 6/6 (real helper, compiled stand-in exe: update, early-exit revert, hang revert, rollback, browser not closing, missing version). `test:app-update` 7/7 (real shell, real utility process, playing audio never reloads/stops, tamper refused, opt-in automatic check, Not now changes nothing, private window warning and no updater, helper handed over once at will-quit). Accessibility 90/90 with the About panel. Mutation checks: hash, signature and `process.noAsar` removals each fail tests. Found in development: Electron's asar fs layer hides `app.asar` from the utility process unless `process.noAsar` is set. Real Restart into a packaged build: U4 |
-| U4 | End-to-end on packages | Build 0.1.0 and 0.1.1, publish to a TEMP share, install, update, roll back; full `npm test`; package gate |
+| U4 | End-to-end on packages | **Done 2026-10-23.** `npm run test:e2e-update` **6/6** (not in `npm test`; builds two packages): real production packages 0.1.0/0.1.1 built into TEMP with a throwaway key, real publish + install.ps1, the installed packaged app's own utility process downloads and verifies 0.1.1 (app.asar included), Restart path via the product's `launchHelper` + window close, same TEMP profile, rollback. Found and fixed **BUG-095** (detached PowerShell never ran the helper). Restarts keep an explicit `--user-data-dir`. Full `npm test` 816 PASS with clipboard NOT RUN (before the BUG-095 fix; updater suites rerun after it). Package gate: see HANDOFF |
 | U5 | Owner setup | Owner creates the share and key, publishes, installs on a second device, updates it |
 
 The Electron 45 migration, once a 45.0.x point release exists, is then delivered to
 every device as an ordinary update.
+
+## Owner setup (U5), step by step
+
+Steps marked **you** need your passphrase or administrator rights; an agent never types a
+passphrase or changes Windows sharing. Everything else an agent can do and verify.
+
+1. **You — create the share on the build PC** (administrator, once). Make the folder:
+   ```powershell
+   New-Item -ItemType Directory -Force -Path "C:\VoidHorizonUpdates" | Out-Null
+   ```
+   In File Explorer: right-click `C:\VoidHorizonUpdates` → Properties → Sharing → Advanced
+   Sharing → tick **Share this folder**, share name `VoidHorizonUpdates` → Permissions →
+   leave **Everyone: Read** only (untick Change and Full Control) → OK. Your network must be
+   set to **Private** with file sharing on. The share path is then:
+   ```powershell
+   "\\$env:COMPUTERNAME\VoidHorizonUpdates"
+   ```
+2. **You — make the release key** (once), from `C:\Void Horizon`:
+   ```powershell
+   npm run release:keygen
+   ```
+   Type a passphrase of at least 12 characters twice. Copy the printed **Key fingerprint**
+   somewhere you can read it on your other devices. Back up
+   `%APPDATA%\VOID HORIZON Release Signing\release-signing-key.pem` and the passphrase to a
+   USB stick.
+3. **Agent** — commit `assets/update/release-public-key.pem`, set `package.json` version to
+   0.1.0, build and gate the package (`release\release-0-1-0`).
+4. **You — publish it** (type the passphrase):
+   ```powershell
+   npm run release:publish -- --build-label=release-0-1-0 --share="\\$env:COMPUTERNAME\VoidHorizonUpdates"
+   ```
+5. **You — install on each device**, including this one if you want it to update too
+   (normal PowerShell, no administrator). Compare the fingerprint it prints with step 2:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC name>\VoidHorizonUpdates\install.ps1"
+   ```
+   On this PC the installer asks before replacing the existing Desktop **VOID HORIZON**
+   shortcut (today it opens the source launcher); answer No to keep both ways of starting.
+6. **Later releases** — an agent bumps the version and builds/gates `release-<x-y-z>`;
+   you run step 4 with that label. Each device shows **VOID HORIZON · Update ready**;
+   choose **Restart to update** when convenient.

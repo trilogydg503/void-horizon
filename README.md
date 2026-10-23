@@ -17,6 +17,10 @@ first when audio is playing or a private window is open. Copies not installed fr
 share (the repository `release` folder, the Desktop source launcher) say so and never
 update. Release commands on the build PC: `npm run release:keygen` (once) and
 `npm run release:publish -- --build-label=<label> --share="\\<PC>\VoidHorizonUpdates"`.
+Owner setup steps: [docs/UPDATES.md → Owner setup (U5)](docs/UPDATES.md). Tests:
+`npm run test:install`, `test:update-helper`, `test:app-update` (all in `npm test`) and
+`npm run test:e2e-update` (separate: builds two real packages in TEMP with a throwaway
+key; it opens VOID HORIZON test windows for about ten minutes, so leave them open).
 
 ## Remaining-bug gates — October 23
 

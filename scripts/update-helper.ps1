@@ -14,7 +14,9 @@ param(
     [ValidateSet('update', 'rollback')][string]$Mode = 'update',
     [Parameter(Mandatory = $true)][int]$ParentPid,
     [int]$StartTimeoutSeconds = 60,
-    [int]$CloseTimeoutSeconds = 300
+    [int]$CloseTimeoutSeconds = 300,
+    # The profile folder the browser was started with (--user-data-dir); empty for the normal profile.
+    [string]$UserDataDir = ''
 )
 $ErrorActionPreference = 'Stop'
 $InstallRoot = (Get-Item -LiteralPath $InstallRoot).FullName
@@ -49,7 +51,9 @@ function Set-Current([string]$target) {
 }
 function Start-Version([string]$label) {
     Log "starting $label"
-    return Start-Process -FilePath (Join-Path $current 'VOID HORIZON.exe') -WorkingDirectory $current -PassThru
+    $exe = Join-Path $current 'VOID HORIZON.exe'
+    if ($UserDataDir) { return Start-Process -FilePath $exe -WorkingDirectory $current -ArgumentList ('"--user-data-dir=' + $UserDataDir + '"') -PassThru }
+    return Start-Process -FilePath $exe -WorkingDirectory $current -PassThru
 }
 
 # One helper at a time; the lock is released when this process ends.
@@ -57,6 +61,7 @@ $lock = $null
 try { $lock = [IO.File]::Open((Join-Path $InstallRoot 'update-helper.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
 catch { Log 'another restart helper is running'; exit 1 }
 
+if ($UserDataDir -and (-not [IO.Path]::IsPathRooted($UserDataDir) -or -not (Test-Path -LiteralPath $UserDataDir -PathType Container))) { Log "profile folder not found: $UserDataDir"; exit 1 }
 $current = Join-Path $InstallRoot 'current'
 $currentItem = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
 $active = if ($currentItem -and ($currentItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { [string]@($currentItem.Target)[0] } else { '' }

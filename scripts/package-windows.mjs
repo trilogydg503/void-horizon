@@ -17,7 +17,14 @@ const mplSources = JSON.parse(await fs.readFile(path.join(root, 'assets/licenses
 const labelArgument = process.argv.find((argument) => argument.startsWith('--build-label='));
 const label = labelArgument?.slice('--build-label='.length);
 if (label !== undefined && !/^[a-z][a-z0-9-]{0,47}$/.test(label)) throw new Error('Invalid build label; use 1-48 lowercase letters, digits or hyphens, starting with a letter.');
-const destination = path.join(root, 'release', label === undefined ? (fixture ? 'fixture' : pkg.version) : `${label}${fixture ? '-fixture' : ''}`);
+// Update tests only (test/e2e-update): build into an absolute TEMP folder with a given version and release key.
+const testOption = (name) => process.argv.find((argument) => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
+const outDir = testOption('out-dir'); const versionOverride = testOption('version'); const releaseKey = testOption('release-key');
+if ((outDir !== undefined || versionOverride !== undefined || releaseKey !== undefined) && (outDir === undefined || !path.isAbsolute(outDir) || label === undefined || fixture)) {
+  throw new Error('--out-dir (absolute), --version and --release-key are for update tests: use them with --build-label, never with --fixture.');
+}
+if (versionOverride !== undefined && !/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(versionOverride)) throw new Error('Invalid --version; use x.y.z.');
+const destination = path.join(outDir ?? path.join(root, 'release'), label === undefined ? (fixture ? 'fixture' : pkg.version) : `${label}${fixture ? '-fixture' : ''}`);
 await fs.mkdir(destination, { recursive: true });
 const output = path.join(destination, 'VOID HORIZON-win32-x64');
 try { await fs.access(output); throw new Error(`Output exists: ${output}. Move it aside before rebuilding; it is never overwritten.`); }
@@ -48,7 +55,7 @@ async function readmeLicense(modulePath) {
 }
 try {
   await fs.writeFile(path.join(stage, 'package.json'), JSON.stringify({
-    name: pkg.name, productName: pkg.productName, version: pkg.version, description: pkg.description,
+    name: pkg.name, productName: pkg.productName, version: versionOverride ?? pkg.version, description: pkg.description,
     license: pkg.license, main: fixture ? 'out/test/packaged/native.js' : pkg.main,
     dependencies: pkg.dependencies,
   }, null, 2));
@@ -63,6 +70,11 @@ try {
   // The owner's release public key (docs/UPDATES.md): installed copies verify app updates with it.
   if (await fs.access(path.join(root, 'assets/update/release-public-key.pem')).then(() => true, () => false)) await copy('assets/update/release-public-key.pem');
   else console.log('No release key yet (npm run release:keygen): this package cannot verify app updates.');
+  // Update tests only: a temporary key replaces the owner's in this package.
+  if (releaseKey !== undefined) {
+    await fs.mkdir(path.join(stage, 'assets/update'), { recursive: true });
+    await fs.copyFile(path.resolve(releaseKey), path.join(stage, 'assets/update/release-public-key.pem'));
+  }
   const provenance = JSON.parse(await fs.readFile(path.join(root, 'assets/filters/PROVENANCE.json'), 'utf8'));
   await copy('assets/filters/PROVENANCE.json');
   await copy('assets/filters/NOTICE.md');

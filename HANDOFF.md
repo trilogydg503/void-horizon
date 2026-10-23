@@ -1,5 +1,30 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Claude Code: updater U4 (end to end on real packages), BUG-095
+
+- Branch `main`, incoming `0a3f842` (U3). Patches `tools/patches/updates_u4_e2e.py`
+  (test-only `--out-dir/--version/--release-key` for package-windows; restarts keep an
+  explicit `--user-data-dir` via helper `-UserDataDir`) and `updates_u4_helper_launch.py`
+  (BUG-095). All twelve updater patches replay as no-ops. New `test/e2e-update/run.ts`,
+  npm `test:e2e-update` (separate from `npm test`).
+- **BUG-095 new, Verified/Closed:** a detached powershell.exe never ran the restart helper,
+  so Restart would only quit. Exported `launchHelper` uses a synchronous trampoline.
+- Two earlier E2E failures are explained, not product faults: run 2 — the owner closed the
+  test window (owner confirmed); run 1/3 — BUG-095 (no helper log; browser exited code 0).
+  The test now keeps evidence in `test-results/e2e-update-evidence` on failure.
+- PASS: full `npm test` before the fix **816/816 executed** (271 unit + 545 native; real
+  clipboard **NOT RUN**, `VOID_HORIZON_SKIP_CLIPBOARD=1`, owner at the PC), log
+  `test-results/u3-full-npm-test.log`; after the fix: typecheck, lint, units 271/271,
+  `test:app-update` 7/7, `test:update-helper` 6/6, `test:install` 7/7,
+  `test:e2e-update` **6/6**; fresh `updater-2026-10-23` package gate **73/73**, SHA-256
+  `5855C6F8B3FE4704C667F11360F1863911B8612D136C58F7AB23BCF13699B864`. That package has no
+  release key yet (About says it cannot verify updates); it is a verification build, not
+  the release.
+- Owner still to do: firewall cleanup (`scripts/remove-old-firewall-rules.ps1 -Remove`,
+  admin); U5 in `docs/UPDATES.md` (create the share, `release:keygen`, then an agent
+  commits the key and builds `release-0-1-0`; owner publishes and installs). Electron 45
+  (still no 45.0.x) ships afterwards as the first real update. Next free **BUG-096**.
+
 ## 2026-10-23 — Claude Code: updater U3 (in-app updates, restart helper)
 
 - New `src/main/update/{install-config,share-ops,share-worker,app-updater,setup}.ts`,

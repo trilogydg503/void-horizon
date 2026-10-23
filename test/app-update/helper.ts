@@ -33,6 +33,7 @@ const STUB = [
   '    string version = File.ReadAllText(Path.Combine(dir, "version.txt")).Trim();',
   '    string mode = File.ReadAllText(Path.Combine(dir, "mode.txt")).Trim();',
   '    File.AppendAllText(Path.Combine(root, "launches.txt"), version + Environment.NewLine);',
+  '    File.WriteAllText(Path.Combine(root, "commandline-" + version + ".txt"), Environment.CommandLine);',
   '    if (mode == "broken") return 3;',
   '    if (mode == "hang") { Thread.Sleep(120000); return 0; }',
   '    string json = "{\\"schema\\":1,\\"version\\":\\"" + version + "\\",\\"pid\\":" + System.Diagnostics.Process.GetCurrentProcess().Id + "}";',
@@ -75,13 +76,15 @@ function main(): void {
   fs.symlinkSync(path.join(INSTALL, 'app-0.1.0'), path.join(INSTALL, 'current'), 'junction');
 
   let quitting = parent(2);
-  const updated = helper('app-0.1.1', '0.1.1', 'update', quitting.pid, ['-StartTimeoutSeconds', '30']);
+  const profileDir = path.join(TEMP, 'profile with spaces'); fs.mkdirSync(profileDir);
+  const updated = helper('app-0.1.1', '0.1.1', 'update', quitting.pid, ['-StartTimeoutSeconds', '30', '-UserDataDir', profileDir]);
   assert.equal(updated.status, 0, updated.output);
   assert.equal(current(), 'app-0.1.1');
   assert.deepEqual(launches(), ['0.1.1']);
   assert.deepEqual({ ...readResult(INSTALL), at: '' }, { outcome: 'updated', version: '0.1.1', previous: '0.1.0', at: '', detail: '' });
   assert.deepEqual(fs.readdirSync(INSTALL).filter((name) => name.startsWith('app-') || name.startsWith('staging-') || name === 'keep-me').sort(), ['app-0.1.0', 'app-0.1.1', 'keep-me']);
-  pass('waits for the quitting browser, switches current, starts the new version and keeps only active + previous');
+  assert.ok(fs.readFileSync(path.join(INSTALL, 'commandline-0.1.1.txt'), 'utf8').includes(`"--user-data-dir=${profileDir}"`), 'the same profile folder is passed on');
+  pass('waits for the quitting browser, switches current, starts the new version with the same profile and keeps only active + previous');
 
   stopStubs(); appFolder('0.1.2', 'broken', stub);
   quitting = parent(1);

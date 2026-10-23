@@ -41,6 +41,7 @@
     "test:install": "node out/test/install/run.js",
     "test:update-helper": "node out/test/app-update/helper.js",
     "test:app-update": "electron out/test/app-update/run.js",
+    "test:e2e-update": "npm run build && node out/test/e2e-update/run.js",
     "test:updates": "electron out/test/updates/run.js",
     "test:scheduled": "electron out/test/scheduled/run.js",
     "test:lists": "electron out/test/lists/run.js",

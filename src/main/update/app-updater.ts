@@ -7,7 +7,7 @@
  * saved tabs, private cleanup). It never restarts on its own; when audio plays or private
  * windows are open, Restart asks first (Audio is King).
  */
-import { spawn } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { utilityProcess } from 'electron';
@@ -41,17 +41,31 @@ export interface AppUpdaterOptions {
   readonly quit: () => void;
   readonly fork?: (workerPath: string) => WorkerProcess;
   readonly spawnHelper?: (helper: string, args: string[]) => void;
+  /** Extra helper arguments: an explicit profile folder the next version must reuse. */
+  readonly relaunchArgs?: readonly string[];
   readonly firstCheckMs?: number; readonly intervalMs?: number;
 }
 type Pending = { readonly helper: string; readonly target: string; readonly mode: 'update' | 'rollback' };
 
 const defaultFork = (workerPath: string): WorkerProcess =>
   utilityProcess.fork(workerPath, [], { serviceName: 'VOID HORIZON updates', stdio: 'ignore' });
-/** Absolute Windows PowerShell path: never whatever "powershell" PATH would find. */
-function defaultSpawnHelper(helper: string, args: string[]): void {
+/**
+ * Start the restart helper hidden so that it outlives this process. A detached
+ * powershell.exe exits without running its script, and a plain child dies with the app
+ * (Node's job object), so a short trampoline Start-Process'es the helper, which breaks away.
+ * Synchronous: at will-quit the windows are closed; this takes well under a second.
+ * Absolute Windows PowerShell path: never whatever "powershell" PATH would find.
+ */
+export function launchHelper(helper: string, args: readonly string[]): boolean {
   const powershell = path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  spawn(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helper, ...args],
-    { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`;
+  // Start-Process joins ArgumentList with spaces, so each element carries its own double quotes.
+  const list = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helper, ...args]
+    .map((value) => literal(`"${value}"`)).join(',');
+  const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
+    `Start-Process -FilePath ${literal(powershell)} -WindowStyle Hidden -ArgumentList ${list}`], { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
+  // False: the app simply finishes quitting on the current version; nothing was changed.
+  return result.status === 0;
 }
 
 export class AppUpdater {
@@ -154,7 +168,7 @@ export class AppUpdater {
     const pending = this.pending; const installation = this.installation;
     if (!pending || !installation) return;
     this.pending = undefined;
-    (this.options.spawnHelper ?? defaultSpawnHelper)(pending.helper, ['-InstallRoot', installation.root, '-Version', pending.target, '-Mode', pending.mode, '-ParentPid', String(process.pid)]);
+    (this.options.spawnHelper ?? launchHelper)(pending.helper, ['-InstallRoot', installation.root, '-Version', pending.target, '-Mode', pending.mode, '-ParentPid', String(process.pid), ...(this.options.relaunchArgs ?? [])]);
   }
 
   dispose(): void {

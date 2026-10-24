@@ -1,5 +1,61 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-24 — Owner key replacement rebuilt and verified (current)
+
+- Branch `main`, incoming `1a911fc`. Only incoming edit was the owner's replacement
+  `assets/update/release-public-key.pem`; user explicitly confirmed the key change
+  and authorized rebuilding. Latest implementation/asset HEAD **`744111e`**. This
+  handoff is included in the ensuing docs commit; only HANDOFF is dirty before it.
+  Local Git identity verified. No private key/passphrase was read, tested or logged.
+- New fingerprint **`a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`**.
+  Old `8bdd7bdd…a6ea` artifacts remain unchanged. Repository public key, production
+  ASAR, fixture ASAR and authenticated bootstrap all byte-match the replacement key.
+  No silent key rotation or installed-profile migration was attempted.
+- Current package label **`rekey-2026-10-24`**, app **0.1.0**, Electron **44.9.3**.
+  Read-only share backing-folder inspection before and after the build found it
+  empty, so no version bump or live-share write was needed. Recheck before publish
+  if state changes. Earlier builds are historical and still pin the previous key.
+- **PASS, exit 0:** `npm run typecheck`, `npm run lint`, `npm run build`,
+  `npm run test:unit` **277/277**, `npm run test:install` **15/15**, including explicit
+  authenticated-bootstrap replacement and old-key rejection. No application source,
+  dependencies, profile schema or runtime changed. Earlier full source **834/834**
+  is October 24 evidence before this public-key replacement; E2E **6/6** retains
+  October 23 scope. Broad source/E2E were not repeated for this asset-only rebuild.
+- Fresh production and fixture built with
+  `node scripts/package-windows.mjs --build-label=rekey-2026-10-24` and the same
+  command with `--fixture`. `npm run test:packaged -- --build-label=rekey-2026-10-24`
+  **74/74 PASS**, exit 0: all **75** modules + **13** curated assets match current
+  source, executed runtime/fuses/native fixtures verified. Production EXE SHA-256
+  **`8ba04219a65767ce91c571095236d3cb2cbaec9c228378bb80752b3267a39d48`**.
+- Bootstrap built with `node scripts/release-bootstrap.mjs --build-label=rekey-2026-10-24`
+  and `--out=C:\Void Horizon\release\rekey-2026-10-24\install-bootstrap.zip` (quote
+  that argument in PowerShell). ZIP SHA-256
+  **`b6f9c1a7635f16587951bfc4113682b4951bd087418169b300d4a86404c9fb16`**.
+  Actual trusted starter authentication/extraction PASS with `-ExtractOnly` into
+  `release/rekey-2026-10-24/bootstrap-inspected`. Inspection matches installer,
+  verifier/parser/license bytes to source and portable Node to the reviewed pin.
+- Ignored evidence: `test-results/rekey-1024-{unit,install,package-build,fixture-build,
+  bootstrap-build,bootstrap-auth,packaged}.log`, `rekey-1024-artifacts.json`.
+  Local inspection helper `check-rekey-artifacts.mjs` initially used POSIX ASAR entry
+  paths and failed lookup; corrected to Windows `path.join`, inspection PASS. No
+  product defect was inferred from that diagnostic error. Native commands used
+  command-local Windows PowerShell module path; clipboard was skipped/untouched.
+- README/RELEASE/RC checklist/UPDATES/INSTALL-BOOTSTRAP now name the replacement-key
+  candidate and correct digest, retain historical evidence, and separate publication
+  from build success. No new product defect allocated; open **BUG-021 Blocked**,
+  **BUG-065 Investigating**, next free **BUG-105**. Electron point-release wait remains.
+- **Next concrete owner action:** from this repo run
+  `npm run release:publish -- --build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"`
+  and enter the NEW passphrase locally. This is the first real private-key pairing/
+  decryption/signature check after the owner rotation; it was not simulated as PASS.
+  If the share now has a release/manifest, stop and reconcile key/version rather than
+  overwriting/deleting anything. Then install using this label's new authenticated
+  bootstrap and independently obtained digest/starter (`docs/INSTALL-BOOTSTRAP.md`).
+- Nothing published/pushed; owner private key, profiles/sign-ins, downloads, clipboard,
+  share/ACL/firewall, shortcuts and old packages untouched by this session. Fixtures
+  use disposable keys/profiles; Windows Recent entries were not cleared. Actual new
+  passphrase, owner install prompts, remote SMB/device and hands-on gates remain NOT RUN.
+
 ## 2026-10-24 — Codex: personal stable exit gates; BUG-103/104 (current)
 
 - Branch `main`, incoming `3f31afa`, clean; no incoming owner edits. Latest

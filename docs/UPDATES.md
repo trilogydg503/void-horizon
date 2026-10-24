@@ -11,11 +11,17 @@ automated tests only). **U5 (your share, key and devices) is in progress**: the 
 and 0.1.0 candidate exist; sharing, publishing and device installs are not established.
 The app implements signed update checks/downloads and explicit restart/rollback for a
 share installation. BUG-096/097 harden startup recovery and bounded copying in source;
-older candidates retain their original code. **BUG-098 is fixed in source, awaiting
-final acceptance:** an independently authenticated bootstrap verifies signatures
+older candidates retain their original code. **BUG-098 is verified fixed:** an
+independently authenticated bootstrap verifies signatures
 before installation changes. Use [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md);
 fingerprint display alone is not authentication. The trusted starter and ZIP digest
 must come independently from the trusted build PC/repository.
+
+Ordered-fix acceptance: **830/830 source**, **74/74 fresh packaged**, **6/6 real-package
+authenticated-bootstrap/update/rollback E2E**, typecheck/lint/build PASS. Real OS clipboard
+and owner SMB/device/manual gates NOT RUN. BUG-098/099 and test-harness BUG-100 are closed;
+BUG-065 remains Investigating and BUG-021 upstream Blocked. Current artifact/evidence:
+[VERIFY-BUG098-099.md](VERIFY-BUG098-099.md).
 
 Earlier October 23 independent updater review: BUG-096 launch-exception recovery and BUG-097
 bounded copies are fixed (`839ddf9`; test assertion follow-up `306a720`). Full source

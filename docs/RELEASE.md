@@ -2,10 +2,26 @@
 
 This is a local Windows 11 x64 development preview without Windows Authenticode
 signing or a daily-driver recommendation. The optional signed home-share updater
-and installer are described in [UPDATES.md](UPDATES.md); first-install authentication
-still requires a fix (BUG-098). Owner/device acceptance remains separate from tests.
+and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
+and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
-## Current automated candidate — updater audit, October 23
+## Current automated candidate — ordered bug fixes, October 23
+
+`release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app
+**0.1.0**, Electron **44.9.3**, owner public key unchanged. BUG-098 independently
+authenticated first-install bootstrap and BUG-099 actual copy/hash progress; BUG-100
+fixes only the clipboard-safe verification fixture. Typecheck/lint/build PASS;
+complete source **830/830** (277 unit + 553 native; OS clipboard NOT RUN), fresh
+production/fixture **74/74**, all **75** app modules + **13** curated assets match;
+authenticated-bootstrap real-package update/rollback E2E **6/6 PASS**.
+Executable SHA-256: `9B9ED2012CB9D5AA48FC94A5A1ACDBB47CE45484A2F0EDE9790E2BFC244FA6BC`.
+Bootstrap ZIP beside the app folder: `install-bootstrap.zip`, SHA-256 from this trusted
+build-PC run `0eff1056e69e5204a9e042e79badd5f9e111dd3d58376c8efcd49c11d32ab3ca`.
+Use an independently trusted starter/digest per the bootstrap guide. No owner device
+install, live publish or manual acceptance implied. Keep whole folder; `-fixture`
+is test-only. Older candidates remain unchanged. [Evidence/remaining bugs](VERIFY-BUG098-099.md).
+
+## Earlier automated candidate — updater audit, October 23
 
 `release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app
 **0.1.0**, Electron **44.9.3**, owner's existing public update key unchanged. Adds

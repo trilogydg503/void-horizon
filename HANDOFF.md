@@ -1,6 +1,56 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-23 — BUG-098 first, then BUG-099 (current work)
+## 2026-10-23 — Final ordered-bug acceptance (current)
+
+- Branch main. Incoming `bd827c2` was clean; local milestones **`6cc34e7` BUG-098**,
+  **`3b9b9e0` BUG-099**, **`9e25c0d` BUG-100**. Latest implementation/test HEAD is
+  `9e25c0d`; this final handoff/evidence/fixing-hash record goes in the ensuing docs
+  commit. Only intended docs were dirty before it; no incoming owner edits existed.
+- **BUG-098/099/100 Verified/Closed.** First-install root is now independently
+  authenticated ZIP + trusted starter, followed by pinned-key Ed25519 verification
+  before parsing/copying. Portable Node official hash/license pinned, no destination
+  Node install or owner private-key access. A verified local snapshot drives copies.
+  The starter itself must come independently from the trusted build PC/repository.
+- BUG-099 has real copy/hash activity and monotonic 250 ms IPC throttling, plus one
+  completion; production idle limit remains 60 seconds. Controlled 800 ms tests
+  reproduce/fix share/reuse/existing false-idle cases and retain stalled cancellation.
+  No measured slow-SMB claim. BUG-100 is test-only clipboard availability isolation;
+  native readonly/focus/ownership checks and OS clipboard failsafes remain unchanged.
+- **PASS:** typecheck/lint/build; complete `npm test` **830/830** (277 unit + 553 native),
+  `test-results/bug98-100-final-full.log`; real OS clipboard NOT RUN. Installer 13/13,
+  editing 12/12, updater 7/7, helper 7/7, media 13/13, accessibility 90/90. First
+  broad attempt failed the now-reproduced BUG-100; both original failure logs remain.
+- Fresh **bug-fixes-final-2026-10-23** production/fixture package gate **74/74 PASS**,
+  all 75 app modules + 13 assets match, helper/fuses/runtime verified. E2E **6/6 PASS**
+  begins with authenticated bootstrap installation, updates 0.1.0 → 0.1.1, restarts
+  with the same disposable profile, then rolls back. Logs `bug98-100-final-{packaged,e2e}.log`.
+- Current candidate `release/bug-fixes-final-2026-10-23/VOID HORIZON-win32-x64/VOID HORIZON.exe`,
+  version 0.1.0, Electron 44.9.3. EXE SHA-256
+  `9B9ED2012CB9D5AA48FC94A5A1ACDBB47CE45484A2F0EDE9790E2BFC244FA6BC`.
+  Bootstrap ZIP sibling `install-bootstrap.zip`, independently obtained SHA-256
+  `0eff1056e69e5204a9e042e79badd5f9e111dd3d58376c8efcd49c11d32ab3ca`.
+  Real ZIP authentication/extraction PASS (`bug098-final-bootstrap-auth.log`),
+  inspected under the ignored release folder. Older candidates/ZIPs preserved.
+- **BUG-065 Investigating:** 10 more complete native repeats PASS, including 240
+  immediate Stay/Leave cycles; every log retained (`bug065-current-run01..10.log`,
+  summary `bug065-current-repeat.log`). No recurrence or cause: do not close on PASS.
+- **BUG-021 Blocked:** observation-only native media fixture reports all hidden/UI/
+  child promises pending after >=1.3 s, while fullscreen stays denied; media 13/13.
+  `bug021-current-probe.log`, generator `bug021-probe.py`. Upstream #37719 read live,
+  still closed as not planned. No permission weakening or runtime change.
+- Next free **BUG-101**. Next concrete owner milestone is U5 using
+  `docs/INSTALL-BOOTSTRAP.md`: trusted starter and ZIP digest obtained independently,
+  actual SMB/device/prompt acceptance. Check the real share version before publishing;
+  if 0.1.0 already exists, bump/build/gate a newer release instead of overwriting it.
+  No live share/device status was inferred. For BUG-065 capture the existing bounded
+  creation/input/navigation/destruction trace at the next recurrence; no speculative fix.
+- Owner profiles/sign-ins/private key/files/share/firewall untouched; nothing published
+  or pushed. All installations/keys used for tests are disposable. Real OS clipboard,
+  real SMB/devices, prompts/passphrase and broader owner acceptance remain NOT RUN.
+  Native save/launcher fixtures may leave Recent entries; none were cleared. Recheck
+  Git at startup. See `docs/VERIFY-BUG098-099.md` for exact commands/evidence/scope.
+
+## 2026-10-23 — BUG-098 first, then BUG-099 (milestone notes)
 
 - Incoming `bd827c2`, clean, branch main. Owner requested logical bug order: close
   the high-severity first-install authentication gap, then reproduce/fix slow-transfer

@@ -26,24 +26,25 @@ key; it opens VOID HORIZON test windows for about ten minutes, so leave them ope
 **October 23 updater audit:** restart recovery now handles Windows refusing to launch
 the new executable (BUG-096). Update and installer copies enforce the manifest's size
 limits while copying, and reused local files are verified again as copied (BUG-097).
-**First-install repair (BUG-098, source):** use the independently authenticated
+**First-install repair (BUG-098, verified):** use the independently authenticated
 [installer bootstrap](docs/INSTALL-BOOTSTRAP.md). A trusted starter checks the ZIP's
 independently obtained SHA-256 before extracting/running its portable verifier; the
 pinned key then verifies the manifest before any installation changes. No Node install
 is needed on the destination. The old share-root installer command now refuses to run.
 The trusted starter itself must come from the trusted build PC/repository independently
-of the share. Installer fixtures pass; full/E2E and owner-device evidence are recorded
-separately in HANDOFF. Fingerprint comparison alone is not the trust mechanism.
-Verification: typecheck/lint/build PASS, full source **821/821** with OS clipboard
-NOT RUN, fresh package **73/73**, real-package update/rollback E2E **6/6**. Candidate:
-`release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe` (0.1.0,
+of the share. Installer fixtures and real-package E2E pass; owner-device acceptance
+remains separate. Fingerprint comparison alone is not the trust mechanism.
+Verification: typecheck/lint/build PASS, full source **830/830** with OS clipboard
+NOT RUN, fresh package **74/74**, real-package update/rollback E2E **6/6**. Candidate:
+`release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe` (0.1.0,
 Electron 44.9.3). It includes these fixes; older package folders are preserved.
-[Review, defects and exact evidence](docs/AUDIT-UPDATER-2026-10-23.md).
+[Ordered fixes, remaining bugs and exact evidence](docs/VERIFY-BUG098-099.md).
 
 BUG-099 now reports actual file-copy and local-hash activity to the update worker's
 idle watchdog. The 60-second production inactivity limit remains; a stalled transfer
 still times out. Four controlled-deadline regressions and five size/hash controls pass.
-Final current-source and package/E2E acceptance is recorded in HANDOFF.
+Final current-source and package/E2E acceptance PASS. BUG-100 also repairs the
+clipboard-safe fixture's simulated availability; production editing policy is unchanged.
 
 ## Remaining-bug gates — October 23
 
@@ -539,7 +540,7 @@ lists no patched release.
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity, plus document-toolbar geometry at 640–1280 px and PDF tab names (BUG-081/082); Save As, print and Windows open are stubbed, after a build |
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
-| `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, never touches the OS clipboard |
+| `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, no OS clipboard contents read or written |
 | `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
@@ -642,7 +643,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on

@@ -17,7 +17,7 @@ No browser profile, browser window or share-supplied program is opened during ve
 After building/gating a production candidate, use that label and a new absolute ZIP path:
 
 ```powershell
-npm run release:bootstrap -- --build-label=updater-audit-2026-10-23 --out="C:\Void Horizon\release\install-bootstrap-0-1-0.zip"
+npm run release:bootstrap -- --build-label=bug-fixes-final-2026-10-23 --out="C:\Void Horizon\release\install-bootstrap-0-1-0.zip"
 ```
 
 The builder refuses existing output. It takes the release public key from the selected
@@ -29,6 +29,17 @@ Transfer `scripts/start-install.ps1` from the trusted repository/build PC throug
 independent trusted route, such as USB. The starter is the initial trusted code;
 it cannot authenticate itself. Do not run a copy taken only from the untrusted share.
 This is an explicit trust bootstrap, not Windows Authenticode signing.
+
+The current built/gated bootstrap is
+`release\bug-fixes-final-2026-10-23\install-bootstrap.zip`.
+SHA-256 obtained from this trusted build-PC run:
+`0eff1056e69e5204a9e042e79badd5f9e111dd3d58376c8efcd49c11d32ab3ca`.
+It passed actual authentication/extraction for inspection; real-package installation,
+update and rollback passed with a disposable key/profile. Use this value through a
+trusted channel; a copy supplied only by the share is not independent verification.
+The application remains a local 0.1.0 candidate. Before publishing, inspect the live
+share version; if 0.1.0 was already published, bump/build/gate a newer version instead
+of overwriting it. Nothing was published or installed on an owner device here.
 
 ## New device
 

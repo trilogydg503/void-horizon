@@ -1,5 +1,10 @@
 # Claude Code updater review — October 23, 2026
 
+Historical review before the ordered fixes: BUG-098/099 and the newly found BUG-100
+are now fixed and verified. Current evidence and remaining bugs are in
+[VERIFY-BUG098-099.md](VERIFY-BUG098-099.md); use the
+[authenticated bootstrap procedure](INSTALL-BOOTSTRAP.md) for first installation.
+
 Reviewed `fa2cb2b..2c8504c`: signed manifest/release scripts, first installation,
 utility-process share access, About/IPC wiring, restart helper and real-package E2E.
 Incoming branch `main` was clean. No dependency, runtime, profile schema or release

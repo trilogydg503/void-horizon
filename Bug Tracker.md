@@ -18,54 +18,58 @@ capture method proven by a pre-fix positive control).
 
 Later October 23 Codex updater review: BUG-096/097 reproduced and Verified/Closed;
 full source **821/821** (clipboard NOT RUN), fresh Windows package **73/73**, targeted
-copy units 5/5, native helper 7/7, installer 9/9 PASS. BUG-098 remains Open: the first
-installer does not authenticate the release with the displayed fingerprint. BUG-099
-is a source finding awaiting a timed reproduction. See the new audit/handoff entry.
+copy units 5/5, native helper 7/7, installer 9/9 PASS. At that point BUG-098 remained
+Open (the first installer did not authenticate the release with its displayed
+fingerprint), and BUG-099 was a source finding awaiting timed reproduction.
+
+Ordered continuation: BUG-098/099 and the newly reproduced verification defect
+BUG-100 are now Verified/Closed. Typecheck/lint/build PASS, full source **830/830**
+(277 unit + 553 native; real clipboard NOT RUN), fresh Windows package **74/74**,
+authenticated-bootstrap real-package update/rollback E2E **6/6**. BUG-065 did not
+recur in ten retained-log repeats; BUG-021 still reproduces in the bounded native
+probe. Their statuses remain Investigating/Blocked. See `docs/VERIFY-BUG098-099.md`.
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-100 | Low | Fixed — awaiting verification | In-memory editing fixture inherits unrelated native clipboard availability |
-| BUG-099 | Medium | Fixed — awaiting verification | Download idle timeout receives progress only after each complete file |
-| BUG-098 | High | Fixed — awaiting verification | First installer displays an unverified fingerprint and accepts an unsigned replacement manifest |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 
 ## BUG-100 — Simulated editing clipboard leaves Paste availability dependent on the real environment
 
-- **Severity/status:** Low (verification harness); Fixed — awaiting verification. No production editing-policy change.
+- **Severity/status:** Low (verification harness); Verified/Closed (2026-10-23, source 12/12 and ASAR fixture plus final full gate). No production editing-policy change.
 - **Discovered/environment:** 2026-10-23 during final BUG-098/099 full-source gates; Windows 11 x64 / Electron 44.9.3, `3b9b9e0`.
 - **Reproduction:** Run `npm run test:text-editing` while native context flags say canPaste=false. The fixture Copy action writes only its in-memory clipboard, then expects Paste enabled even though it left Chromium's separate native availability flag unchanged. Reproduced in the full run and a standalone rerun.
 - **Expected/actual:** A simulated clipboard must provide both its contents and format availability, independent of the owner's actual clipboard. Instead the first Paste assertion fails (`false !== true`) while the simulated clipboard holds the just-copied Unicode text. Native clipboard data was never inspected or changed to diagnose this.
 - **Evidence:** `test-results/bug98-99-full.log`, `bug100-editing-repro.log` show the same disabled Paste assertion. Green diagnostic logs show native isEditable=true/canPaste=false while simulated availability is true; the explicit unavailable-format control stays disabled.
 - **Affected files/root cause:** `test/text-editing/checks.ts` replaced execution/contents/menu presentation but omitted clipboard availability from its test seam. Production `text-edit-policy.ts` correctly obeys native flags and is unchanged.
 - **Fix:** Test-only context-event prelistener controls only canPaste as native isEditable AND the simulated format-availability flag. All other native flags, focused frame/ownership/lifetime checks, read-only restrictions and OS clipboard failsafes remain. New unavailable-format negative control; the existing empty-format/Unicode/rich/plain/read-only cases retain their assertions. Source and ASAR share the same fixture; expected native count increments for the real new check.
-- **Verification:** `npm run test:text-editing` **12/12 PASS**, `test-results/bug100-editing-green.log`; typecheck/lint/build checked before final source/package gates. This verifies routing with simulated contents/availability, not real OS clipboard format support. Full/ASAR results follow.
-- **Fixing commits:** Pending implementation commit.
+- **Verification:** `npm run test:text-editing` **12/12 PASS**, `test-results/bug100-editing-green.log`; typecheck/lint/build PASS, complete `npm test` **830/830**, fresh Windows package **74/74**, including the same ASAR editing fixture. This verifies routing with simulated contents/availability, not real OS clipboard format support. Final logs `bug98-100-final-full.log`, `bug98-100-final-packaged.log`.
+- **Fixing commits:** `9e25c0d`.
 
 ## BUG-099 — Large files on a slow share can hit the idle timeout while still transferring
 
-- **Severity/status:** Medium; Fixed — awaiting verification (controlled deadline regression reproduced and fixed; native full/E2E gates pending).
+- **Severity/status:** Medium; Verified/Closed (2026-10-23, controlled watchdog plus native/source/package/E2E evidence; real slow-SMB timing remains NOT RUN).
 - **Discovered/environment:** 2026-10-23, Codex review of updater source on Windows 11 x64, Electron 44.9.3; source through `839ddf9`.
 - **Reproduction:** `test/unit/update-transfer-activity.test.ts` uses the real AppUpdater watchdog and signed TEMP releases, actual filesystem copies plus throttled Readable chunks, and the production progress throttle. An internal test seam shortens only that fixture's idle deadline to 800 ms; chunks arrive every 100 ms and work lasts longer than the deadline. Production remains 60 seconds. The in-process worker adapter is explicit; this is not a real slow-SMB/device measurement.
 - **Expected/actual:** The idle deadline should expire only during inactivity. Before the fix, three active cases (share copy, local reuse hash/copy, existing-version verification) fail as timed out; the stalled case correctly fails closed. `test-results/bug099-red.log`: 1 PASS, 3 FAIL. A real slow-SMB run remains NOT RUN.
 - **Evidence/affected files:** `src/main/update/app-updater.ts` DOWNLOAD_IDLE_MS/run, `src/main/update/share-worker.ts` progress forwarding, `src/main/update/share-ops.ts` per-file progress after copyHashed/matches. The bounded-copy fix does not change this pre-existing scheduling behavior.
 - **Root cause/fix:** Per-file progress granularity. Hash and copy chunks now report real activity; the shared worker progress reporter throttles with a monotonic clock (250 ms plus a single completion event). No synthetic keepalive timer. Local verification also enforces the signed size during hashing. The production inactivity deadline is unchanged, and no untrusted IPC sets it.
-- **Verification:** Controlled deadline tests **4/4 PASS**, including genuinely stalled-after-first-byte timeout/worker teardown; existing signed-size/hash/mutation controls **5/5 PASS**, total **9/9** in `test-results/bug099-green.log`. Typecheck/lint/build PASS; full native/E2E evidence follows. No claim of a measured 60-second SMB transfer.
-- **Fixing commits:** Pending implementation commit.
+- **Verification:** Controlled deadline tests **4/4 PASS**, including genuinely stalled-after-first-byte timeout/worker teardown; existing signed-size/hash/mutation controls **5/5 PASS**, total **9/9** in `test-results/bug099-green.log`. Typecheck/lint/build PASS; complete source **830/830**, native app updater 7/7 with advancing audio, fresh package **74/74**, actual packaged update/rollback **6/6**. No claim of a measured 60-second SMB transfer. The in-process fixture drives cleanup; a real killed worker can leave staging for the existing next-attempt cleanup. Final logs in `docs/VERIFY-BUG098-099.md`.
+- **Fixing commits:** `3b9b9e0`.
 
 ## BUG-098 — First-install fingerprint comparison does not authenticate the release
 
-- **Severity/status:** High; Fixed — awaiting verification. Targeted bootstrap/installer fixtures PASS; final full/E2E acceptance pending. Installed-app signature verification remains enforced.
+- **Severity/status:** High; Verified/Closed (2026-10-23, authenticated bootstrap/installer and real-package E2E evidence; owner SMB/device acceptance remains NOT RUN). Installed-app signature verification remains enforced.
 - **Discovered/environment:** 2026-10-23, Codex review of Claude's U1–U5 work, `main` at `2c8504c`, Windows 11 x64 / Windows PowerShell 5.1 / Node 24.19.0.
 - **Reproduction:** Publish a fake package with a disposable key to a TEMP share. Replace its executable bytes, change that entry's manifest size/hash, retain `keyFingerprint` and the original (now invalid) signature. Run the unchanged repository installer against that share with TEMP install/shortcut destinations. Never execute the fake binary.
 - **Expected/actual:** Comparing the real key fingerprint should bind the installed bytes to that key. Actually installation succeeds with the original fingerprint even though `verifySignedManifest` rejects the manifest. The script reads no signature and derives no fingerprint from a verified key.
 - **Evidence:** `test-results/codex-install-trust-probe.log`: `REPRODUCED: unchanged printed key fingerprint and invalid signature still install replaced executable bytes.` The trusted repository script was used, so this is independent of replacing `install.ps1` itself. Earlier probe attempts failed because inherited PowerShell 7 modules hid Windows PowerShell's Get-FileHash; selecting its native module path resolves that environment issue.
 - **Affected files/root cause:** `scripts/install-from-share.ps1` trusts hashes and a fingerprint from unsigned `latest.json`; `docs/UPDATES.md` describes fingerprint comparison as first-install authentication. The share-root installer is also a trust bootstrap that needs independent authentication.
 - **Fix:** `release-bootstrap.mjs` builds a ZIP with the package's pinned key, existing reviewed manifest verifier and official-hash-pinned portable Node plus complete license. Independently trusted `start-install.ps1` copies the ZIP as bounded data and verifies the separately obtained SHA-256 before extraction/execution. Installer verifies Ed25519 before parsing/copying and uses a verified local snapshot, with a 45-second deadline. Legacy share installer is replaced by a refusal. The starter itself must be obtained through an independent trusted route; no self-authentication claim. See `docs/INSTALL-BOOTSTRAP.md`.
-- **Verification:** Installer fixtures **13/13 PASS** including the original substituted-exe/edited-manifest attack (now refuses before creating the install root), changed ZIP, stranger/missing signature, real repair controls, ambient-loader refusal and explicit key replacement. Units **273/273 PASS**; typecheck/lint/build PASS. Full/E2E gates follow. All use TEMP and disposable keys; no substituted executable is run. Logs `test-results/bug098-install-final.log`, `test-results/bug098-unit.log`.
-- **Fixing commits:** Pending implementation commit; earlier disclosure-only correction `839ddf9`.
+- **Verification:** Installer fixtures **13/13 PASS** including the original substituted-exe/edited-manifest attack (refuses before creating the install root), changed ZIP, stranger/missing signature, real repair controls, ambient-loader refusal and explicit key replacement. Typecheck/lint/build PASS, complete source **830/830**, fresh Windows package **74/74**, real-package E2E **6/6** starting through the authenticated bootstrap, then update and rollback. The real owner-public-key ZIP is also authenticated/extracted for inspection only. No owner private key or installation used; fake substituted executable never run. Logs `bug098-install-final.log`, `bug98-100-final-full.log`, `bug98-100-final-e2e.log`, `bug098-final-bootstrap-auth.log` under test-results.
+- **Fixing commits:** `6cc34e7`; earlier disclosure-only correction `839ddf9`.
 
 ## BUG-097 — Oversized share files are rejected only after an unbounded copy
 
@@ -630,6 +634,7 @@ output destination and normal/private modes were not specified and are not infer
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
 - **Severity/status:** Low; Investigating (verification failure; no product cause established).
+- **2026-10-23 ordered-fix follow-up (`9e25c0d`):** Ten further complete native beforeunload runs PASS, all logs retained (`test-results/bug065-current-run01.log` through `run10.log`, summary `bug065-current-repeat.log`). Existing creation/navigation/input/renderer-loss/destruction traces remain active before arming. No recurrence, product change or root cause; status remains Investigating. Do not treat these repeats as closure evidence.
 - **2026-10-23 gate:** Ten additional native runs pass, including 240 immediate
   Stay/Leave cycles plus each run's overlapping close, retained draft/audio and
   disposal checks. `open_bug_gates.py` now attaches creation, navigation, input,
@@ -2157,6 +2162,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 
 - **Severity:** Low (page API compatibility; denial still prevents window takeover)
 - **Status:** Blocked
+- **2026-10-23 recheck (`9e25c0d`, Electron 44.9.3):** An observation-only copy of the existing native media fixture retains policy/assertions and adds one second before reading each existing denial result. Hidden page, trusted UI and child-frame results are all `pending` after at least 1.3 s, with fullscreen still denied; all 13 media checks PASS. `test-results/bug021-current-probe.log`, generator `bug021-probe.py`. Upstream issue #37719 was read live and remains closed as not planned. No permission weakening or runtime change; status unchanged.
 - **Discovered:** 2026-10-10, Codex Phase 3b negative permission checks
 - **Environment/build:** Windows 11 Pro, Electron 44.7.0; `c68b48b` plus controlled fullscreen implementation.
 - **Reproduction:** From a hidden website or trusted UI renderer, call `requestFullscreen()` with a test gesture while the synchronous session permission handler returns false; observe its returned promise.

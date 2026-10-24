@@ -1,7 +1,7 @@
-/** Actual native input/context flags; only the clipboard/edit and menu actions are replaced. */
+/** Native focus/editability/input flags; clipboard contents/availability and menu actions are simulated. */
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { app, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
+import { app, type ContextMenuParams, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import type { TextEditingBackend } from '../../src/main/text-editing';
 import type { EditAction } from '../../src/main/text-edit-policy';
@@ -19,8 +19,16 @@ const OWNER_PAGE = `<!doctype html><meta charset="utf-8"><title>Shortcut owner</
 export async function textEditingChecks(root: string, pass: (label: string) => void): Promise<void> {
   // Failsafe: cancel ALL clipboard keystrokes even if focus/dispatch regresses.
   // Native C++ clipboard calls are never allowed to run in this fixture process.
+  let clipboardAvailable = true; // Includes an available text format whose value is empty.
   const pageOwnsKeys = new WeakSet<WebContents>();
   const safety = (_event: Electron.Event, contents: WebContents): void => {
+    // Chromium's canPaste otherwise consults the owner's unrelated real clipboard.
+    // Only this availability flag is controlled for this fixture; native isEditable,
+    // frame/focus/ownership and every other editing flag remain untouched.
+    contents.prependListener('context-menu', (_menuEvent: Electron.Event, params: ContextMenuParams) => {
+      console.log('CHECK [fixture paste availability]', params.isEditable, params.editFlags.canPaste, clipboardAvailable);
+      params.editFlags.canPaste = params.isEditable && clipboardAvailable;
+    });
     contents.on('before-input-event', (event, input: Input) => {
       // Only the BUG-092 owner page is exempt: it cancels these keys itself on a read-only field.
       if (pageOwnsKeys.has(contents)) return;
@@ -117,7 +125,13 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     };
     const text = 'Line 1\nΩ 😀 שלום <tag>';
     await focus(page.contents, frame, `document.getElementById('field').value=${JSON.stringify(text)};document.getElementById('field').focus();document.getElementById('field').select()`);
+    clipboardAvailable = false;
+    await menu(page.contents);
+    for (const label of ['Paste', 'Paste as plain text']) assert.equal(shown!.items.find((item) => item.label === label)?.enabled, false);
+    clipboardAvailable = true;
+    pass('BUG-100: simulated clipboard availability controls Paste without reading or changing the OS clipboard');
     await menu(page.contents); await click('Copy'); assert.equal(clipboard, text);
+
     await js(frame, "document.getElementById('field').value='';document.getElementById('field').focus()");
     await menu(page.contents); await click('Paste');
     assert.equal(await js(frame, "document.getElementById('field').value"), text);

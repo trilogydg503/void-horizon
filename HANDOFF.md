@@ -44,6 +44,22 @@
   do not close it without a cause. BUG-021 upstream issue #37719 was read live and is
   still closed as not planned; keep denial enforced and record current fixture evidence.
 
+### Verification blocker found and fixed — BUG-100
+
+- Initial full gate reached text editing then failed first Paste (native canPaste=false,
+  simulated clipboard nonempty); standalone reproduces. No OS clipboard contents were
+  inspected/changed. BUG-100 allocated, next free **BUG-101**.
+- Only the test's canPaste availability flag now follows its simulated clipboard and
+  native isEditable. Other native flags/ownership/readonly/safety checks remain. New
+  unavailable-format negative control; all existing assertions retained. Editing
+  **12/12 PASS**; source/ASAR share the fixture. Production editing code unchanged.
+- Logs: `bug98-99-full.log`, `bug100-editing-repro.log`, `bug100-editing-green.log`.
+  A complete clean rerun is required; no full PASS inferred from this targeted repair.
+- Real bootstrap inspection was authenticated successfully, then moved into
+  `release/bug-fixes-2026-10-23/bootstrap-inspected` (generated parser in test-results
+  was outside tsconfig and triggered lint). Only our new artifact moved. No lint rule
+  weakened. Fresh final fixture package must include the BUG-100 correction.
+
 ## 2026-10-23 — Codex review of Claude's signed updater; recovery/copy fixes
 
 - Branch `main`, incoming **`2c8504c`**, clean; fixes **`839ddf9`**, native assertion

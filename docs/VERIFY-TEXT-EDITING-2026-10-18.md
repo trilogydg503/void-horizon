@@ -1,5 +1,15 @@
 # Text copy/cut/paste — BUG-089
 
+October 23 verification correction (**BUG-100**): the clipboard-safe fixture now
+simulates format availability as well as clipboard contents. It controls only the
+native canPaste flag using native isEditable and its explicit fixture availability;
+focus/frame/ownership, all other flags and read-only restrictions stay native.
+The original unsimulated availability depended on the owner's unrelated environment
+and twice failed the first Paste assertion. An unavailable-format negative control
+and the existing positive/read-only cases pass, **12/12**. No production policy or
+OS clipboard changes. Real OS formats remain covered only by the separate guarded
+clipboard suite or owner acceptance; this seam does not establish them.
+
 Incoming `main` / `17cee09`, Windows 11 Pro 10.0.26300 x64, Electron 44.9.0 /
 Chromium 152.0.7977.167 / embedded Node 24.22.0. Implements the first slice of
 the owner-requested [text editing plan](PLAN-TEXT-EDITING.md).

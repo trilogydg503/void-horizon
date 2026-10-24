@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-100**
+**Next free ID: BUG-101**
 
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
 including real native Save As and the existing production package **72/72**.
@@ -26,10 +26,23 @@ is a source finding awaiting a timed reproduction. See the new audit/handoff ent
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
+| BUG-100 | Low | Fixed — awaiting verification | In-memory editing fixture inherits unrelated native clipboard availability |
 | BUG-099 | Medium | Fixed — awaiting verification | Download idle timeout receives progress only after each complete file |
 | BUG-098 | High | Fixed — awaiting verification | First installer displays an unverified fingerprint and accepts an unsigned replacement manifest |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+
+## BUG-100 — Simulated editing clipboard leaves Paste availability dependent on the real environment
+
+- **Severity/status:** Low (verification harness); Fixed — awaiting verification. No production editing-policy change.
+- **Discovered/environment:** 2026-10-23 during final BUG-098/099 full-source gates; Windows 11 x64 / Electron 44.9.3, `3b9b9e0`.
+- **Reproduction:** Run `npm run test:text-editing` while native context flags say canPaste=false. The fixture Copy action writes only its in-memory clipboard, then expects Paste enabled even though it left Chromium's separate native availability flag unchanged. Reproduced in the full run and a standalone rerun.
+- **Expected/actual:** A simulated clipboard must provide both its contents and format availability, independent of the owner's actual clipboard. Instead the first Paste assertion fails (`false !== true`) while the simulated clipboard holds the just-copied Unicode text. Native clipboard data was never inspected or changed to diagnose this.
+- **Evidence:** `test-results/bug98-99-full.log`, `bug100-editing-repro.log` show the same disabled Paste assertion. Green diagnostic logs show native isEditable=true/canPaste=false while simulated availability is true; the explicit unavailable-format control stays disabled.
+- **Affected files/root cause:** `test/text-editing/checks.ts` replaced execution/contents/menu presentation but omitted clipboard availability from its test seam. Production `text-edit-policy.ts` correctly obeys native flags and is unchanged.
+- **Fix:** Test-only context-event prelistener controls only canPaste as native isEditable AND the simulated format-availability flag. All other native flags, focused frame/ownership/lifetime checks, read-only restrictions and OS clipboard failsafes remain. New unavailable-format negative control; the existing empty-format/Unicode/rich/plain/read-only cases retain their assertions. Source and ASAR share the same fixture; expected native count increments for the real new check.
+- **Verification:** `npm run test:text-editing` **12/12 PASS**, `test-results/bug100-editing-green.log`; typecheck/lint/build checked before final source/package gates. This verifies routing with simulated contents/availability, not real OS clipboard format support. Full/ASAR results follow.
+- **Fixing commits:** Pending implementation commit.
 
 ## BUG-099 — Large files on a slow share can hit the idle timeout while still transferring
 

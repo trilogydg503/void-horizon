@@ -98,7 +98,7 @@ async function run(): Promise<void> {
     fs.writeFileSync(blob, 'ABC');
     await click('about-check');
     await wait(() => updater.state.status === 'failed');
-    assert.match(updater.state.detail, /new\.txt on the share does not match the signed release; the update was refused\. The installed version is unchanged\./);
+    assert.match(updater.state.detail, /new\.txt does not match the signed release; the update was refused\. The installed version is unchanged\./);
     assert.equal(fs.existsSync(path.join(install, 'app-0.1.1')), false);
     assert.deepEqual(fs.readdirSync(install).filter((name) => name.startsWith('staging-')), []);
     await wait(async () => (await text('about-status')).includes('does not match the signed release'));

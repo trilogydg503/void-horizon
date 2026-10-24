@@ -12,12 +12,29 @@ The installer verifies Ed25519 over the exact manifest bytes before parsing them
 then uses a local verified snapshot for every bounded size/hash-checked file copy.
 No browser profile, browser window or share-supplied program is opened during verification.
 
+## Current replacement-key bootstrap — October 24
+
+The owner replaced the signing key. Use **rekey-2026-10-24**, app version 0.1.0:
+
+- ZIP: `release\rekey-2026-10-24\install-bootstrap.zip`.
+- SHA-256 obtained on this trusted build PC:
+  `b6f9c1a7635f16587951bfc4113682b4951bd087418169b300d4a86404c9fb16`.
+- Pinned public-key fingerprint:
+  `a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
+- Package 74/74, installer/key-replacement 15/15, actual starter authentication/
+  extraction and package/bootstrap key/source-byte comparisons PASS.
+
+Older bootstraps and packages below still pin the old key; they cannot authenticate
+releases signed by the replacement key. Obtain this new ZIP digest and the trusted
+starter independently as described below. Nothing was published or installed on an
+owner device by the rebuild; the new passphrase is tested when the owner publishes.
+
 ## Build PC
 
 After building/gating a production candidate, use that label and a new absolute ZIP path:
 
 ```powershell
-npm run release:bootstrap -- --build-label=bug-fixes-final-2026-10-23 --out="C:\Void Horizon\release\install-bootstrap-0-1-0.zip"
+npm run release:bootstrap -- --build-label=rekey-2026-10-24 --out="C:\Void Horizon\release\install-bootstrap-rekey-0-1-0.zip"
 ```
 
 The builder refuses existing output. It takes the release public key from the selected
@@ -43,9 +60,10 @@ of overwriting it. Nothing was published or installed on an owner device here.
 
 That ZIP and candidate predate BUG-101/102. Their installer refuses a share path ending
 in a backslash (a mapped drive root such as `Z:\`), and their restart helper launch
-breaks for a drive-root install. Prefer the newer candidate:
+breaks for a drive-root install. Its replacement at that time was the historical
+candidate below; use the October 24 bootstrap above for the current key:
 
-**Current bootstrap (includes BUG-101/102):**
+**Earlier bootstrap (includes BUG-101/102, previous key):**
 `release\bug101-2026-10-23\install-bootstrap.zip`, SHA-256 from this trusted build-PC run
 `c21da1fe9d0e9bcc14b2168b0343d17c2e8b77ab7c9b1e7f8cb11b56b75ea0b5`, pinned key
 `8bdd7bddb7f3ddc139dcbfacd578a95d167ba4eb1e36171a8c788fa25eb0a6ea`. The fixed starter
@@ -60,7 +78,7 @@ give the actual share path. No administrator rights or Node installation are nee
 
 ```powershell
 $trustedStarter = "C:\TrustedTransfer\start-install.ps1"
-$archive = "C:\TrustedTransfer\install-bootstrap-0-1-0.zip"
+$archive = "C:\TrustedTransfer\install-bootstrap-rekey-0-1-0.zip"
 $destination = Join-Path $env:LOCALAPPDATA ("VoidHorizonBootstrap-" + [guid]::NewGuid().ToString('N'))
 powershell -NoProfile -ExecutionPolicy Bypass -File $trustedStarter -Archive $archive -Sha256 "REPLACE_WITH_64_HEX_DIGITS_FROM_TRUSTED_BUILD_PC" -Destination $destination -Share "\\DESKTOP-HOME\VoidHorizonUpdates"
 ```

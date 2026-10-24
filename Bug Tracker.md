@@ -4,6 +4,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-105**
 
+October 24 owner-requested key replacement: new `rekey-2026-10-24` production/
+fixture package **74/74**, units **277/277**, installer/key-replacement **15/15**,
+typecheck/lint/build and authenticated bootstrap inspection PASS. No product code
+changed or new defect allocated. Old candidates retain their old key; new-key
+publication/passphrase and actual SMB/device acceptance remain NOT RUN. See
+`docs/RELEASE.md` and `docs/INSTALL-BOOTSTRAP.md` for the replacement fingerprint/digest.
+
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
 including real native Save As and the existing production package **72/72**.
 BUG-064/071 close with explicitly accepted substitute fixtures; BUG-083 closes

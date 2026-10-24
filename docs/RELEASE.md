@@ -5,7 +5,37 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
-## October 24 release-readiness continuation
+## Current automated candidate — replacement key, October 24
+
+The owner replaced the release signing key locally. Use
+`release\rekey-2026-10-24\VOID HORIZON-win32-x64\VOID HORIZON.exe`, app **0.1.0**,
+Electron **44.9.3**, public-key fingerprint
+`a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
+EXE SHA-256: `8ba04219a65767ce91c571095236d3cb2cbaec9c228378bb80752b3267a39d48`.
+
+Matching `release\rekey-2026-10-24\install-bootstrap.zip` SHA-256:
+`b6f9c1a7635f16587951bfc4113682b4951bd087418169b300d4a86404c9fb16`.
+The trusted starter authenticated/extracted it into `bootstrap-inspected`. Both
+ASARs and the bootstrap byte-match the new repository public key; installer,
+verifier/parser/license bytes match source and portable Node matches its reviewed pin.
+This inspection accesses no owner private key or passphrase.
+
+**PASS:** typecheck/lint/build; units **277/277**; installer/key-replacement **15/15**;
+fresh production/fixture package **74/74**, with all **75** app modules and **13**
+curated assets current. Logs `test-results/rekey-1024-*`; artifact evidence
+`rekey-1024-artifacts.json`. Full source **834/834** was run earlier October 24
+before this asset-only key replacement; E2E **6/6** retains October 23 scope.
+Neither broad gate was rerun for this public-key rebuild. Real OS clipboard,
+owner passphrase/new-key publication and actual SMB/device acceptance remain NOT RUN.
+
+The share backing folder was empty when inspected, so version stays 0.1.0. Publish
+from the build PC using `--build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"`
+and enter the new passphrase locally. If the destination changed, recheck it first;
+never overwrite an existing version or discard an old signed manifest to bypass
+key/version checks. Older packages/bootstraps retain their previous key and bytes.
+Nothing was published, no owner browser/profile opened and no private key read.
+
+## Earlier October 24 release-readiness continuation
 
 The [current exit gates](RC-CHECKLIST.md) now separate personal stable acceptance
 from public distribution. Remaining personal-device work: real U5 share/install/
@@ -27,7 +57,7 @@ profile or device was replaced by this lockfile change. BUG-104 corrects the
 superseded publish/launch instructions; current U5 uses the candidate below and
 requires a new version if 0.1.0 is already on the share.
 
-## Current automated candidate — BUG-101/102, October 23
+## Earlier automated candidate — BUG-101/102, October 23 (previous key)
 
 `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app **0.1.0**,
 Electron **44.9.3**, owner public key unchanged (fingerprint `8bdd7bdd…a6ea`). Adds

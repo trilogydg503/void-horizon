@@ -10,12 +10,15 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 
 ## Current exit gates — October 24, 2026
 
-The latest verified production package is **bug101-2026-10-23**, version 0.1.0,
-Electron 44.9.3, implementation `98e41f7`: source 834/834 (real OS clipboard NOT RUN),
-package 74/74, authenticated install/update/rollback E2E 6/6. Exact hashes and
+The latest verified production package is **rekey-2026-10-24**, version 0.1.0,
+Electron 44.9.3, with the owner's replacement public key. Typecheck/lint/build,
+units 277/277, installer/key-replacement 15/15, fresh package 74/74 and authenticated
+bootstrap inspection PASS. Source 834/834 (real clipboard NOT RUN) was run earlier
+October 24 before this asset-only key replacement; E2E 6/6 retains October 23 scope.
+Neither broad result is a new run against this candidate. Exact hashes and
 bootstrap trust instructions: [RELEASE.md](RELEASE.md), [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md).
-October 24 maintenance updates the development-only Undici lock resolution; it does
-not replace this package or transfer any owner acceptance to a different executable.
+The replacement-key packages and bootstrap are new artifacts; previous packages
+and manual reports retain their original key/build scope. Publication remains pending.
 
 | Remaining step for the owner's devices | Required evidence | State |
 | --- | --- | --- |
@@ -372,7 +375,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\rekey-2026-10-24\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"

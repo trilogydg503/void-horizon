@@ -7,6 +7,21 @@ This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the opt-in app updater
 do not imply profile sync or public distribution.
 
+**Replacement release key — October 24:** the owner replaced the encrypted signing
+key. Use **rekey-2026-10-24** (0.1.0, Electron 44.9.3) and its new installer bootstrap.
+Both packages and the authenticated ZIP contain public-key fingerprint
+`a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
+Typecheck/lint/build, units **277/277**, installer/key-replacement **15/15**, fresh
+Windows package **74/74**, bootstrap authentication and source-byte checks PASS.
+Older builds, including `bug101-2026-10-23`, retain the previous key. Nothing has
+been published; the owner enters the new passphrase locally for the next command:
+
+```powershell
+npm run release:publish -- --build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"
+```
+
+[New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
+
 **Leaving development preview (October 24):** finish real home-share/second-device
 installation, signed update/restart and rollback (U5); deliver the planned Electron
 45 migration after its agreed first point release; complete hands-on acceptance
@@ -70,7 +85,7 @@ a share ("Expected absolute share and snapshot paths"), and Restart to update fr
 drive-root install quit without starting the new version. `start-install.ps1` now
 resolves a relative `-Destination` against the current PowerShell folder. Verified:
 full source **834/834** (clipboard NOT RUN), fresh package **74/74**, E2E **6/6**.
-**Current candidate:** `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+**Earlier candidate (previous key):** `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`
 (0.1.0) with `install-bootstrap.zip` beside it; hashes in [docs/RELEASE.md](docs/RELEASE.md).
 The `bug-fixes-final-2026-10-23` candidate above lacks these fixes.
 
@@ -361,12 +376,13 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the current [VOID HORIZON executable](release/bug101-2026-10-23/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(October 23: authenticated installation and BUG-101/102 path fixes, prior PDF/Save/toolbar fixes,
+Launch the current [VOID HORIZON executable](release/rekey-2026-10-24/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(October 24 replacement key: authenticated installation and BUG-101/102 path fixes, prior PDF/Save/toolbar fixes,
 Electron 44.9.3, Markdown 15.0.3,
 library-only DOCX packaging, clean-link/popup repairs, native text editing, selection polish,
 page-owned editing shortcuts, bookmarks in new tabs, a reachable tab strip and crashed-tab
-guidance; source 834/834 with real clipboard NOT RUN, package 74/74 PASS) after
+guidance; prior source 834/834 before key replacement with real clipboard NOT RUN,
+fresh package 74/74 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -672,7 +688,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\rekey-2026-10-24\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on

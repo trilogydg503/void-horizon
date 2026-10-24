@@ -4,8 +4,11 @@
 param(
     [Parameter(Mandatory = $true)][string]$Archive,
     [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$Sha256,
-    [Parameter(Mandatory = $true)][string]$Destination,
+    # Default: a new folder under %LOCALAPPDATA%, so a double-click kit launcher needs no path.
+    [string]$Destination = (Join-Path $env:LOCALAPPDATA ('VoidHorizonBootstrap-' + [guid]::NewGuid().ToString('N'))),
     [string]$Share,
+    # Recorded for later update checks (default: -Share); see install.ps1 (BUG-105).
+    [string]$UpdateShare,
     [switch]$ExtractOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -52,4 +55,8 @@ try {
     }
 }
 Write-Host "Authenticated bootstrap extracted to $Destination"
-if (-not $ExtractOnly) { & (Join-Path $Destination 'install.ps1') -Share $Share }
+if (-not $ExtractOnly) {
+    $installArgs = @{ Share = $Share }
+    if ($UpdateShare) { $installArgs.UpdateShare = $UpdateShare }
+    & (Join-Path $Destination 'install.ps1') @installArgs
+}

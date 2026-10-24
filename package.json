@@ -11,6 +11,7 @@
     "package:windows": "npm run build && node scripts/package-windows.mjs",
     "package:fixture": "node scripts/package-windows.mjs --fixture",
     "release:bootstrap": "npm run build && node scripts/release-bootstrap.mjs",
+    "release:kit": "npm run build && node scripts/release-kit.mjs",
     "release:keygen": "npm run build && node scripts/release-keygen.mjs",
     "release:publish": "npm run build && node scripts/release-publish.mjs",
     "test:packaged": "node out/test/packaged/run.js",

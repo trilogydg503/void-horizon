@@ -27,6 +27,16 @@ and a real version upgrade/restart/rollback remain NOT RUN. Do not republish
 
 [New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
 
+**Install on a PC that cannot reach the share (BUG-105):** copy
+`release\rekey-2026-10-24\VOID HORIZON Install Kit` to a USB stick and double-click
+**`Install VOID HORIZON.cmd`** on the other PC. The kit carries the trusted starter,
+a new authenticated bootstrap (SHA-256 `221dd7dc…ee64`) and a verified copy of the
+published 0.1.0. The device installs from that copy and records
+`\\DESKTOP-HOME\VoidHorizonUpdates` for later update checks. Build a new kit after each
+publication with `npm run release:kit` ([Install kit](docs/INSTALL-BOOTSTRAP.md)).
+An unreachable share now gets a clear message pointing to the kit instead of a raw
+PowerShell error. Installer suite **18/18**. Installing on another device is NOT RUN.
+
 **Leaving development preview (October 24):** finish real home-share/second-device
 installation, signed update/restart and rollback (U5); deliver the planned Electron
 45 migration after its agreed first point release; complete hands-on acceptance

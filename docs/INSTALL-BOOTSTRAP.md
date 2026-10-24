@@ -35,6 +35,62 @@ saved tabs are present. Another device and real version upgrade/restart/rollback
 remain NOT RUN.
 Do not republish 0.1.0.
 
+## Install kit: a device that cannot reach the share (BUG-105)
+
+The installer used to read the release only from the share, so a device that could
+not open `\\DESKTOP-HOME\VoidHorizonUpdates` failed with a raw `Resolve-Path` error.
+An install kit is one folder carrying everything: a double-click launcher, the trusted
+starter, a new authenticated bootstrap ZIP and a verified copy of the published release
+(`updates\latest.json`, its signature and `releases\<version>`). The device installs
+from the kit's copy and records the home share for later update checks.
+
+**Current kit (built October 24 from the published 0.1.0):**
+`release\rekey-2026-10-24\VOID HORIZON Install Kit` (84 files, 425.8 MiB).
+Bootstrap SHA-256 `221dd7dc4cb5fd105e124d02e1fa998fe38dc29f78495c06baf49ddee725ee64`,
+key fingerprint `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`.
+Read-only check on the build PC PASS: kit starter authenticated and extracted the ZIP,
+the bundled verifier accepted the signature, all 78 files match, installer and starter
+bytes match source. Installation on another device is **NOT RUN** until the owner reports it.
+
+On the other device:
+
+1. Copy the whole `VOID HORIZON Install Kit` folder to a USB stick on the build PC,
+   then onto the other PC (or run it from the stick).
+2. Double-click **`Install VOID HORIZON.cmd`** and answer its questions (install,
+   automatic checks, replacing an existing shortcut). No administrator rights, Node
+   or network connection are needed.
+
+The same install from PowerShell, inside the kit folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\start-install.ps1" -Archive ".\install-bootstrap.zip" -Sha256 "221dd7dc4cb5fd105e124d02e1fa998fe38dc29f78495c06baf49ddee725ee64" -Share ".\updates" -UpdateShare "\\DESKTOP-HOME\VoidHorizonUpdates"
+```
+
+If that PC cannot reach the share later either, the browser still works; **Check now**
+in About reports that the share could not be used. Update it with a newer kit, or once
+the share is reachable. To check reachability from that PC:
+`Test-Path "\\DESKTOP-HOME\VoidHorizonUpdates\latest.json"`. Windows 11 refuses guest
+access to shares, so the other PC may first need
+`net use \\DESKTOP-HOME\VoidHorizonUpdates /user:DESKTOP-HOME\<build PC account>` (it
+prompts for the password). Both PCs must also be on the same private network.
+
+**Trust:** the kit is its own trust root because it carries the starter and the digest
+together. It is trustworthy only because you built it on the build PC and carried it on
+media you control. Never put a kit on the update share or run one taken from it.
+
+Build a new kit after each publication (the output folder must not exist yet):
+
+```powershell
+npm run release:kit -- --build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
+```
+
+It reads only the published share, refuses a release not signed with the package's
+key, re-hashes every copied file against the signed manifest, never overwrites a kit,
+and never touches the private key. `install.ps1 -UpdateShare` and the starter's new
+default `-Destination` (a fresh `%LOCALAPPDATA%\VoidHorizonBootstrap-<id>` folder) are
+what make the one-click launcher possible. The older bootstrap ZIP above still works
+for devices that can reach the share.
+
 ## Install on this build PC after publication (completed October 24)
 
 Run from `C:\Void Horizon`. The starter and expected digest are already on the

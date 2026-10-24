@@ -6,8 +6,11 @@
 # Ed25519 verification precedes parsing or any installation changes.
 # It never overwrites an app folder, a real folder named "current", or a shortcut to
 # another program without asking. Your browser profile (%APPDATA%\VOID HORIZON) is untouched.
+# -Share is where this release is read from. -UpdateShare (default: -Share) is recorded for
+# later update checks, so an install kit on USB can keep the home share (BUG-105).
 param(
     [Parameter(Mandatory = $true)][string]$Share,
+    [string]$UpdateShare,
     [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Programs\VOID HORIZON'),
     [string[]]$ShortcutFolders = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')),
     [ValidateSet('ask', 'on', 'off')][string]$Checks = 'ask',
@@ -60,7 +63,15 @@ function Write-JsonAtomic([string]$path, $value) {
 }
 
 # 1. Read and check latest.json (size, UTF-8, every field and path).
+# A device that cannot reach the share gets directions, not a raw Resolve-Path error (BUG-105).
+if (-not (Test-Path -LiteralPath $Share -PathType Container)) {
+    throw "This PC cannot reach $Share, so nothing was installed. Use an install kit made on the build PC (docs/INSTALL-BOOTSTRAP.md, Install kit), or first check that File Explorer on this PC can open that folder."
+}
 $shareRoot = (Resolve-Path -LiteralPath $Share).ProviderPath
+# Need not be reachable now: an absolute drive or \\server\share folder.
+if ([string]::IsNullOrWhiteSpace($UpdateShare)) { $updateRoot = $shareRoot }
+elseif ($UpdateShare.Length -gt 400 -or $UpdateShare -notmatch '^([A-Za-z]:\\|\\\\[^\\/:*?"<>|]+\\[^\\/:*?"<>|]+)') { throw 'Give -UpdateShare as an absolute folder such as \\PC\VoidHorizonUpdates; nothing was installed.' }
+else { $updateRoot = $UpdateShare }
 $node = Join-Path $PSScriptRoot 'node.exe'
 $verifier = Join-Path $PSScriptRoot 'verify-install.mjs'
 foreach ($required in @($node, $verifier, (Join-Path $PSScriptRoot 'manifest.cjs'), (Join-Path $PSScriptRoot 'release-public-key.pem'))) {
@@ -112,6 +123,7 @@ if ($total -gt 4GB) { throw 'latest.json exceeds the 4 GiB release limit.' }
 $source = Join-Path (Join-Path $shareRoot 'releases') $version
 
 Write-Host "VOID HORIZON $version (Electron $($manifest.electron)) from $shareRoot"
+if ($updateRoot -ne $shareRoot) { Write-Host "Later updates are checked at: $updateRoot" }
 Write-Host "Release key fingerprint: $($manifest.keyFingerprint)"
 Write-Host 'The signed manifest was verified with the release key pinned in this authenticated bootstrap.'
 Write-Host "Install folder: $InstallRoot"
@@ -178,9 +190,9 @@ $previousChecks = $null
 if (Test-Path -LiteralPath $configPath) { try { $previousChecks = [bool]((Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json).checks) } catch { $previousChecks = $null } }
 $checksOn = switch ($Checks) {
     'on' { $true } 'off' { $false }
-    default { Ask 'Check this share for VOID HORIZON updates automatically? Each update is verified and only applied when you restart.' $(if ($null -ne $previousChecks) { $previousChecks } else { $true }) }
+    default { Ask "Check $updateRoot for VOID HORIZON updates automatically? Each update is verified and only applied when you restart." $(if ($null -ne $previousChecks) { $previousChecks } else { $true }) }
 }
-Write-JsonAtomic $configPath ([ordered]@{ schema = 1; share = $shareRoot; checks = [bool]$checksOn })
+Write-JsonAtomic $configPath ([ordered]@{ schema = 1; share = $updateRoot; checks = [bool]$checksOn })
 
 # 6. Shortcuts to current\VOID HORIZON.exe; a shortcut to anything else is only replaced on request.
 $exe = Join-Path $current 'VOID HORIZON.exe'

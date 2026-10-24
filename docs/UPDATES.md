@@ -155,6 +155,11 @@ PC/repository; the ZIP can travel as data over the share. No administrator right
 or Node installation are needed. The portable verifier checks Ed25519 before
 manifest parsing or install changes, and copies use a verified local snapshot.
 
+A device that cannot reach the share installs from a USB **install kit**
+(`npm run release:kit`, BUG-105): `install.ps1 -Share` reads the kit's verified copy,
+and `-UpdateShare` records the home share in `install.json` for later checks. See
+[INSTALL-BOOTSTRAP.md → Install kit](INSTALL-BOOTSTRAP.md).
+
 The share-root `install.ps1` is now a refusal directing users to that procedure;
 never execute untrusted share scripts to establish trust. Old scripts/packages
 are not retroactively fixed. The original substitution attack is refused by the

@@ -2,7 +2,12 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-105**
+**Next free ID: BUG-106**
+
+October 24, second device: BUG-105 (no way to install on a PC that cannot reach the
+update share) fixed with a USB install kit (`npm run release:kit`). Installer suite
+**18/18**, units **277/277**, typecheck/lint/build PASS; the real kit verifies read-only.
+Awaiting the owner's install on the other PC.
 
 October 24 owner-requested key replacement: new `rekey-2026-10-24` production/
 fixture package **74/74**, units **277/277**, installer/key-replacement **15/15**,
@@ -49,6 +54,18 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+| BUG-105 | Medium | Fixed — awaiting verification | A device that cannot reach the update share cannot install |
+
+## BUG-105 — A device that cannot reach the update share cannot install
+
+- **Severity/status:** Medium; Fixed — awaiting verification (automated PASS 2026-10-24; owner install on the other PC NOT RUN).
+- **Discovered/environment:** 2026-10-24, owner's second Windows PC, repository copy at `E:\Void Horizon`, bootstrap `rekey-2026-10-24` (`b6f9c1a7…fb16`), `main` at `9eae0c7`.
+- **Reproduction:** On a PC that cannot open `\\DESKTOP-HOME\VoidHorizonUpdates`, run the documented `start-install.ps1 … -Share "\\DESKTOP-HOME\VoidHorizonUpdates"` command.
+- **Expected/actual:** Expected a way to install without live access to the share, or at least a clear next step. Actually the bootstrap authenticated and extracted, then `install.ps1` stopped with `Resolve-Path : Cannot find path '\\DESKTOP-HOME\VoidHorizonUpdates' because it does not exist.` Nothing was installed.
+- **Evidence/root cause:** Owner's transcript. `install.ps1` used `-Share` both as the place to copy the release from and as the share recorded for later checks, and it had no reachability check. Why that PC cannot reach the share (SMB credentials, guest-access policy, network profile or firewall) was not diagnosed from the build PC.
+- **Affected files/fix:** `scripts/install-from-share.ps1` refuses an unreachable share with directions to an install kit and takes `-UpdateShare` (recorded in `install.json`, default `-Share`, absolute drive or UNC path, need not be reachable now). `scripts/start-install.ps1` defaults `-Destination` to a fresh `%LOCALAPPDATA%\VoidHorizonBootstrap-<id>` and passes `-UpdateShare` through. New `scripts/release-kit.mjs` (`npm run release:kit`) builds a kit from the published share: launcher `.cmd`, trusted starter, new bootstrap ZIP and a signature-checked, re-hashed copy of the release. Patch: `tools/patches/BUG-105_offline_install_kit.py`. The app package and published 0.1.0 are unchanged (only `update-helper.ps1` ships in the app).
+- **Verification:** RED: `--test-only` regressions fail on the raw `Resolve-Path` error. GREEN: `npm run test:install` **18/18** (3 new: unreachable share refused before any change; kit builder refuses a stranger-signed release and never overwrites a kit; kit starter's default destination plus `install.ps1 -Share <kit>\updates -UpdateShare \\HOME-PC\…` installs every hashed file and records the UNC share; a relative `-UpdateShare` is refused). Units **277/277**, typecheck/build PASS, lint PASS on tracked source (`npx eslint . --ignore-pattern "test-results/**"`; plain `npm run lint` also scans four untracked Codex evidence helpers in `test-results/` and fails on their globals). Real kit built from `C:\VoidHorizonUpdates` and checked read-only: starter authentication, Ed25519 verification, 78/78 hashes, installer/starter bytes equal source. The `.cmd` itself was not double-clicked on any PC; owner install on the other device NOT RUN.
+- **Fixing commits:** pending (recorded in the following docs commit).
 
 ## BUG-104 — Current setup/checklist directs owners to superseded release packages
 

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-099**
+**Next free ID: BUG-100**
 
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
 including real native Save As and the existing production package **72/72**.
@@ -16,20 +16,30 @@ Later on October 23 the owner ran the normal-profile reopen/first-launch procedu
 on `prerelease-2026-10-21`: BUG-056 and BUG-058 are Verified/Closed (owner manual PASS,
 capture method proven by a pre-fix positive control).
 
-Later October 23 Codex updater review: BUG-096/097 reproduced and fixed in source;
-targeted copy tests 5/5 and installer tests 9/9 pass. BUG-098 remains Open: the
-first installer does not authenticate the release with the displayed fingerprint.
-Final full-source/package verification is recorded in the new handoff entry.
+Later October 23 Codex updater review: BUG-096/097 reproduced and Verified/Closed;
+full source **821/821** (clipboard NOT RUN), fresh Windows package **73/73**, targeted
+copy units 5/5, native helper 7/7, installer 9/9 PASS. BUG-098 remains Open: the first
+installer does not authenticate the release with the displayed fingerprint. BUG-099
+is a source finding awaiting a timed reproduction. See the new audit/handoff entry.
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-096 | High | Fixed — awaiting verification | Restart helper leaves current on an unlaunchable version when Windows rejects Start-Process |
-| BUG-097 | High | Fixed — awaiting verification | Update and install copies consume oversized share files before rejecting them |
+| BUG-099 | Medium | Investigating | Download idle timeout receives progress only after each complete file |
 | BUG-098 | High | Open | First installer displays an unverified fingerprint and accepts an unsigned replacement manifest |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+
+## BUG-099 — Large files on a slow share can hit the idle timeout while still transferring
+
+- **Severity/status:** Medium; Investigating (source finding; timed native reproduction NOT RUN).
+- **Discovered/environment:** 2026-10-23, Codex review of updater source on Windows 11 x64, Electron 44.9.3; source through `839ddf9`.
+- **Reproduction to confirm:** Serve a valid signed release containing a single file whose active transfer takes longer than 60 seconds (for example 1 GiB over a 10 MiB/s fixture). Start an installed-app update; keep bytes arriving continuously. No owner share/account is needed; use a throttled disposable source.
+- **Expected/actual source behavior:** A 60-second idle deadline should expire only after transfer inactivity. `AppUpdater.run` resets that timer on worker progress messages, while `downloadRelease` emits progress only after a complete file; copy/hash chunks produce no progress. Thus the source cannot distinguish a live slow file from an idle share. An actual elapsed-time failure has not been measured in this session.
+- **Evidence/affected files:** `src/main/update/app-updater.ts` DOWNLOAD_IDLE_MS/run, `src/main/update/share-worker.ts` progress forwarding, `src/main/update/share-ops.ts` per-file progress after copyHashed/matches. The bounded-copy fix does not change this pre-existing scheduling behavior.
+- **Root cause/fix:** Suspected per-file progress granularity. Pending chunk/activity reporting, including local reuse hashing, with progress throttled before IPC. Preserve size/hash verification and real stalled-share cancellation.
+- **Verification/fixing commits:** NOT RUN; none. Acceptance: continuously active transfer longer than the idle limit completes, stalled transfer times out, tampered/oversized bytes remain refused and audio continues.
 
 ## BUG-098 — First-install fingerprint comparison does not authenticate the release
 
@@ -40,31 +50,31 @@ Final full-source/package verification is recorded in the new handoff entry.
 - **Evidence:** `test-results/codex-install-trust-probe.log`: `REPRODUCED: unchanged printed key fingerprint and invalid signature still install replaced executable bytes.` The trusted repository script was used, so this is independent of replacing `install.ps1` itself. Earlier probe attempts failed because inherited PowerShell 7 modules hid Windows PowerShell's Get-FileHash; selecting its native module path resolves that environment issue.
 - **Affected files/root cause:** `scripts/install-from-share.ps1` trusts hashes and a fingerprint from unsigned `latest.json`; `docs/UPDATES.md` describes fingerprint comparison as first-install authentication. The share-root installer is also a trust bootstrap that needs independent authentication.
 - **Fix:** Pending a reviewed first-install verifier/bootstrap design. Documentation now explicitly requires trust in the complete first-install source and removes the fingerprint-only authentication claim. No owner key, share, profile or installation changed.
-- **Verification/fixing commits:** Reproduced with disposable fixtures; cryptographic first-install fix NOT IMPLEMENTED. Next task: authenticate installer/bootstrap independently, then verify the signed manifest with an independently trusted key before copying or launching any release code. Acceptance must reject this tamper while permitting a genuine fresh install and explicit key replacement.
+- **Verification/fixing commits:** Reproduced with disposable fixtures; cryptographic first-install fix NOT IMPLEMENTED. Disclosure correction: `839ddf9`. Next task: authenticate installer/bootstrap independently, then verify the signed manifest with an independently trusted key before copying or launching any release code. Acceptance must reject this tamper while permitting a genuine fresh install and explicit key replacement.
 
 ## BUG-097 — Oversized share files are rejected only after an unbounded copy
 
-- **Severity/status:** High; Fixed — awaiting verification (targeted regressions PASS; final full-source/package gate pending).
+- **Severity/status:** High; Verified/Closed (2026-10-23, automated source/native/package evidence; owner device acceptance remains separate).
 - **Discovered/environment:** 2026-10-23, Codex review of `2c8504c`, Windows 11 x64 / Electron 44.9.3 / Node 24.19.0.
 - **Reproduction:** Keep a valid signed manifest naming a three-byte `resources/new.txt`, replace only the share file with 2 MiB, and call `downloadRelease`. The new regression measures actual source stream bytes, without allocating large files.
 - **Expected/actual:** Refuse excess bytes before writing beyond the signed size. Actually all 2,097,152 bytes are read/copied before the size/hash comparison fails; a much larger or continuously growing file can consume disk despite a tiny signed size/free-space estimate. The installer likewise uses Copy-Item before checking size.
 - **Evidence:** `test-results/bug097-red.log`: `read 2097152 bytes for a signed 3-byte file` (3 PASS, 1 FAIL). No owner data used.
 - **Affected files/root cause:** `src/main/update/share-ops.ts` copyHashed checks only after EOF; reused files are also copied after a separate hash without checking the written bytes. `scripts/install-from-share.ps1` checks only after Copy-Item and lacks the manifest's 4 GiB aggregate limit.
 - **Fix:** `tools/patches/BUG-097_bound_release_copies.py` bounds every written chunk by the signed size and verifies the resulting size/hash, including reused files. The installer uses a bounded FileStream copy, early size refusal and a 4 GiB aggregate manifest limit. Staging cleanup and current-version preservation remain enforced.
-- **Verification:** Typecheck/lint/build PASS; `node --test out/test/unit/update-share-ops.test.js` **5/5 PASS**, including the previously red oversized stream and a same-length local mutation after the reuse hash. `npm run test:install` **9/9 PASS**, including oversized file and aggregate-limit refusal before installation. Logs: `test-results/bug097-green.log`, `test-results/codex-install-green.log`. Full source/package results follow in HANDOFF.
-- **Fixing commit(s):** Recorded after the implementation commit.
+- **Verification:** Typecheck/lint/build PASS; `node --test out/test/unit/update-share-ops.test.js` **5/5 PASS**, including the previously red oversized stream and a same-length local mutation after the reuse hash. `npm run test:install` **9/9 PASS**, including oversized file and aggregate-limit refusal before installation. Final `npm test` **821/821 PASS**, clipboard NOT RUN; fresh Windows package **73/73**. Logs: `test-results/bug097-green.log`, `test-results/codex-install-green.log`, `test-results/codex-updater-audit-final.log`, `test-results/codex-updater-audit-packaged.log`. Native refusal text assertion corrected in `306a720` before the final full PASS.
+- **Fixing commit(s):** `839ddf9`.
 
 ## BUG-096 — Restart helper bypasses rollback when Windows cannot launch the new executable
 
-- **Severity/status:** High; Fixed — awaiting verification (native recovery regression PASS; final full-source/package gate pending).
+- **Severity/status:** High; Verified/Closed (2026-10-23, automated native/source/package evidence; owner device acceptance remains separate).
 - **Discovered/environment:** 2026-10-23, Codex review of `2c8504c`, Windows 11 x64 / Windows PowerShell 5.1.
 - **Reproduction:** In the TEMP helper fixture, replace the new version's stand-in executable with invalid executable bytes, then run the real helper after its parent exits.
 - **Expected/actual:** Restore `current` and relaunch the working version. Actually Start-Process throws after Set-Current; the unhandled terminating exception bypasses the startup timeout and rollback section. Existing tests cover an executable that starts then exits, which is a different failure.
 - **Evidence:** `test-results/bug096-red.log`: invalid application error, actual `app-0.1.4`, expected `app-0.1.1`. New `test/app-update/helper.ts` regression fails before the fix and passes with recovery.
 - **Affected files/root cause:** `scripts/update-helper.ps1` has no exception handler around junction swap or Start-Version. Failure UI in `src/main/update/app-updater.ts` also assumes every failed helper left nothing changed.
 - **Fix:** `tools/patches/BUG-096_recover_launch_exceptions.py` handles switch/launch exceptions through the rollback path, restores current and relaunches the previous version; a second recovery failure produces an honest failed result. Failure UI no longer appends an unconditional Nothing was changed.
-- **Verification:** Native helper section **7/7 PASS** in `test-results/codex-catchup-baseline.log`, including invalid-executable recovery. That broader run ultimately failed only at installer startup because of inherited PowerShell module paths; it is not a whole-suite PASS. Typecheck/lint/build PASS; final complete-run results follow in HANDOFF.
-- **Fixing commit(s):** Recorded after the implementation commit.
+- **Verification:** Final `npm test` **821/821 PASS**, including native helper **7/7** and invalid-executable recovery; clipboard NOT RUN. Typecheck/lint/build PASS; fresh Windows package **73/73** and helper byte-match PASS. Logs: `test-results/codex-updater-audit-final.log`, `test-results/codex-updater-audit-packaged.log`. Earlier failed attempts and their scope are retained in the audit document.
+- **Fixing commit(s):** `839ddf9`.
 
 ## BUG-095 — Restart to update quits but the restart helper never runs
 

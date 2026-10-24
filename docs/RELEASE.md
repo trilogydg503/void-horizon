@@ -1,9 +1,25 @@
 # Phase 4a — unsigned Windows package
 
-This is a local Windows 11 x64 development preview. It is not a signed release,
-installer, daily-driver recommendation or Brave security equivalence claim.
+This is a local Windows 11 x64 development preview without Windows Authenticode
+signing or a daily-driver recommendation. The optional signed home-share updater
+and installer are described in [UPDATES.md](UPDATES.md); first-install authentication
+still requires a fix (BUG-098). Owner/device acceptance remains separate from tests.
 
-## Current automated candidate — pre-release maintenance, October 21
+## Current automated candidate — updater audit, October 23
+
+`release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app
+**0.1.0**, Electron **44.9.3**, owner's existing public update key unchanged. Adds
+startup-exception recovery (BUG-096) and bounded, verified update copies (BUG-097).
+Typecheck/lint/build PASS; full source **821/821** with clipboard NOT RUN; fresh
+production + fixture package gate **73/73**, all 74 compiled app modules and 13
+curated assets byte-match, including the public key; restart helper byte-match PASS.
+Real-package update/rollback E2E **6/6 PASS** with a throwaway key and isolated profile.
+SHA-256: `5ADAE313E9B9BC9F9FA48E1F3B5C5FD8A374BC0894D1FA5FB5447C54F208936A`.
+Keep the entire folder. `-fixture` is test-only. Nothing published or installed on
+an owner device; older candidates, including `release-0-1-0`, retain their original
+bytes and lack these fixes. [Audit and remaining trust limits](AUDIT-UPDATER-2026-10-23.md).
+
+## Earlier automated candidate — pre-release maintenance, October 21
 
 `release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe`: Electron
 **44.9.3** security release (Chromium 152.0.7977.167 with backported fixes, Node

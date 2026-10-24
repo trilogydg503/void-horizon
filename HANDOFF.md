@@ -2,7 +2,9 @@
 
 ## 2026-10-23 — Codex review of Claude's signed updater; recovery/copy fixes
 
-- Branch `main`, incoming **`2c8504c`**, clean. Reviewed updater work from `fa2cb2b`
+- Branch `main`, incoming **`2c8504c`**, clean; fixes **`839ddf9`**, native assertion
+  correction **`306a720`** (latest implementation/test HEAD before final docs).
+  Reviewed updater work from `fa2cb2b`
   through the owner-key 0.1.0 build; public key, dependency pins and runtime unchanged.
   Node 24.19.0/npm 11.17.0, explicit Python 3.15.1 interpreter. Local Git identity
   reads correctly; sandbox writes to .git need native approval. No incoming user edits.
@@ -16,24 +18,38 @@
   a changed unsigned manifest with the original key fingerprint. Installed-app update
   signature verification remains enforced. Installer/doc trust claims corrected;
   cryptographic bootstrap fix still required. See `docs/AUDIT-UPDATER-2026-10-23.md`.
-- Typecheck/lint/build PASS; six new Python patch scripts replay as no-ops. Initial
+- Typecheck/lint/build PASS; seven new Python patch scripts replay as no-ops. Initial
   sandbox tests failed filesystem operations; initial native broad run ultimately
   failed installer Get-FileHash autoload because of inherited PowerShell 7 modules.
   For native test commands set command-local `$env:PSModulePath =
   'C:\Windows\System32\WindowsPowerShell\v1.0\Modules'`. No OS setting changes.
-- Final full `npm test` is running with `VOID_HORIZON_SKIP_CLIPBOARD=1`; real OS
-  clipboard NOT RUN. Fresh production/fixture packages building under the new label
-  `updater-audit-2026-10-23`; final results and implementation hash go in the ensuing
-  docs commit. Older packages remain unchanged and lack these fixes.
-- Open items: BUG-098, BUG-021 upstream Blocked, BUG-065 Investigating;
-  BUG-096/097 fixed awaiting final verification. Next free **BUG-099**. Owner U5
+- Final full `npm test` **PASS, exit 0, 821/821 executed** (273 unit + 548 native),
+  `test-results/codex-updater-audit-final.log`; real OS clipboard NOT RUN
+  (`VOID_HORIZON_SKIP_CLIPBOARD=1`). A prior broad run failed a stale exact-message
+  updater assertion; test-only `306a720` corrects it, native updater 7/7 PASS, then
+  the complete rerun passed. No product fault was hidden as a test-harness change.
+- Fresh production/fixture packages built under `updater-audit-2026-10-23`; package
+  **73/73 PASS**, all 74 app modules + 13 assets byte-match, helper byte-match and
+  fuse readback PASS. SHA-256 `5ADAE313E9B9BC9F9FA48E1F3B5C5FD8A374BC0894D1FA5FB5447C54F208936A`.
+  `npm run test:e2e-update` **6/6 PASS, exit 0**: real production 0.1.0 → 0.1.1,
+  every signed file verified, helper restart with the same isolated profile, then
+  rollback to 0.1.0. Logs: `codex-updater-audit-packaged.log` and
+  `codex-updater-audit-e2e.log` under test-results. This entry and final results go
+  in the ensuing docs commit; prior to it only intended audit docs are dirty.
+  Older packages remain unchanged and lack these fixes.
+- Open items: BUG-098; BUG-099 Investigating (source finding: per-file progress can
+  trigger the 60-second idle deadline during a slow live transfer; timed reproduction
+  NOT RUN); BUG-021 upstream Blocked, BUG-065 Investigating.
+  BUG-096/097 Verified/Closed by source/native/package evidence. Next free **BUG-100**. Owner U5
   sharing/publish/device installs remain unverified; do not treat the first-install
   fingerprint as authentication. Next concrete task: independently authenticated
   bootstrap + signature verification before executing/copying release code; reject
   the BUG-098 tamper, permit genuine fresh install and explicit key replacement.
 - Only TEMP fixture installs/keys/shortcuts used; fake malicious exe never launched.
   Owner keys/share/profiles/sign-ins/files/firewall left alone; no publishing or push.
-  This entry accompanies the implementation commit; final acceptance follows.
+  Native save/launcher fixtures can leave fixture names in Windows Recent items;
+  no owner Recent items were cleared. Real SMB/device/passphrase/manual gates NOT RUN.
+  Recheck Git at the next session; this handoff is included in the ensuing docs commit.
 
 ## 2026-10-23 — Claude Code: U5 owner steps 1–2 done; release 0.1.0 built
 

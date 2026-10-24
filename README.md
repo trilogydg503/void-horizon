@@ -31,6 +31,11 @@ PowerShell installer does not verify the manifest signature; its displayed finge
 comes from that manifest and cannot authenticate the installed bytes. Installed apps
 do verify signed updates against their bundled key. Resolve the bootstrap gap before
 using fingerprint comparison as assurance for a new device. U5 has no new device PASS.
+Verification: typecheck/lint/build PASS, full source **821/821** with OS clipboard
+NOT RUN, fresh package **73/73**, real-package update/rollback E2E **6/6**. Candidate:
+`release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe` (0.1.0,
+Electron 44.9.3). It includes these fixes; older package folders are preserved.
+[Review, defects and exact evidence](docs/AUDIT-UPDATER-2026-10-23.md).
 
 ## Remaining-bug gates — October 23
 
@@ -625,7 +630,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on

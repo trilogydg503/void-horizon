@@ -15,6 +15,13 @@ older candidates retain their original code. **BUG-098 remains Open:** first-ins
 authentication needs a reviewed bootstrap/verifier. The current installer requires
 trust in the complete source and does not gain authenticity from its fingerprint display.
 
+October 23 independent updater review: BUG-096 launch-exception recovery and BUG-097
+bounded copies are fixed (`839ddf9`; test assertion follow-up `306a720`). Full source
+**821/821 PASS** with OS clipboard NOT RUN; fresh `updater-audit-2026-10-23` package
+**73/73**, real-package update/rollback E2E **6/6**. BUG-098 first-install authentication
+remains Open; BUG-099 slow-file idle/progress behavior is Investigating with no timed
+reproduction yet. [Audit and limits](AUDIT-UPDATER-2026-10-23.md).
+
 ## Trust model
 
 | Threat | Answer |

@@ -66,7 +66,14 @@ async function main(): Promise<void> {
 
   assert.equal(publishTo(share, await fakePackage(path.join(TEMP, 'pkg2'), '0.1.1', key.pem, { 'resources/extra.txt': 'new in 0.1.1' }), key).status, 0);
   const locale = path.join(share, 'releases', '0.1.1', 'locales', 'en-US.pak'); const good = fs.readFileSync(locale);
-  fs.writeFileSync(locale, 'tampered');
+  fs.writeFileSync(locale, Buffer.alloc(2 * 1024 * 1024, 65));
+  const oversized = install(share, root, [desktop]);
+  assert.notEqual(oversized.status, 0); assert.match(oversized.output, /exceeds manifest size/);
+  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json']);
+  assert.equal(linkTarget(current), real(app));
+  pass('BUG-097: oversized share bytes are refused before copying and leave current unchanged');
+
+  fs.writeFileSync(locale, 'LOCALE'); // same length: the hash, rather than the size, must refuse it.
   const tampered = install(share, root, [desktop]);
   assert.notEqual(tampered.status, 0);
   assert.match(tampered.output, /locales\/en-US\.pak on the share does not match latest\.json; nothing was installed/);
@@ -92,6 +99,16 @@ async function main(): Promise<void> {
   assert.equal(fs.existsSync(fresh), false);
   fs.writeFileSync(latest, signed);
   pass('a path that leaves the install folder is refused before anything is created');
+
+  const tooLarge = JSON.parse(signed) as { files: { path: string; size: number; sha256: string }[] };
+  tooLarge.files = ['VOID HORIZON.exe', 'resources/app.asar', 'one.bin', 'two.bin', 'three.bin']
+    .map((file) => ({ path: file, size: 1024 ** 3, sha256: '0'.repeat(64) }));
+  fs.writeFileSync(latest, JSON.stringify(tooLarge));
+  const totalLimit = install(share, fresh, [desktop]);
+  assert.notEqual(totalLimit.status, 0); assert.match(totalLimit.output, /4 GiB release limit/);
+  assert.equal(fs.existsSync(fresh), false, 'aggregate limit fails before creating the install root');
+  fs.writeFileSync(latest, signed);
+  pass('BUG-097: aggregate manifest sizes above 4 GiB are refused without creating any files');
 
   const blocked = path.join(TEMP, 'blocked'); fs.mkdirSync(path.join(blocked, 'current'), { recursive: true });
   fs.writeFileSync(path.join(blocked, 'current', 'keep.txt'), 'owner data');

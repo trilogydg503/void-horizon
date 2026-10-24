@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
-import { isNewer, MANIFEST_MAX_BYTES, publicKeyFromPem, SIGNATURE_MAX_BYTES, UpdateRefusal, verifySignedManifest, type ReleaseManifest } from './manifest';
+import { isNewer, MANIFEST_MAX_BYTES, publicKeyFromPem, SIGNATURE_MAX_BYTES, UpdateRefusal, verifySignedManifest, type ManifestFile, type ReleaseManifest } from './manifest';
 
 export interface ShareRequest {
   readonly share: string; readonly publicKeyPem: string; readonly installed: string;
@@ -77,11 +77,16 @@ async function matches(file: string, size: number, sha256: string): Promise<bool
   } catch { return false; }
 }
 /** Stream `from` to a new file `to`, hashing exactly the bytes written. */
-async function copyHashed(from: string, to: string): Promise<{ size: number; sha256: string }> {
+async function copyHashed(from: string, to: string, file: ManifestFile): Promise<void> {
+  const refuse = (): UpdateRefusal => new UpdateRefusal(`${file.path} does not match the signed release; the update was refused.`);
   const digest = crypto.createHash('sha256'); let size = 0;
-  const counter = new Transform({ transform(chunk: Buffer, _encoding, done) { digest.update(chunk); size += chunk.length; done(null, chunk); } });
+  const counter = new Transform({ transform(chunk: Buffer, _encoding, done) {
+    // Reject the first excess chunk before it reaches disk, even if the source grows.
+    if (chunk.length > file.size - size) { done(refuse()); return; }
+    digest.update(chunk); size += chunk.length; done(null, chunk);
+  } });
   await pipeline(fs.createReadStream(from), counter, fs.createWriteStream(to, { flags: 'wx' }));
-  return { size, sha256: digest.digest('hex') };
+  if (size !== file.size || digest.digest('hex') !== file.sha256) throw refuse();
 }
 
 /** Leftover staging folders from an interrupted download (our own exact names only). */
@@ -120,13 +125,13 @@ export async function downloadRelease(request: DownloadRequest, progress: (done:
       const to = path.join(staging, ...parts);
       fs.mkdirSync(path.dirname(to), { recursive: true });
       const local = path.join(request.active, ...parts);
-      if (await matches(local, file.size, file.sha256)) { await fs.promises.copyFile(local, to, fs.constants.COPYFILE_EXCL); reused++; }
+      if (await matches(local, file.size, file.sha256)) { await copyHashed(local, to, file); reused++; }
       else {
-        const result = await copyHashed(path.join(source, ...parts), to).catch((error: unknown) => {
+        await copyHashed(path.join(source, ...parts), to, file).catch((error: unknown) => {
+          if (error instanceof UpdateRefusal) throw error;
           const code = (error as NodeJS.ErrnoException).code;
           throw new UpdateRefusal(code === 'ENOENT' ? `The share is missing ${file.path} for ${manifest.version}.` : `Copying ${file.path} from the share failed (${code ?? 'error'}).`);
         });
-        if (result.size !== file.size || result.sha256 !== file.sha256) throw new UpdateRefusal(`${file.path} on the share does not match the signed release; the update was refused.`);
         copied++;
       }
       done += file.size; progress(done, total);

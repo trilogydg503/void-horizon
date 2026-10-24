@@ -4,7 +4,7 @@
 tracker blocking (**Horizon Shield**).
 
 This is the owner's **personal browser for their own devices**. Profiles remain
-local to each device; multi-device installation and the planned opt-in app updater
+local to each device; multi-device installation and the opt-in app updater
 do not imply profile sync or public distribution.
 
 **App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
@@ -22,6 +22,15 @@ Owner setup steps: [docs/UPDATES.md → Owner setup (U5)](docs/UPDATES.md). Test
 `npm run test:install`, `test:update-helper`, `test:app-update` (all in `npm test`) and
 `npm run test:e2e-update` (separate: builds two real packages in TEMP with a throwaway
 key; it opens VOID HORIZON test windows for about ten minutes, so leave them open).
+
+**October 23 updater audit:** restart recovery now handles Windows refusing to launch
+the new executable (BUG-096). Update and installer copies enforce the manifest's size
+limits while copying, and reused local files are verified again as copied (BUG-097).
+**First installation still requires a trusted complete source (BUG-098, Open):** the
+PowerShell installer does not verify the manifest signature; its displayed fingerprint
+comes from that manifest and cannot authenticate the installed bytes. Installed apps
+do verify signed updates against their bundled key. Resolve the bootstrap gap before
+using fingerprint comparison as assurance for a new device. U5 has no new device PASS.
 
 ## Remaining-bug gates — October 23
 
@@ -622,10 +631,12 @@ Launch the current unsigned packaged preview directly:
 Keep the entire folder together; it runs without this repository or Node/npm on
 the destination Windows x64 machine. It shares `%APPDATA%\VOID HORIZON` with the
 development launcher. Build output is preserved: move an existing version folder
-aside before rebuilding. There is no installer, signing or binary auto-update.
+aside before rebuilding. The optional home-share installer and signed app updater are
+described above; Windows Authenticode signing remains unavailable. See BUG-098 for the
+first-install trust limitation. Existing package folders retain their original code.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
-The latest automated candidate is `release\prerelease-2026-10-21\VOID HORIZON-win32-x64`:
+The October 21 automated candidate is `release\prerelease-2026-10-21\VOID HORIZON-win32-x64`:
 Electron 44.9.3, source 785/785 and package 72/72 PASS; owner/manual acceptance of this candidate is pending.
 Earlier candidates (`tab-strip-2026-10-19`, `bookmark-tabs-2026-10-19`, `page-shortcuts-2026-10-19`, `selection-2026-10-18`) are preserved.
 The previous owner-accepted candidate remains under

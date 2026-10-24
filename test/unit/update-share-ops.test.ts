@@ -43,14 +43,49 @@ test('a tampered or re-signed-by-a-stranger manifest is refused even after the p
   await assert.rejects(checkShare({ ...request(), publicKeyPem: stranger.pem }), /not signed/);
 });
 
+test('BUG-097: share copies stop at the signed size before writing excess bytes', async (context) => {
+  const blob = path.join(share, 'releases', '0.1.1', 'resources', 'new.txt');
+  const good = fs.readFileSync(blob);
+  const original = fs.createReadStream;
+  let readBytes = 0;
+  context.mock.method(fs, 'createReadStream', (...args: Parameters<typeof fs.createReadStream>) => {
+    const stream = original(...args);
+    if (args[0] === blob) stream.on('data', (chunk) => { readBytes += chunk.length; });
+    return stream;
+  });
+  try {
+    fs.writeFileSync(blob, Buffer.alloc(2 * 1024 * 1024, 65));
+    await assert.rejects(downloadRelease(request(), () => undefined), /does not match the signed release/);
+    assert.ok(readBytes <= 128 * 1024, `read ${readBytes} bytes for a signed ${good.length}-byte file`);
+    assert.deepEqual(entries(), ['app-0.1.0'], 'oversized copy leaves no staging or new app folder');
+  } finally { fs.writeFileSync(blob, good); }
+});
+
+test('BUG-097: reused local bytes are verified as copied, even if changed after their reuse hash', async (context) => {
+  const local = path.join(active, 'resources', 'big.bin'); const good = fs.readFileSync(local);
+  const original = fs.createReadStream; let changed = false;
+  context.mock.method(fs, 'createReadStream', (...args: Parameters<typeof fs.createReadStream>) => {
+    const stream = original(...args);
+    if (args[0] === local && !changed) stream.once('end', () => {
+      changed = true; fs.writeFileSync(local, Buffer.alloc(good.length, 66));
+    });
+    return stream;
+  });
+  try {
+    await assert.rejects(downloadRelease(request(), () => undefined), /big\.bin.*does not match the signed release/);
+    assert.equal(changed, true, 'the local file changed after its reuse hash');
+    assert.deepEqual(entries(), ['app-0.1.0'], 'changed local bytes never become a ready version');
+  } finally { fs.writeFileSync(local, good); }
+});
+
 test('download reuses identical local files, streams the rest, verifies everything and refuses tampering', async () => {
   const blob = path.join(share, 'releases', '0.1.1', 'resources', 'new.txt'); const good = fs.readFileSync(blob);
   // Same length: only the hash can tell (a size check alone would also catch a longer file).
   fs.writeFileSync(blob, 'NEW');
-  await assert.rejects(downloadRelease(request(), () => undefined), /resources\/new\.txt on the share does not match the signed release/);
+  await assert.rejects(downloadRelease(request(), () => undefined), /resources\/new\.txt.*does not match the signed release/);
   assert.deepEqual(entries(), ['app-0.1.0'], 'no staging folder or partial app folder is left');
   fs.writeFileSync(blob, 'evil');
-  await assert.rejects(downloadRelease(request(), () => undefined), /resources\/new\.txt on the share does not match the signed release/);
+  await assert.rejects(downloadRelease(request(), () => undefined), /resources\/new\.txt.*does not match the signed release/);
   assert.deepEqual(entries(), ['app-0.1.0'], 'no staging folder or partial app folder is left');
   fs.rmSync(blob);
   await assert.rejects(downloadRelease(request(), () => undefined), /share is missing resources\/new\.txt/);

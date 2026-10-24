@@ -1,5 +1,40 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — Codex review of Claude's signed updater; recovery/copy fixes
+
+- Branch `main`, incoming **`2c8504c`**, clean. Reviewed updater work from `fa2cb2b`
+  through the owner-key 0.1.0 build; public key, dependency pins and runtime unchanged.
+  Node 24.19.0/npm 11.17.0, explicit Python 3.15.1 interpreter. Local Git identity
+  reads correctly; sandbox writes to .git need native approval. No incoming user edits.
+- **BUG-096:** reproduced a Windows-invalid executable leaving `current` on the new
+  version. Helper now catches switch/start exceptions, restores/relaunches the working
+  version and reports recovery failure honestly. Native helper 7/7 PASS.
+- **BUG-097:** reproduced 2 MiB read/copied for a signed three-byte file. Streaming now
+  enforces the signed size before writing excess bytes, verifies copied local reuse,
+  and bounds installer copies/aggregate size. Units 5/5, installer 9/9 PASS.
+- **BUG-098 Open:** unchanged repository installer accepts substituted exe bytes and
+  a changed unsigned manifest with the original key fingerprint. Installed-app update
+  signature verification remains enforced. Installer/doc trust claims corrected;
+  cryptographic bootstrap fix still required. See `docs/AUDIT-UPDATER-2026-10-23.md`.
+- Typecheck/lint/build PASS; six new Python patch scripts replay as no-ops. Initial
+  sandbox tests failed filesystem operations; initial native broad run ultimately
+  failed installer Get-FileHash autoload because of inherited PowerShell 7 modules.
+  For native test commands set command-local `$env:PSModulePath =
+  'C:\Windows\System32\WindowsPowerShell\v1.0\Modules'`. No OS setting changes.
+- Final full `npm test` is running with `VOID_HORIZON_SKIP_CLIPBOARD=1`; real OS
+  clipboard NOT RUN. Fresh production/fixture packages building under the new label
+  `updater-audit-2026-10-23`; final results and implementation hash go in the ensuing
+  docs commit. Older packages remain unchanged and lack these fixes.
+- Open items: BUG-098, BUG-021 upstream Blocked, BUG-065 Investigating;
+  BUG-096/097 fixed awaiting final verification. Next free **BUG-099**. Owner U5
+  sharing/publish/device installs remain unverified; do not treat the first-install
+  fingerprint as authentication. Next concrete task: independently authenticated
+  bootstrap + signature verification before executing/copying release code; reject
+  the BUG-098 tamper, permit genuine fresh install and explicit key replacement.
+- Only TEMP fixture installs/keys/shortcuts used; fake malicious exe never launched.
+  Owner keys/share/profiles/sign-ins/files/firewall left alone; no publishing or push.
+  This entry accompanies the implementation commit; final acceptance follows.
+
 ## 2026-10-23 — Claude Code: U5 owner steps 1–2 done; release 0.1.0 built
 
 - Owner ran the firewall cleanup (12 rules removed; read-only check: 0 left for the

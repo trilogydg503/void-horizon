@@ -3,10 +3,10 @@
 # (no administrator rights):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC>\VoidHorizonUpdates\install.ps1"
 #
-# Trust on first use: Windows PowerShell 5.1 cannot check Ed25519 signatures, so this
-# script shows the release-key fingerprint for you to compare with the one printed on
-# the build PC, then checks every copied file against latest.json. After install, the
-# app itself verifies each update's signature with the key it was installed with.
+# First-install limitation (BUG-098): this script does not verify Ed25519 signatures.
+# The displayed fingerprint and hashes come from latest.json and do not authenticate it.
+# Use only an independently trusted complete first-install source, including this script.
+# After install, the app verifies updates with the key bundled in the trusted installation.
 # It never overwrites an app folder, a real folder named "current", or a shortcut to
 # another program without asking. Your browser profile (%APPDATA%\VOID HORIZON) is untouched.
 param(
@@ -37,6 +37,24 @@ function Test-ReparsePoint([string]$path) {
     return [bool]((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)
 }
 function Get-Sha256([string]$path) { return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+# Never write more than the manifest permits, including if a source changes mid-copy.
+function Copy-Bounded([string]$from, [string]$to, [long]$expected) {
+    $inputFile = $null; $outputFile = $null
+    try {
+        $inputFile = [IO.File]::Open($from, 'Open', 'Read', 'Read')
+        if ($inputFile.Length -gt $expected) { throw 'The share file exceeds its manifest size; nothing was installed.' }
+        $outputFile = [IO.File]::Open($to, 'CreateNew', 'Write', 'None')
+        $buffer = New-Object byte[] 65536
+        $copied = [long]0
+        while (($count = $inputFile.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            if ($count -gt ($expected - $copied)) { throw 'The share file exceeds its manifest size; nothing was installed.' }
+            $outputFile.Write($buffer, 0, $count); $copied += $count
+        }
+    } finally {
+        if ($null -ne $outputFile) { $outputFile.Dispose() }
+        if ($null -ne $inputFile) { $inputFile.Dispose() }
+    }
+}
 function Write-JsonAtomic([string]$path, $value) {
     $temporary = $path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     [IO.File]::WriteAllText($temporary, ($value | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
@@ -66,11 +84,12 @@ foreach ($file in $files) {
     $seen[[string]$file.path] = $true; $total += [long]$file.size
 }
 if (-not $seen.ContainsKey('VOID HORIZON.exe') -or -not $seen.ContainsKey('resources/app.asar')) { throw 'latest.json does not list the browser executable and application archive.' }
+if ($total -gt 4GB) { throw 'latest.json exceeds the 4 GiB release limit.' }
 $source = Join-Path (Join-Path $shareRoot 'releases') $version
 
 Write-Host "VOID HORIZON $version (Electron $($manifest.electron)) from $shareRoot"
 Write-Host "Release key fingerprint: $($manifest.keyFingerprint)"
-Write-Host 'Compare it with the fingerprint release:keygen printed on the build PC before you continue.'
+Write-Host 'First-install limitation: this script does not verify release signatures. The displayed fingerprint alone does not authenticate these files. Use only a trusted complete install source (BUG-098).'
 Write-Host "Install folder: $InstallRoot"
 if (-not (Ask 'Install VOID HORIZON?' $true)) { Write-Host 'Nothing was installed.'; return }
 
@@ -105,7 +124,8 @@ if (Test-Path -LiteralPath $appDir) {
             if (-not (Test-Path -LiteralPath $from -PathType Leaf) -or (Test-ReparsePoint $from)) { throw "The share is missing $($file.path) or it is a link." }
             $to = Join-Path $staging ($file.path.Replace('/', '\'))
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
-            Copy-Item -LiteralPath $from -Destination $to
+            if ((Get-Item -LiteralPath $from).Length -gt $file.size) { throw "$($file.path) on the share does not match latest.json; nothing was installed (exceeds manifest size)." }
+            Copy-Bounded $from $to ([long]$file.size)
             if ((Get-Item -LiteralPath $to).Length -ne $file.size -or (Get-Sha256 $to) -ne $file.sha256) { throw "$($file.path) on the share does not match latest.json; nothing was installed." }
         }
         Write-Progress -Activity 'Copying VOID HORIZON' -Completed

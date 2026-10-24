@@ -242,7 +242,7 @@ export class AppUpdater {
       case 'updated': return result.version === this.options.version ? `Updated to ${result.version} on ${at}.${result.previous ? ` ${result.previous} is kept for Use previous version.` : ''}` : '';
       case 'reverted': return `Version ${result.version} did not start on ${at}, so VOID HORIZON went back to ${result.previous}. It is not offered again; a newer release will be.`;
       case 'rolled-back': return `You switched back from ${result.version} to ${result.previous} on ${at}. ${result.version} is not offered again; a newer release will be.`;
-      default: return `The last restart on ${at} could not finish: ${result.detail} Nothing was changed.`;
+      default: return `The last restart on ${at} could not finish: ${result.detail}`;
     }
   }
   private set(changes: Partial<AppUpdateState>): void {

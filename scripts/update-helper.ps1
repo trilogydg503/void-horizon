@@ -87,18 +87,26 @@ while ((Get-InstallProcesses).Count -gt 0) {
 # 2. Switch and start.
 $started = Join-Path $InstallRoot 'update-started.json'
 Remove-Item -LiteralPath $started -Force -ErrorAction SilentlyContinue
-Set-Current $target
-$process = Start-Version $Version
-
-# 3. Wait for the new version to report that it started.
 $ok = $false
-$deadline = (Get-Date).AddSeconds($StartTimeoutSeconds)
-while ((Get-Date) -lt $deadline) {
-    if (Test-Path -LiteralPath $started) {
-        try { if (([string](Get-Content -LiteralPath $started -Raw | ConvertFrom-Json).version) -eq $Version) { $ok = $true; break } } catch { }
+$failure = "Version $Version did not start within $StartTimeoutSeconds seconds."
+try {
+    Set-Current $target
+    $process = Start-Version $Version
+
+    # 3. Wait for the new version to report that it started.
+    $deadline = (Get-Date).AddSeconds($StartTimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        if (Test-Path -LiteralPath $started) {
+            try { if (([string](Get-Content -LiteralPath $started -Raw | ConvertFrom-Json).version) -eq $Version) { $ok = $true; break } } catch { }
+        }
+        if ($process.HasExited) { Log "version $Version exited with code $($process.ExitCode) before it started"; break }
+        Start-Sleep -Milliseconds 250
     }
-    if ($process.HasExited) { Log "version $Version exited with code $($process.ExitCode) before it started"; break }
-    Start-Sleep -Milliseconds 250
+} catch {
+    # Start-Process can throw before returning a Process (invalid exe, access denied,
+    # missing runtime). A failed junction creation may also have removed current.
+    Log "could not switch to or start version ${Version}: $_"
+    $failure = "Version $Version could not be started."
 }
 
 if ($ok) {
@@ -122,8 +130,14 @@ if ($ok) {
 foreach ($stray in Get-InstallProcesses) { try { Stop-Process -Id $stray.Id -Force } catch { } }
 $deadline = (Get-Date).AddSeconds(15)
 while ((Get-InstallProcesses).Count -gt 0 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
-Set-Current $active
-Start-Version $activeVersion | Out-Null
-if ($Mode -eq 'update') { Write-Result 'reverted' $Version $activeVersion "Version $Version did not start within $StartTimeoutSeconds seconds." }
-else { Write-Result 'failed' $Version $activeVersion "Version $Version did not start, so VOID HORIZON stayed on $activeVersion." }
+try {
+    Set-Current $active
+    Start-Version $activeVersion | Out-Null
+} catch {
+    Log "could not restore or relaunch version ${activeVersion}: $_"
+    Write-Result 'failed' $Version $activeVersion "$failure Recovery could not relaunch $activeVersion. Check the install link and restart VOID HORIZON manually."
+    exit 1
+}
+if ($Mode -eq 'update') { Write-Result 'reverted' $Version $activeVersion $failure }
+else { Write-Result 'failed' $Version $activeVersion "$failure VOID HORIZON returned to $activeVersion." }
 exit 1

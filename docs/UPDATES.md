@@ -7,8 +7,13 @@ signing key** (no paid certificate). Profiles stay per device; this is not sync.
 
 Status: **U1–U4 done** (signing/manifest module, release scripts, first-install
 script, in-app updater with About panel, restart helper, end-to-end on real packages;
-automated tests only). **U5 (your share, key and devices) is next**; see the end. The app does not check for or install updates yet; nothing below beyond U1 is
-a shipped capability until the milestones at the end record their verification.
+automated tests only). **U5 (your share, key and devices) is in progress**: the owner key
+and 0.1.0 candidate exist; sharing, publishing and device installs are not established.
+The app implements signed update checks/downloads and explicit restart/rollback for a
+share installation. BUG-096/097 harden startup recovery and bounded copying in source;
+older candidates retain their original code. **BUG-098 remains Open:** first-install
+authentication needs a reviewed bootstrap/verifier. The current installer requires
+trust in the complete source and does not gain authenticity from its fingerprint display.
 
 ## Trust model
 
@@ -19,7 +24,7 @@ a shipped capability until the milestones at the end record their verification.
 | A file is corrupted in transit or the share disappears mid-copy | The copy goes to a fresh staging folder; size and hash must match exactly before it is used. A failure leaves the installed version untouched. |
 | The share is offline or slow (laptop away from home) | Share access runs in a separate, killable utility process with a timeout; browsing, profile writes and Shield never wait for it. |
 | The private key is stolen | It is stored encrypted with a passphrase the owner types for each publish. Recovery: make a new key and reinstall each device manually (documented below). |
-| The very first install on a new device | Trust on first use: the installer shows the public-key fingerprint, which the owner compares with the one printed on the build PC. After that, the key is pinned inside the installed app. |
+| The very first install on a new device | **BUG-098, Open:** the PowerShell installer does not verify signatures. Its fingerprint is copied from unsigned latest.json; comparing that string does not authenticate the release. The entire initial source, including install.ps1, must already be trusted independently. The installed app then pins its bundled key for subsequent updates. |
 
 There is no Windows Authenticode signature, so Windows may still show an
 "unknown publisher" warning the first time the installer is run from the share.
@@ -90,7 +95,9 @@ switch.
 2. **Download**: into `staging-<random>\` under the install root, after a free-space
    check. A file whose path and SHA-256 match one in the active version is copied
    locally (after re-hashing it); everything else is read from the share. Each file's
-   size and hash must match; extra or missing files fail. The finished folder is
+   size and hash must match; only manifest-listed files are copied and missing files fail.
+   Excess bytes are rejected during streaming before they can be written; local reuse
+   is rehashed as copied too. The finished folder is
    renamed to `app-<version>\`. Nothing about the running browser changes.
 3. **Ready**: the toolbar and the Updates panel say "Version X is ready. Restart to
    finish." The browser never restarts on its own. Audio is King: if a tab is playing,
@@ -100,7 +107,9 @@ switch.
    the normal path (beforeunload, saved session, private cleanup). The helper waits
    for that process to exit, repoints the `current` junction, starts the new version
    and writes the result to `install.json`. If the new version does not report a
-   successful start within 60 seconds, the helper points `current` back.
+   successful start within 60 seconds, or Windows throws while switching/launching,
+   the helper restores `current` and relaunches the previous version. A recovery
+   failure is reported without claiming the install was unchanged (BUG-096).
 5. **Cleanup**: keep the active and previous versions; remove older `app-*` and stale
    `staging-*` folders.
 
@@ -116,8 +125,17 @@ From PowerShell on that device (no administrator rights):
 powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC>\VoidHorizonUpdates\install.ps1"
 ```
 
-The script prints the key fingerprint and version, asks to continue, copies
-`releases\<version>\` locally, checks every file against `latest.json`, creates the
+**First-install security limitation (BUG-098):** the script below and the complete
+initial release must already come from a trusted source. The installer reads no
+Ed25519 signature. An attacker can replace executable bytes, edit their manifest hashes,
+and leave the displayed fingerprint unchanged; this was reproduced with the unchanged
+repository installer and disposable fixtures. Running install.ps1 from a compromised
+share is also untrusted code execution. A separate, independently authenticated
+bootstrap and signed-manifest verifier are required to close this gap.
+
+The script prints the unverified manifest fingerprint and version, asks to continue, copies
+`releases\<version>\` locally with size-bounded copying, checks every file against
+`latest.json` (at most 4 GiB total), creates the
 junction and shortcuts, and asks whether to check for updates automatically.
 
 ## Losing or replacing the key
@@ -173,8 +191,11 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    ```powershell
    npm run release:publish -- --build-label=release-0-1-0 --share="\\$env:COMPUTERNAME\VoidHorizonUpdates"
    ```
-5. **You — install on each device**, including this one if you want it to update too
-   (normal PowerShell, no administrator). Compare the fingerprint it prints with step 2:
+5. **First-install follow-up (BUG-098):** complete the authenticated bootstrap/verifier
+   work before relying on first-install fingerprint comparison. The existing command
+   requires independent trust in the entire source; no new device acceptance is claimed.
+   Install on each device, including this one if you want it to update too
+   (normal PowerShell, no administrator):
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC name>\VoidHorizonUpdates\install.ps1"
    ```

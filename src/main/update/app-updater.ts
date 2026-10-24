@@ -43,6 +43,8 @@ export interface AppUpdaterOptions {
   readonly spawnHelper?: (helper: string, args: string[]) => void;
   /** Extra helper arguments: an explicit profile folder the next version must reuse. */
   readonly relaunchArgs?: readonly string[];
+  /** Internal test seam; production retains the 60-second inactivity limit. */
+  readonly downloadIdleMs?: number;
   readonly firstCheckMs?: number; readonly intervalMs?: number;
 }
 type Pending = { readonly helper: string; readonly target: string; readonly mode: 'update' | 'rollback' };
@@ -115,7 +117,7 @@ export class AppUpdater {
       else if (result.kind === 'skipped') this.set({ status: 'current', detail: `The share offers ${result.version}, which was rolled back or did not start. Waiting for a newer release.` });
       else {
         this.set({ status: 'downloading', pending: result.version, progress: 0, detail: `Downloading VOID HORIZON ${result.version} from the share…` });
-        const done = await this.run('download', DOWNLOAD_IDLE_MS, (progress) => {
+        const done = await this.run('download', this.options.downloadIdleMs ?? DOWNLOAD_IDLE_MS, (progress) => {
           this.set({ progress: progress.total ? progress.done / progress.total : 0, detail: `Downloading VOID HORIZON ${result.version}: ${Math.floor(100 * progress.done / Math.max(progress.total, 1))}%.` });
         });
         if (done.type !== 'downloaded') throw new Error('unexpected reply');

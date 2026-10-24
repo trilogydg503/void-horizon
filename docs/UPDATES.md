@@ -109,6 +109,9 @@ switch.
    Excess bytes are rejected during streaming before they can be written; local reuse
    is rehashed as copied too. The finished folder is
    renamed to `app-<version>\`. Nothing about the running browser changes.
+   Actual copy/hash chunks report activity with 250 ms IPC throttling; slow active files
+   no longer look idle (BUG-099). The 60-second inactivity deadline remains and still
+   kills stalled workers. Production does not use the shortened internal test deadline.
 3. **Ready**: the toolbar and the Updates panel say "Version X is ready. Restart to
    finish." The browser never restarts on its own. Audio is King: if a tab is playing,
    **Restart now** first says so and asks for confirmation.

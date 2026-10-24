@@ -40,6 +40,11 @@ NOT RUN, fresh package **73/73**, real-package update/rollback E2E **6/6**. Cand
 Electron 44.9.3). It includes these fixes; older package folders are preserved.
 [Review, defects and exact evidence](docs/AUDIT-UPDATER-2026-10-23.md).
 
+BUG-099 now reports actual file-copy and local-hash activity to the update worker's
+idle watchdog. The 60-second production inactivity limit remains; a stalled transfer
+still times out. Four controlled-deadline regressions and five size/hash controls pass.
+Final current-source and package/E2E acceptance is recorded in HANDOFF.
+
 ## Remaining-bug gates — October 23
 
 **PASS:** open-bug suite **20/20 groups**, full source **787/787** (255 unit + 532
@@ -445,6 +450,10 @@ Next feature slices (owner-requested 2026-10-15):
 
 - Windows 11
 - Node.js 24 and npm (developed on Node 24.19.0, npm 11.17.0)
+- Building the first-install bootstrap requires the exact reviewed Node 24.19.0 win-x64
+  binary; the builder verifies its official SHA-256 and includes a portable copy and full
+  license. See [bootstrap maintenance](docs/INSTALL-BOOTSTRAP.md). Destination devices
+  do not need Node installed.
 - Git for Windows (its bundled OpenSSL generates disposable test certificates), or Git
   plus an `openssl` executable on PATH; no certificate-store installation is needed
 - Python 3 (only for checked-in source patch scripts and `tools\update_baseline.py`; not

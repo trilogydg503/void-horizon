@@ -27,6 +27,23 @@
   real throttled file streams; retain stalled-transfer refusal and size/hash controls.
   Next free BUG-100. Final source/package/E2E gates and fixing hashes follow later.
 
+### BUG-099 follow-through
+
+- BUG-098 milestone **`6cc34e7`** is committed. BUG-099 reproduced with the real
+  AppUpdater watchdog and shared production throttle, an explicit in-process worker
+  adapter and throttled file streams over signed TEMP releases. Test deadline 800 ms,
+  real chunks every 100 ms; production remains 60 s. Red: 3 active cases falsely time
+  out, stalled control passes. Green: **4/4**, plus signed-size/hash/mutation **5/5**.
+- Copy/hash chunks now report actual activity; monotonic 250 ms IPC throttle plus a
+  single completion. No fake keepalive timer or deadline relaxation. Existing-version
+  verification and local reuse are covered; stalled-after-first-byte still times out
+  and removes staging. `test-results/bug099-{red,green}.log`.
+- Typecheck/lint/build PASS; complete native source run now in progress with OS clipboard
+  skipped. Package/E2E and fresh bootstrap artifact follow; no current full PASS yet.
+- Afterwards investigate older BUG-065 with bounded native repeats and retain all logs;
+  do not close it without a cause. BUG-021 upstream issue #37719 was read live and is
+  still closed as not planned; keep denial enforced and record current fixture evidence.
+
 ## 2026-10-23 — Codex review of Claude's signed updater; recovery/copy fixes
 
 - Branch `main`, incoming **`2c8504c`**, clean; fixes **`839ddf9`**, native assertion

@@ -65,25 +65,29 @@ export async function checkShare(request: ShareRequest): Promise<CheckResult> {
   return { kind: 'newer', version: manifest.version, electron: manifest.electron, bytes: manifest.files.reduce((sum, file) => sum + file.size, 0) };
 }
 
-async function hashFile(file: string): Promise<string> {
-  const digest = crypto.createHash('sha256');
-  await pipeline(fs.createReadStream(file), new Transform({ transform(chunk: Buffer, _encoding, done) { digest.update(chunk); done(); } }));
+async function hashFile(file: string, expectedSize: number, activity: () => void): Promise<string> {
+  const digest = crypto.createHash('sha256'); let size = 0;
+  await pipeline(fs.createReadStream(file), new Transform({ transform(chunk: Buffer, _encoding, done) {
+    if (chunk.length > expectedSize - size) { done(new Error('Local file changed size')); return; }
+    size += chunk.length; digest.update(chunk); activity(); done();
+  } }));
+  if (size !== expectedSize) throw new Error('Local file changed size');
   return digest.digest('hex');
 }
-async function matches(file: string, size: number, sha256: string): Promise<boolean> {
+async function matches(file: string, size: number, sha256: string, activity: () => void): Promise<boolean> {
   try {
     const stat = await fs.promises.lstat(file);
-    return stat.isFile() && stat.size === size && await hashFile(file) === sha256;
+    return stat.isFile() && stat.size === size && await hashFile(file, size, activity) === sha256;
   } catch { return false; }
 }
 /** Stream `from` to a new file `to`, hashing exactly the bytes written. */
-async function copyHashed(from: string, to: string, file: ManifestFile): Promise<void> {
+async function copyHashed(from: string, to: string, file: ManifestFile, progress: (size: number) => void): Promise<void> {
   const refuse = (): UpdateRefusal => new UpdateRefusal(`${file.path} does not match the signed release; the update was refused.`);
   const digest = crypto.createHash('sha256'); let size = 0;
   const counter = new Transform({ transform(chunk: Buffer, _encoding, done) {
     // Reject the first excess chunk before it reaches disk, even if the source grows.
     if (chunk.length > file.size - size) { done(refuse()); return; }
-    digest.update(chunk); size += chunk.length; done(null, chunk);
+    digest.update(chunk); size += chunk.length; progress(size); done(null, chunk);
   } });
   await pipeline(fs.createReadStream(from), counter, fs.createWriteStream(to, { flags: 'wx' }));
   if (size !== file.size || digest.digest('hex') !== file.sha256) throw refuse();
@@ -104,10 +108,12 @@ export async function downloadRelease(request: DownloadRequest, progress: (done:
   const target = path.join(request.root, `app-${manifest.version}`);
   const total = manifest.files.reduce((sum, file) => sum + file.size, 0);
   if (fs.existsSync(target)) {
+    let checked = 0;
     for (const file of manifest.files) {
-      if (!await matches(path.join(target, ...file.path.split('/')), file.size, file.sha256)) {
+      if (!await matches(path.join(target, ...file.path.split('/')), file.size, file.sha256, () => progress(checked, total))) {
         throw new UpdateRefusal(`app-${manifest.version} already exists but does not match the release. Remove that folder from ${request.root}, then check again.`);
       }
+      checked += file.size; progress(checked, total);
     }
     progress(total, total);
     return { version: manifest.version, reused: manifest.files.length, copied: 0 };
@@ -125,9 +131,9 @@ export async function downloadRelease(request: DownloadRequest, progress: (done:
       const to = path.join(staging, ...parts);
       fs.mkdirSync(path.dirname(to), { recursive: true });
       const local = path.join(request.active, ...parts);
-      if (await matches(local, file.size, file.sha256)) { await copyHashed(local, to, file); reused++; }
+      if (await matches(local, file.size, file.sha256, () => progress(done, total))) { await copyHashed(local, to, file, (size) => progress(done + size, total)); reused++; }
       else {
-        await copyHashed(path.join(source, ...parts), to, file).catch((error: unknown) => {
+        await copyHashed(path.join(source, ...parts), to, file, (size) => progress(done + size, total)).catch((error: unknown) => {
           if (error instanceof UpdateRefusal) throw error;
           const code = (error as NodeJS.ErrnoException).code;
           throw new UpdateRefusal(code === 'ENOENT' ? `The share is missing ${file.path} for ${manifest.version}.` : `Copying ${file.path} from the share failed (${code ?? 'error'}).`);

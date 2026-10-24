@@ -26,20 +26,21 @@ is a source finding awaiting a timed reproduction. See the new audit/handoff ent
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-099 | Medium | Investigating | Download idle timeout receives progress only after each complete file |
+| BUG-099 | Medium | Fixed — awaiting verification | Download idle timeout receives progress only after each complete file |
 | BUG-098 | High | Fixed — awaiting verification | First installer displays an unverified fingerprint and accepts an unsigned replacement manifest |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 
 ## BUG-099 — Large files on a slow share can hit the idle timeout while still transferring
 
-- **Severity/status:** Medium; Investigating (source finding; timed native reproduction NOT RUN).
+- **Severity/status:** Medium; Fixed — awaiting verification (controlled deadline regression reproduced and fixed; native full/E2E gates pending).
 - **Discovered/environment:** 2026-10-23, Codex review of updater source on Windows 11 x64, Electron 44.9.3; source through `839ddf9`.
-- **Reproduction to confirm:** Serve a valid signed release containing a single file whose active transfer takes longer than 60 seconds (for example 1 GiB over a 10 MiB/s fixture). Start an installed-app update; keep bytes arriving continuously. No owner share/account is needed; use a throttled disposable source.
-- **Expected/actual source behavior:** A 60-second idle deadline should expire only after transfer inactivity. `AppUpdater.run` resets that timer on worker progress messages, while `downloadRelease` emits progress only after a complete file; copy/hash chunks produce no progress. Thus the source cannot distinguish a live slow file from an idle share. An actual elapsed-time failure has not been measured in this session.
+- **Reproduction:** `test/unit/update-transfer-activity.test.ts` uses the real AppUpdater watchdog and signed TEMP releases, actual filesystem copies plus throttled Readable chunks, and the production progress throttle. An internal test seam shortens only that fixture's idle deadline to 800 ms; chunks arrive every 100 ms and work lasts longer than the deadline. Production remains 60 seconds. The in-process worker adapter is explicit; this is not a real slow-SMB/device measurement.
+- **Expected/actual:** The idle deadline should expire only during inactivity. Before the fix, three active cases (share copy, local reuse hash/copy, existing-version verification) fail as timed out; the stalled case correctly fails closed. `test-results/bug099-red.log`: 1 PASS, 3 FAIL. A real slow-SMB run remains NOT RUN.
 - **Evidence/affected files:** `src/main/update/app-updater.ts` DOWNLOAD_IDLE_MS/run, `src/main/update/share-worker.ts` progress forwarding, `src/main/update/share-ops.ts` per-file progress after copyHashed/matches. The bounded-copy fix does not change this pre-existing scheduling behavior.
-- **Root cause/fix:** Suspected per-file progress granularity. Pending chunk/activity reporting, including local reuse hashing, with progress throttled before IPC. Preserve size/hash verification and real stalled-share cancellation.
-- **Verification/fixing commits:** NOT RUN; none. Acceptance: continuously active transfer longer than the idle limit completes, stalled transfer times out, tampered/oversized bytes remain refused and audio continues.
+- **Root cause/fix:** Per-file progress granularity. Hash and copy chunks now report real activity; the shared worker progress reporter throttles with a monotonic clock (250 ms plus a single completion event). No synthetic keepalive timer. Local verification also enforces the signed size during hashing. The production inactivity deadline is unchanged, and no untrusted IPC sets it.
+- **Verification:** Controlled deadline tests **4/4 PASS**, including genuinely stalled-after-first-byte timeout/worker teardown; existing signed-size/hash/mutation controls **5/5 PASS**, total **9/9** in `test-results/bug099-green.log`. Typecheck/lint/build PASS; full native/E2E evidence follows. No claim of a measured 60-second SMB transfer.
+- **Fixing commits:** Pending implementation commit.
 
 ## BUG-098 — First-install fingerprint comparison does not authenticate the release
 

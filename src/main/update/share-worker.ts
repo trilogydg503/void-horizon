@@ -4,6 +4,7 @@
  * Messages are validated on both sides; no browsing data is ever sent here.
  */
 import { UpdateRefusal } from './manifest';
+import { transferProgress } from './transfer-progress';
 import { checkShare, downloadRelease, type DownloadRequest } from './share-ops';
 
 // After this module's own requires (which may load from app.asar): from here on, fs sees
@@ -26,11 +27,8 @@ port.once('message', (event: Electron.MessageEvent) => {
     try {
       if (message.op === 'check') send({ type: 'checked', result: await checkShare(message.request) });
       else {
-        let last = 0;
-        const result = await downloadRelease(message.request, (done, total) => {
-          const now = Date.now();
-          if (done === total || now - last >= 250) { last = now; send({ type: 'progress', done, total }); }
-        });
+        const result = await downloadRelease(message.request,
+          transferProgress((done, total) => send({ type: 'progress', done, total })));
         send({ type: 'downloaded', ...result });
       }
     } catch (error: unknown) {

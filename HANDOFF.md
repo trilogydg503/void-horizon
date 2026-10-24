@@ -1,5 +1,68 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-24 — Codex: personal stable exit gates; BUG-103/104 (current)
+
+- Branch `main`, incoming `3f31afa`, clean; no incoming owner edits. Latest
+  maintenance implementation HEAD **`06508c2`**. This handoff and fixing-hash record
+  are included in the ensuing docs commit; recheck Git at startup. Only those two
+  intended docs are dirty before that commit. Local identity set/verified per AGENTS.
+- Owner asked what remains to leave development preview and authorized continuation.
+  `docs/RC-CHECKLIST.md` now leads with the actual personal-device exit gates:
+  complete U5; agreed Electron 45 point-release migration; hands-on acceptance on
+  that candidate; resolve/explicitly accept the two low-severity limitations; record
+  exact stable sign-off. Public distribution/licensing and Windows Authenticode are
+  separate decisions. Existing manual PASS reports retain their build/date scope.
+- **BUG-103 Verified/Closed:** online audit found Undici 7.30.0 through optional
+  `@electron/get@5.1.0` (Electron/Packager toolchain), three advisories including high
+  GHSA-xjj6-f33q-929c. `npm update undici --package-lock-only --ignore-scripts` changes
+  only its version/URL/integrity to compatible 7.30.1. Direct pins unchanged; no
+  downloaded adversarial response or invented exploit evidence. Undici is absent
+  from the candidate dependency inventory. This does not upgrade embedded Node/
+  Electron HTTP implementations (build Node reports embedded Undici 7.29.0).
+- **BUG-104 Verified/Closed:** operational README/U5/checklist commands selected
+  packages before BUG-098/101/102. They now select `bug101-2026-10-23`, require a
+  new version if 0.1.0 already exists, and publish from the local backing folder
+  while clients use the read-only UNC share. Historical records remain labelled.
+- Live read-only Windows evidence: `Get-SmbShare -Name VoidHorizonUpdates` maps to
+  `C:\VoidHorizonUpdates`; `Get-SmbShareAccess` grants Everyone Allow Read. The backing
+  folder is empty; no `latest.json`. Remote-device reachability/NTFS behavior is not
+  inferred from this. No share, ACL, firewall, drive mapping or publication changed.
+- Registry `npm view electron version` / `npm view electron@45 version` and official
+  Electron release listings still return **45.0.0**; preserve the owner's wait for
+  its first point release. Electron stays **44.9.3**, app version **0.1.0**.
+- **Automated PASS:** baseline typecheck/lint/build and units **277/277**; clean
+  `npm ci` **189 packages**, `npm run setup:electron`, typecheck/lint, complete
+  `npm test` **834/834** (277 unit + 557 native, exit 0; build included), then
+  `npm run test:packaged -- --build-label=bug101-2026-10-23` **74/74**, exit 0.
+  Fresh `npm audit --json` **0 advisories**, `npm ls undici` **7.30.1**;
+  `git diff --check` PASS. Native commands used command-local `PSModulePath =
+  C:\Windows\System32\WindowsPowerShell\v1.0\Modules` and
+  `VOID_HORIZON_SKIP_CLIPBOARD=1`. Real clipboard **NOT RUN**, untouched.
+- Logs (ignored): `test-results/release-1024-baseline-unit.log`,
+  `release-1024-ci-retry.log`, `release-1024-full.log`, `release-1024-packaged.log`,
+  `release-1024-audit-final.json`. The first clean-install attempt failed with
+  Windows EPERM unlinking `node_modules/electron/dist/d3dcompiler_47.dll`; no browser
+  process was found, no process killed/permissions changed, retry passed. Initial
+  sandbox PowerShell launch was denied; approved native execution supplied evidence.
+- Existing package/ZIP remain unchanged; full archive/source freshness revalidated.
+  EXE SHA-256 `1CFFF6C59EE03B0ADFACBDF647B1409451F75D49E9E003A00A27E62D4D2ECE93`;
+  bootstrap SHA-256 `c21da1fe9d0e9bcc14b2168b0343d17c2e8b77ab7c9b1e7f8cb11b56b75ea0b5`.
+  E2E **6/6** retains October 23 scope, not rerun for this toolchain-only resolution.
+- Open: **BUG-021 Blocked**, **BUG-065 Investigating**. Next free **BUG-105**.
+  No speculative lifecycle fix or broad old-patch replay. Owner profiles/sign-ins,
+  private key, clipboard, files and existing packages preserved; disposable fixtures
+  only. No push or publish. Native fixture Recent entries were not cleared.
+- **Next concrete action (owner, U5):** from this repo, run
+  `npm run release:publish -- --build-label=bug101-2026-10-23 --share="C:\VoidHorizonUpdates"`
+  and enter the passphrase locally. Recheck destination version/collision first if
+  state changed; never overwrite 0.1.0. Then use `docs/INSTALL-BOOTSTRAP.md` on a
+  device, obtaining the trusted starter and ZIP digest independently. Record actual
+  install prompts, selected update choice and saved-state behavior. Future 0.1.1
+  should deliver the planned Electron 45 migration after its point release, then
+  verify real update/restart/rollback and M1–M13 on that exact candidate. Passphrase,
+  real SMB/device acceptance, physical DPI/Narrator/sleep and real clipboard remain
+  owner observations; none was inferred from the automated PASS.
+
 ## 2026-10-23 — Claude Code: review of Codex BUG-098/099/100; BUG-101/102 (current)
 
 - Branch main, incoming `19464f7`, clean, no owner edits. Latest implementation commit

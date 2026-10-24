@@ -50,7 +50,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Evidence/root cause:** Direct comparison of the named instructions with `docs/RELEASE.md` current candidate and the BUG-098/101/102 fixing records; newer dated entries did not replace operational instructions. No live share was published or modified to reproduce this.
 - **Affected files/fix:** `README.md`, `docs/UPDATES.md`, `docs/RC-CHECKLIST.md`, `docs/RELEASE.md`; synchronize the current candidate, version-collision refusal, authenticated bootstrap, and personal-use exit gates while retaining historical reports. Publishing uses the local build-PC backing folder; devices use the read-only UNC share.
 - **Verification:** Reviewed current publish and launch commands against `scripts/release-publish.mjs`, current package metadata/hashes and bootstrap record. Existing production/fixture package gate **74/74 PASS**, source **834/834 PASS** (clipboard NOT RUN), `git diff --check` PASS. Read-only Windows checks establish the registered share, empty backing folder and Everyone Read permission. Publishing, remote access and device acceptance remain NOT RUN; documentation closure does not close U5.
-- **Fixing commits:** Pending.
+- **Fixing commits:** `06508c2` (BUG-104).
 
 ## BUG-103 — Electron download toolchain locks vulnerable Undici 7.30.0
 
@@ -61,7 +61,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Evidence/root cause:** Live npm audit and lockfile at `3f31afa`; the parent range `^7.24.4` already permits patched 7.30.1. [Upstream advisory](https://github.com/nodejs/undici/security/advisories/GHSA-xjj6-f33q-929c), [security release](https://github.com/nodejs/undici/releases/tag/v7.30.1).
 - **Affected files/fix:** `package-lock.json`; targeted compatible resolution update, retaining all direct pins and the agreed Electron point-release wait.
 - **Verification:** `npm update undici --package-lock-only --ignore-scripts` changed only that resolution/version/integrity. Clean `npm ci` PASS on retry (189 packages); first attempt refused unlinking `d3dcompiler_47.dll` with EPERM, no browser process found, no permissions changed or process killed. `npm ls undici` resolves 7.30.1; online audit **0 advisories**. Typecheck/lint/build PASS, full source **834/834** (277 unit + 557 native, real clipboard NOT RUN), existing Windows package **74/74** with source/archive freshness. Logs: `test-results/release-1024-{ci,ci-retry,baseline-unit,full,packaged}.log`, audit `release-1024-audit-final.json`. Undici is absent from the package dependency inventory; this does not patch embedded Node/Electron HTTP implementations. No new regression test duplicates upstream's security suite for this lockfile-only change.
-- **Fixing commits:** Pending.
+- **Fixing commits:** `06508c2` (BUG-103).
 
 ## BUG-102 — Bootstrap starter resolves a relative -Destination against the process folder
 

@@ -9,6 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { launchHelper } from '../../src/main/update/app-updater';
 import { readResult } from '../../src/main/update/install-config';
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -34,6 +35,7 @@ const STUB = [
   '    string mode = File.ReadAllText(Path.Combine(dir, "mode.txt")).Trim();',
   '    File.AppendAllText(Path.Combine(root, "launches.txt"), version + Environment.NewLine);',
   '    File.WriteAllText(Path.Combine(root, "commandline-" + version + ".txt"), Environment.CommandLine);',
+  '    File.WriteAllText(Path.Combine(root, "args-" + version + ".txt"), String.Join("\\n", Environment.GetCommandLineArgs(), 1, Environment.GetCommandLineArgs().Length - 1));',
   '    if (mode == "broken") return 3;',
   '    if (mode == "hang") { Thread.Sleep(120000); return 0; }',
   '    string json = "{\\"schema\\":1,\\"version\\":\\"" + version + "\\",\\"pid\\":" + System.Diagnostics.Process.GetCurrentProcess().Id + "}";',
@@ -139,6 +141,26 @@ function main(): void {
   assert.equal(missing.status, 1); assert.equal(current(), 'app-0.1.0');
   assert.equal(readResult(INSTALL)?.outcome, 'failed');
   pass('an absent version folder is refused without touching current');
+
+  // BUG-101: the real launchHelper with values ending in a backslash, as a drive-root install has.
+  const probe = path.join(TEMP, 'bind-probe.ps1'); const bound = path.join(TEMP, 'bound.json');
+  fs.writeFileSync(probe, ['param([string]$InstallRoot, [string]$Version, [string]$UserDataDir, [string]$Out)',
+    '[IO.File]::WriteAllText($Out + \'.tmp\', (@{ InstallRoot = $InstallRoot; Version = $Version; UserDataDir = $UserDataDir; Unbound = @($args) } | ConvertTo-Json -Compress))',
+    '[IO.File]::Move($Out + \'.tmp\', $Out)'].join('\r\n'));
+  const driveRoot = path.parse(TEMP).root; const slashedProfile = profileDir + '\\';
+  assert.equal(launchHelper(probe, ['-InstallRoot', driveRoot, '-Version', '0.1.1', '-UserDataDir', slashedProfile, '-Out', bound]), true);
+  for (const deadline = Date.now() + 20_000; !fs.existsSync(bound) && Date.now() < deadline;) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  assert.ok(fs.existsSync(bound), 'the launched helper bound its -Out parameter');
+  assert.deepEqual(JSON.parse(fs.readFileSync(bound, 'utf8')), { InstallRoot: driveRoot, Version: '0.1.1', UserDataDir: slashedProfile, Unbound: [] });
+  pass('BUG-101: launchHelper passes a drive-root install folder and a profile ending in a backslash intact');
+
+  stopStubs();
+  quitting = parent(1);
+  const slashed = helper('app-0.1.1', '0.1.1', 'update', quitting.pid, ['-StartTimeoutSeconds', '30', '-UserDataDir', slashedProfile]);
+  assert.equal(slashed.status, 0, slashed.output);
+  assert.equal(current(), 'app-0.1.1');
+  assert.deepEqual(fs.readFileSync(path.join(INSTALL, 'args-0.1.1.txt'), 'utf8').split('\n'), [`--user-data-dir=${slashedProfile}`]);
+  pass('BUG-101: the restarted browser receives a profile folder ending in a backslash as one intact argument');
 
   console.log(`Update helper summary: ${results.length} PASS`);
 }

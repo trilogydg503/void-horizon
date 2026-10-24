@@ -70,7 +70,8 @@ $verifyWork = Join-Path ([IO.Path]::GetTempPath()) ('vh-install-verify-' + [guid
 [IO.Directory]::CreateDirectory($verifyWork) | Out-Null
 try {
     $snapshot = Join-Path $verifyWork 'verified.json'
-    $verifyArgs = @($verifier, $shareRoot, $snapshot) | ForEach-Object { '"' + $_ + '"' }
+    # Backslashes before a closing quote must be doubled: "Z:\" would swallow it (BUG-101).
+    $verifyArgs = @($verifier, $shareRoot, $snapshot) | ForEach-Object { '"' + ($_ -replace '(\\+)$', '$1$1') + '"' }
     $savedNodeOptions = [Environment]::GetEnvironmentVariable('NODE_OPTIONS', 'Process')
     $savedNodePath = [Environment]::GetEnvironmentVariable('NODE_PATH', 'Process')
     try {

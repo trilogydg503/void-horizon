@@ -41,6 +41,11 @@ The application remains a local 0.1.0 candidate. Before publishing, inspect the 
 share version; if 0.1.0 was already published, bump/build/gate a newer version instead
 of overwriting it. Nothing was published or installed on an owner device here.
 
+That ZIP and candidate predate BUG-101/102. Their installer refuses a share path ending
+in a backslash (a mapped drive root such as `Z:\`), and their restart helper launch
+breaks for a drive-root install. Use the UNC share path shown below with them, or
+build/gate a new candidate and bootstrap from current source before U5.
+
 ## New device
 
 Copy the ZIP locally as data. Choose the actual trusted starter/ZIP paths, replace the

@@ -9,7 +9,8 @@ param(
     [switch]$ExtractOnly
 )
 $ErrorActionPreference = 'Stop'
-$Destination = [IO.Path]::GetFullPath($Destination)
+# Relative to the PowerShell location; .NET's process directory can differ (BUG-102).
+$Destination = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination))
 if (-not [IO.Path]::IsPathRooted($Destination) -or $Destination.StartsWith('\\') -or (Test-Path -LiteralPath $Destination)) {
     throw 'Choose a new local destination folder; existing paths are never replaced.'
 }

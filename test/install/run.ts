@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fakePackage, makeReleaseKey, PASSPHRASE, publishTo, sha256 } from '../update/fixtures';
+import { fakePackage, makeReleaseKey, PASSPHRASE, publishTo, ROOT, sha256 } from '../update/fixtures';
 import { makeBootstrap, openBootstrap } from '../update/bootstrap';
 
 // Long names, as Windows shortcuts report them (TEMP is often an 8.3 short path).
@@ -19,8 +19,8 @@ const results: string[] = [];
 function pass(name: string): void { results.push(name); console.log(`PASS [install] ${name}`); }
 
 const quote = (value: string): string => `'${value.replaceAll("'", "''")}'`;
-function powershell(command: string): { status: number | null; output: string } {
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { encoding: 'utf8', timeout: 180_000 });
+function powershell(command: string, cwd?: string): { status: number | null; output: string } {
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { encoding: 'utf8', timeout: 180_000, cwd });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
 function install(share: string, root: string, folders: string[], checks: 'on' | 'off' = 'on'): { status: number | null; output: string } {
@@ -47,6 +47,14 @@ async function main(): Promise<void> {
   assert.notEqual(badZip.status, 0); assert.match(badZip.output, /SHA-256 does not match/);
   assert.equal(fs.existsSync(badDestination), false);
   pass('BUG-098: bootstrap bytes are authenticated before extraction or executing the bundled runtime');
+  // The child's process directory deliberately differs from its PowerShell location.
+  const processCwd = path.join(TEMP, 'process-cwd'); const location = path.join(TEMP, 'ps-location');
+  fs.mkdirSync(processCwd); fs.mkdirSync(location);
+  const relative = powershell(`Set-Location -LiteralPath ${quote(location)}; & ${quote(path.join(ROOT, 'scripts', 'start-install.ps1'))} -Archive ${quote(trusted.zip)} -Sha256 ${trusted.digest} -Destination 'relative bootstrap' -ExtractOnly`, processCwd);
+  assert.equal(relative.status, 0, relative.output);
+  assert.ok(fs.existsSync(path.join(location, 'relative bootstrap', 'install.ps1')), relative.output);
+  assert.deepEqual(entries(processCwd), []);
+  pass('BUG-102: a relative -Destination resolves against the PowerShell location, not the process directory');
   const legacy = powershell(`& ${quote(path.join(share, 'install.ps1'))}`);
   assert.notEqual(legacy.status, 0); assert.match(legacy.output, /authenticated install-bootstrap/);
   pass('BUG-098: publishing replaces the legacy share installer with a fail-closed instruction');
@@ -98,6 +106,12 @@ async function main(): Promise<void> {
   for (const folder of [desktop, start]) assert.equal(shortcutTarget(path.join(folder, 'VOID HORIZON.lnk')).toLowerCase(), path.join(current, 'VOID HORIZON.exe').toLowerCase());
   assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json']);
   pass('installs 0.1.0: every file hash-checked, current junction, install.json, Desktop and Start shortcuts');
+
+  const slashRoot = path.join(TEMP, 'slash-install'); const slashLinks = path.join(TEMP, 'slash-links'); fs.mkdirSync(slashLinks);
+  const slashed = install(share + '\\', slashRoot, [slashLinks], 'off');
+  assert.equal(slashed.status, 0, slashed.output);
+  assert.equal(linkTarget(path.join(slashRoot, 'current')), real(path.join(slashRoot, 'app-0.1.0')));
+  pass('BUG-101: a share path ending in a backslash (as a mapped drive root always does) reaches the verifier intact');
 
   const other = path.join(TEMP, 'other-desktop'); fs.mkdirSync(other);
   const foreign = path.join(other, 'VOID HORIZON.lnk');

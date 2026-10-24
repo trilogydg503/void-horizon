@@ -6,9 +6,15 @@ A short synchronous trampoline Start-Process'es the helper, which breaks away fr
 will-quit waits for it (under a second, windows already closed). Exported so the end-to-end
 test starts the helper through this exact code.
 """
-from patchlib import apply
+from patchlib import already_applied, apply
 
 FILE = 'src/main/update/app-updater.ts'
+
+# BUG-101 later changed the argument quoting inside launchHelper.
+already_applied('Updates U4 helper launch', [
+    (FILE, 'export function launchHelper(helper: string, args: readonly string[]): boolean {'),
+    (FILE, '    (this.options.spawnHelper ?? launchHelper)('),
+])
 
 OLD = (
     "/** Absolute Windows PowerShell path: never whatever \"powershell\" PATH would find. */\n"

@@ -1,5 +1,11 @@
 """Exercise authentication, original tamper, stranger keys, and key replacement."""
-from patchlib import apply
+from patchlib import already_applied, apply
+
+# BUG-101/102 later extended the fixtures import and the powershell() helper.
+already_applied('BUG-098 first-install regressions', [
+    ('test/install/run.ts', "import { makeBootstrap, openBootstrap } from '../update/bootstrap';"),
+    ('test/install/run.ts', "BUG-098: changing keys requires an explicitly authenticated new bootstrap; the old key refuses it"),
+])
 
 apply('BUG-098 first-install regressions', [
     ('test/install/run.ts',

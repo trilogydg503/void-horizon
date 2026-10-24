@@ -62,8 +62,9 @@ export function launchHelper(helper: string, args: readonly string[]): boolean {
   const powershell = path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`;
   // Start-Process joins ArgumentList with spaces, so each element carries its own double quotes.
+  // Backslashes before a closing quote are doubled, or a drive-root "D:\" swallows it (BUG-101).
   const list = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helper, ...args]
-    .map((value) => literal(`"${value}"`)).join(',');
+    .map((value) => literal(`"${value.replace(/(\\+)$/, '$1$1')}"`)).join(',');
   const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
     `Start-Process -FilePath ${literal(powershell)} -WindowStyle Hidden -ArgumentList ${list}`], { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
   // False: the app simply finishes quitting on the current version; nothing was changed.

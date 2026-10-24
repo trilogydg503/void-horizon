@@ -46,6 +46,14 @@ still times out. Four controlled-deadline regressions and five size/hash control
 Final current-source and package/E2E acceptance PASS. BUG-100 also repairs the
 clipboard-safe fixture's simulated availability; production editing policy is unchanged.
 
+**Paths ending in a backslash (BUG-101/102):** the share may be a mapped drive root
+(`-Share Z:\`) or written with a trailing `\`, and the browser may be installed at a
+drive root (`-InstallRoot D:\`). Before this fix the first-install verifier refused such
+a share ("Expected absolute share and snapshot paths"), and Restart to update from a
+drive-root install quit without starting the new version. `start-install.ps1` now
+resolves a relative `-Destination` against the current PowerShell folder. The release
+candidate above predates these fixes; build and gate a new one before publishing.
+
 ## Remaining-bug gates — October 23
 
 **PASS:** open-bug suite **20/20 groups**, full source **787/787** (255 unit + 532

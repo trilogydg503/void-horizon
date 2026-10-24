@@ -52,7 +52,8 @@ function Set-Current([string]$target) {
 function Start-Version([string]$label) {
     Log "starting $label"
     $exe = Join-Path $current 'VOID HORIZON.exe'
-    if ($UserDataDir) { return Start-Process -FilePath $exe -WorkingDirectory $current -ArgumentList ('"--user-data-dir=' + $UserDataDir + '"') -PassThru }
+    # Backslashes before the closing quote must be doubled, or Chromium reads \" as a quote (BUG-101).
+    if ($UserDataDir) { return Start-Process -FilePath $exe -WorkingDirectory $current -ArgumentList ('"--user-data-dir=' + ($UserDataDir -replace '(\\+)$', '$1$1') + '"') -PassThru }
     return Start-Process -FilePath $exe -WorkingDirectory $current -PassThru
 }
 

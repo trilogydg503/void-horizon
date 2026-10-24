@@ -1,5 +1,11 @@
 """Enforce signed sizes while copying; recheck locally reused bytes too."""
-from patchlib import apply
+from patchlib import already_applied, apply
+
+# BUG-099 later reworked copyHashed, so the anchors below no longer exist once applied.
+already_applied('BUG-097 bounded release copies', [
+    ('src/main/update/share-ops.ts', 'if (chunk.length > file.size - size) { done(refuse()); return; }'),
+    ('scripts/install-from-share.ps1', 'function Copy-Bounded([string]$from, [string]$to, [long]$expected) {'),
+])
 
 apply('BUG-097 bounded release copies', [
     ('src/main/update/share-ops.ts',

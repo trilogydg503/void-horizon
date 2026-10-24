@@ -12,7 +12,8 @@ and 0.1.0 candidate exist. October 24 read-only `Get-SmbShare` confirms
 `VoidHorizonUpdates` at `C:\VoidHorizonUpdates`; the owner has now published 0.1.0.
 Its replacement-key signature and all 78 files (411,710,708 bytes) verify against
 the tested package. Build-PC UNC access and owner installation on this PC PASS;
-another device and real update/restart/rollback remain NOT RUN. The SMB share grants
+owner also confirms the installed update check works and bookmarks/saved tabs are
+present. Another device and real version update/restart/rollback remain NOT RUN. The SMB share grants
 Everyone Read (no Change/Full Control).
 The owner replaced the signing key on October 24. The current package and bootstrap
 are **rekey-2026-10-24**, fingerprint
@@ -230,8 +231,10 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    **Done on the build PC October 24:** owner accepted installation, automatic
    checks On and Desktop shortcut replacement. Read-only install lookup confirms
    0.1.0, the UNC share, checks enabled and current -> app-0.1.0; EXE/ASAR match the
-   tested package, Desktop/Start shortcuts target current. First-launch/About,
-   saved-state behavior and another device remain NOT RUN.
+   tested package, Desktop/Start shortcuts target current. Owner subsequently
+   confirmed the update check works and bookmarks/saved tabs are present. This
+   accepts that first-launch/check/restore flow on this PC; another device and a
+   real version upgrade/restart/rollback remain NOT RUN.
    Obtain the trusted starter and expected ZIP digest independently from this build PC.
    The legacy command executing install.ps1 directly on the share is no longer supported.
    The installer asks before replacing an existing Desktop **VOID HORIZON** shortcut.

@@ -1,5 +1,38 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-24 — Owner accepts installed update check and saved-tab/bookmark restore (current)
+
+- Branch `main`, incoming **`17d1934`**, clean. Implementation/asset HEAD remains
+  **`744111e`**; this owner-acceptance record and synchronized docs are included in
+  the ensuing docs commit. No code/package/key/profile change or unrelated edit.
+- In response to the installed Desktop -> About/Check now/restore check, owner
+  reports: "Everything is there! Update works and bookmark and saved tabs are there".
+  **Owner manual PASS:** installed first-launch/update-check and bookmark/saved-tab
+  restore on this PC's 0.1.0 `rekey-2026-10-24` installation. No screenshot or exact
+  About text supplied; retain that observation scope rather than inventing details.
+- Prior live read-only metadata/shortcut/EXE/ASAR and signed-share evidence identify
+  this install and remain in the entries below. No owner profile was inspected by
+  the agent. This report does not establish history/cookie/login details, every
+  M1–M13 gate, a new version download/restart/rollback, or another device.
+- README, Bug Tracker, UPDATES, RC checklist, RELEASE and INSTALL-BOOTSTRAP now mark
+  this PC's first-install/check/restore slice complete. U5 still needs another
+  device and a real higher-version update/restart/rollback. Published 0.1.0 must
+  not be overwritten/re-published and no key regeneration is needed.
+- **Fresh runtime availability:** `npm view electron@45 version` still returns
+  **45.0.0**. Preserve the recorded wait for its first point release; Electron stays
+  44.9.3. No dependency/source change and no redundant broad tests. Documentation
+  review and `git diff --check` PASS. No new defect; **BUG-021 Blocked**, **BUG-065
+  Investigating**, next free **BUG-105**.
+- **Next concrete slice:** install on another owner Windows device using a trusted
+  independently transferred starter, new bootstrap ZIP and independently obtained
+  digest from `docs/INSTALL-BOOTSTRAP.md`; verify that device reaches the UNC share,
+  explicitly choose automatic checks/shortcuts, and test About/Check now there.
+  Profiles remain per device, not synced. After an Electron 45 point release exists,
+  review/migrate/build/gate a version >0.1.0 and use it for the real update/restart/
+  rollback acceptance; finish candidate-specific hands-on gates and bug dispositions
+  before stable sign-off. No owner choices inferred and no publication, installation,
+  UI/profile opening, clipboard or Windows-setting action by the agent this turn.
+
 ## 2026-10-24 — Owner installation on build PC confirmed (current)
 
 - Branch `main`, incoming **`8afcdda`**, clean; implementation/asset HEAD remains

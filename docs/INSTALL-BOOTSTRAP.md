@@ -30,7 +30,9 @@ starter independently as described below. The owner has now published 0.1.0:
 signature, all 78 files and build-PC UNC read access verify with this key.
 Owner installation on this build PC is now complete: checks On, Desktop source
 shortcut replaced and Start-menu shortcut created. Read-only metadata/EXE/ASAR/
-shortcut checks PASS. First-launch/About and another device remain NOT RUN.
+shortcut checks PASS. Owner confirms the installed update check works and bookmarks/
+saved tabs are present. Another device and real version upgrade/restart/rollback
+remain NOT RUN.
 Do not republish 0.1.0.
 
 ## Install on this build PC after publication (completed October 24)

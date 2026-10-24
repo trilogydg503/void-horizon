@@ -20,8 +20,9 @@ the owner October 24:** 0.1.0's replacement-key signature verifies; all **78 fil
 owner accepted authenticated installation, automatic checks On and replacement of
 the source Desktop shortcut. Read-only checks confirm 0.1.0, the UNC share, checks
 enabled, installed EXE/ASAR matching the tested package, and Desktop/Start shortcuts
-targeting the install's `current` junction. First-launch/About and saved-state
-acceptance, another device and real update/rollback remain NOT RUN. Do not republish
+targeting the install's `current` junction. **Owner PASS:** update check works and
+bookmarks/saved tabs are present after launching the installed copy. Another device
+and a real version upgrade/restart/rollback remain NOT RUN. Do not republish
 0.1.0; later releases must have a higher version.
 
 [New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).

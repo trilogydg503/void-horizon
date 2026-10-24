@@ -7,8 +7,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 October 24 owner-requested key replacement: new `rekey-2026-10-24` production/
 fixture package **74/74**, units **277/277**, installer/key-replacement **15/15**,
 typecheck/lint/build and authenticated bootstrap inspection PASS. No product code
-changed or new defect allocated. Old candidates retain their old key; new-key
-publication/passphrase and actual SMB/device acceptance remain NOT RUN. See
+changed or new defect allocated. Old candidates retain their old key. Owner has
+now published and installed 0.1.0 on this PC; signature/files/metadata/shortcuts
+verify, and owner confirms the installed update check and bookmark/saved-tab restore.
+Another device and real version upgrade/restart/rollback remain NOT RUN. See
 `docs/RELEASE.md` and `docs/INSTALL-BOOTSTRAP.md` for the replacement fingerprint/digest.
 
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,

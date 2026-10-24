@@ -25,8 +25,9 @@ fresh production/fixture package **74/74**, with all **75** app modules and **13
 curated assets current. Logs `test-results/rekey-1024-*`; artifact evidence
 `rekey-1024-artifacts.json`. Full source **834/834** was run earlier October 24
 before this asset-only key replacement; E2E **6/6** retains October 23 scope.
-Neither broad gate was rerun for this public-key rebuild. Real OS clipboard,
-first-launch/About, saved-state behavior and second-device SMB acceptance remain NOT RUN.
+Neither broad gate was rerun for this public-key rebuild. Real OS clipboard and
+second-device SMB acceptance remain NOT RUN; installed first-launch/check/restore
+has the owner's confirmation below.
 
 The share backing folder was empty when this 0.1.0 candidate was built. Its initial
 publication used `--build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"`.
@@ -46,7 +47,11 @@ On and confirmed Desktop shortcut replacement. Read-only `findInstallation` conf
 0.1.0, `\\DESKTOP-HOME\VoidHorizonUpdates`, checks=true, current -> app-0.1.0 and no
 previous version. Installed EXE and ASAR SHA-256 match the tested package; Desktop
 and Start-menu shortcuts target current. No owner browser/profile opened by the
-agent; first-launch/About, saved-state acceptance and another device remain pending.
+agent. **Owner PASS (October 24):** "Update works" and bookmarks/saved tabs are
+present, in response to the installed About/Check now/restore steps. This accepts
+the first-launch/update-check/bookmark-tab restore flow on this PC, not a new
+version transfer/restart/rollback or other profile data. Another device and a real
+version upgrade/restart/rollback remain pending.
 
 ## Earlier October 24 release-readiness continuation
 

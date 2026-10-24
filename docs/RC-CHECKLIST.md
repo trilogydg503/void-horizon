@@ -19,11 +19,13 @@ Neither broad result is a new run against this candidate. Exact hashes and
 bootstrap trust instructions: [RELEASE.md](RELEASE.md), [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md).
 The replacement-key packages and bootstrap are new artifacts; previous packages
 and manual reports retain their original key/build scope. The owner published 0.1.0:
-signature, all 78 files and build-PC UNC read access verify. Device install remains pending.
+signature, all 78 files and build-PC UNC read access verify. Owner installation on
+this PC is complete with automatic checks On and installed Desktop/Start shortcuts;
+first-launch/About, saved-state behavior and another device remain pending.
 
 | Remaining step for the owner's devices | Required evidence | State |
 | --- | --- | --- |
-| Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Owner published 0.1.0 October 24; signature/all 78 files/build-PC UNC access verified. Device install, remote access and real update/restart/rollback remain NOT RUN |
+| Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Owner published and installed 0.1.0 on this PC October 24, checks On, Desktop shortcut replaced; signature/files/metadata/shortcuts verified. First-launch/About/saved state, another device and real update/restart/rollback remain NOT RUN |
 | Planned Electron 45 migration | Wait for the agreed first 45.0.x point release, review breaking changes, then clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | Waiting: registry/upstream still list only 45.0.0 on October 24; 44.9.3 remains pinned |
 | Candidate-specific hands-on acceptance | M1–M13 on that candidate, plus real clipboard/external editor, many-tab close/scroll and bookmark opening during playback; record exact build and results | NOT RUN on the final candidate; earlier reports below retain their scope |
 | Remaining low-severity limitations | BUG-065: capture bounded trace if it recurs and resolve or explicitly accept; BUG-021: retain denied fullscreen policy and explicitly accept the upstream pending-promise limitation if shipping | Investigating / upstream Blocked; no cause or acceptance inferred |

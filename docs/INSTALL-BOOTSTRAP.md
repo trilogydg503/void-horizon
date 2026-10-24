@@ -28,9 +28,12 @@ Older bootstraps and packages below still pin the old key; they cannot authentic
 releases signed by the replacement key. Obtain this new ZIP digest and the trusted
 starter independently as described below. The owner has now published 0.1.0:
 signature, all 78 files and build-PC UNC read access verify with this key.
-No owner-device installation is established yet. Do not republish 0.1.0.
+Owner installation on this build PC is now complete: checks On, Desktop source
+shortcut replaced and Start-menu shortcut created. Read-only metadata/EXE/ASAR/
+shortcut checks PASS. First-launch/About and another device remain NOT RUN.
+Do not republish 0.1.0.
 
-## Install on this build PC after publication
+## Install on this build PC after publication (completed October 24)
 
 Run from `C:\Void Horizon`. The starter and expected digest are already on the
 trusted build PC; no transfer from the share is used to establish trust here.
@@ -45,8 +48,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\start-install.ps1
   -Destination $bootstrap -Share "\\DESKTOP-HOME\VoidHorizonUpdates"
 ```
 
-This command is for the build PC. For another device, use the independent starter/
-digest transfer under New device below. Actual installation remains an owner step.
+This command is retained for reference; the owner completed it on the build PC.
+For another device, use the independent starter/digest transfer under New device
+below. Do not rerun installation merely to check About or the current version.
 
 ## Build PC
 

@@ -1,5 +1,46 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-24 — Owner installation on build PC confirmed (current)
+
+- Branch `main`, incoming **`8afcdda`**, clean; implementation/asset HEAD remains
+  **`744111e`**. This installation evidence and updated operational docs are in the
+  ensuing docs commit. No source code, key or package changed; no unrelated edits.
+- Owner supplied the completed authenticated-bootstrap installer transcript:
+  version **0.1.0**, Electron **44.9.3**, replacement fingerprint `a317a262…2038`,
+  share **`\\DESKTOP-HOME\VoidHorizonUpdates`**. Owner explicitly answered Yes to
+  install, automatic checks and replacement of the existing Desktop source shortcut.
+  Installer reported Desktop + Start-menu shortcuts and successful installation.
+- **Read-only PASS:** production `findInstallation` called against the installed
+  current executable returns installed=true, active app-0.1.0, UNC share above,
+  checks=true and previous="". No older installed version exists for rollback yet.
+  Current junction resolves to the expected application folder under
+  `%LOCALAPPDATA%\Programs\VOID HORIZON`.
+- Installed EXE SHA-256 **`8ba04219a65767ce91c571095236d3cb2cbaec9c228378bb80752b3267a39d48`**;
+  ASAR **`10ed8d4eb32f58136535856b7682ba414a153c7bcfdce332e2d55c8f2eee30ac`**.
+  Both match the tested `rekey-2026-10-24` package. COM shortcut metadata readback
+  confirms Desktop and Start-menu links target the install's `current\VOID HORIZON.exe`.
+  No shortcut Save, install, app launch, profile access or clipboard action by agent.
+- Exact evidence approach: `node --input-type=module -e` importing production
+  `findInstallation`, `Get-FileHash` for installed/package EXE+ASAR, read-only
+  `WScript.Shell.CreateShortcut` target inspection with no Save; native command exit 0.
+  No broad regression repeated for documentation/evidence-only work. Prior source,
+  unit, installer and package gates retain their specific build/date scope.
+- README, UPDATES, RC checklist, RELEASE and INSTALL-BOOTSTRAP now record build-PC
+  installation completed and preserve other-device/real-update acceptance as pending.
+  The published version is already 0.1.0: do not regenerate keys or republish it.
+- **Next owner check:** open the installed Desktop shortcut, click VOID HORIZON at
+  top left -> About VOID HORIZON. Confirm version 0.1.0, the UNC share above and
+  automatic checks On; click Check now and confirm up-to-date. Confirm expected
+  saved state without resetting anything. Actual first-launch/About/state behavior
+  is NOT RUN until reported. No rollback is expected on this first install.
+- Then independently transfer the trusted starter/new ZIP/digest to another owner
+  device and verify its UNC access/install. Future version >0.1.0 (planned Electron
+  45 point-release migration) supplies real update/restart/rollback acceptance.
+  Device access outside this PC, physical/manual gates and daily-driver sign-off
+  remain pending. Open **BUG-021 Blocked**, **BUG-065 Investigating**; next free
+  **BUG-105**, no new defect. Private key/passphrase/profiles and Windows settings
+  untouched by agent; user-performed installation/shortcut choices are recorded.
+
 ## 2026-10-24 — Owner publication verified; installation next (current)
 
 - Branch `main`, incoming **`ba486b4`**, clean; current implementation/asset HEAD

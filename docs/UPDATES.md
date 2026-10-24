@@ -11,8 +11,9 @@ automated tests only). **U5 (your share, key and devices) is in progress**: the 
 and 0.1.0 candidate exist. October 24 read-only `Get-SmbShare` confirms
 `VoidHorizonUpdates` at `C:\VoidHorizonUpdates`; the owner has now published 0.1.0.
 Its replacement-key signature and all 78 files (411,710,708 bytes) verify against
-the tested package. Build-PC UNC manifest access PASS; remote-device access and
-installation remain NOT RUN. The SMB share grants Everyone Read (no Change/Full Control).
+the tested package. Build-PC UNC access and owner installation on this PC PASS;
+another device and real update/restart/rollback remain NOT RUN. The SMB share grants
+Everyone Read (no Change/Full Control).
 The owner replaced the signing key on October 24. The current package and bootstrap
 are **rekey-2026-10-24**, fingerprint
 `a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
@@ -226,10 +227,16 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    ```
 5. **Install on each device with the authenticated bootstrap**, including this one
    if you want it to update too: follow [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md).
+   **Done on the build PC October 24:** owner accepted installation, automatic
+   checks On and Desktop shortcut replacement. Read-only install lookup confirms
+   0.1.0, the UNC share, checks enabled and current -> app-0.1.0; EXE/ASAR match the
+   tested package, Desktop/Start shortcuts target current. First-launch/About,
+   saved-state behavior and another device remain NOT RUN.
    Obtain the trusted starter and expected ZIP digest independently from this build PC.
    The legacy command executing install.ps1 directly on the share is no longer supported.
-   On this PC the installer asks before replacing the existing Desktop **VOID HORIZON**
-   shortcut (today it opens the source launcher); answer No to keep both ways of starting.
+   The installer asks before replacing an existing Desktop **VOID HORIZON** shortcut.
+   The owner chose Yes on this PC, so it now launches the installed copy through
+   current. Choose No on another installation if you want to retain a foreign shortcut.
 6. **Later releases** — an agent bumps the version and builds/gates `release-<x-y-z>`;
    you run step 4 with that label. Each device shows **VOID HORIZON · Update ready**;
    choose **Restart to update** when convenient.

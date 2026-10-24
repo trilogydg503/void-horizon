@@ -16,9 +16,13 @@ Windows package **74/74**, bootstrap authentication and source-byte checks PASS.
 Older builds, including `bug101-2026-10-23`, retain the previous key. **Published by
 the owner October 24:** 0.1.0's replacement-key signature verifies; all **78 files**
 (411,710,708 bytes) match the signed manifest and tested package. Read access through
-`\\DESKTOP-HOME\VoidHorizonUpdates` passes from the build PC. Installation and access
-from another device remain NOT RUN. Do not republish 0.1.0; next use the authenticated
-bootstrap to install. Later releases must have a higher version.
+`\\DESKTOP-HOME\VoidHorizonUpdates` passes from the build PC. **Installed on this PC:**
+owner accepted authenticated installation, automatic checks On and replacement of
+the source Desktop shortcut. Read-only checks confirm 0.1.0, the UNC share, checks
+enabled, installed EXE/ASAR matching the tested package, and Desktop/Start shortcuts
+targeting the install's `current` junction. First-launch/About and saved-state
+acceptance, another device and real update/rollback remain NOT RUN. Do not republish
+0.1.0; later releases must have a higher version.
 
 [New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
 
@@ -40,7 +44,8 @@ NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded i
 
 **App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
 pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
-the share is registered and 0.1.0 published; device installs remain). Click **VOID HORIZON** (top left) for
+the share is registered, 0.1.0 published and installed on this PC; other devices and
+real update/rollback remain). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. Updates are verified with your own release key before use and are

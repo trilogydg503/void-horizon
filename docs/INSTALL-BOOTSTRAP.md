@@ -26,8 +26,27 @@ The owner replaced the signing key. Use **rekey-2026-10-24**, app version 0.1.0:
 
 Older bootstraps and packages below still pin the old key; they cannot authenticate
 releases signed by the replacement key. Obtain this new ZIP digest and the trusted
-starter independently as described below. Nothing was published or installed on an
-owner device by the rebuild; the new passphrase is tested when the owner publishes.
+starter independently as described below. The owner has now published 0.1.0:
+signature, all 78 files and build-PC UNC read access verify with this key.
+No owner-device installation is established yet. Do not republish 0.1.0.
+
+## Install on this build PC after publication
+
+Run from `C:\Void Horizon`. The starter and expected digest are already on the
+trusted build PC; no transfer from the share is used to establish trust here.
+The destination is unique; installation asks about automatic checks and shortcut
+replacement. Existing owner choices are not inferred from the publication result.
+
+```powershell
+$bootstrap = Join-Path $env:LOCALAPPDATA ("VoidHorizonBootstrap-" + [guid]::NewGuid().ToString('N'))
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\start-install.ps1" `
+  -Archive ".\release\rekey-2026-10-24\install-bootstrap.zip" `
+  -Sha256 "b6f9c1a7635f16587951bfc4113682b4951bd087418169b300d4a86404c9fb16" `
+  -Destination $bootstrap -Share "\\DESKTOP-HOME\VoidHorizonUpdates"
+```
+
+This command is for the build PC. For another device, use the independent starter/
+digest transfer under New device below. Actual installation remains an owner step.
 
 ## Build PC
 

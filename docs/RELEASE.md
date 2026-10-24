@@ -26,14 +26,21 @@ curated assets current. Logs `test-results/rekey-1024-*`; artifact evidence
 `rekey-1024-artifacts.json`. Full source **834/834** was run earlier October 24
 before this asset-only key replacement; E2E **6/6** retains October 23 scope.
 Neither broad gate was rerun for this public-key rebuild. Real OS clipboard,
-owner passphrase/new-key publication and actual SMB/device acceptance remain NOT RUN.
+actual owner-device installation and second-device SMB acceptance remain NOT RUN.
 
-The share backing folder was empty when inspected, so version stays 0.1.0. Publish
-from the build PC using `--build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"`
-and enter the new passphrase locally. If the destination changed, recheck it first;
-never overwrite an existing version or discard an old signed manifest to bypass
-key/version checks. Older packages/bootstraps retain their previous key and bytes.
-Nothing was published, no owner browser/profile opened and no private key read.
+The share backing folder was empty when this 0.1.0 candidate was built. Its initial
+publication used `--build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"`.
+That step is complete below; later releases require a higher version. Never
+overwrite an existing version or discard an old signed manifest to bypass key/
+version checks. Older packages/bootstraps retain their previous key and bytes.
+**Publication confirmed October 24:** the owner published 0.1.0 at
+`2026-10-24T22:19:55.013Z`. Read-only verification of the signed manifest with the
+replacement public key and all **78 files / 411,710,708 bytes** PASS; every file
+matches the tested package. The signed manifest is readable over
+`\\DESKTOP-HOME\VoidHorizonUpdates` from the build PC. Evidence:
+`test-results/rekey-1024-published.json`. This proves a working matching signer,
+without inspecting the passphrase/private key. Do not republish this version;
+device installation is next. No owner browser/profile opened by the agent.
 
 ## Earlier October 24 release-readiness continuation
 

@@ -1,5 +1,44 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-24 — Owner publication verified; installation next (current)
+
+- Branch `main`, incoming **`ba486b4`**, clean; current implementation/asset HEAD
+  **`744111e`**. Only this publication evidence/operational-doc update is dirty for
+  the ensuing docs commit. No application code, key or package changed.
+- Owner reported completing publication. Verified actual share read-only rather
+  than treating the fingerprint report alone as success: 0.1.0 (Electron 44.9.3),
+  published **`2026-10-24T22:19:55.013Z`**, replacement fingerprint
+  **`a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`**.
+- **PASS:** production `readManifest` verifies Ed25519 before parsing; all **78
+  files / 411,710,708 bytes** match their signed sizes/SHA-256 and the tested
+  `rekey-2026-10-24` package, with exact file membership and bundled-key match.
+  Manifest remains unchanged through the read. Build-PC UNC access to the signed
+  manifest **PASS** at `\\DESKTOP-HOME\VoidHorizonUpdates`. This is not a second-
+  device or remote-network result. Evidence: ignored local helper
+  `test-results/check-published-release.mjs`, report `rekey-1024-published.json`;
+  command `node test-results/check-published-release.mjs`, exit 0.
+- The new private key/passphrase pairing is now established by a genuine valid
+  signature from the owner's publication, without the agent opening that private
+  key or learning the passphrase. No further key generation or 0.1.0 publication
+  is needed. Never delete/replace the manifest to bypass key/version checks.
+- README/UPDATES/RC checklist/RELEASE/INSTALL-BOOTSTRAP record publication complete,
+  retaining device install/update/restart/rollback as NOT RUN. The bootstrap doc
+  includes a concrete build-PC install command with the trusted local starter,
+  verified ZIP digest and a unique destination. No code changed; no broad tests
+  repeated. Existing unit/installer/package gates retain their recorded scope.
+- **Next owner action:** follow `docs/INSTALL-BOOTSTRAP.md` -> Install on this build
+  PC after publication, or independently transfer the starter/ZIP/digest to another
+  device and use its New device section. Installer prompts decide install, automatic
+  checks and shortcut replacement; no owner answer is inferred. Then verify the
+  installed copy's About panel reports 0.1.0, the UNC share and update state. Record
+  actual prompts, saved-state behavior and remote-device access. Future releases
+  must exceed 0.1.0; the planned Electron 45 point-release migration remains next
+  for delivering a real update/restart/rollback acceptance run.
+- Open **BUG-021 Blocked**, **BUG-065 Investigating**, next free **BUG-105**;
+  no new defect or manual acceptance inferred. No install, profile opening, share
+  write, private-key access, clipboard action, push or Windows setting change by
+  the agent. Owner publication is the only new share state, verified read-only.
+
 ## 2026-10-24 — Owner key replacement rebuilt and verified (current)
 
 - Branch `main`, incoming `1a911fc`. Only incoming edit was the owner's replacement

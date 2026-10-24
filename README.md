@@ -13,12 +13,12 @@ Both packages and the authenticated ZIP contain public-key fingerprint
 `a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
 Typecheck/lint/build, units **277/277**, installer/key-replacement **15/15**, fresh
 Windows package **74/74**, bootstrap authentication and source-byte checks PASS.
-Older builds, including `bug101-2026-10-23`, retain the previous key. Nothing has
-been published; the owner enters the new passphrase locally for the next command:
-
-```powershell
-npm run release:publish -- --build-label=rekey-2026-10-24 --share="C:\VoidHorizonUpdates"
-```
+Older builds, including `bug101-2026-10-23`, retain the previous key. **Published by
+the owner October 24:** 0.1.0's replacement-key signature verifies; all **78 files**
+(411,710,708 bytes) match the signed manifest and tested package. Read access through
+`\\DESKTOP-HOME\VoidHorizonUpdates` passes from the build PC. Installation and access
+from another device remain NOT RUN. Do not republish 0.1.0; next use the authenticated
+bootstrap to install. Later releases must have a higher version.
 
 [New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
 
@@ -40,7 +40,7 @@ NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded i
 
 **App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
 pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
-the share is registered, publishing and device installs remain). Click **VOID HORIZON** (top left) for
+the share is registered and 0.1.0 published; device installs remain). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. Updates are verified with your own release key before use and are

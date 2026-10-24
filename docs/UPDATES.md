@@ -9,9 +9,10 @@ Status: **U1–U4 done** (signing/manifest module, release scripts, first-instal
 script, in-app updater with About panel, restart helper, end-to-end on real packages;
 automated tests only). **U5 (your share, key and devices) is in progress**: the owner key
 and 0.1.0 candidate exist. October 24 read-only `Get-SmbShare` confirms
-`VoidHorizonUpdates` at `C:\VoidHorizonUpdates`; that folder has no `latest.json`.
-The folder is empty and the SMB share grants Everyone Read (no Change/Full Control).
-Publishing, remote share access and device installs are not established.
+`VoidHorizonUpdates` at `C:\VoidHorizonUpdates`; the owner has now published 0.1.0.
+Its replacement-key signature and all 78 files (411,710,708 bytes) verify against
+the tested package. Build-PC UNC manifest access PASS; remote-device access and
+installation remain NOT RUN. The SMB share grants Everyone Read (no Change/Full Control).
 The owner replaced the signing key on October 24. The current package and bootstrap
 are **rekey-2026-10-24**, fingerprint
 `a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
@@ -209,6 +210,9 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    **Replacement-key rebuild, October 24:** `rekey-2026-10-24`, version 0.1.0,
    package 74/74; new fingerprint above, current hashes in [RELEASE.md](RELEASE.md).
 4. **You — publish the current verified package** (type the passphrase).
+   **Done October 24:** the owner published `rekey-2026-10-24` as 0.1.0 with the
+   replacement key. Signature, all 78 release files and build-PC UNC access PASS.
+   Do not rerun the example for 0.1.0; it is retained for reference. Next: step 5.
    The `release-0-1-0` build in step 3 is historical and predates BUG-098/101/102.
    Use **rekey-2026-10-24**, including the matching bootstrap in
    [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). First inspect the actual share's

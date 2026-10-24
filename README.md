@@ -7,9 +7,25 @@ This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the opt-in app updater
 do not imply profile sync or public distribution.
 
+**Leaving development preview (October 24):** finish real home-share/second-device
+installation, signed update/restart and rollback (U5); deliver the planned Electron
+45 migration after its agreed first point release; complete hands-on acceptance
+on that exact candidate; then record personal stable sign-off. BUG-065 remains
+Investigating and BUG-021 is an upstream limitation requiring an explicit release
+disposition. Earlier manual reports keep their own build scope. The current scope
+is personal use; public licensing/distribution and Windows Authenticode are separate
+decisions. [Current exit gates](docs/RC-CHECKLIST.md) distinguish each remaining step.
+
+**October 24 dependency maintenance:** BUG-103 updates only the compatible
+development/download-toolchain Undici resolution from 7.30.0 to 7.30.1, addressing
+three upstream advisories (one high); the live npm audit now reports zero. Direct
+pins, Electron 44.9.3, application behavior and the existing packaged candidate are
+unchanged. Clean install, typecheck/lint/build, full source **834/834** (real clipboard
+NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded in HANDOFF.
+
 **App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
 pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
-share, publish and device installs still to do). Click **VOID HORIZON** (top left) for
+the share is registered, publishing and device installs remain). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. Updates are verified with your own release key before use and are
@@ -17,7 +33,8 @@ applied only when you choose Restart; the browser never restarts itself, and it 
 first when audio is playing or a private window is open. Copies not installed from a
 share (the repository `release` folder, the Desktop source launcher) say so and never
 update. Release commands on the build PC: `npm run release:keygen` (once) and
-`npm run release:publish -- --build-label=<label> --share="\\<PC>\VoidHorizonUpdates"`.
+`npm run release:publish -- --build-label=<label> --share="C:\VoidHorizonUpdates"`
+(the build PC writes its local backing folder; devices read the UNC share).
 Owner setup steps: [docs/UPDATES.md → Owner setup (U5)](docs/UPDATES.md). Tests:
 `npm run test:install`, `test:update-helper`, `test:app-update` (all in `npm test`) and
 `npm run test:e2e-update` (separate: builds two real packages in TEMP with a throwaway
@@ -128,7 +145,7 @@ reports of three moderate nodes below describe the earlier audit dates.
 > Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
 > development preview. Daily-driver and Brave-replacement gates have not passed.
 
-## October 21 — pre-release maintenance (current candidate)
+## October 21 — pre-release maintenance (earlier candidate)
 
 Electron is updated to the **44.9.3** security release (69 backported Chromium/V8/
 PDFium fixes) and the public suffix list to tldts 7.4.19. A crashed page now says so:
@@ -344,11 +361,12 @@ windows at 16:29; **BUG-053 is Verified/Closed** for the reported watch-page beh
 [Evidence, supported paths and limits](docs/YOUTUBE-ADS.md).
 The development sync-policy timing defect **BUG-054** is Verified/Closed.
 BUG-048/049/050/051 are Verified/Closed.
-Launch the latest [VOID HORIZON executable](release/prerelease-2026-10-21/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(October 21: prior PDF/Save/toolbar fixes, Electron 44.9.3, Markdown 15.0.3,
+Launch the current [VOID HORIZON executable](release/bug101-2026-10-23/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(October 23: authenticated installation and BUG-101/102 path fixes, prior PDF/Save/toolbar fixes,
+Electron 44.9.3, Markdown 15.0.3,
 library-only DOCX packaging, clean-link/popup repairs, native text editing, selection polish,
 page-owned editing shortcuts, bookmarks in new tabs, a reachable tab strip and crashed-tab
-guidance; source 785/785, package 72/72 PASS) after
+guidance; source 834/834 with real clipboard NOT RUN, package 74/74 PASS) after
 closing any older build at a playback stop; keep its whole folder. Manual release
 gates remain open. `share-2026-10-15`, `viewer-2026-10-15`, `electron-4472-2026-10-15`
 and `save-retry-final-2026-10-14` are retained unchanged for rollback.
@@ -654,7 +672,7 @@ the old shortcut and recreate it from the new location. No terminal appears on l
 Launch the current unsigned packaged preview directly:
 
 ```powershell
-& ".\release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& ".\release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
 
 Keep the entire folder together; it runs without this repository or Node/npm on

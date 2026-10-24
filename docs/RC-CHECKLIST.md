@@ -4,8 +4,36 @@ A candidate is a specific commit plus the unsigned package built from it. It is
 accepted for the owner's own daily testing only after every automated gate passes
 and the owner has recorded each manual check below as PASS, FAIL or NOT RUN.
 NOT RUN is never PASS. This is the owner's personal browser for their own devices.
-Signing, an installer and opt-in app updates remain later work; no public
-distribution or profile sync is implied (see `docs/RELEASE.md`).
+Authenticated installation and opt-in signed updates are implemented and tested;
+real home-share/device acceptance (U5) remains. Windows Authenticode signing is
+separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
+
+## Current exit gates — October 24, 2026
+
+The latest verified production package is **bug101-2026-10-23**, version 0.1.0,
+Electron 44.9.3, implementation `98e41f7`: source 834/834 (real OS clipboard NOT RUN),
+package 74/74, authenticated install/update/rollback E2E 6/6. Exact hashes and
+bootstrap trust instructions: [RELEASE.md](RELEASE.md), [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md).
+October 24 maintenance updates the development-only Undici lock resolution; it does
+not replace this package or transfer any owner acceptance to a different executable.
+
+| Remaining step for the owner's devices | Required evidence | State |
+| --- | --- | --- |
+| Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Share registration verified read-only October 24, no latest.json; publish/passphrase/remote-device steps remain NOT RUN |
+| Planned Electron 45 migration | Wait for the agreed first 45.0.x point release, review breaking changes, then clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | Waiting: registry/upstream still list only 45.0.0 on October 24; 44.9.3 remains pinned |
+| Candidate-specific hands-on acceptance | M1–M13 on that candidate, plus real clipboard/external editor, many-tab close/scroll and bookmark opening during playback; record exact build and results | NOT RUN on the final candidate; earlier reports below retain their scope |
+| Remaining low-severity limitations | BUG-065: capture bounded trace if it recurs and resolve or explicitly accept; BUG-021: retain denied fullscreen policy and explicitly accept the upstream pending-promise limitation if shipping | Investigating / upstream Blocked; no cause or acceptance inferred |
+| Personal stable sign-off | Record exact version, commit, package/bootstrap hashes, automated results and owner acceptance; keep rollback available | Pending the steps above |
+
+The current scope is the owner's personal browser. Public distribution introduces
+the separate application/filter licensing and source-availability decisions in C.
+Windows Authenticode is not supplied by the Ed25519 update key. Neither a paid
+certificate nor public distribution is silently made a prerequisite for personal use.
+
+M1–M13 below are historical evidence and reusable procedures, not fresh passes.
+Do not publish an old candidate just because an earlier example names it. Check
+the live destination version first: if 0.1.0 is already published, build and gate
+a newer version rather than replacing its bytes. See [UPDATES.md](UPDATES.md).
 
 ## October 23 — repeatable remaining-bug gates
 
@@ -24,7 +52,7 @@ separate observations. BUG-083 is now closed: the advisory was withdrawn upstrea
 October 22 and the approved October 23 live audit is clean. Electron stays 44.9.3
 pending the previously agreed 45.0.x point release.
 
-## Current automated candidate — pre-release maintenance, October 21
+## Earlier automated candidate — pre-release maintenance, October 21
 
 Use **prerelease-2026-10-21**: Electron 44.9.3 security release, tldts 7.4.19,
 crashed-tab guidance (BUG-094) and all October 19 changes below. Typecheck/lint/build
@@ -344,7 +372,7 @@ provide evidence for named checks; unobserved steps stay **NOT RUN**. Unless a c
 otherwise, use a throwaway profile so your normal profile is never opened:
 
 ```powershell
-$vh = "C:\Void Horizon\release\prerelease-2026-10-21\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+$vh = "C:\Void Horizon\release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 $rc = Join-Path $env:TEMP "void-horizon-rc-manual"
 New-Item -ItemType Directory -Force -Path $rc | Out-Null
 & $vh "--user-data-dir=$rc" "https://example.com/"
@@ -392,8 +420,9 @@ These are decisions, not checks; nothing here is automated.
 - **MPL source availability.** Ghostery modules are MPL-2.0. The package ships
   preferred-source links (`assets/licenses/MPL-SOURCES.json`); confirm that
   satisfies your distribution channel.
-- **Signing, installer and updates.** Requested 2026-10-23 for the owner's own
-  devices; planned after the Electron 45 migration (order in `HANDOFF.md`).
+- **Windows Authenticode signing.** Separate from the existing signed home-share
+  update/install path. Choose distribution and Windows signing requirements before
+  public release; the personal-device updater is already implemented (U5 pending).
 
 ## D. Sign-off
 

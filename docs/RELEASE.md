@@ -5,6 +5,28 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+## October 24 release-readiness continuation
+
+The [current exit gates](RC-CHECKLIST.md) now separate personal stable acceptance
+from public distribution. Remaining personal-device work: real U5 share/install/
+signed update/restart/rollback; the agreed Electron 45 point-release migration;
+hands-on acceptance on that exact candidate; disposition of BUG-065 and upstream
+BUG-021; final sign-off. Existing M1–M13 reports retain their original build scope.
+Registry and official release listings still show 45.0.0 only on October 24;
+the recorded point-release wait and Electron 44.9.3 pin remain.
+
+BUG-103 resolves the development-only npm Undici dependency to patched 7.30.1;
+the online audit reports zero advisories. This is the `@electron/get` dependency,
+not an upgrade of Node/Electron's embedded HTTP implementation. It is absent from
+the current package's dependency inventory. Clean install (retry after a transient
+Windows EPERM), typecheck/lint/build, full source **834/834** (real clipboard NOT RUN),
+existing package **74/74** and live audit PASS; logs `test-results/release-1024-*`.
+The candidate's E2E 6/6 retains its October 23 scope and was not rerun for this development
+dependency change. No package, live share, owner key,
+profile or device was replaced by this lockfile change. BUG-104 corrects the
+superseded publish/launch instructions; current U5 uses the candidate below and
+requires a new version if 0.1.0 is already on the share.
+
 ## Current automated candidate — BUG-101/102, October 23
 
 `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app **0.1.0**,

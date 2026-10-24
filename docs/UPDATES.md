@@ -8,7 +8,10 @@ signing key** (no paid certificate). Profiles stay per device; this is not sync.
 Status: **U1–U4 done** (signing/manifest module, release scripts, first-install
 script, in-app updater with About panel, restart helper, end-to-end on real packages;
 automated tests only). **U5 (your share, key and devices) is in progress**: the owner key
-and 0.1.0 candidate exist; sharing, publishing and device installs are not established.
+and 0.1.0 candidate exist. October 24 read-only `Get-SmbShare` confirms
+`VoidHorizonUpdates` at `C:\VoidHorizonUpdates`; that folder has no `latest.json`.
+The folder is empty and the SMB share grants Everyone Read (no Change/Full Control).
+Publishing, remote share access and device installs are not established.
 The app implements signed update checks/downloads and explicit restart/rollback for a
 share installation. BUG-096/097 harden startup recovery and bounded copying in source;
 older candidates retain their original code. **BUG-098 is verified fixed:** an
@@ -198,9 +201,17 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    fingerprint `8bdd7bddb7f3ddc139dcbfacd578a95d167ba4eb1e36171a8c788fa25eb0a6ea` (read back
    from the package's app.asar), package gate 73/73, exe SHA-256
    `E75DBB7BD095F5EC6933FB5D96A806A8E0311E5F081614ABA6FF49D111B1F219`.
-4. **You — publish it** (type the passphrase):
+4. **You — publish the current verified package** (type the passphrase).
+   The `release-0-1-0` build in step 3 is historical and predates BUG-098/101/102.
+   Use **bug101-2026-10-23**, including the matching bootstrap in
+   [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). First inspect the actual share's
+   version. If 0.1.0 already exists, stop: an agent must bump, build and gate a newer
+   version and its bootstrap. Never overwrite an existing version or delete the
+   share's manifest to get past the publisher's signature/version checks.
+   For an empty share, publish the verified 0.1.0 candidate from the build PC to its
+   local backing folder. Device access stays read-only through the UNC share:
    ```powershell
-   npm run release:publish -- --build-label=release-0-1-0 --share="\\$env:COMPUTERNAME\VoidHorizonUpdates"
+   npm run release:publish -- --build-label=bug101-2026-10-23 --share="C:\VoidHorizonUpdates"
    ```
 5. **Install on each device with the authenticated bootstrap**, including this one
    if you want it to update too: follow [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md).

@@ -51,8 +51,11 @@ clipboard-safe fixture's simulated availability; production editing policy is un
 drive root (`-InstallRoot D:\`). Before this fix the first-install verifier refused such
 a share ("Expected absolute share and snapshot paths"), and Restart to update from a
 drive-root install quit without starting the new version. `start-install.ps1` now
-resolves a relative `-Destination` against the current PowerShell folder. The release
-candidate above predates these fixes; build and gate a new one before publishing.
+resolves a relative `-Destination` against the current PowerShell folder. Verified:
+full source **834/834** (clipboard NOT RUN), fresh package **74/74**, E2E **6/6**.
+**Current candidate:** `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+(0.1.0) with `install-bootstrap.zip` beside it; hashes in [docs/RELEASE.md](docs/RELEASE.md).
+The `bug-fixes-final-2026-10-23` candidate above lacks these fixes.
 
 ## Remaining-bug gates — October 23
 

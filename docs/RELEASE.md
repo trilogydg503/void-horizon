@@ -5,7 +5,22 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
-## Current automated candidate — ordered bug fixes, October 23
+## Current automated candidate — BUG-101/102, October 23
+
+`release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app **0.1.0**,
+Electron **44.9.3**, owner public key unchanged (fingerprint `8bdd7bdd…a6ea`). Adds
+BUG-101 (installer verifier, restart helper launch and `--user-data-dir` keep paths
+ending in a backslash intact) and BUG-102 (relative bootstrap destination), `98e41f7`.
+Typecheck/lint/build PASS; complete source **834/834** (277 unit + 557 native; OS
+clipboard NOT RUN); fresh production/fixture **74/74**, all **75** app modules + **13**
+curated assets match, helper byte-match PASS; real-package update/rollback E2E **6/6**.
+Executable SHA-256: `1CFFF6C59EE03B0ADFACBDF647B1409451F75D49E9E003A00A27E62D4D2ECE93`.
+Bootstrap ZIP beside the app folder: `install-bootstrap.zip`, SHA-256 from this trusted
+build-PC run `c21da1fe9d0e9bcc14b2168b0343d17c2e8b77ab7c9b1e7f8cb11b56b75ea0b5`;
+authenticated/extracted for inspection into `bootstrap-inspected` (installer byte-matches
+source). Nothing published or installed on an owner device. Logs `test-results/bug101-*`.
+
+## Earlier automated candidate — ordered bug fixes, October 23
 
 `release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`: app
 **0.1.0**, Electron **44.9.3**, owner public key unchanged. BUG-098 independently

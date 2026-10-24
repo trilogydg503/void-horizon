@@ -29,38 +29,41 @@ authenticated-bootstrap real-package update/rollback E2E **6/6**. BUG-065 did no
 recur in ten retained-log repeats; BUG-021 still reproduces in the bounded native
 probe. Their statuses remain Investigating/Blocked. See `docs/VERIFY-BUG098-099.md`.
 
+Claude Code review of that session: BUG-101 (paths ending in a backslash broke first
+install from a mapped drive root and Restart from a drive-root install) and BUG-102
+(relative bootstrap destination) reproduced and Verified/Closed. Full source **834/834**
+(clipboard NOT RUN), fresh package `bug101-2026-10-23` **74/74**, E2E **6/6**.
+
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
-| BUG-101 | Medium | Fixed — awaiting verification | Child-process paths ending in a backslash break first install and restart |
-| BUG-102 | Low | Fixed — awaiting verification | Bootstrap starter resolves a relative destination against the wrong folder |
 
 ## BUG-102 — Bootstrap starter resolves a relative -Destination against the process folder
 
-- **Severity/status:** Low; Fixed — awaiting verification (targeted RED/GREEN done; full source and package gates pending).
+- **Severity/status:** Low; Verified/Closed (2026-10-23, regression RED/GREEN, full source and fresh package gates).
 - **Discovered/environment:** 2026-10-23, Claude Code review of Codex's BUG-098 work, `main` at `19464f7`, Windows 11 x64 / Windows PowerShell 5.1.
 - **Reproduction:** In a PowerShell session whose process directory differs from its location (any `cd`/`Set-Location` after start), run `& .\start-install.ps1 -Archive <zip> -Sha256 <digest> -Destination 'relative bootstrap' -ExtractOnly`.
 - **Expected/actual:** Extract under the current PowerShell location. Actually `[IO.Path]::GetFullPath` uses .NET's process directory, which Set-Location never changes, so the authenticated bootstrap lands in an unexpected folder. The documented `powershell -File` command with an absolute destination is unaffected; nothing unauthenticated is extracted either way.
 - **Evidence:** `test-results/bug101-102-install-red.log`: `Authenticated bootstrap extracted to ...\process-cwd\relative bootstrap` instead of `...\ps-location\relative bootstrap`. Scratch probe: `GetFullPath('.\x')` → `C:\Void Horizon\x` while the PowerShell location was a TEMP folder.
 - **Affected files/root cause:** `scripts/start-install.ps1` line resolving `$Destination`.
 - **Fix:** Resolve through `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath` (PowerShell location), then normalise with GetFullPath. Existing-path, UNC and same-volume refusals unchanged. Patch `tools/patches/BUG-101_102_child_argument_paths.py`.
-- **Verification:** New install check (process directory ≠ PowerShell location; asserts extraction under the location and nothing in the process folder): RED above, GREEN `test-results/bug101-102-install-green.log` (install **15/15**).
-- **Fixing commit(s):** pending.
+- **Verification:** New install check (process directory ≠ PowerShell location; asserts extraction under the location and nothing in the process folder): RED above, GREEN `test-results/bug101-102-install-green.log` (install **15/15**). Full source **834/834** `bug101-full.log`; the new `bug101-2026-10-23` bootstrap was authenticated/extracted by the fixed starter (`bug101-bootstrap-auth.log`).
+- **Fixing commit(s):** `98e41f7`.
 
 ## BUG-101 — Child-process paths ending in a backslash break first install and the restart helper
 
-- **Severity/status:** Medium; Fixed — awaiting verification (targeted RED/GREEN, native app-update 7/7 and real-package E2E 6/6 done; full source and package gates pending).
+- **Severity/status:** Medium; Verified/Closed (2026-10-23, regression RED/GREEN, full source, fresh package and real-package E2E; a real mapped drive/drive-root install NOT RUN).
 - **Discovered/environment:** 2026-10-23, Claude Code review of Codex's BUG-098 work, `main` at `19464f7`, Windows 11 x64 / Windows PowerShell 5.1 / Electron 44.9.3.
 - **Reproduction:** (1) Install with a share path ending in `\`: a mapped drive root (`-Share Z:\`, always has one) or `-Share "\\PC\VoidHorizonUpdates\"`. (2) Install at a drive root (`-InstallRoot D:\`), then Restart to update: launchHelper passes `-InstallRoot D:\`. (3) A browser launched with `--user-data-dir=...\` restarts through the helper.
 - **Expected/actual:** Each path reaches the child process intact. Actually every call site wraps values as `"value"`; Windows argument parsing (CommandLineToArgvW, the CLR, Chromium) reads `\"` as an escaped quote, so the closing quote disappears and the value merges with the following arguments. (1) The verifier refuses with `First-install verification refused: Expected absolute share and snapshot paths.`: first install from a mapped drive root is impossible, with a misleading message. Fails closed. (2) The helper binds `InstallRoot = 'C:" -Version 0.1.1 -UserDataDir ...'`, so Restart to update quits and never starts the new version (BUG-095's symptom). (3) The relaunched browser receives `--user-data-dir=...spaces"`.
 - **Evidence:** `test-results/bug101-install-red.log` (verifier refusal); `test-results/bug101-helper-red.log` (real launchHelper bound values above). Scratch probe: node received `["C:\" C:\\snapshot.json "]` as one argument for a `C:\` share.
 - **Affected files/root cause:** `scripts/install-from-share.ps1` (`$verifyArgs`), `src/main/update/app-updater.ts` (`launchHelper`), `scripts/update-helper.ps1` (`Start-Version --user-data-dir`). The tests used only TEMP paths without a trailing backslash. Unchanged dev-only `scripts/create-desktop-launcher.ps1` quotes the project folder the same way; it cannot end in `\` unless the repository is a drive root.
 - **Fix:** Double trailing backslashes before the closing quote at all three call sites (no value contains a quote). Trust checks, verification order and helper behaviour unchanged. Patch `tools/patches/BUG-101_102_child_argument_paths.py`.
-- **Verification:** New install check (share path with a trailing backslash installs and links current); new helper checks (real launchHelper with the drive root of TEMP and a profile ending in `\` binds both exactly; the real helper passes that profile to the stub as one argument). RED above; GREEN install **15/15** `bug101-102-install-green.log`, helper **9/9** `bug101-helper-green.log`; typecheck/lint/build PASS, units 277/277, native app-update **7/7** `bug101-app-update.log`, real-package E2E **6/6** `bug101-e2e.log`. A real mapped drive or drive-root install was not created (would change owner drive mappings/drive roots); the regressions use the same parsing with TEMP paths.
-- **Fixing commit(s):** pending.
+- **Verification:** New install check (share path with a trailing backslash installs and links current); new helper checks (real launchHelper with the drive root of TEMP and a profile ending in `\` binds both exactly; the real helper passes that profile to the stub as one argument). RED above; GREEN install **15/15** `bug101-102-install-green.log`, helper **9/9** `bug101-helper-green.log`; typecheck/lint/build PASS, units 277/277, native app-update **7/7** `bug101-app-update.log`, real-package E2E **6/6** `bug101-e2e.log`. A real mapped drive or drive-root install was not created (would change owner drive mappings/drive roots); the regressions use the same parsing with TEMP paths. Full source **834/834** (277 unit + 557 native, clipboard NOT RUN) `bug101-full.log`; fresh package `bug101-2026-10-23` **74/74** (75 modules + 13 assets, helper byte-match) `bug101-packaged.log`; package E2E **6/6** `bug101-package-e2e.log`; bootstrap installer byte-matches the fixed source.
+- **Fixing commit(s):** `98e41f7`.
 
 ## BUG-100 — Simulated editing clipboard leaves Paste availability dependent on the real environment
 

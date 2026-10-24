@@ -1,6 +1,47 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-23 — Final ordered-bug acceptance (current)
+## 2026-10-23 — Claude Code: review of Codex BUG-098/099/100; BUG-101/102 (current)
+
+- Branch main, incoming `19464f7`, clean, no owner edits. Latest implementation commit
+  **`98e41f7`**; this entry and the closing tracker/release records go in the ensuing docs
+  commit. Node 24.19.0 / npm 11.17.0 / Python 3.15.1; local identity verified.
+- Review: BUG-098 bootstrap/verifier, BUG-099 activity/throttle and BUG-100 test seam hold up.
+  Remaining note: text-editing fixture keeps a `CHECK [fixture paste availability]` log line
+  (diagnostic evidence; harmless).
+- **BUG-101 (Medium) Verified/Closed:** every `"value"`-wrapped child argument broke when the
+  value ended in `\` (Windows parsing reads `\"` as a quote). Real effects: first install from
+  a mapped drive root (`Z:\`) or `\\PC\Share\` refused ("Expected absolute share and snapshot
+  paths"); Restart to update from a drive-root install (`-InstallRoot D:\`) quit without
+  starting the new version; helper `--user-data-dir` ending in `\` corrupted. Trailing
+  backslashes now doubled in `install-from-share.ps1`, `launchHelper`, `update-helper.ps1`.
+  Dev-only `create-desktop-launcher.ps1` quotes the same way; unchanged (repo is never a drive root).
+- **BUG-102 (Low) Verified/Closed:** `start-install.ps1` resolved relative `-Destination`
+  against .NET's process folder, not the PowerShell location.
+- Patch `tools/patches/BUG-101_102_child_argument_paths.py` (`--test-only` for RED). Guards
+  added to `BUG-097_bound_release_copies.py` (had aborted on replay since BUG-099),
+  `BUG-098_install_regressions.py`, `updates_u4_helper_launch.py`; all four replay as no-ops.
+  **Do not replay every patch script in the real tree:** a blanket replay rewrote
+  package.json (duplicate script keys) and seven `tools/patches/phase*.json`; those files were
+  restored to HEAD and the tree verified identical to its pre-replay diff. Use a clone.
+- RED: `bug101-install-red.log`, `bug101-helper-red.log` (helper bound `InstallRoot='C:" -Version …'`),
+  `bug101-102-install-red.log`. GREEN: install **15/15**, helper **9/9**, units 277/277,
+  typecheck/lint/build PASS, native app-update 7/7, E2E 6/6.
+- **Full `npm test` PASS 834/834** (277 unit + 557 native = 553 + 4 new), clipboard NOT RUN
+  (`VOID_HORIZON_SKIP_CLIPBOARD=1`), `test-results/bug101-full.log`.
+- Fresh **`bug101-2026-10-23`** production/fixture package **74/74** (75 modules + 13 assets,
+  helper byte-match), E2E **6/6**. EXE SHA-256
+  `1CFFF6C59EE03B0ADFACBDF647B1409451F75D49E9E003A00A27E62D4D2ECE93`; `install-bootstrap.zip`
+  SHA-256 `c21da1fe9d0e9bcc14b2168b0343d17c2e8b77ab7c9b1e7f8cb11b56b75ea0b5`, owner key
+  `8bdd7bdd…a6ea`; authenticated/extracted to `bootstrap-inspected`, installer byte-matches source.
+  Logs `bug101-{package-build,package-fixture-build,bootstrap-build,packaged,package-e2e,bootstrap-auth}.log`.
+- Open: BUG-021 Blocked (upstream), BUG-065 Investigating. Next free **BUG-103**.
+- Next (owner U5, `docs/INSTALL-BOOTSTRAP.md`): use the `bug101-2026-10-23` candidate and
+  bootstrap; share the folder, publish (check the live share version first; nothing has been
+  published by agents), install on a device with the digest transferred independently. Real
+  SMB, mapped drives, drive-root installs, prompts and OS clipboard remain NOT RUN. Owner
+  profiles, keys, share, firewall and drive mappings untouched; nothing published or pushed.
+
+## 2026-10-23 — Final ordered-bug acceptance
 
 - Branch main. Incoming `bd827c2` was clean; local milestones **`6cc34e7` BUG-098**,
   **`3b9b9e0` BUG-099**, **`9e25c0d` BUG-100**. Latest implementation/test HEAD is

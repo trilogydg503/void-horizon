@@ -30,7 +30,7 @@ independent trusted route, such as USB. The starter is the initial trusted code;
 it cannot authenticate itself. Do not run a copy taken only from the untrusted share.
 This is an explicit trust bootstrap, not Windows Authenticode signing.
 
-The current built/gated bootstrap is
+The previous built/gated bootstrap is
 `release\bug-fixes-final-2026-10-23\install-bootstrap.zip`.
 SHA-256 obtained from this trusted build-PC run:
 `0eff1056e69e5204a9e042e79badd5f9e111dd3d58376c8efcd49c11d32ab3ca`.
@@ -43,8 +43,14 @@ of overwriting it. Nothing was published or installed on an owner device here.
 
 That ZIP and candidate predate BUG-101/102. Their installer refuses a share path ending
 in a backslash (a mapped drive root such as `Z:\`), and their restart helper launch
-breaks for a drive-root install. Use the UNC share path shown below with them, or
-build/gate a new candidate and bootstrap from current source before U5.
+breaks for a drive-root install. Prefer the newer candidate:
+
+**Current bootstrap (includes BUG-101/102):**
+`release\bug101-2026-10-23\install-bootstrap.zip`, SHA-256 from this trusted build-PC run
+`c21da1fe9d0e9bcc14b2168b0343d17c2e8b77ab7c9b1e7f8cb11b56b75ea0b5`, pinned key
+`8bdd7bddb7f3ddc139dcbfacd578a95d167ba4eb1e36171a8c788fa25eb0a6ea`. The fixed starter
+authenticated and extracted it for inspection; its installer byte-matches source. Its app
+package passed 74/74 and E2E 6/6. Transfer this digest independently, as above.
 
 ## New device
 

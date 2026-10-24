@@ -1,5 +1,49 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-24 — Claude Code: BUG-105 USB install kit for the second PC (current)
+
+- Branch `main`, incoming `9eae0c7`, clean; local identity verified. Implementation
+  HEAD **`3cfc31c`**; this handoff and the BUG-105 fixing hash are in the ensuing docs
+  commit. Node 24.19.0 / npm 11.17.0 / Python 3.15.1.
+- Owner's second PC (repo copy at `E:\Void Horizon`) ran the documented bootstrap
+  command: authentication/extraction succeeded, then `install.ps1` failed with a raw
+  `Resolve-Path` error because `\\DESKTOP-HOME\VoidHorizonUpdates` was unreachable.
+  Owner asked for an easy install that carries the update folder. Logged **BUG-105**
+  (Medium). Why that PC cannot reach the share was not diagnosed (no access to it).
+- Fix: `install.ps1` refuses an unreachable share with directions, and `-UpdateShare`
+  (default `-Share`) is what `install.json` records. The starter's `-Destination` is now
+  optional (fresh `%LOCALAPPDATA%\VoidHorizonBootstrap-<id>`) and it passes `-UpdateShare`
+  on. New `npm run release:kit` / `scripts/release-kit.mjs`. Patch script
+  `tools/patches/BUG-105_offline_install_kit.py`. Only bootstrap/starter scripts changed;
+  the app package (ships only `update-helper.ps1`) and published 0.1.0 are untouched;
+  no republish, version bump or private-key use.
+- **Real kit:** `release\rekey-2026-10-24\VOID HORIZON Install Kit` (ignored, 84 files,
+  425.8 MiB), built with `node scripts/release-kit.mjs --build-label=rekey-2026-10-24
+  --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates"
+  --out=<that folder>`, exit 0. New bootstrap SHA-256
+  **`221dd7dc4cb5fd105e124d02e1fa998fe38dc29f78495c06baf49ddee725ee64`**, fingerprint
+  `a317a262…2038`. Read-only check (scratchpad script: kit starter `-ExtractOnly`, bundled
+  verifier on `updates`, Get-FileHash per file): signature PASS, 78/78 hashes, installer/
+  starter bytes equal source. Logs `test-results/kit-{real-build,real-check}.log`.
+- **Automated:** RED (`--test-only`) failed on the raw Resolve-Path output as expected.
+  GREEN `npm run test:install` **18/18** (15 + 3 BUG-105), `npm run test:unit` **277/277**,
+  typecheck/build PASS, patch rerun idempotent, `git diff --check` PASS. Logs
+  `test-results/kit-{baseline-install,red-install,green-install,unit}.log`.
+- **Discrepancy:** plain `npm run lint` fails at baseline on four `no-undef` errors in
+  the untracked Codex evidence helpers `test-results/check-published-release.mjs` and
+  `check-rekey-artifacts.mjs`; HANDOFF entries recorded lint PASS. Tracked source passes
+  `npx eslint . --ignore-pattern "test-results/**"`. Helpers left untouched; consider
+  adding `test-results/` to the ESLint ignores or fixing their globals.
+- NOT RUN: double-clicking the `.cmd`, any install on the other PC, full `npm test`
+  and package/E2E suites (no app source changed). No install, profile, share, ACL, key,
+  shortcut or Windows setting touched on this PC. Open **BUG-021 Blocked**, **BUG-065
+  Investigating**, **BUG-105 Fixed — awaiting verification**; next free **BUG-106**.
+- **Next owner step:** copy the kit folder to USB, double-click `Install VOID HORIZON.cmd`
+  on the other PC, answer the prompts, open the installed copy and use About -> Check now.
+  If the share is still unreachable there, About should report it; that is expected.
+  Report the transcript to close BUG-105 and the other-device part of U5. Real version
+  update/restart/rollback still waits for a version >0.1.0 (Electron 45 point release).
+
 ## 2026-10-24 — Owner accepts installed update check and saved-tab/bookmark restore (current)
 
 - Branch `main`, incoming **`17d1934`**, clean. Implementation/asset HEAD remains

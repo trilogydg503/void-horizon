@@ -83,7 +83,7 @@ for (const file of files) {
 fs.renameSync(partial, destination);
 
 const install = path.join(root, 'scripts', 'install-from-share.ps1');
-if (fs.existsSync(install)) fs.copyFileSync(install, path.join(share, 'install.ps1'));
+if (fs.existsSync(install)) fs.writeFileSync(path.join(share, 'install.ps1'), "throw 'Use an independently authenticated install-bootstrap ZIP and the trusted start-install.ps1. Never execute an installer directly from the share.'\r\n");
 
 const manifest = { schema: 1, product: 'void-horizon', platform: 'win32-x64', version, publishedAt: new Date().toISOString(), electron,
   keyFingerprint: keyFingerprint(publicKey), files };

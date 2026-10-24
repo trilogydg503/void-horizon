@@ -26,11 +26,14 @@ key; it opens VOID HORIZON test windows for about ten minutes, so leave them ope
 **October 23 updater audit:** restart recovery now handles Windows refusing to launch
 the new executable (BUG-096). Update and installer copies enforce the manifest's size
 limits while copying, and reused local files are verified again as copied (BUG-097).
-**First installation still requires a trusted complete source (BUG-098, Open):** the
-PowerShell installer does not verify the manifest signature; its displayed fingerprint
-comes from that manifest and cannot authenticate the installed bytes. Installed apps
-do verify signed updates against their bundled key. Resolve the bootstrap gap before
-using fingerprint comparison as assurance for a new device. U5 has no new device PASS.
+**First-install repair (BUG-098, source):** use the independently authenticated
+[installer bootstrap](docs/INSTALL-BOOTSTRAP.md). A trusted starter checks the ZIP's
+independently obtained SHA-256 before extracting/running its portable verifier; the
+pinned key then verifies the manifest before any installation changes. No Node install
+is needed on the destination. The old share-root installer command now refuses to run.
+The trusted starter itself must come from the trusted build PC/repository independently
+of the share. Installer fixtures pass; full/E2E and owner-device evidence are recorded
+separately in HANDOFF. Fingerprint comparison alone is not the trust mechanism.
 Verification: typecheck/lint/build PASS, full source **821/821** with OS clipboard
 NOT RUN, fresh package **73/73**, real-package update/rollback E2E **6/6**. Candidate:
 `release\updater-audit-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe` (0.1.0,

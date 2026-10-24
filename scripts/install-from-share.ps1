@@ -1,16 +1,13 @@
-# VOID HORIZON first install from the home update share (docs/UPDATES.md). Copied to the
-# share root as install.ps1 by release:publish. On another device, from PowerShell
-# (no administrator rights):
-#   powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC>\VoidHorizonUpdates\install.ps1"
-#
-# First-install limitation (BUG-098): this script does not verify Ed25519 signatures.
-# The displayed fingerprint and hashes come from latest.json and do not authenticate it.
-# Use only an independently trusted complete first-install source, including this script.
-# After install, the app verifies updates with the key bundled in the trusted installation.
+# VOID HORIZON first install: run only from an independently authenticated bootstrap.
+# Use trusted scripts/start-install.ps1 with the ZIP SHA-256 obtained separately from
+# the build PC. Never execute scripts directly from the untrusted update share.
+# The bootstrap includes hash-pinned portable Node, this installer, the reviewed
+# verifier/parser and release public key. No Node installation is required.
+# Ed25519 verification precedes parsing or any installation changes.
 # It never overwrites an app folder, a real folder named "current", or a shortcut to
 # another program without asking. Your browser profile (%APPDATA%\VOID HORIZON) is untouched.
 param(
-    [string]$Share = $PSScriptRoot,
+    [Parameter(Mandatory = $true)][string]$Share,
     [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Programs\VOID HORIZON'),
     [string[]]$ShortcutFolders = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')),
     [ValidateSet('ask', 'on', 'off')][string]$Checks = 'ask',
@@ -64,11 +61,37 @@ function Write-JsonAtomic([string]$path, $value) {
 
 # 1. Read and check latest.json (size, UTF-8, every field and path).
 $shareRoot = (Resolve-Path -LiteralPath $Share).ProviderPath
-$latestPath = Join-Path $shareRoot 'latest.json'
-$latestInfo = Get-Item -LiteralPath $latestPath
-if ($latestInfo.Length -gt 1MB) { throw 'latest.json is too large; refusing it.' }
-$strict = New-Object Text.UTF8Encoding($false, $true)
-$manifest = $strict.GetString([IO.File]::ReadAllBytes($latestPath)) | ConvertFrom-Json
+$node = Join-Path $PSScriptRoot 'node.exe'
+$verifier = Join-Path $PSScriptRoot 'verify-install.mjs'
+foreach ($required in @($node, $verifier, (Join-Path $PSScriptRoot 'manifest.cjs'), (Join-Path $PSScriptRoot 'release-public-key.pem'))) {
+    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw 'Run install.ps1 from an independently authenticated install-bootstrap ZIP, not from the share or source folder.' }
+}
+$verifyWork = Join-Path ([IO.Path]::GetTempPath()) ('vh-install-verify-' + [guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($verifyWork) | Out-Null
+try {
+    $snapshot = Join-Path $verifyWork 'verified.json'
+    $verifyArgs = @($verifier, $shareRoot, $snapshot) | ForEach-Object { '"' + $_ + '"' }
+    $savedNodeOptions = [Environment]::GetEnvironmentVariable('NODE_OPTIONS', 'Process')
+    $savedNodePath = [Environment]::GetEnvironmentVariable('NODE_PATH', 'Process')
+    try {
+        [Environment]::SetEnvironmentVariable('NODE_OPTIONS', $null, 'Process')
+        [Environment]::SetEnvironmentVariable('NODE_PATH', $null, 'Process')
+        $verifyProcess = Start-Process -FilePath $node -ArgumentList $verifyArgs -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $verifyWork 'stdout.txt') -RedirectStandardError (Join-Path $verifyWork 'stderr.txt')
+    } finally {
+        [Environment]::SetEnvironmentVariable('NODE_OPTIONS', $savedNodeOptions, 'Process')
+        [Environment]::SetEnvironmentVariable('NODE_PATH', $savedNodePath, 'Process')
+    }
+    $null = $verifyProcess.Handle
+    if (-not $verifyProcess.WaitForExit(45000)) { $verifyProcess.Kill(); $verifyProcess.WaitForExit(); throw 'First-install verification timed out; nothing was installed.' }
+    if ($verifyProcess.ExitCode -ne 0) { throw ([IO.File]::ReadAllText((Join-Path $verifyWork 'stderr.txt'))) }
+    if ((Get-Item -LiteralPath $snapshot).Length -gt 1MB) { throw 'Verified manifest snapshot exceeds 1 MiB.' }
+    $strict = New-Object Text.UTF8Encoding($false, $true)
+    $manifest = $strict.GetString([IO.File]::ReadAllBytes($snapshot)) | ConvertFrom-Json
+} finally {
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+    $verifyFull = [IO.Path]::GetFullPath($verifyWork)
+    if ($verifyFull.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $verifyFull) -match '^vh-install-verify-[0-9a-f]{32}$') { Remove-Item -LiteralPath $verifyFull -Recurse -Force }
+}
 $version = [string]$manifest.version
 if ($manifest.schema -ne 1 -or $manifest.product -ne 'void-horizon' -or $manifest.platform -ne 'win32-x64') { throw 'latest.json is not a VOID HORIZON Windows x64 release.' }
 if ($version -notmatch '^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$') { throw 'latest.json has an invalid version.' }
@@ -89,7 +112,7 @@ $source = Join-Path (Join-Path $shareRoot 'releases') $version
 
 Write-Host "VOID HORIZON $version (Electron $($manifest.electron)) from $shareRoot"
 Write-Host "Release key fingerprint: $($manifest.keyFingerprint)"
-Write-Host 'First-install limitation: this script does not verify release signatures. The displayed fingerprint alone does not authenticate these files. Use only a trusted complete install source (BUG-098).'
+Write-Host 'The signed manifest was verified with the release key pinned in this authenticated bootstrap.'
 Write-Host "Install folder: $InstallRoot"
 if (-not (Ask 'Install VOID HORIZON?' $true)) { Write-Host 'Nothing was installed.'; return }
 

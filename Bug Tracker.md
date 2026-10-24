@@ -27,7 +27,7 @@ is a source finding awaiting a timed reproduction. See the new audit/handoff ent
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-099 | Medium | Investigating | Download idle timeout receives progress only after each complete file |
-| BUG-098 | High | Open | First installer displays an unverified fingerprint and accepts an unsigned replacement manifest |
+| BUG-098 | High | Fixed — awaiting verification | First installer displays an unverified fingerprint and accepts an unsigned replacement manifest |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 
@@ -43,14 +43,15 @@ is a source finding awaiting a timed reproduction. See the new audit/handoff ent
 
 ## BUG-098 — First-install fingerprint comparison does not authenticate the release
 
-- **Severity/status:** High; Open. Installed-app signature verification is separate and remains enforced.
+- **Severity/status:** High; Fixed — awaiting verification. Targeted bootstrap/installer fixtures PASS; final full/E2E acceptance pending. Installed-app signature verification remains enforced.
 - **Discovered/environment:** 2026-10-23, Codex review of Claude's U1–U5 work, `main` at `2c8504c`, Windows 11 x64 / Windows PowerShell 5.1 / Node 24.19.0.
 - **Reproduction:** Publish a fake package with a disposable key to a TEMP share. Replace its executable bytes, change that entry's manifest size/hash, retain `keyFingerprint` and the original (now invalid) signature. Run the unchanged repository installer against that share with TEMP install/shortcut destinations. Never execute the fake binary.
 - **Expected/actual:** Comparing the real key fingerprint should bind the installed bytes to that key. Actually installation succeeds with the original fingerprint even though `verifySignedManifest` rejects the manifest. The script reads no signature and derives no fingerprint from a verified key.
 - **Evidence:** `test-results/codex-install-trust-probe.log`: `REPRODUCED: unchanged printed key fingerprint and invalid signature still install replaced executable bytes.` The trusted repository script was used, so this is independent of replacing `install.ps1` itself. Earlier probe attempts failed because inherited PowerShell 7 modules hid Windows PowerShell's Get-FileHash; selecting its native module path resolves that environment issue.
 - **Affected files/root cause:** `scripts/install-from-share.ps1` trusts hashes and a fingerprint from unsigned `latest.json`; `docs/UPDATES.md` describes fingerprint comparison as first-install authentication. The share-root installer is also a trust bootstrap that needs independent authentication.
-- **Fix:** Pending a reviewed first-install verifier/bootstrap design. Documentation now explicitly requires trust in the complete first-install source and removes the fingerprint-only authentication claim. No owner key, share, profile or installation changed.
-- **Verification/fixing commits:** Reproduced with disposable fixtures; cryptographic first-install fix NOT IMPLEMENTED. Disclosure correction: `839ddf9`. Next task: authenticate installer/bootstrap independently, then verify the signed manifest with an independently trusted key before copying or launching any release code. Acceptance must reject this tamper while permitting a genuine fresh install and explicit key replacement.
+- **Fix:** `release-bootstrap.mjs` builds a ZIP with the package's pinned key, existing reviewed manifest verifier and official-hash-pinned portable Node plus complete license. Independently trusted `start-install.ps1` copies the ZIP as bounded data and verifies the separately obtained SHA-256 before extraction/execution. Installer verifies Ed25519 before parsing/copying and uses a verified local snapshot, with a 45-second deadline. Legacy share installer is replaced by a refusal. The starter itself must be obtained through an independent trusted route; no self-authentication claim. See `docs/INSTALL-BOOTSTRAP.md`.
+- **Verification:** Installer fixtures **13/13 PASS** including the original substituted-exe/edited-manifest attack (now refuses before creating the install root), changed ZIP, stranger/missing signature, real repair controls, ambient-loader refusal and explicit key replacement. Units **273/273 PASS**; typecheck/lint/build PASS. Full/E2E gates follow. All use TEMP and disposable keys; no substituted executable is run. Logs `test-results/bug098-install-final.log`, `test-results/bug098-unit.log`.
+- **Fixing commits:** Pending implementation commit; earlier disclosure-only correction `839ddf9`.
 
 ## BUG-097 — Oversized share files are rejected only after an unbounded copy
 

@@ -1,5 +1,32 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-23 — BUG-098 first, then BUG-099 (current work)
+
+- Incoming `bd827c2`, clean, branch main. Owner requested logical bug order: close
+  the high-severity first-install authentication gap, then reproduce/fix slow-transfer
+  progress, then revisit older BUG-065; BUG-021 remains an upstream limitation.
+- BUG-098 source now uses an independently authenticated bootstrap ZIP: trusted
+  `start-install.ps1` and separately obtained SHA-256 authenticate the complete ZIP
+  before executing anything. Bundles official-hash-pinned Node 24.19.0 win-x64,
+  complete Node license, verifier/parser and the selected package's public key.
+  Signature verification precedes parsing/copying; a verified local snapshot drives
+  bounded installer copies. Ambient Node loader variables are removed only for the
+  child and restored in its parent. Node installation on the destination is unnecessary.
+- New build command `npm run release:bootstrap -- --build-label=<label> --out=<absolute-new.zip>`;
+  no private key, live share write or publish. The starter itself must be trusted
+  independently (e.g. repository/build-PC USB copy); no self-authentication claim.
+  Current publish writes a fail-closed legacy install.ps1. Old share scripts/packages
+  retain their original behavior. See `docs/INSTALL-BOOTSTRAP.md` before owner U5.
+- Typecheck/lint/build PASS; installer **13/13 PASS** including the ambient-loader
+  control; complete units **273/273 PASS**. `test-results/bug098-install-final.log`
+  and `bug098-unit.log` contain current evidence; no full current-source PASS claimed yet.
+- New Python patch scripts replay-safety checked before the milestone commit. Incoming
+  owner profiles/keys/files/sign-ins/share/firewall left alone; only disposable fake
+  releases, keys, TEMP ZIPs/shortcuts/installs are used. No fake executable is launched.
+- Next: verify and commit BUG-098, then BUG-099 with a controlled idle deadline and
+  real throttled file streams; retain stalled-transfer refusal and size/hash controls.
+  Next free BUG-100. Final source/package/E2E gates and fixing hashes follow later.
+
 ## 2026-10-23 — Codex review of Claude's signed updater; recovery/copy fixes
 
 - Branch `main`, incoming **`2c8504c`**, clean; fixes **`839ddf9`**, native assertion

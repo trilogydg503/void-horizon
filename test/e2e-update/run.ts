@@ -17,6 +17,7 @@ import path from 'node:path';
 import { launchHelper } from '../../src/main/update/app-updater';
 import { readResult } from '../../src/main/update/install-config';
 import { makeReleaseKey, publishTo, ROOT, sha256 } from '../update/fixtures';
+import { makeBootstrap } from '../update/bootstrap';
 
 const TEMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vh-e2e-update-')));
 const INSTALL = path.join(TEMP, 'install'); const PROFILE = path.join(TEMP, 'profile'); const SHARE = path.join(TEMP, 'share');
@@ -86,7 +87,8 @@ async function main(): Promise<void> {
 
   fs.mkdirSync(SHARE); fs.mkdirSync(PROFILE); fs.mkdirSync(path.join(TEMP, 'links'));
   for (const app of [first]) { const published = publishTo(SHARE, app, key); assert.equal(published.status, 0, published.output); }
-  const install = powershell(`& ${quote(path.join(SHARE, 'install.ps1'))} -InstallRoot ${quote(INSTALL)} -ShortcutFolders ${quote(path.join(TEMP, 'links'))} -Checks on -Yes`, 600_000);
+  const bootstrap = makeBootstrap(TEMP, first);
+  const install = powershell(`& ${quote(path.join(bootstrap.folder, 'install.ps1'))} -Share ${quote(SHARE)} -InstallRoot ${quote(INSTALL)} -ShortcutFolders ${quote(path.join(TEMP, 'links'))} -Checks on -Yes`, 600_000);
   assert.equal(install.status, 0, install.output);
   assert.equal(current(), 'app-0.1.0');
   const published = publishTo(SHARE, second, key); assert.equal(published.status, 0, published.output);

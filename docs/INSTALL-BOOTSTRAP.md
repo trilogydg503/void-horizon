@@ -1,0 +1,88 @@
+# Authenticated first installation (BUG-098)
+
+An update share is a source of data, never the initial source of executable trust.
+The trusted starter and the expected ZIP digest must come independently from the
+trusted build PC/repository (for example a USB transfer). A digest or starter supplied
+only by the same potentially compromised share provides no authentication.
+
+The starter first copies the ZIP as bounded data into fresh local TEMP storage,
+checks its independently supplied SHA-256, and only then extracts it. This authenticates
+the installer, portable Node verifier/runtime, parser and pinned public key together.
+The installer verifies Ed25519 over the exact manifest bytes before parsing them,
+then uses a local verified snapshot for every bounded size/hash-checked file copy.
+No browser profile, browser window or share-supplied program is opened during verification.
+
+## Build PC
+
+After building/gating a production candidate, use that label and a new absolute ZIP path:
+
+```powershell
+npm run release:bootstrap -- --build-label=updater-audit-2026-10-23 --out="C:\Void Horizon\release\install-bootstrap-0-1-0.zip"
+```
+
+The builder refuses existing output. It takes the release public key from the selected
+package and prints the ZIP's SHA-256 and the key fingerprint. It never reads the private
+signing key and does not publish anything. Keep the printed SHA-256 independently
+available on the new device. The ZIP itself can travel via the share or USB.
+
+Transfer `scripts/start-install.ps1` from the trusted repository/build PC through an
+independent trusted route, such as USB. The starter is the initial trusted code;
+it cannot authenticate itself. Do not run a copy taken only from the untrusted share.
+This is an explicit trust bootstrap, not Windows Authenticode signing.
+
+## New device
+
+Copy the ZIP locally as data. Choose the actual trusted starter/ZIP paths, replace the
+digest placeholder with the 64 hex digits obtained independently on the build PC, and
+give the actual share path. No administrator rights or Node installation are needed:
+
+```powershell
+$trustedStarter = "C:\TrustedTransfer\start-install.ps1"
+$archive = "C:\TrustedTransfer\install-bootstrap-0-1-0.zip"
+$destination = Join-Path $env:LOCALAPPDATA ("VoidHorizonBootstrap-" + [guid]::NewGuid().ToString('N'))
+powershell -NoProfile -ExecutionPolicy Bypass -File $trustedStarter -Archive $archive -Sha256 "REPLACE_WITH_64_HEX_DIGITS_FROM_TRUSTED_BUILD_PC" -Destination $destination -Share "\\DESKTOP-HOME\VoidHorizonUpdates"
+```
+
+The installer asks about installing, automatic checks, and replacing foreign shortcuts.
+Existing app folders must match the verified release; real `current` folders are never
+replaced. Profiles remain in `%APPDATA%\VOID HORIZON`. Node runs only from the authenticated
+bundle, with ambient NODE_OPTIONS/NODE_PATH removed for that child and the trusted working
+directory. Its 45-second verification timeout never changes an installation on failure.
+
+For review without installation, the starter supports `-ExtractOnly` (omit `-Share`).
+It still requires the independently trusted SHA-256. Destination must not exist and must
+be local; expansion stages under TEMP and the final directory move must stay on that volume.
+The authenticated directory remains for inspection or reuse. Removing it later does not
+uninstall the browser or remove its profile.
+
+The share-root `install.ps1` published by current tooling is a fail-closed instruction.
+Never use that legacy command to establish trust. Old share scripts/packages are not
+retroactively repaired; obtain the current trusted starter and bootstrap instead.
+
+## Maintenance and key replacement
+
+The ZIP includes a portable **Node 24.19.0 win-x64** verified against the official
+`win-x64/node.exe` SHA-256, plus its complete license and bundled third-party notices.
+The binary is copied from the build PC, never silently downloaded or installed. The
+reviewed pin, license hash and source URLs live in `assets/update/bootstrap-node.json`.
+The builder fails on a different Node binary/version or license. Review a new Node pin
+explicitly when maintaining this installer; the browser's Electron pin is separate.
+
+Primary sources: [official checksums](https://nodejs.org/download/release/v24.19.0/SHASUMS256.txt),
+[Node verification API](https://nodejs.org/download/release/v24.19.0/docs/api/crypto.html#cryptoverifyalgorithm-data-key-signature-callback),
+[complete license](https://github.com/nodejs/node/blob/v24.19.0/LICENSE).
+
+A bootstrap may install future releases signed by its same pinned key. For an explicit
+key replacement, generate the new key using the existing owner passphrase procedure,
+build/gate a package containing its public key, and authenticate a new bootstrap via
+the independent route. The old bootstrap refuses the new key. Reinstalling with the
+new authenticated bootstrap keeps the profile and does not silently rotate trust.
+
+## Evidence
+
+`npm run test:install` uses disposable keys, fake packages and TEMP installs/shortcuts.
+It covers altered bootstrap bytes, the original changed-exe/changed-hash/unchanged-key-
+fingerprint attack, stranger/missing signatures, genuine installation/repair, bounded
+copying, unsafe signed paths, aggregate limits and explicit key replacement. Fixture
+executables are never launched. Real SMB, interactive prompts and owner devices remain
+separate acceptance gates. Final commands/results are recorded in HANDOFF.

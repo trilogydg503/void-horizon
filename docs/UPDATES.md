@@ -11,11 +11,13 @@ automated tests only). **U5 (your share, key and devices) is in progress**: the 
 and 0.1.0 candidate exist; sharing, publishing and device installs are not established.
 The app implements signed update checks/downloads and explicit restart/rollback for a
 share installation. BUG-096/097 harden startup recovery and bounded copying in source;
-older candidates retain their original code. **BUG-098 remains Open:** first-install
-authentication needs a reviewed bootstrap/verifier. The current installer requires
-trust in the complete source and does not gain authenticity from its fingerprint display.
+older candidates retain their original code. **BUG-098 is fixed in source, awaiting
+final acceptance:** an independently authenticated bootstrap verifies signatures
+before installation changes. Use [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md);
+fingerprint display alone is not authentication. The trusted starter and ZIP digest
+must come independently from the trusted build PC/repository.
 
-October 23 independent updater review: BUG-096 launch-exception recovery and BUG-097
+Earlier October 23 independent updater review: BUG-096 launch-exception recovery and BUG-097
 bounded copies are fixed (`839ddf9`; test assertion follow-up `306a720`). Full source
 **821/821 PASS** with OS clipboard NOT RUN; fresh `updater-audit-2026-10-23` package
 **73/73**, real-package update/rollback E2E **6/6**. BUG-098 first-install authentication
@@ -31,7 +33,7 @@ reproduction yet. [Audit and limits](AUDIT-UPDATER-2026-10-23.md).
 | A file is corrupted in transit or the share disappears mid-copy | The copy goes to a fresh staging folder; size and hash must match exactly before it is used. A failure leaves the installed version untouched. |
 | The share is offline or slow (laptop away from home) | Share access runs in a separate, killable utility process with a timeout; browsing, profile writes and Shield never wait for it. |
 | The private key is stolen | It is stored encrypted with a passphrase the owner types for each publish. Recovery: make a new key and reinstall each device manually (documented below). |
-| The very first install on a new device | **BUG-098, Open:** the PowerShell installer does not verify signatures. Its fingerprint is copied from unsigned latest.json; comparing that string does not authenticate the release. The entire initial source, including install.ps1, must already be trusted independently. The installed app then pins its bundled key for subsequent updates. |
+| The very first install on a new device | Independently trusted start-install.ps1 verifies the bootstrap ZIP's independently obtained SHA-256 before extraction/execution. That authenticates the runtime, verifier, installer and key together. The installer then verifies the signed manifest before parsing/copying. The starter itself is a trust root obtained from the trusted build PC/repository, never only from the share. See INSTALL-BOOTSTRAP.md. |
 
 There is no Windows Authenticode signature, so Windows may still show an
 "unknown publisher" warning the first time the installer is run from the share.
@@ -62,7 +64,8 @@ not trigger SmartScreen.
 \\<build PC>\VoidHorizonUpdates\
   latest.json            signed manifest (UTF-8 JSON, at most 1 MiB)
   latest.json.sig        base64 Ed25519 signature over the exact bytes of latest.json
-  install.ps1            first-install script (also listed in a release manifest)
+  install.ps1            legacy command refusal; never use share code to establish trust
+  install-bootstrap.zip  optional data transfer; digest must be obtained independently
   releases\0.1.0\...     complete app folders, one per version; older ones kept
 ```
 
@@ -126,30 +129,22 @@ files as read-only, so a rollback cannot silently rewrite newer data.
 
 ## First install on another device
 
-From PowerShell on that device (no administrator rights):
+Use the [authenticated bootstrap procedure](INSTALL-BOOTSTRAP.md). The trusted
+starter and expected ZIP SHA-256 must come independently from the trusted build
+PC/repository; the ZIP can travel as data over the share. No administrator rights
+or Node installation are needed. The portable verifier checks Ed25519 before
+manifest parsing or install changes, and copies use a verified local snapshot.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC>\VoidHorizonUpdates\install.ps1"
-```
-
-**First-install security limitation (BUG-098):** the script below and the complete
-initial release must already come from a trusted source. The installer reads no
-Ed25519 signature. An attacker can replace executable bytes, edit their manifest hashes,
-and leave the displayed fingerprint unchanged; this was reproduced with the unchanged
-repository installer and disposable fixtures. Running install.ps1 from a compromised
-share is also untrusted code execution. A separate, independently authenticated
-bootstrap and signed-manifest verifier are required to close this gap.
-
-The script prints the unverified manifest fingerprint and version, asks to continue, copies
-`releases\<version>\` locally with size-bounded copying, checks every file against
-`latest.json` (at most 4 GiB total), creates the
-junction and shortcuts, and asks whether to check for updates automatically.
+The share-root `install.ps1` is now a refusal directing users to that procedure;
+never execute untrusted share scripts to establish trust. Old scripts/packages
+are not retroactively fixed. The original substitution attack is refused by the
+new bootstrap, while real installs/repair/key replacement are fixture-tested.
 
 ## Losing or replacing the key
 
 Back up `release-signing-key.pem` and its passphrase somewhere offline (a USB stick).
 Without them no new update is accepted. To replace a key: `npm run release:keygen --
---replace`, rebuild, publish, then rerun `install.ps1` on each device; installed apps
+--replace`, rebuild, publish, then authenticate a new bootstrap and reinstall on each device; installed apps
 will refuse updates signed by the new key until reinstalled, by design.
 
 ## Milestones
@@ -198,14 +193,10 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    ```powershell
    npm run release:publish -- --build-label=release-0-1-0 --share="\\$env:COMPUTERNAME\VoidHorizonUpdates"
    ```
-5. **First-install follow-up (BUG-098):** complete the authenticated bootstrap/verifier
-   work before relying on first-install fingerprint comparison. The existing command
-   requires independent trust in the entire source; no new device acceptance is claimed.
-   Install on each device, including this one if you want it to update too
-   (normal PowerShell, no administrator):
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "\\<build PC name>\VoidHorizonUpdates\install.ps1"
-   ```
+5. **Install on each device with the authenticated bootstrap**, including this one
+   if you want it to update too: follow [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md).
+   Obtain the trusted starter and expected ZIP digest independently from this build PC.
+   The legacy command executing install.ps1 directly on the share is no longer supported.
    On this PC the installer asks before replacing the existing Desktop **VOID HORIZON**
    shortcut (today it opens the source launcher); answer No to keep both ways of starting.
 6. **Later releases** — an agent bumps the version and builds/gates `release-<x-y-z>`;

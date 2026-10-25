@@ -18,9 +18,18 @@ let bootstrap: string;
 const results: string[] = [];
 function pass(name: string): void { results.push(name); console.log(`PASS [install] ${name}`); }
 
+// BUG-107: PowerShell 7 puts its Core-only Utility module first on PSModulePath, and a Windows PowerShell
+// child started from that environment inherits it: Get-FileHash then cannot load. Every child here does.
+const SHADOW = path.join(TEMP, 'ps7-modules');
+fs.mkdirSync(path.join(SHADOW, 'Microsoft.PowerShell.Utility'), { recursive: true });
+fs.writeFileSync(path.join(SHADOW, 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Utility.psd1'), ['@{',
+  "  GUID = '1da87e53-152b-403e-98dc-74d7b4d63d59'", "  ModuleVersion = '7.0.0.0'", "  CompatiblePSEditions = @('Core')",
+  "  PowerShellVersion = '7.0'", "  CmdletsToExport = @('Get-FileHash')", '}'].join('\r\n'));
+const CHILD_ENV = { ...process.env, PSModulePath: [SHADOW, process.env['PSModulePath']].filter(Boolean).join(';') };
+
 const quote = (value: string): string => `'${value.replaceAll("'", "''")}'`;
 function powershell(command: string, cwd?: string): { status: number | null; output: string } {
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { encoding: 'utf8', timeout: 180_000, cwd });
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { encoding: 'utf8', timeout: 180_000, cwd, env: CHILD_ENV });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
 function install(share: string, root: string, folders: string[], checks: 'on' | 'off' = 'on'): { status: number | null; output: string } {
@@ -89,6 +98,8 @@ async function main(): Promise<void> {
 
   const root = path.join(TEMP, 'install'); const desktop = path.join(TEMP, 'desktop'); const start = path.join(TEMP, 'start');
   fs.mkdirSync(desktop); fs.mkdirSync(start);
+  // The regression below is only meaningful while the shadow really hides the command.
+  assert.match(powershell("if (Get-Command Get-FileHash -ErrorAction SilentlyContinue) { 'visible' } else { 'hidden' }").output, /hidden/);
   const hook = path.join(TEMP, 'ambient-hook.cjs'); const hookMarker = path.join(TEMP, 'hook-ran.txt');
   fs.writeFileSync(hook, `require('node:fs').writeFileSync(${JSON.stringify(hookMarker)}, 'must not execute');`);
   const first = powershell(`$env:NODE_OPTIONS = ${quote('--require=' + hook)}; & ${quote(path.join(bootstrap, 'install.ps1'))} -Share ${quote(share)} -InstallRoot ${quote(root)} -ShortcutFolders ${quote(desktop)},${quote(start)} -Checks on -Yes`);
@@ -106,6 +117,7 @@ async function main(): Promise<void> {
   for (const folder of [desktop, start]) assert.equal(shortcutTarget(path.join(folder, 'VOID HORIZON.lnk')).toLowerCase(), path.join(current, 'VOID HORIZON.exe').toLowerCase());
   assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json']);
   pass('installs 0.1.0: every file hash-checked, current junction, install.json, Desktop and Start shortcuts');
+  pass('BUG-107: hashes every file although an inherited PowerShell 7 module path hides Get-FileHash');
 
   const slashRoot = path.join(TEMP, 'slash-install'); const slashLinks = path.join(TEMP, 'slash-links'); fs.mkdirSync(slashLinks);
   const slashed = install(share + '\\', slashRoot, [slashLinks], 'off');

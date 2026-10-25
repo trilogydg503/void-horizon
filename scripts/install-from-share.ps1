@@ -36,7 +36,13 @@ function Test-SafePath([string]$value) {
 function Test-ReparsePoint([string]$path) {
     return [bool]((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)
 }
-function Get-Sha256([string]$path) { return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+# BUG-107: .NET hashing, not Get-FileHash. A Windows PowerShell started from PowerShell 7's
+# environment (for example by Node) can inherit a module path in which Get-FileHash fails to load.
+function Get-Sha256([string]$path) {
+    $stream = [IO.File]::Open($path, 'Open', 'Read', 'Read'); $hasher = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($hasher.ComputeHash($stream)) -replace '-', '').ToLowerInvariant() }
+    finally { $hasher.Dispose(); $stream.Dispose() }
+}
 # Never write more than the manifest permits, including if a source changes mid-copy.
 function Copy-Bounded([string]$from, [string]$to, [long]$expected) {
     $inputFile = $null; $outputFile = $null

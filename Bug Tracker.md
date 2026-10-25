@@ -2,7 +2,14 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-108**
+**Next free ID: BUG-109**
+
+October 25, Claude Code: **BUG-107** reproduced deterministically and fixed. A Windows
+PowerShell child started by Node inherits PowerShell 7's Core-only Utility module first on
+`PSModulePath`; `Get-FileHash` then cannot load. `install.ps1` now hashes with .NET SHA256.
+Installer suite **19/19** (18 + new regression), units **282/282**, typecheck/lint/build
+PASS. **BUG-108** (Open): the owner's taskbar/Desktop/Start VOID HORIZON is the installed
+0.1.0, which predates bookmark completion; only the uninstalled preview has it.
 
 October 25 polish: owner-requested local bookmark inline address completion is a
 feature. Matching, editing, submission,
@@ -12,7 +19,7 @@ Native completion **9/9**, Windows package **75/75**, typecheck/lint/build PASS;
 package code/assets byte-match source. [Evidence and scope](docs/VERIFY-AUTOCOMPLETE-2026-10-25.md).
 BUG-106 tracks the baseline lint gate including ignored generated evidence helpers.
 The full run also exposed **BUG-107**, an installer hash-command failure reproduced
-in a targeted repeat; it remains Investigating. Release bugs include BUG-021/065.
+in a targeted repeat (since fixed, above). Release bugs include BUG-021/065.
 Second-device installation is now owner PASS
 (BUG-105); real higher-version upgrade/restart/rollback remains pending.
 
@@ -68,19 +75,32 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
-| BUG-107 | Medium | Investigating | Installer hash check cannot resolve Get-FileHash in the tested child process |
+| BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
+
+## BUG-108 — Owner's launched VOID HORIZON has no bookmark completion
+
+- **Severity/status:** Low; Open (delivery gap, not a defect in the completion code).
+- **Discovered/environment:** 2026-10-25, owner's Windows 11 PC; installed 0.1.0 under `%LOCALAPPDATA%\Programs\VOID HORIZON`; preview `release\autocomplete-2026-10-25` built from `a58c0dd`.
+- **Reproduction:** Open VOID HORIZON from the taskbar, Desktop or Start menu, with `https://www.youtube.com/` bookmarked. Press Ctrl+L, type `you`.
+- **Expected/actual:** Owner expected `youtube.com` with `tube.com` selected. Actually `you` stays as typed (owner screenshots 8:29:59 and 8:35:32).
+- **Evidence (read-only):** Both times the running window was the installed copy. `update-started.json` in the install root was written at 8:29:35 (pid 13584) and 8:34:44 (pid 3716), version 0.1.0, which only an installed launch writes. Pid 3716 runs `...\Programs\VOID HORIZON\current\VOID HORIZON.exe`, parent `explorer.exe`. All three shortcuts target that installed EXE. Installed `app.asar` has no `horizon:complete-address`; the preview's has it. The owner's YouTube bookmark (`https://www.youtube.com/`) is visible in the Bookmarks panel and matches `you` in the unit tests. No profile was read by the agent.
+- **Root cause:** The feature exists only in an uninstalled local preview. Updates reach installed copies only through a signed version above 0.1.0, which waits on the release gates (Electron 45 point release, BUG-021/065, owner acceptance).
+- **Fix:** None yet. Interim: close every VOID HORIZON window, then launch the preview by its full path (`docs/VERIFY-AUTOCOMPLETE-2026-10-25.md`). Permanent: ship completion in the next signed release.
+- **Verification/next acceptance:** Owner sees `you` → `youtube.com` in the preview (proves the code on the real profile), then in the installed copy after the next signed update.
+- **Fixing commit(s):** None.
 
 ## BUG-107 — Installer hash check cannot resolve Get-FileHash in the tested child process
 
-- **Severity/status:** Medium; Investigating (release verification gate).
+- **Severity/status:** Medium; Verified/Closed (2026-10-25, automated PASS).
 - **Discovered/environment:** 2026-10-25, Windows 11 10.0.26300 x64, Node 24.19.0 / npm 11.17.0; source at `a58c0dd`. Parent shell PowerShell 7.7.0-preview.5; fixture child is `powershell.exe -NoProfile -NonInteractive`. Installer source is unchanged from incoming `c9cb00a`.
 - **Reproduction:** Build, then run `npm run test:install`. Also reproduced at the final stage of `npm test` with `VOID_HORIZON_SKIP_CLIPBOARD=1`.
 - **Expected/actual:** Expected the authenticated fixture release to install into its disposable folder after checking every copied hash. Actually the first five authentication/negative controls pass, then the first positive install fails in `Get-Sha256` at `install.ps1:39`: `Get-FileHash` is not recognized. The test assertion for the first successful install exits 1. No owner install/profile/share was accessed.
 - **Evidence:** `test-results/autocomplete-full-source.log` and `autocomplete-install-repeat.log` retain independent failures; original fixtures `vh-install-n30k0y` and `vh-install-xRo6iV` are under TEMP. A separate fresh Windows PowerShell command resolves `Get-FileHash` as a function from the standard `Microsoft.PowerShell.Utility` manifest, both before and after `ConvertFrom-Json`; this does not reproduce the failing install context.
 - **Affected files/root cause:** `scripts/install-from-share.ps1` (`Get-Sha256`), `test/install/run.ts` (first positive installation). Command availability in the failing child context remains unexplained; do not label this solely an environment failure or an autocomplete regression. The installer currently relies on auto-resolving the Utility module's function for copy/reuse hash checks.
-- **Fix:** None this bookmark-completion slice; authentication and hash enforcement remain fail closed. Do not suppress the check or silently accept copied bytes.
-- **Verification/next acceptance:** Reproduce with module/function-resolution evidence from the failing child, repair the cause or use a reviewed streaming SHA-256 primitive with proper disposal, add a regression for the missing-command context, then require all 18 existing installer checks plus the new regression to pass. Other source gates and the separate package gate do not close this bug.
-- **Fixing commit(s):** None; discovery recorded in the documentation commit following `a58c0dd`.
+- **Root cause (Claude Code, 2026-10-25):** Node inherits PowerShell 7's `PSModulePath`, whose first entries include PowerShell 7's own `Microsoft.PowerShell.Utility` (CompatiblePSEditions Core, advertising `Get-FileHash`). A `powershell.exe` 5.1 child started by Node selects that manifest, cannot load it ("found in the module ... but the module could not be loaded"), and does not fall back to the native module. PowerShell 7 strips its own paths only when it starts `powershell.exe` directly, which is why interactive windows and the earlier fresh-process probe found the command. Scratchpad probe: Node child with the inherited path → MISSING; same child with only `%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules` → FOUND. Codex's October 23 audit had worked around the same effect with a command-local `PSModulePath`.
+- **Fix:** `Get-Sha256` in `scripts/install-from-share.ps1` streams the file through `[Security.Cryptography.SHA256]` with disposal; no module needed. Hash enforcement is unchanged (tampered and oversized share files are still refused). `test/install/run.ts` starts every Windows PowerShell child with a Core-only Utility manifest that advertises `Get-FileHash` first on `PSModulePath`, asserts it really hides the command, then requires the install. Patch: `tools/patches/BUG-107_installer_hash_without_module.py` (`--test-only` adds the regression alone).
+- **Verification:** RED `--test-only` + build + `npm run test:install`: 5 PASS then the original `Get-FileHash` load failure (`test-results/bug107-red-install.log`). GREEN **19/19** (`bug107-green-install.log`). `npm run typecheck`, `npm run lint`, build, `npm run test:unit` **282/282**, patch rerun idempotent, `git diff --check` PASS. NOT RUN: full `npm test` and `test:e2e-update` (they open app windows). Existing bootstraps/kits keep the old installer and still work when launched by their `.cmd` or from an interactive shell; new bootstraps pick up the fix.
+- **Fixing commit(s):** recorded in the next documentation commit.
 
 ## BUG-106 — Generated evidence helpers break the release lint gate
 

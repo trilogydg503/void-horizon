@@ -14,10 +14,12 @@ Close older running copies before trying this preview. The published/installed
 replacement-key release below remains unchanged.
 
 Typecheck/lint/build PASS; completion **9/9**, matching units **5/5**, package
-**75/75**, all **77 app modules + 13 assets** current. Full source exits 1 at the
-last installer suite: **BUG-107** reproduces `Get-FileHash` unavailable in its child
-PowerShell context. Every preceding source gate passed (282 units + 551 checks).
-The targeted installer repeat fails too; this remains a release gate. Clipboard
+**75/75**, all **77 app modules + 13 assets** current. Full source exited 1 at the
+last installer suite (**BUG-107**, `Get-FileHash` hidden by an inherited PowerShell 7
+module path). BUG-107 is now fixed: installer suite **19/19**, units **282/282**; a full
+`npm test` rerun is still NOT RUN. The preview package above predates that fix, which
+only touches the bootstrap installer, not the app. **BUG-108:** shortcuts open the
+installed 0.1.0, which has no completion. Clipboard
 and hands-on owner acceptance of this preview are NOT RUN. Existing BUG-021/065
 and signed real higher-version upgrade/restart/rollback gates remain.
 

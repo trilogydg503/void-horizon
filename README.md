@@ -18,10 +18,11 @@ Package verification **75/75 PASS**; installed/published 0.1.0 is unchanged.
 [Preview launch, exact controls and verification](docs/VERIFY-AUTOCOMPLETE-2026-10-25.md).
 BUG-106 also keeps generated `test-results/` evidence out of the maintained-code
 lint gate; those local helpers are preserved.
-Typecheck/lint/build and the feature's native checks **9/9 PASS**. The full source run passes every gate
-before its final installer suite, where **BUG-107** reproduces a missing
-`Get-FileHash` command in the child PowerShell process; the targeted repeat also
-fails. This is tracked as a release gate, with the failed logs preserved.
+Typecheck/lint/build and the feature's native checks **9/9 PASS**. **BUG-107** (installer
+`Get-FileHash` missing when Windows PowerShell inherits PowerShell 7's module path) is
+fixed: the installer hashes with .NET, installer suite **19/19**. **BUG-108:** the taskbar,
+Desktop and Start shortcuts open the installed 0.1.0, which has no completion; close it
+and launch the preview by its full path until the next signed release.
 
 This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the opt-in app updater

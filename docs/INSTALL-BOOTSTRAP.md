@@ -50,7 +50,9 @@ Bootstrap SHA-256 `221dd7dc4cb5fd105e124d02e1fa998fe38dc29f78495c06baf49ddee725e
 key fingerprint `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`.
 Read-only check on the build PC PASS: kit starter authenticated and extracted the ZIP,
 the bundled verifier accepted the signature, all 78 files match, installer and starter
-bytes match source. Installation on another device is **NOT RUN** until the owner reports it.
+bytes match source. **Owner PASS October 25:** installed from this kit on the second
+PC (checks On, Desktop + Start-menu shortcuts, previous source-tree shortcut replaced)
+and browsed with it. Whether that PC can reach the share for Check now is not yet reported.
 
 On the other device:
 

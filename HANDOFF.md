@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-25 — Owner installs from the USB kit on the second PC (current)
+
+- Branch `main`, incoming `ce03826`, clean; implementation HEAD remains **`3cfc31c`**.
+  This acceptance record is in the ensuing docs commit. No code changed.
+- Owner screenshots: kit launcher run from `E:\Void Horizon\release\rekey-2026-10-24\
+  VOID HORIZON Install Kit` authenticated the bootstrap, installed 0.1.0 (Electron 44.9.3)
+  from the kit's `updates`, recorded `\\DESKTOP-HOME\VoidHorizonUpdates` for later checks,
+  fingerprint `a317a262…2038`. The owner chose install Yes, checks Yes, and replaced an existing
+  Desktop shortcut to a source-tree `electron.exe`. Installed browser shown loading YouTube
+  with Horizon Shield Strict. **BUG-105 Verified/Closed (owner manual PASS).**
+- Not shown: About/Check now on that PC, so whether it can reach the share is unknown. If it
+  cannot, updates there come from a newer kit. `npm view electron@45 version` still **45.0.0**;
+  the Electron 45 point-release wait continues and 44.9.3 stays pinned.
+- Open: **BUG-021 Blocked**, **BUG-065 Investigating**; next free **BUG-106**. U5 remaining:
+  real version >0.1.0 update/restart/rollback. Plain `npm run lint` still trips on untracked
+  `test-results/` helpers (see previous entry).
+
 ## 2026-10-24 — Claude Code: BUG-105 USB install kit for the second PC (current)
 
 - Branch `main`, incoming `9eae0c7`, clean; local identity verified. Implementation

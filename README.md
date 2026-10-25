@@ -35,7 +35,8 @@ published 0.1.0. The device installs from that copy and records
 `\\DESKTOP-HOME\VoidHorizonUpdates` for later update checks. Build a new kit after each
 publication with `npm run release:kit` ([Install kit](docs/INSTALL-BOOTSTRAP.md)).
 An unreachable share now gets a clear message pointing to the kit instead of a raw
-PowerShell error. Installer suite **18/18**. Installing on another device is NOT RUN.
+PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installed from
+the kit on the second PC and browsing works there.
 
 **Leaving development preview (October 24):** finish real home-share/second-device
 installation, signed update/restart and rollback (U5); deliver the planned Electron

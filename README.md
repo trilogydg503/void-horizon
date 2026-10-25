@@ -20,7 +20,9 @@ BUG-106 also keeps generated `test-results/` evidence out of the maintained-code
 lint gate; those local helpers are preserved.
 Typecheck/lint/build and the feature's native checks **9/9 PASS**. **BUG-107** (installer
 `Get-FileHash` missing when Windows PowerShell inherits PowerShell 7's module path) is
-fixed: the installer hashes with .NET, installer suite **19/19**. **BUG-108:** the taskbar,
+fixed: the installer hashes with .NET, installer suite **19/19**. Full `npm test` (real
+clipboard included) **exit 0, 864/864 PASS** after BUG-109 fixed a wrapping looped-audio
+check in the scheduled-update suite. **BUG-108:** the taskbar,
 Desktop and Start shortcuts open the installed 0.1.0, which has no completion; close it
 and launch the preview by its full path until the next signed release.
 

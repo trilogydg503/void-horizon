@@ -16,9 +16,10 @@ replacement-key release below remains unchanged.
 Typecheck/lint/build PASS; completion **9/9**, matching units **5/5**, package
 **75/75**, all **77 app modules + 13 assets** current. Full source exited 1 at the
 last installer suite (**BUG-107**, `Get-FileHash` hidden by an inherited PowerShell 7
-module path). BUG-107 is now fixed: installer suite **19/19**, units **282/282**; a full
-`npm test` rerun is still NOT RUN. The preview package above predates that fix, which
-only touches the bootstrap installer, not the app. **BUG-108:** shortcuts open the
+module path). BUG-107 is now fixed: installer suite **19/19**. After BUG-109 (test-only
+looped-audio check), full `npm test` with the real clipboard suite is **exit 0, 864/864
+PASS**. The preview package above predates those fixes, which touch only the bootstrap
+installer and a test, not the app. **BUG-108:** shortcuts open the
 installed 0.1.0, which has no completion. Clipboard
 and hands-on owner acceptance of this preview are NOT RUN. Existing BUG-021/065
 and signed real higher-version upgrade/restart/rollback gates remain.

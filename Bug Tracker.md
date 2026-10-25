@@ -2,7 +2,13 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-109**
+**Next free ID: BUG-110**
+
+October 25, full `npm test` after BUG-107: **BUG-109**, a test defect. The scheduled-update
+suite's media check compared a two-second looping tone's `currentTime`, which wraps.
+It now counts `timeupdate` events; scheduled suite 6/6 repeats PASS. Full `npm test`
+including the real clipboard suite: **exit 0, 864/864 PASS** (282 units + 87 spike + 495
+native). BUG-107/109 Verified/Closed.
 
 October 25, Claude Code: **BUG-107** reproduced deterministically and fixed. A Windows
 PowerShell child started by Node inherits PowerShell 7's Core-only Utility module first on
@@ -76,6 +82,18 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
+
+## BUG-109 — Scheduled-update media check fails when the looping tone wraps
+
+- **Severity/status:** Low; Verified/Closed (2026-10-25, automated PASS).
+- **Discovered/environment:** 2026-10-25, Windows 11 10.0.26300, Node 24.19.0, Electron 44.9.3; source `35963c2`; full `npm test` with the real clipboard suite enabled.
+- **Reproduction:** Build, then repeat `npm run test:scheduled`.
+- **Expected/actual:** Expected the "native checkbox" stage to pass while fixture audio keeps playing. Actually 2 of 4 runs failed `currentTime > time` (`test/scheduled/run.ts:73`) with the page marker unchanged, so there was no reload.
+- **Evidence:** `test-results/bug107-full-source.log` (first failure; every earlier suite passed, including units 282/282), `bug107-scheduled-repeat-{1,2,3}.log` (fail, pass, pass). Earlier scheduled failures on Oct 11/12 were different request-count assertions.
+- **Root cause:** Test defect, not a playback defect. `tone.wav` is 2 s and `loop`; the scheduled update between the two samples can take long enough to wrap the position. `test/packaged/private-storage.ts` already avoids this by counting `timeupdate`. Similar `currentTime >` comparisons in other suites only span short operations and have not failed.
+- **Fix:** Count `timeupdate` events from the first sample, then require at least one more, the element unpaused and the tab audible. The page-marker check (no reload) is unchanged. Patch: `tools/patches/BUG-109_scheduled_media_loop_wrap.py`.
+- **Verification:** `npm run test:scheduled` 6/6 runs **7/7 PASS** (`bug109-scheduled-{1..6}.log`); patch rerun idempotent. Full `npm test` (real clipboard included) **exit 0**: 282 units + 87 spike + 495 native checks = **864 PASS**, 0 FAIL; scheduled 7/7, installer 19/19, clipboard 12/12 with backup restored and verified (`bug109-full-source.log`).
+- **Fixing commit(s):** pending.
 
 ## BUG-108 — Owner's launched VOID HORIZON has no bookmark completion
 

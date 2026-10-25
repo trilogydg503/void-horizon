@@ -54,7 +54,8 @@ async function run(): Promise<void> {
     clock.advance(3 * DAILY_CHECK_MS); assert.equal(lists.requests.length, 0); assert.equal(fs.existsSync(path.join(cacheDir, 'schedule.json')), false);
     await normal.tabs.navigate(normal.tabs.active!, `${fixture.origin('cdn')}/annoyance.html?t=scheduled-media`);
     const media = normal.tabs.active!; await media.contents.executeJavaScript("document.querySelector('audio').play()", true); await wait(() => media.contents.isCurrentlyAudible());
-    const marker = await evaluate<number>(media.contents, 'window.pageMarker'); const time = await evaluate<number>(media.contents, "document.querySelector('audio').currentTime");
+    // The tone loops every two seconds, so currentTime can wrap during the update (BUG-109): count timeupdate events.
+    const marker = await evaluate<number>(media.contents, "window.audioUpdates = 0; document.querySelector('audio').addEventListener('timeupdate', () => { window.audioUpdates++; }); window.pageMarker");
     await command({ action: 'shield-mode', mode: 'strict' }); const privateWindow = await windows.openPrivate();
     assert.equal(privateWindow.state().listSchedule, null); assert.equal(privateWindow.state().lists, null);
     await assert.rejects(privateWindow.command({ action: 'shield-auto-update', enabled: true }));
@@ -70,7 +71,8 @@ async function run(): Promise<void> {
     clock.advance(STARTUP_GRACE_MS - 1); assert.equal(lists.requests.length, 0); clock.advance(1); assert.equal(updater.state.status, 'checking');
     await settle(); assert.equal(updater.state.status, 'updated', updater.state.detail); assert.equal(lists.requests.length, 3);
     assert.equal(normal.state().shield.mode, 'strict'); assert.equal(privateWindow.state().shield.lists[0]?.origin, 'bundled');
-    assert.equal(await evaluate(media.contents, 'window.pageMarker'), marker); assert.ok(await evaluate<number>(media.contents, "document.querySelector('audio').currentTime") > time);
+    assert.equal(await evaluate(media.contents, 'window.pageMarker'), marker); assert.ok(await evaluate<number>(media.contents, 'window.audioUpdates') > 0);
+    assert.ok(media.contents.isCurrentlyAudible() && !await evaluate<boolean>(media.contents, "document.querySelector('audio').paused"), 'audio kept playing');
     assert.equal(fixture.seen('scheduled-media').filter((r) => r.path === '/annoyance.html').length, 1);
     await wait(async () => evaluate(normal.ui.webContents, "document.getElementById('schedule-status').textContent.includes('Last successful check') && document.getElementById('schedule-status').textContent.includes('Next check')"));
     normal.window.setContentSize(640, 400); await delay(250);

@@ -93,7 +93,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Root cause:** Test defect, not a playback defect. `tone.wav` is 2 s and `loop`; the scheduled update between the two samples can take long enough to wrap the position. `test/packaged/private-storage.ts` already avoids this by counting `timeupdate`. Similar `currentTime >` comparisons in other suites only span short operations and have not failed.
 - **Fix:** Count `timeupdate` events from the first sample, then require at least one more, the element unpaused and the tab audible. The page-marker check (no reload) is unchanged. Patch: `tools/patches/BUG-109_scheduled_media_loop_wrap.py`.
 - **Verification:** `npm run test:scheduled` 6/6 runs **7/7 PASS** (`bug109-scheduled-{1..6}.log`); patch rerun idempotent. Full `npm test` (real clipboard included) **exit 0**: 282 units + 87 spike + 495 native checks = **864 PASS**, 0 FAIL; scheduled 7/7, installer 19/19, clipboard 12/12 with backup restored and verified (`bug109-full-source.log`).
-- **Fixing commit(s):** pending.
+- **Fixing commit(s):** `e5c1edb`.
 
 ## BUG-108 — Owner's launched VOID HORIZON has no bookmark completion
 

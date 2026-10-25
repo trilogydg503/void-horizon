@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-25 — Claude Code: BUG-107 fixed, BUG-108 logged (current)
+## 2026-10-25 — Claude Code: first green full source gate since a58c0dd (current)
+
+- Branch `main`; implementation HEAD **`e5c1edb`** (BUG-109). This handoff and the fixing
+  hash ship in the ensuing docs commit. No owner edits; tree otherwise clean.
+- Owner asked for the full `npm test`. First run (`bug107-full-source.log`) passed every
+  suite through updates, then `test:scheduled` failed its media check. Repeats: fail,
+  pass, pass. **BUG-109** (test defect): the 2 s fixture tone loops, so `currentTime >`
+  across a scheduled update fails when the position wraps. It now counts `timeupdate`,
+  plus unpaused/audible; page-marker no-reload check unchanged. Scheduled 6/6 repeats PASS.
+- **Full `npm test`, real clipboard included: exit 0, 864/864 PASS** (282 units + 87
+  spike + 495 native; installer 19/19, autocomplete 9/9, clipboard 12/12 with backup
+  restored and verified). Log `test-results/bug109-full-source.log`. Typecheck/lint PASS.
+- Other suites compare looped-tone `currentTime` across short operations; none has
+  failed. If one does, apply the same `timeupdate` pattern.
+- NOT RUN: `test:e2e-update`, packaging (app code unchanged since `a58c0dd`).
+- Open: BUG-021 Blocked, BUG-065 Investigating, BUG-108 Open; next free **BUG-110**.
+- Next: owner preview check for BUG-108 (close all windows, launch the preview by full path).
+
+## 2026-10-25 — Claude Code: BUG-107 fixed, BUG-108 logged
 
 - Branch `main`; implementation HEAD **`0fd2db6`** (BUG-107 fix). This handoff and the
   fixing hash ship in the ensuing docs commit. Tree otherwise clean; no owner edits.

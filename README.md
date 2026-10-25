@@ -3,6 +3,20 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 25 — bookmark address completion:** type a saved address prefix such as
+`you` to fill `youtube.com` inline. The added text is selected: **Enter/Go** opens
+the saved URL, **Right Arrow / End / Tab** accepts it, and typing replaces it.
+**Backspace/Delete** removes the selected suffix; **Escape** dismisses it, then a
+second Escape cancels the edit. This uses saved bookmark URLs locally in normal
+windows. Typing makes no network requests; private windows keep their bookmark
+separation. Bare prefixes may omit the scheme and an initial `www.`, and completion
+retains the saved port/path/query on submission. HTTPS and shorter saved URLs are
+preferred when several match. Paste, undo and IME composition do not trigger a
+prediction. Run `npm run test:autocomplete` after a build for isolated native checks.
+This source change is queued for the next release; installed/published 0.1.0 is unchanged.
+BUG-106 also keeps generated `test-results/` evidence out of the maintained-code
+lint gate; those local helpers are preserved.
+
 This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the opt-in app updater
 do not imply profile sync or public distribution.
@@ -21,8 +35,9 @@ owner accepted authenticated installation, automatic checks On and replacement o
 the source Desktop shortcut. Read-only checks confirm 0.1.0, the UNC share, checks
 enabled, installed EXE/ASAR matching the tested package, and Desktop/Start shortcuts
 targeting the install's `current` junction. **Owner PASS:** update check works and
-bookmarks/saved tabs are present after launching the installed copy. Another device
-and a real version upgrade/restart/rollback remain NOT RUN. Do not republish
+bookmarks/saved tabs are present after launching the installed copy. Second-device
+installation is owner PASS via the USB kit; real version upgrade/restart/rollback
+remains NOT RUN. Do not republish
 0.1.0; later releases must have a higher version.
 
 [New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
@@ -38,8 +53,8 @@ An unreachable share now gets a clear message pointing to the kit instead of a r
 PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installed from
 the kit on the second PC and browsing works there.
 
-**Leaving development preview (October 24):** finish real home-share/second-device
-installation, signed update/restart and rollback (U5); deliver the planned Electron
+**Leaving development preview (updated October 25):** finish real signed update/
+restart and rollback (U5; installation on both PCs is owner PASS); deliver the planned Electron
 45 migration after its agreed first point release; complete hands-on acceptance
 on that exact candidate; then record personal stable sign-off. BUG-065 remains
 Investigating and BUG-021 is an upstream limitation requiring an explicit release
@@ -56,8 +71,8 @@ NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded i
 
 **App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
 pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
-the share is registered, 0.1.0 published and installed on this PC; other devices and
-real update/rollback remain). Click **VOID HORIZON** (top left) for
+the share is registered, 0.1.0 published and installed on both PCs, the second via USB;
+real version update/rollback remains). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. Updates are verified with your own release key before use and are
@@ -486,7 +501,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Bookmark folders and export, address-bar suggestions from bookmarks/history, automatic permission prompts/device choosers,
+Bookmark folders and export, address-bar history/remote suggestions, automatic permission prompts/device choosers,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison,
 installer/signing and further packaged Windows acceptance.
 Pause/resume and persistent download history remain planned. Phases
@@ -594,6 +609,7 @@ lists no patched release.
 | `npm run test:cookies` | Two native launches over one fixture profile: default cookies reach a cross-site embed; the keyboard opt-in saves and says "after restart"; the next launch blocks embedded frame/subresource cookies at the server in normal and private sessions, keeps top-level cookies and truthfully reports opt-out until restart, after a build |
 | `npm run test:permissions` | Native camera/microphone requests with synthetic devices, checks/notification requests, embedded/popup scopes, revocation, normal storage, private cleanup, IPC refusals, Shield/audio and minimum-size keyboard controls; no owner clipboard/location/device access, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
+| `npm run test:autocomplete` | Inline bookmark matching, native typing/selection/delete/Escape/accept/submit, stale replies, tab drafts, local-only lookup/IPC refusal, private isolation and advancing audio, after a build; no owner profile or clipboard |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
@@ -767,10 +783,11 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+F | Open Find / Zoom and focus/select the query |
 | F3 / Ctrl+G, Shift+F3 / Ctrl+Shift+G | Next / previous match; reopen the remembered query |
 | Ctrl+plus (or Ctrl+=) / Ctrl+minus / Ctrl+0 | Zoom in / out / reset the active page |
-| Escape | Exit page fullscreen first, or native window fullscreen; otherwise close an open panel and return to its toolbar button (Find also clears highlights); in the address bar, the first Escape discards an edit; otherwise Escape stops a loading page |
+| Escape | Exit page fullscreen first, or native window fullscreen; otherwise close an open panel and return to its toolbar button (Find also clears highlights); in the address bar dismiss a selected completion first, then discard the edit; otherwise stop a loading page |
 
-Enter submits an address/search. No typed text is sent before submission; suggestions
-are off and have no opt-in switch yet. Bare domains use HTTPS; HTTP requires typing
+Enter submits an address/search. Saved bookmarks supply local inline URL completion
+as described above. Remote search suggestions remain off; no typed text is sent
+to a website/provider before submission. Bare domains use HTTPS; HTTP requires typing
 `http://`. A bare name opens as a website only when it is an IP address, `localhost`,
 or ends in a known public suffix (`example.com`, `user.github.io`). Anything else,
 such as `3.14`, `node.js` or `router.lan`, is searched; add a port, a trailing `/`
@@ -1042,7 +1059,7 @@ never read or write these files.
   file fails without importing. Capacity/read-only/save failures are explained; imported
   entries publish to the live list only after a complete atomic save. No partial merge.
   Import uses only bookmark-store availability; read-only history does not disable it.
-- Not yet: folders, editing titles, bookmark export, sync and address-bar suggestions.
+- Not yet: folders, editing titles, bookmark export, sync and history/remote address-bar suggestions.
 
 ## Saved preferences
 

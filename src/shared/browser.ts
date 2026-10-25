@@ -4,6 +4,8 @@ import { isPermissionKind, isPermissionOrigin, type PermissionKind, type Permiss
 export const UI_URL = 'void://browser/index.html';
 export const COMMAND_CHANNEL = 'horizon:command';
 export const STATE_CHANNEL = 'horizon:state';
+export const COMPLETION_CHANNEL = 'horizon:complete-address';
+export interface AddressCompletion { text: string; url: string }
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
@@ -209,6 +211,8 @@ export interface BrowserState {
   appUpdate: AppUpdateState | null;
 }
 export interface BrowserBridge {
+  /** Local saved-bookmark lookup; private windows return null. */
+  completeAddress(input: string): Promise<AddressCompletion | null>;
   command(command: BrowserCommand): Promise<BrowserState>;
   subscribe(listener: (state: BrowserState) => void): () => void;
 }

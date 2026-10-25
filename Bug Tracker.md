@@ -2,7 +2,15 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-106**
+**Next free ID: BUG-107**
+
+October 25 polish: owner-requested local bookmark inline address completion is a
+feature. Matching, editing, submission,
+stale-reply, IPC, private-isolation and media regressions are in
+`test/unit/bookmark-completion.test.ts` and `test/autocomplete/run.ts`.
+BUG-106 tracks the baseline lint gate including ignored generated evidence helpers.
+Release bugs remain BUG-021/065. Second-device installation is now owner PASS
+(BUG-105); real higher-version upgrade/restart/rollback remains pending.
 
 October 24, second device: BUG-105 (no way to install on a PC that cannot reach the
 update share) fixed with a USB install kit (`npm run release:kit`). Installer suite
@@ -16,7 +24,8 @@ typecheck/lint/build and authenticated bootstrap inspection PASS. No product cod
 changed or new defect allocated. Old candidates retain their old key. Owner has
 now published and installed 0.1.0 on this PC; signature/files/metadata/shortcuts
 verify, and owner confirms the installed update check and bookmark/saved-tab restore.
-Another device and real version upgrade/restart/rollback remain NOT RUN. See
+Real version upgrade/restart/rollback remains NOT RUN; second-device installation
+is owner PASS as recorded above. See
 `docs/RELEASE.md` and `docs/INSTALL-BOOTSTRAP.md` for the replacement fingerprint/digest.
 
 October 23: the owner-approved remaining-bug suite passes **20/20 gate groups**,
@@ -55,6 +64,17 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+
+## BUG-106 — Generated evidence helpers break the release lint gate
+
+- **Severity/status:** Low; Verified/Closed (2026-10-25, automated PASS).
+- **Discovered/environment:** 2026-10-25, Windows 11, `main` incoming `c9cb00a`, Node 24.19.0 / npm 11.17.0. Previously noted in the October 24 handoff without a tracker ID.
+- **Reproduction:** Run `npm run lint` with the retained generated helpers in `test-results/`.
+- **Expected/actual:** Expected lint to check maintained source and scripts. Actually four `no-undef` errors from `test-results/check-published-release.mjs` and `check-rekey-artifacts.mjs` fail the gate, despite that folder being ignored output.
+- **Evidence/root cause:** Baseline command exits 1; ESLint's ignores omitted `test-results/**`, while Git and the verification workflow treat it as generated output. `npx eslint . --ignore-pattern "test-results/**"` passes for maintained code.
+- **Affected files/fix:** `eslint.config.mjs` now excludes generated `test-results/**`; helpers remain untouched. Idempotent script `tools/patches/BUG-106_ignore_generated_evidence.py`.
+- **Verification:** Plain `npm run lint` exits 0 after reproducing baseline exit 1; patch rerun reports 0 changes; `git diff --check` and scope review PASS. No app behavior change or added test required for this output-scope correction.
+- **Fixing commit(s):** Pending implementation commit; record its hash in the following handoff commit.
 
 ## BUG-105 — A device that cannot reach the update share cannot install
 

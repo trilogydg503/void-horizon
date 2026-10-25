@@ -1,4 +1,5 @@
 import { renderInspector } from './inspector.js';
+import { AddressCompleter } from './address-completion.js';
 import { renderPermissions } from './permissions.js';
 import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
 
@@ -17,6 +18,9 @@ let editTab: number | null = null;
 /** BUG-093: the selected tab last scrolled into view, and the tab count at that time. */
 let revealedTab: number | null = null; let revealedCount = 0;
 const drafts = new Map<number, string>();
+const addressCompletion = new AddressCompleter(address, (input) => horizon.completeAddress(input), (draft) => {
+  editing = true; if (current?.activeId) drafts.set(current.activeId, draft);
+});
 const panelFocus = new PanelFocus(() => { void command({ action: 'shield-panel', open: false }); });
 installTabKeys();
 
@@ -48,7 +52,7 @@ function render(state: BrowserState): void {
   element('fullscreen-origin').title = state.fullscreen.origin;
   element('fullscreen-toggle').textContent = state.fullscreen.window ? 'Exit window fullscreen (F11)' : 'Window fullscreen (F11)';
   const active = state.tabs.find((tab) => tab.id === state.activeId);
-  if (editTab !== state.activeId) { editing = false; editTab = state.activeId; }
+  if (editTab !== state.activeId) { addressCompletion.reset(); editing = false; editTab = state.activeId; }
   if (!editing) address.value = (active && drafts.get(active.id)) ?? (active?.viewer ? (/^https?:/.test(active.viewer.source) ? active.viewer.source : '') : active?.fresh ? '' : active?.url ?? '');
   const strip = element('tabs');
   // Keep focus on existing controls when events update titles or loading state.
@@ -256,10 +260,11 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   if (opening) positionShield();
 }
 
-address.addEventListener('input', () => { editing = true; if (current?.activeId) drafts.set(current.activeId, address.value); });
 // Capture phase: Escape discards an address edit first; otherwise it stops a loading page.
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
+  if (event.key !== 'Escape' || event.isComposing) return;
+  if (event.target === address && addressCompletion.dismiss()) { event.preventDefault(); event.stopPropagation(); return; }
+  addressCompletion.reset();
   if (current?.pageToolsPanelOpen) { event.preventDefault(); void command({ action: 'page-tools-panel', open: false }); return; }
   if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen || current?.share.open || current?.aboutPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;
@@ -274,9 +279,10 @@ element('auto-update').addEventListener('change', (event) => {
   void command({ action: 'shield-auto-update', enabled: (event.target as HTMLInputElement).checked });
 });
 element('navigation').addEventListener('submit', (event) => {
-  event.preventDefault(); editing = false;
+  event.preventDefault();
+  const input = addressCompletion.navigationInput(); addressCompletion.reset(); editing = false;
   if (current?.activeId) drafts.delete(current.activeId);
-  void command({ action: 'navigate', input: address.value });
+  void command({ action: 'navigate', input });
 });
 for (const action of ['back', 'forward', 'reload', 'stop', 'new-tab', 'new-private-window'] as const)
   element(action).addEventListener('click', () => { void command({ action }); });

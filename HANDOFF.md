@@ -1,5 +1,45 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-25 — Bookmark inline address completion (current)
+
+- Branch `main`, incoming `c9cb00a`, clean; local Git identity verified. This entry
+  ships with the ensuing implementation commit; the final gate record will record
+  that HEAD in a following docs commit. No incoming owner edits.
+- Owner requested inline completion from saved bookmarks. `src/main/bookmark-completion.ts`
+  matches saved HTTP(S) URL prefixes (bare host and omitted `www.` supported), favors
+  HTTPS/shorter URLs, keeps path casing and the exact saved destination. `ui-ipc.ts`
+  adds a bounded, owner/main-frame-only local lookup. Private windows return null;
+  history/titles never supply predictions. No network/disk write on typing.
+- `src/ui/address-completion.ts` selects the added suffix; Enter/Go submits, Right/
+  End/Tab accepts, typing replaces it, delete removes it and Escape dismisses it
+  before the next Escape cancels the edit. Paste/undo/composition inputs are left
+  alone; tab drafts and async generation/caret/focus checks reject stale replies.
+  Accepted destinations retain canonical URL metadata across tab switches.
+- New native suite `npm run test:autocomplete` (in `npm test`) **9/9 PASS**; matching
+  units **5/5 PASS**. Checks include advancing audio, actual local server requests,
+  Shield/cosmetics on submitted URLs, edits/selection/focus/tab drafts, stale replies,
+  malformed/website IPC denial and private isolation. `autocomplete-inline.png`
+  inspected: the suffix is visibly selected. UI-only capture does not establish the
+  native composed page appearance or owner keyboard/screen-reader acceptance.
+- `npm run typecheck`, build, tracked-code lint PASS. **BUG-106** reproduces baseline
+  plain lint failure on four errors in generated evidence helpers; fixed by ignoring
+  `test-results/**`. Plain `npm run lint`, idempotent rerun and diff review PASS.
+  Feature patch: `tools/patches/bookmark_autocomplete.py` (22 hunks); lint patch:
+  `tools/patches/BUG-106_ignore_generated_evidence.py` (1). Generated helpers untouched.
+- Full source (`VOID_HORIZON_SKIP_CLIPBOARD=1`) and fresh labeled Windows package
+  verification are underway; final results will be recorded below before handoff.
+  Production/fixture folders: `release/autocomplete-2026-10-25` and `-fixture`.
+  Added an ASAR lookup/inline/submit regression; package gate now expects 55 native checks.
+- Release remains 0.1.0 / Electron 44.9.3; no version/key/dependency/schema change,
+  publication, share write, install, shortcut change or owner-profile/clipboard access.
+  Fixtures use `%TEMP%/void-horizon-autocomplete-*`; only fixture contents destroyed.
+- Open **BUG-021 Blocked**, **BUG-065 Investigating**; **BUG-106 Verified/Closed**;
+  next free **BUG-107**. Installation on both PCs is owner PASS; signed real upgrade/
+  restart/rollback and final candidate-specific owner acceptance remain. The recorded
+  Electron 45 first-point-release wait is preserved; runtime availability not checked
+  this feature session. Next: finish the source/package gates, commit the evidence,
+  then try `you` for a saved YouTube bookmark in the preview after closing older copies.
+
 ## 2026-10-25 — Owner installs from the USB kit on the second PC (current)
 
 - Branch `main`, incoming `ce03826`, clean; implementation HEAD remains **`3cfc31c`**.

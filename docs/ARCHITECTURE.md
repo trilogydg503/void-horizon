@@ -4,6 +4,26 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Local bookmark address completion (2026-10-25)
+
+The trusted renderer requests one inline URL prediction through
+`horizon:complete-address`. `ui-ipc.ts` uses the same registered owner, exact main
+frame and `void://browser/index.html` checks as browser commands, validates the
+bounded string, and calls the window's bookmark store. Private windows have no
+store and return null. Titles/history never participate and full bookmark lists
+are still sent only while their panel is open. Lookup performs no navigation,
+network, logging or disk writes. Saved HTTP(S) addresses without credentials or
+separate-network names are matched by URL prefix, with case-sensitive paths.
+
+`address-completion.ts` displays a selected suffix after ordinary text insertion
+at the end of the focused address field. Per-edit generations plus current text,
+caret and focus checks reject stale replies. Delete/paste/undo/composition inputs
+do not request predictions. Tab changes and submit/Escape invalidate pending
+replies; only typed draft text survives a tab change until explicitly accepted.
+Acceptance retains the canonical saved URL for the existing navigation policy,
+including a stored `www.`, scheme, port and query. The extra renderer module is
+explicitly allowlisted; CSP and website preferences are unchanged.
+
 ## Native text editing (2026-10-18, BUG-089)
 
 BUG-090 follow-up scopes `user-select: none` to trusted UI header/fullscreen

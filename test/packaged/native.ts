@@ -354,6 +354,27 @@ async function run(): Promise<void> {
     stage = 'packaged default download folder';
     const folderResults = await downloadFolderChecks(ROOT, path.join(DATA, 'folder-checks'), initialized.shield, initialized.status, DATA);
     for (const label of folderResults) pass(`ASAR folder: ${label}`);
+    stage = 'packaged bookmark completion';
+    const completionDirectory = path.join(DATA, 'completion-library');
+    const completionLibrary = { bookmarks: BookmarkStore.open(completionDirectory), history: HistoryStore.open(completionDirectory) };
+    const completionUrl = `${fixture.origin('site')}/basic.html?t=packaged-completion`;
+    completionLibrary.bookmarks.toggle(completionUrl, 'Saved fixture');
+    const completionShell = new BrowserShell(ROOT, profile, initialized.status, undefined, undefined, completionLibrary);
+    try {
+      await completionShell.open();
+      const completionUi = completionShell.ui.webContents;
+      assert.equal(completionShell.state().library.bookmarks.length, 0);
+      assert.equal(await js(completionUi, "window.horizon.completeAddress('site.local').then(result => result.url)"), completionUrl);
+      await js(completionUi, "{ const a=document.getElementById('address'); a.focus(); a.value='site.local'; a.setSelectionRange(10,10); a.dispatchEvent(new InputEvent('input',{inputType:'insertText'})); }");
+      await wait(() => js<boolean>(completionUi, `document.getElementById('address').value === ${JSON.stringify(completionUrl.slice(7))}`));
+      assert.equal(await js(completionUi, "document.getElementById('address').selectionStart"), 10);
+      await js(completionUi, "document.getElementById('navigation').requestSubmit()");
+      await wait(() => completionShell.tabs.active!.contents.getURL() === completionUrl && !completionShell.tabs.active!.contents.isLoading());
+    } finally {
+      const completionContents = [completionShell.ui.webContents, ...completionShell.tabs.all.map((item) => item.contents)];
+      completionShell.window.destroy(); await wait(() => completionContents.every((item) => item.isDestroyed()));
+    }
+    pass('ASAR bookmark lookup and inline suffix load from the allowlisted renderer module and submit the exact saved URL');
     shell.window.close(); await wait(() => shell.window.isDestroyed());
   } finally { await playerFixture.stop(); await fixture.stop(); await cookies.stop(); server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
   fs.writeFileSync(path.join(DATA, 'native-results.json'), JSON.stringify({ results, passed: results.length, defaultProfile, versions: process.versions }, null, 2));

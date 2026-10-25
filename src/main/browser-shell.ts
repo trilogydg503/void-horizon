@@ -4,6 +4,7 @@ import { BaseWindow, WebContentsView, clipboard, dialog, session, shell, type Do
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShareState, type ShieldStatus, type ViewerTabState } from '../shared/browser';
 import { cleanShareUrl, mailtoLink, qrPath, shareableUrl, shareTitle } from './page-share';
 import { resolveAddress } from './address';
+import { completeBookmark } from './bookmark-completion';
 import { PageTools } from './page-tools';
 import { BookmarkImporter } from './bookmark-import';
 import { FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
@@ -95,7 +96,8 @@ export class BrowserShell {
       onNavigationError: (tab, error) => this.navigationError(tab.id, error),
       allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
     this.bookmarkImporter = library ? new BookmarkImporter(this.window, library.bookmarks, () => this.publish()) : undefined;
-    this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command));
+    this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command),
+      (input) => this.library ? completeBookmark(input, this.library.bookmarks.list().map((item) => item.url)) : null);
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
     this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());

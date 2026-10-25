@@ -9,6 +9,7 @@ const ASSETS: Record<string, [string, string]> = {
   '/browser.css': ['src/ui/browser.css', 'text/css'],
   '/accessibility.css': ['src/ui/accessibility.css', 'text/css'],
   '/browser.js': ['out/ui/src/ui/browser.js', 'text/javascript'],
+  '/address-completion.js': ['out/ui/src/ui/address-completion.js', 'text/javascript'],
   '/accessibility.js': ['out/ui/src/ui/accessibility.js', 'text/javascript'],
   '/inspector.js': ['out/ui/src/ui/inspector.js', 'text/javascript'],
   '/inspector.css': ['src/ui/inspector.css', 'text/css'],

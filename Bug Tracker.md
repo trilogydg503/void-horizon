@@ -2,14 +2,18 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-107**
+**Next free ID: BUG-108**
 
 October 25 polish: owner-requested local bookmark inline address completion is a
 feature. Matching, editing, submission,
 stale-reply, IPC, private-isolation and media regressions are in
 `test/unit/bookmark-completion.test.ts` and `test/autocomplete/run.ts`.
+Native completion **9/9**, Windows package **75/75**, typecheck/lint/build PASS;
+package code/assets byte-match source. [Evidence and scope](docs/VERIFY-AUTOCOMPLETE-2026-10-25.md).
 BUG-106 tracks the baseline lint gate including ignored generated evidence helpers.
-Release bugs remain BUG-021/065. Second-device installation is now owner PASS
+The full run also exposed **BUG-107**, an installer hash-command failure reproduced
+in a targeted repeat; it remains Investigating. Release bugs include BUG-021/065.
+Second-device installation is now owner PASS
 (BUG-105); real higher-version upgrade/restart/rollback remains pending.
 
 October 24, second device: BUG-105 (no way to install on a PC that cannot reach the
@@ -64,6 +68,19 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
+| BUG-107 | Medium | Investigating | Installer hash check cannot resolve Get-FileHash in the tested child process |
+
+## BUG-107 — Installer hash check cannot resolve Get-FileHash in the tested child process
+
+- **Severity/status:** Medium; Investigating (release verification gate).
+- **Discovered/environment:** 2026-10-25, Windows 11 10.0.26300 x64, Node 24.19.0 / npm 11.17.0; source at `a58c0dd`. Parent shell PowerShell 7.7.0-preview.5; fixture child is `powershell.exe -NoProfile -NonInteractive`. Installer source is unchanged from incoming `c9cb00a`.
+- **Reproduction:** Build, then run `npm run test:install`. Also reproduced at the final stage of `npm test` with `VOID_HORIZON_SKIP_CLIPBOARD=1`.
+- **Expected/actual:** Expected the authenticated fixture release to install into its disposable folder after checking every copied hash. Actually the first five authentication/negative controls pass, then the first positive install fails in `Get-Sha256` at `install.ps1:39`: `Get-FileHash` is not recognized. The test assertion for the first successful install exits 1. No owner install/profile/share was accessed.
+- **Evidence:** `test-results/autocomplete-full-source.log` and `autocomplete-install-repeat.log` retain independent failures; original fixtures `vh-install-n30k0y` and `vh-install-xRo6iV` are under TEMP. A separate fresh Windows PowerShell command resolves `Get-FileHash` as a function from the standard `Microsoft.PowerShell.Utility` manifest, both before and after `ConvertFrom-Json`; this does not reproduce the failing install context.
+- **Affected files/root cause:** `scripts/install-from-share.ps1` (`Get-Sha256`), `test/install/run.ts` (first positive installation). Command availability in the failing child context remains unexplained; do not label this solely an environment failure or an autocomplete regression. The installer currently relies on auto-resolving the Utility module's function for copy/reuse hash checks.
+- **Fix:** None this bookmark-completion slice; authentication and hash enforcement remain fail closed. Do not suppress the check or silently accept copied bytes.
+- **Verification/next acceptance:** Reproduce with module/function-resolution evidence from the failing child, repair the cause or use a reviewed streaming SHA-256 primitive with proper disposal, add a regression for the missing-command context, then require all 18 existing installer checks plus the new regression to pass. Other source gates and the separate package gate do not close this bug.
+- **Fixing commit(s):** None; discovery recorded in the documentation commit following `a58c0dd`.
 
 ## BUG-106 — Generated evidence helpers break the release lint gate
 
@@ -74,7 +91,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Evidence/root cause:** Baseline command exits 1; ESLint's ignores omitted `test-results/**`, while Git and the verification workflow treat it as generated output. `npx eslint . --ignore-pattern "test-results/**"` passes for maintained code.
 - **Affected files/fix:** `eslint.config.mjs` now excludes generated `test-results/**`; helpers remain untouched. Idempotent script `tools/patches/BUG-106_ignore_generated_evidence.py`.
 - **Verification:** Plain `npm run lint` exits 0 after reproducing baseline exit 1; patch rerun reports 0 changes; `git diff --check` and scope review PASS. No app behavior change or added test required for this output-scope correction.
-- **Fixing commit(s):** Pending implementation commit; record its hash in the following handoff commit.
+- **Fixing commit(s):** `a58c0dd`; this hash is recorded in the following documentation/handoff commit.
 
 ## BUG-105 — A device that cannot reach the update share cannot install
 

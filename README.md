@@ -13,9 +13,15 @@ separation. Bare prefixes may omit the scheme and an initial `www.`, and complet
 retains the saved port/path/query on submission. HTTPS and shorter saved URLs are
 preferred when several match. Paste, undo and IME composition do not trigger a
 prediction. Run `npm run test:autocomplete` after a build for isolated native checks.
-This source change is queued for the next release; installed/published 0.1.0 is unchanged.
+Local Windows preview: `release\autocomplete-2026-10-25\VOID HORIZON-win32-x64`.
+Package verification **75/75 PASS**; installed/published 0.1.0 is unchanged.
+[Preview launch, exact controls and verification](docs/VERIFY-AUTOCOMPLETE-2026-10-25.md).
 BUG-106 also keeps generated `test-results/` evidence out of the maintained-code
 lint gate; those local helpers are preserved.
+Typecheck/lint/build and the feature's native checks **9/9 PASS**. The full source run passes every gate
+before its final installer suite, where **BUG-107** reproduces a missing
+`Get-FileHash` command in the child PowerShell process; the targeted repeat also
+fails. This is tracked as a release gate, with the failed logs preserved.
 
 This is the owner's **personal browser for their own devices**. Profiles remain
 local to each device; multi-device installation and the opt-in app updater

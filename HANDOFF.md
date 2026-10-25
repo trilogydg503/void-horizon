@@ -2,9 +2,9 @@
 
 ## 2026-10-25 — Bookmark inline address completion (current)
 
-- Branch `main`, incoming `c9cb00a`, clean; local Git identity verified. This entry
-  ships with the ensuing implementation commit; the final gate record will record
-  that HEAD in a following docs commit. No incoming owner edits.
+- Branch `main`, incoming `c9cb00a`, clean; local Git identity verified. Implementation
+  HEAD **`a58c0dd`**; the final gate record is in the ensuing docs commit. No incoming
+  owner edits. Current tracked changes are the intended verification/docs updates.
 - Owner requested inline completion from saved bookmarks. `src/main/bookmark-completion.ts`
   matches saved HTTP(S) URL prefixes (bare host and omitted `www.` supported), favors
   HTTPS/shorter URLs, keeps path casing and the exact saved destination. `ui-ipc.ts`
@@ -26,19 +26,38 @@
   `test-results/**`. Plain `npm run lint`, idempotent rerun and diff review PASS.
   Feature patch: `tools/patches/bookmark_autocomplete.py` (22 hunks); lint patch:
   `tools/patches/BUG-106_ignore_generated_evidence.py` (1). Generated helpers untouched.
-- Full source (`VOID_HORIZON_SKIP_CLIPBOARD=1`) and fresh labeled Windows package
-  verification are underway; final results will be recorded below before handoff.
+- Full source (`VOID_HORIZON_SKIP_CLIPBOARD=1`) **exits 1 at final `test:install`**,
+  newly tracked **BUG-107**. All preceding gates PASS: **282 units + 551 other
+  checks = 833**. Installer authentication controls pass 5 checks, then the first
+  positive install fails because `Get-Sha256` cannot resolve `Get-FileHash` in the
+  child Windows PowerShell context. A separate `npm run test:install` repeats the
+  failure. Standalone Windows PowerShell resolves the standard Utility function
+  before/after JSON parsing; exact install-context cause remains unknown. No
+  installer source changed in this feature and no check was bypassed. Failed logs:
+  `test-results/autocomplete-{full-source,install-repeat}.log`. Do not claim the
+  full source command passed. Real OS clipboard explicitly NOT RUN.
+- Fresh labeled Windows package verification **75/75 PASS**, exit 0:
+  `npm run test:packaged -- --build-label=autocomplete-2026-10-25`. All **77 app
+  modules + 13 assets** byte-match; new ASAR lookup/inline/submit check passes.
+  Build commands: `node scripts/package-windows.mjs --build-label=autocomplete-2026-10-25`
+  and the same with `--fixture`. Logs `test-results/autocomplete-{package-build,packaged}.log`.
   Production/fixture folders: `release/autocomplete-2026-10-25` and `-fixture`.
-  Added an ASAR lookup/inline/submit regression; package gate now expects 55 native checks.
+  Package gate includes 55 native checks. Production EXE SHA-256:
+  `2faf59f91baa7886ecba68692fe327b1557fa0a9209ecc8e50c42ea0ba0b3c65`.
 - Release remains 0.1.0 / Electron 44.9.3; no version/key/dependency/schema change,
   publication, share write, install, shortcut change or owner-profile/clipboard access.
   Fixtures use `%TEMP%/void-horizon-autocomplete-*`; only fixture contents destroyed.
-- Open **BUG-021 Blocked**, **BUG-065 Investigating**; **BUG-106 Verified/Closed**;
-  next free **BUG-107**. Installation on both PCs is owner PASS; signed real upgrade/
+- Open **BUG-021 Blocked**, **BUG-065/107 Investigating**; **BUG-106 Verified/Closed**;
+  next free **BUG-108**. Installation on both PCs is owner PASS; signed real upgrade/
   restart/rollback and final candidate-specific owner acceptance remain. The recorded
   Electron 45 first-point-release wait is preserved; runtime availability not checked
-  this feature session. Next: finish the source/package gates, commit the evidence,
-  then try `you` for a saved YouTube bookmark in the preview after closing older copies.
+  this feature session. Tracked changes entering the final docs commit are only
+  the intended README/tracker/handoff/release/evidence updates; no unrelated edits.
+  This handoff ships in that ensuing docs commit; recheck Git at next startup.
+  Next: diagnose BUG-107 using the retained failing installer context, add a regression
+  and obtain a green installer gate. Owner can try `you` for a saved YouTube
+  bookmark in the preview after closing older copies. Full scope and commands:
+  `docs/VERIFY-AUTOCOMPLETE-2026-10-25.md`.
 
 ## 2026-10-25 — Owner installs from the USB kit on the second PC (current)
 

@@ -5,6 +5,24 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+## Local polish preview — bookmark completion, October 25
+
+`release\autocomplete-2026-10-25\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+contains `a58c0dd`: local bookmark inline address completion and BUG-106's lint
+scope fix. App 0.1.0 / Electron 44.9.3; no publication, installation or key change.
+Close older running copies before trying this preview. The published/installed
+replacement-key release below remains unchanged.
+
+Typecheck/lint/build PASS; completion **9/9**, matching units **5/5**, package
+**75/75**, all **77 app modules + 13 assets** current. Full source exits 1 at the
+last installer suite: **BUG-107** reproduces `Get-FileHash` unavailable in its child
+PowerShell context. Every preceding source gate passed (282 units + 551 checks).
+The targeted installer repeat fails too; this remains a release gate. Clipboard
+and hands-on owner acceptance of this preview are NOT RUN. Existing BUG-021/065
+and signed real higher-version upgrade/restart/rollback gates remain.
+
+[Controls, exact commands, SHA-256 and evidence](VERIFY-AUTOCOMPLETE-2026-10-25.md).
+
 ## Current automated candidate — replacement key, October 24
 
 The owner replaced the release signing key locally. Use

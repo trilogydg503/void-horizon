@@ -1,5 +1,39 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-25 — Codex: open-bug evidence and close-source attribution (current)
+
+- Incoming `main` / `104e7f2`, clean; no owner edits. Local identity set/verified
+  as `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`. This fixture implementation and
+  initial handoff ship together; final full-source evidence follows separately.
+- **BUG-065 Investigating:** original cycle 14 shows Leave/native completion/destruction
+  during media arming, before the cycle requested a close. No caller was captured.
+  `test/beforeunload/run.ts` now traces close-command/manager/contents call stacks,
+  timestamps/identity, native UI/page input and key modifiers. Caught failures persist
+  unique ignored JSON traces. No production code, close policy, delay or prompt change.
+  Patch `tools/patches/BUG-065_close_attribution.py`, zero-change rerun PASS.
+- New `node out/test/beforeunload/controls.js`: **3/3 PASS**, each child deliberately
+  closes through main/native Ctrl+W/IPC and must exit 1 with the correct source and
+  destroyed-media assertion. Those expected child failures are diagnostic controls;
+  they do not reproduce the historical cause. Normal suite **5/5 PASS** after change.
+- **BUG-021 upstream Blocked, now owner-accepted for personal use.** Current bounded
+  native probe: hidden/UI/child promises pending after >=1.3 s, denial intact,
+  **13/13 media PASS**, exit 0. Live upstream #37719 remains closed as not planned.
+  Preserve denial; recheck on runtime migration. Acceptance is no technical fix.
+- **BUG-108 Open:** owner explicitly chose to keep the Electron 45 first-point-release
+  wait. Live `npm view electron@45 version --json` returns only 45.0.0. Keep 0.1.0 /
+  44.9.3; no publication, install, package, key, shortcut or owner-profile change.
+- Typecheck/lint/build PASS before/after; baseline units **282/282**, beforeunload
+  **5/5**. Full source with `VOID_HORIZON_SKIP_CLIPBOARD=1` is running in
+  `test-results/bug065-1025-full-source.log`; do not infer its result from earlier gates.
+  The previous full 864/864 result below retains its earlier real-clipboard scope.
+- Evidence/commands: [VERIFY-OPEN-BUGS-2026-10-25.md](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
+  Fixture profiles only. Packaging, update E2E, owner manual matrix and real OS clipboard
+  NOT RUN this session. New defects: none. Next free **BUG-110**.
+- Next: capture a real BUG-065 recurrence with the new trace, or obtain an explicit
+  owner release disposition without claiming a cause. After Electron 45's first point
+  release, review/migrate, run source/package/E2E gates and ship a higher signed version
+  containing completion; verify it in the installed copy to close BUG-108.
+
 ## 2026-10-25 — Claude Code: first green full source gate since a58c0dd (current)
 
 - Branch `main`; implementation HEAD **`e5c1edb`** (BUG-109). This handoff and the fixing

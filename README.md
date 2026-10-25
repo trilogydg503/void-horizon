@@ -3,6 +3,15 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 25 — remaining-bug investigation:** BUG-065's fixture now captures
+the source of close calls and retains caught-failure traces. Three deliberate-close
+controls PASS, as does the normal Stay/Leave suite; the historical cause remains
+unresolved. BUG-021 still reproduces, with fullscreen denied and its promise pending;
+the owner accepted that documented limitation for personal use. BUG-108 remains
+pending the next signed release: the owner reaffirmed waiting for Electron 45's
+first point release (registry still lists only 45.0.0). No runtime/release change.
+[Commands, evidence and precise scope](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
+
 **October 25 — bookmark address completion:** type a saved address prefix such as
 `you` to fill `youtube.com` inline. The added text is selected: **Enter/Go** opens
 the saved URL, **Right Arrow / End / Tab** accepts it, and typing replaces it.
@@ -66,8 +75,9 @@ the kit on the second PC and browsing works there.
 restart and rollback (U5; installation on both PCs is owner PASS); deliver the planned Electron
 45 migration after its agreed first point release; complete hands-on acceptance
 on that exact candidate; then record personal stable sign-off. BUG-065 remains
-Investigating and BUG-021 is an upstream limitation requiring an explicit release
-disposition. Earlier manual reports keep their own build scope. The current scope
+Investigating. BUG-021 remains technically upstream/Blocked; its documented limitation
+is owner-accepted for personal use as of October 25. Earlier manual reports keep
+their own build scope. The current scope
 is personal use; public licensing/distribution and Windows Authenticode are separate
 decisions. [Current exit gates](docs/RC-CHECKLIST.md) distinguish each remaining step.
 

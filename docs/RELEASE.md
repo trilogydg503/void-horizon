@@ -5,6 +5,13 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+**October 25 open-bug disposition:** the owner accepts BUG-021's documented denied
+fullscreen pending-promise limitation for personal use; its technical tracker entry
+remains upstream Blocked. BUG-065 remains Investigating, with verified fixture
+close-source diagnostics. BUG-108 waits for the next higher signed release, and the
+owner reaffirmed the Electron 45 first-point-release wait (only 45.0.0 currently
+listed). [Current evidence](VERIFY-OPEN-BUGS-2026-10-25.md). No new release or install.
+
 ## Local polish preview — bookmark completion, October 25
 
 `release\autocomplete-2026-10-25\VOID HORIZON-win32-x64\VOID HORIZON.exe`

@@ -23,7 +23,12 @@ app.on('window-all-closed', () => undefined);
 const trace: string[] = [];
 const results: string[] = [];
 let stage = 'startup';
-const record = (event: string): void => { trace.push(`${stage}: ${event}`); if (trace.length > 80) trace.shift(); };
+const record = (event: string): void => { trace.push(`${Math.round(performance.now())}ms ${stage}: ${event}`); if (trace.length > 80) trace.shift(); };
+const control = process.argv.find(arg => arg.startsWith('--diagnostic-close='))?.split('=')[1];
+if (control !== undefined && !['main', 'shortcut', 'ipc'].includes(control)) throw new Error('Unknown diagnostic close control');
+function source(label: string): void {
+  record(`source ${label}\n${new Error('fixture close call').stack?.split('\n').slice(2, 8).join('\n')}`);
+}
 const timeout = setTimeout(() => {
   console.error(`Beforeunload timeout at ${stage}\n${trace.join('\n')}`);
   app.exit(1);
@@ -45,6 +50,17 @@ async function run(): Promise<void> {
   installCosmeticIpc(isWebsiteTab);
   const profile = createNormalProfile(HorizonShield.fromLists([{ name: 'Fixture', text: FIXTURE_FILTERS }]), 'persist:beforeunload');
   const shell = new BrowserShell(ROOT, profile, { state: 'active', lists: [], detail: '' });
+  // Fixture-only observers preserve the exact original method return values.
+  // A late IPC/shortcut/manager call must be distinguishable from native destruction.
+  const originalCommand = shell.command.bind(shell);
+  shell.command = payload => {
+    if (payload.action === 'close') source(`command close tab=${payload.id}`);
+    return originalCommand(payload);
+  };
+  const originalCloseTab = shell.tabs.closeTab.bind(shell.tabs);
+  shell.tabs.closeTab = id => { source(`closeTab tab=${id}`); return originalCloseTab(id); };
+  shell.ui.webContents.on('before-input-event', (_event, input) => record(`UI input ${input.type} key=${input.key} control=${input.control} shift=${input.shift} alt=${input.alt}`));
+  shell.ui.webContents.on('input-event', (_event, input) => record(`UI native input ${input.type}`));
   shell.window.on('close', () => record(`owner=${shell.window.id} close requested`));
   shell.window.once('closed', () => record('fixture owner closed'));
   const original = dialog.showMessageBoxSync.bind(dialog);
@@ -60,7 +76,10 @@ async function run(): Promise<void> {
       record(`created ${identity}`);
       tab.contents.on('render-process-gone', (_event, details) => record(`${identity} renderer gone ${details.reason} exit=${details.exitCode}`));
       tab.contents.on('destroyed', () => record(`${identity} destroyed`));
-      tab.contents.on('before-input-event', (_event, input) => record(`${identity} input ${input.type} key=${input.key}`));
+      tab.contents.on('before-input-event', (_event, input) => record(`${identity} input ${input.type} key=${input.key} control=${input.control} shift=${input.shift} alt=${input.alt}`));
+      tab.contents.on('input-event', (_event, input) => record(`${identity} native input ${input.type}`));
+      const nativeClose = tab.contents.close.bind(tab.contents);
+      tab.contents.close = options => { source(`contents.close ${identity}`); nativeClose(options); };
       stage += ' arming navigation';
       await shell.tabs.navigate(tab, `${fixture.origin('site')}/media.html?t=beforeunload`);
       record(`${identity} navigation complete destroyed=${tab.contents.isDestroyed()}`);
@@ -71,7 +90,23 @@ async function run(): Promise<void> {
       lifecycle.on('-before-unload-fired', (_event: Electron.Event, proceed: boolean) => record(`native completion ${proceed}`));
       // Destruction is already traced before navigation, with tab/owner identity.
       await tab.contents.executeJavaScript("document.body.insertAdjacentHTML('beforeend', '<input id=unsaved>'); document.getElementById('unsaved').value='keep this draft'; window.documentToken = Math.random(); window.audioTicks = 0; document.querySelector('audio').addEventListener('timeupdate', () => window.audioTicks++); window.addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; }); document.querySelector('audio').play();", true);
-      await wait(() => tab.contents.isCurrentlyAudible());
+      if (control !== undefined) {
+        // Positive controls deliberately recreate the destroyed-during-arm symptom.
+        // They prove attribution, not the cause of the historical failure.
+        choice = 1;
+        if (control === 'main') await shell.tabs.closeTab(tab.id);
+        else if (control === 'ipc') await command({ action: 'close', id: tab.id });
+        else {
+          tab.contents.focus();
+          tab.contents.sendInputEvent({ type: 'keyDown', keyCode: 'W', modifiers: ['control'] });
+          tab.contents.sendInputEvent({ type: 'keyUp', keyCode: 'W', modifiers: ['control'] });
+          await wait(() => tab.contents.isDestroyed());
+        }
+      }
+      await wait(() => {
+        assert.equal(tab.contents.isDestroyed(), false, `Fixture tab destroyed while arming media: ${identity}`);
+        return tab.contents.isCurrentlyAudible();
+      });
       return tab;
     };
     for (let cycle = 0; cycle < 24; cycle++) {
@@ -179,4 +214,9 @@ void run().then(() => {
   fs.writeFileSync(path.join(ROOT, 'test-results/beforeunload-results.json'), JSON.stringify({ results, passed: results.length, runtime: process.versions }, null, 2));
   console.log(`Beforeunload summary: ${results.length} PASS`); app.exit(0);
 })
-  .catch((error: unknown) => { console.error(error, trace.join('\n')); app.exit(1); });
+  .catch((error: unknown) => {
+    const evidence = path.join(ROOT, `test-results/beforeunload-failure-${process.pid}-${Date.now()}.json`);
+    try { fs.writeFileSync(evidence, JSON.stringify({ stage, control, error: String(error), trace, runtime: process.versions }, null, 2)); }
+    catch (writeError) { console.error('Could not save fixture failure evidence', writeError); }
+    console.error(error, trace.join('\n')); console.error(`Fixture failure evidence: ${evidence}`); app.exit(1);
+  });

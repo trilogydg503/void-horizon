@@ -1,6 +1,19 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-25 — Bookmark inline address completion (current)
+## 2026-10-25 — Claude Code: owner "no autocomplete" report was the installed 0.1.0 (current)
+
+- Branch `main`, incoming `8568fe9`, clean; local identity verified. No code changed;
+  implementation HEAD remains **`a58c0dd`**. This note ships in a docs commit.
+- Owner screenshot (8:29:55 AM) typed `you` with no completion. Read-only evidence: the
+  installed copy wrote `update-started.json` (version 0.1.0, pid 13584) at 8:29:35 AM, which
+  only an installed launch does. Desktop, Start-menu and taskbar shortcuts all target the
+  installed `current\VOID HORIZON.exe`. Installed `app.asar` lacks `horizon:complete-address`;
+  the `autocomplete-2026-10-25` preview ASAR contains it. Not a product defect; no bug ID.
+- `docs/VERIFY-AUTOCOMPLETE-2026-10-25.md` now gives an absolute preview path and warns that
+  the shortcuts open 0.1.0. Owner preview acceptance remains **NOT RUN**. No profile read,
+  app launch or window opened by the agent. Next free **BUG-108**; BUG-107 still next.
+
+## 2026-10-25 — Bookmark inline address completion
 
 - Branch `main`, incoming `c9cb00a`, clean; local Git identity verified. Implementation
   HEAD **`a58c0dd`**; the final gate record is in the ensuing docs commit. No incoming

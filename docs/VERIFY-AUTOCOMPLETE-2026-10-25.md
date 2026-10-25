@@ -9,8 +9,14 @@ the published share, installed copies and signing key are unchanged.
 Close existing VOID HORIZON windows, then launch the complete preview folder:
 
 ```powershell
-& ".\release\autocomplete-2026-10-25\VOID HORIZON-win32-x64\VOID HORIZON.exe"
+& "C:\Void Horizon\release\autocomplete-2026-10-25\VOID HORIZON-win32-x64\VOID HORIZON.exe"
 ```
+
+The Desktop, Start-menu and pinned taskbar shortcuts all open the installed 0.1.0
+(`%LOCALAPPDATA%\Programs\VOID HORIZON\current`), which predates this feature and has
+no completion. Its `app.asar` lacks the `horizon:complete-address` channel; the preview's
+contains it. If the installed copy is still open, launching the preview only forwards
+to it (same profile lock), so the old code keeps running.
 
 The preview uses the normal app-data profile and its saved bookmarks when launched
 without an explicit test profile. Keep the whole package folder together. An older

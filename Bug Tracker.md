@@ -10,6 +10,8 @@ BUG-021 reproduces in the current native probe (13/13 media checks PASS, denied
 promises still pending); owner accepts the documented limitation for personal use.
 BUG-108 remains Open: owner explicitly retains the Electron 45 point-release wait.
 No new defect ID, production-code change or release.
+Full source **852/852 PASS**, exit 0 (real clipboard skipped); typecheck/lint/build
+PASS. Diagnostics commit `1878380`. BUG-065 did not recur; status unchanged.
 [Current investigation evidence](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
 
 October 25, full `npm test` after BUG-107: **BUG-109**, a test defect. The scheduled-update
@@ -795,7 +797,7 @@ output destination and normal/private modes were not specified and are not infer
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
 - **Severity/status:** Low; Investigating (verification failure; no product cause established).
-- **2026-10-25 investigation:** Re-read the original `bug064-full-final.log`: cycle 14 logs prompt 29 with Leave, native completion true and destruction while `arm()` is running, before that cycle's explicit close. This establishes an unexpected unload attempt; the old log cannot distinguish its caller or prove external input. Fixture-only tracing now records close-command/manager/native-method call stacks, keyboard modifiers, native UI/page input, timestamps and identities. Failure also retains a unique JSON trace. Three deliberate-close controls exercise direct main, native Ctrl+W and trusted IPC paths and must fail the media check with their distinct source; they do not establish the historical cause. Verification in progress; no product lifecycle or timeout change. Patch: `tools/patches/BUG-065_close_attribution.py`.
+- **2026-10-25 investigation:** Re-read the original `bug064-full-final.log`: cycle 14 logs prompt 29 with Leave, native completion true and destruction while `arm()` is running, before that cycle's explicit close. This establishes an unexpected unload attempt; the old log cannot distinguish its caller or prove external input. Fixture-only tracing now records close-command/manager/native-method call stacks, keyboard modifiers, native UI/page input, timestamps and identities. Caught failures also retain a unique JSON trace. Three deliberate-close controls (main, native Ctrl+W, trusted IPC) PASS: each child must fail the media check with its distinct source; they do not establish the historical cause. Normal suite 5/5, typecheck/lint/build and patch idempotence PASS. No product lifecycle or timeout change. Patch: `tools/patches/BUG-065_close_attribution.py`; diagnostics commit `1878380` (not a product fixing commit). Full-source result follows in the current evidence document.
 - **2026-10-23 ordered-fix follow-up (`9e25c0d`):** Ten further complete native beforeunload runs PASS, all logs retained (`test-results/bug065-current-run01.log` through `run10.log`, summary `bug065-current-repeat.log`). Existing creation/navigation/input/renderer-loss/destruction traces remain active before arming. No recurrence, product change or root cause; status remains Investigating. Do not treat these repeats as closure evidence.
 - **2026-10-23 gate:** Ten additional native runs pass, including 240 immediate
   Stay/Leave cycles plus each run's overlapping close, retained draft/audio and

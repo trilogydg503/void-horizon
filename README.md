@@ -10,6 +10,9 @@ unresolved. BUG-021 still reproduces, with fullscreen denied and its promise pen
 the owner accepted that documented limitation for personal use. BUG-108 remains
 pending the next signed release: the owner reaffirmed waiting for Electron 45's
 first point release (registry still lists only 45.0.0). No runtime/release change.
+Full source regression **852/852 PASS**, exit 0, with real OS clipboard access
+skipped; typecheck/lint/build PASS. Packaging and update E2E were not rerun for
+this fixture-only change.
 [Commands, evidence and precise scope](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
 
 **October 25 — bookmark address completion:** type a saved address prefix such as

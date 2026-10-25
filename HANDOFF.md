@@ -3,8 +3,9 @@
 ## 2026-10-25 — Codex: open-bug evidence and close-source attribution (current)
 
 - Incoming `main` / `104e7f2`, clean; no owner edits. Local identity set/verified
-  as `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`. This fixture implementation and
-  initial handoff ship together; final full-source evidence follows separately.
+  as `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`. Implementation HEAD **`1878380`**
+  (fixture diagnostics and initial disposition docs). Final verification/handoff
+  updates ship in the ensuing docs commit; recheck Git at next startup.
 - **BUG-065 Investigating:** original cycle 14 shows Leave/native completion/destruction
   during media arming, before the cycle requested a close. No caller was captured.
   `test/beforeunload/run.ts` now traces close-command/manager/contents call stacks,
@@ -23,9 +24,14 @@
   wait. Live `npm view electron@45 version --json` returns only 45.0.0. Keep 0.1.0 /
   44.9.3; no publication, install, package, key, shortcut or owner-profile change.
 - Typecheck/lint/build PASS before/after; baseline units **282/282**, beforeunload
-  **5/5**. Full source with `VOID_HORIZON_SKIP_CLIPBOARD=1` is running in
-  `test-results/bug065-1025-full-source.log`; do not infer its result from earlier gates.
+  **5/5**. Full source **852/852 PASS**, exit 0: 282 unit + 87 spike + 483 other
+  checks, including accessibility 90/90, installer 19/19, autocomplete 9/9, media 13/13.
+  Command: `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'` then `npm test`; log
+  `test-results/bug065-1025-full-source.log`. No BUG-065 recurrence. The three diagnostic
+  controls and earlier observation-only media probe are separate targeted results.
   The previous full 864/864 result below retains its earlier real-clipboard scope.
+  Initial sandbox process launches were denied; reported PASS runs used approved
+  execution outside that sandbox. No product defect was attributed to those denials.
 - Evidence/commands: [VERIFY-OPEN-BUGS-2026-10-25.md](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
   Fixture profiles only. Packaging, update E2E, owner manual matrix and real OS clipboard
   NOT RUN this session. New defects: none. Next free **BUG-110**.
@@ -33,6 +39,9 @@
   owner release disposition without claiming a cause. After Electron 45's first point
   release, review/migrate, run source/package/E2E gates and ship a higher signed version
   containing completion; verify it in the installed copy to close BUG-108.
+- Before final handoff commit: implementation HEAD `1878380`; only intended docs
+  updates dirty. No owner edits. This final evidence/handoff ships in the ensuing
+  docs commit, whose own hash is intentionally omitted; next agent rechecks Git.
 
 ## 2026-10-25 — Claude Code: first green full source gate since a58c0dd (current)
 

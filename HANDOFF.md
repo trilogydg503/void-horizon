@@ -16,7 +16,9 @@
   failed. If one does, apply the same `timeupdate` pattern.
 - NOT RUN: `test:e2e-update`, packaging (app code unchanged since `a58c0dd`).
 - Open: BUG-021 Blocked, BUG-065 Investigating, BUG-108 Open; next free **BUG-110**.
-- Next: owner preview check for BUG-108 (close all windows, launch the preview by full path).
+- **Owner manual PASS (9:33):** preview launched by full path; `y` completed to
+  `youtube.com` on the real profile. BUG-108 stays Open only until a signed release
+  above 0.1.0 carries completion to the installed copy.
 
 ## 2026-10-25 — Claude Code: BUG-107 fixed, BUG-108 logged
 

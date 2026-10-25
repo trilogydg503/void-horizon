@@ -1,6 +1,29 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-25 — Claude Code: owner "no autocomplete" report was the installed 0.1.0 (current)
+## 2026-10-25 — Claude Code: BUG-107 fixed, BUG-108 logged (current)
+
+- Branch `main`; implementation HEAD **`0fd2db6`** (BUG-107 fix). This handoff and the
+  fixing hash ship in the ensuing docs commit. Tree otherwise clean; no owner edits.
+- **BUG-107 Verified/Closed (automated).** Cause: Node inherits PowerShell 7's
+  `PSModulePath`; a `powershell.exe` 5.1 child picks PowerShell 7's Core-only
+  `Microsoft.PowerShell.Utility` manifest, cannot load it, and `Get-FileHash` is missing.
+  PowerShell 7 strips its paths only when it launches `powershell.exe` itself, so the
+  owner's interactive window works. `install.ps1` now hashes with .NET SHA256.
+  `test/install/run.ts` runs every child with a fake Core-only Utility manifest first and
+  asserts it hides the command. RED 5 PASS + original failure; GREEN **19/19**; units
+  **282/282**; typecheck/lint/build, idempotent patch rerun, `git diff --check` PASS.
+  NOT RUN: full `npm test`, `test:e2e-update`, packaging (they open windows / app unchanged).
+- **BUG-108 Open (Low).** Second owner screenshot (8:35) was again the installed 0.1.0:
+  pid 3716 `...\Programs\VOID HORIZON\current\VOID HORIZON.exe`, parent `explorer.exe`,
+  marker written 8:34:44. Owner's bookmark `https://www.youtube.com/` is visible and
+  matches `you`. Completion exists only in the uninstalled preview until a signed
+  release above 0.1.0. Owner preview test still NOT RUN.
+- Open: BUG-021 Blocked, BUG-065 Investigating, BUG-108 Open; next free **BUG-109**.
+- Next: owner closes all VOID HORIZON windows and runs the preview by its full path to
+  confirm completion on the real profile; with owner OK, run full `npm test` (opens
+  windows) to get the first green full-source gate since `a58c0dd`.
+
+## 2026-10-25 — Claude Code: owner "no autocomplete" report was the installed 0.1.0
 
 - Branch `main`, incoming `8568fe9`, clean; local identity verified. No code changed;
   implementation HEAD remains **`a58c0dd`**. This note ships in a docs commit.

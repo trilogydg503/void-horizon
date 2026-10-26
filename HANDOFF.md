@@ -11,7 +11,8 @@
   `TabManager.closeTab` produces that signature. Its callers are the tab ×/middle
   click, Ctrl+W and window close (`closeAll`). Nothing closes a tab on a timer.
   Most probable cause: outside input on the visible test window. Not proven.
-  **Verified/Closed by owner acceptance.**
+  **Verified/Closed by owner acceptance.** Follow-up: the owner confirms unexpected
+  test-window closes were theirs and now leaves the PC alone while tests run.
 - `test/open-bugs/plan.ts` marks BUG-065 CLOSED (patch
   `tools/patches/BUG-065_owner_disposition.py`, rerun is a no-op). The ten-run lifecycle
   gate, close-source tracing and attribution controls are kept. A traced recurrence

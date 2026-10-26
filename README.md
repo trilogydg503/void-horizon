@@ -3,6 +3,15 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 26 — Electron 45 migration in progress.** Electron **45.0.0** is stable
+(released October 20; announcement October 21). The owner authorized proceeding
+with 45.0.0, replacing the prior point-release wait. Source now prepares **0.1.1**;
+clean dependency installation and typecheck/lint/build PASS. The first full gate
+found **BUG-110**, a missing trusted certificate-error message despite intact TLS
+refusal; native failure handling fixes it, focused HTTPS **15/15 PASS**. Fresh
+full source/package/update gates are in progress. Installed/published 0.1.0 retains Electron 44.9.3 until a
+later signed update. [Migration review and current gates](docs/ELECTRON45-2026-10-26.md).
+
 **October 26 — BUG-065 closed by owner acceptance.** The single 2026-10-13 test
 failure (a tab destroyed during the beforeunload suite) has no proven cause. Its trace
 matches a tab or window close from outside the test, and no product code closes a
@@ -23,7 +32,8 @@ rollback remains pending. No new release or app change was needed.
 Investigating, BUG-021 remains upstream Blocked with its accepted personal-use
 disposition, and BUG-108 awaits delivery in a higher signed version. Read-only
 checks confirm installed 0.1.0 still lacks completion while the preview contains it.
-Electron 45 still has only 45.0.0; preserve the agreed point-release wait.
+That earlier check retained the point-release wait; the later owner-authorized
+45.0.0 migration above supersedes it.
 **Next release work:** follow the
 [release order and current evidence](docs/VERIFY-OPEN-BUGS-2026-10-26.md): runtime
 migration and fresh gates, real update/restart/rollback and
@@ -101,8 +111,8 @@ PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installe
 the kit on the second PC and browsing works there.
 
 **Leaving development preview (updated October 25):** finish real signed update/
-restart and rollback (U5; installation on both PCs is owner PASS); deliver the planned Electron
-45 migration after its agreed first point release; complete hands-on acceptance
+restart and rollback (U5; installation on both PCs is owner PASS); deliver the owner-authorized Electron
+45.0.0 migration in 0.1.1 after fresh automated gates; complete hands-on acceptance
 on that exact candidate; then record personal stable sign-off. BUG-065 is
 closed by owner acceptance (October 26). BUG-021 remains technically upstream/Blocked; its documented limitation
 is owner-accepted for personal use as of October 25. Earlier manual reports keep

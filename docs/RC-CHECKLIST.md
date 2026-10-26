@@ -28,16 +28,17 @@ Its share access and installed About/Check now have **owner PASS October 26**:
 rollback remains pending. A later uninstalled bookmark-completion preview exists;
 it does not update the installed 0.1.0.
 
-**Next release work:** preserve the Electron 45 first-point-release wait; then
-review/migrate and run fresh source/package/E2E gates. BUG-065 is closed by owner
-acceptance (October 26); no higher-version candidate is being prepared on
-44.9.3. The current source recheck and ordered next-candidate procedure are in
-[October 26 evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
+**Current release work:** the owner authorized Electron **45.0.0** on October 26,
+superseding the first-point-release wait. Source prepares **0.1.1**; fresh
+source/package/E2E and native gates are in progress. BUG-065 remains closed by
+owner acceptance. [Runtime review and fresh evidence](ELECTRON45-2026-10-26.md)
+supersede the earlier runtime-wait step in the
+[morning evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
 
 | Remaining step for the owner's devices | Required evidence | State |
 | --- | --- | --- |
 | Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Owner published/installed 0.1.0 on this PC October 24, checks On, Desktop shortcut replaced; signature/files/metadata/shortcuts verified. Owner PASS: installed update check and bookmarks/saved tabs. **Second-device installation/browsing: owner PASS October 25** via USB kit (BUG-105). **Share access and installed Check now: owner PASS October 26**, 0.1.0 current, share offers 0.1.0, automatic checks On. Real version upgrade/restart/rollback remains NOT RUN |
-| Planned Electron 45 migration | Wait for the agreed first 45.0.x point release, review breaking changes, then clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | Waiting: registry still lists only 45.0.0 on October 26 (`npm view electron@45 version --json`); 44.9.3 remains pinned |
+| Electron 45 migration | Owner authorized stable 45.0.0; review breaking changes, clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | App 0.1.1 / Electron 45.0.0 pinned; review, clean install and typecheck/lint PASS; fresh execution gates in progress ([ledger](ELECTRON45-2026-10-26.md)) |
 | Candidate-specific hands-on acceptance | M1–M13 on that candidate, plus real clipboard/external editor, many-tab close/scroll and bookmark opening during playback; record exact build and results | NOT RUN on the final candidate; earlier reports below retain their scope |
 | Remaining low-severity limitations | BUG-065: capture bounded trace if it recurs and resolve or explicitly accept; BUG-021: retain denied fullscreen policy and recheck the pending-promise limitation on runtime upgrades | BUG-065 **closed by owner acceptance October 26** (cause unproven; lifecycle gate and close-source tracing retained). BUG-021 remains upstream Blocked, **owner-accepted October 25 for personal use**, so its release disposition is complete |
 | Personal stable sign-off | Record exact version, commit, package/bootstrap hashes, automated results and owner acceptance; keep rollback available | Pending the steps above |
@@ -66,8 +67,8 @@ These are automated fixture results. They do not mark the historical manual
 M1–M13 table as newly passed on this candidate. Normal-profile state, first-launch
 prompt appearance, real sign-ins, physical DPI/Narrator and sleep/wake remain
 separate observations. BUG-083 is now closed: the advisory was withdrawn upstream
-October 22 and the approved October 23 live audit is clean. Electron stays 44.9.3
-pending the previously agreed 45.0.x point release.
+October 22 and the approved October 23 live audit is clean. That gate used Electron
+44.9.3; the October 26 owner-authorized 45.0.0 migration is recorded above.
 
 ## Earlier automated candidate — pre-release maintenance, October 21
 

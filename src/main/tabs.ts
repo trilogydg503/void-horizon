@@ -186,8 +186,8 @@ export class TabManager {
     this.fullscreen.exitFor(id);
     // will-prevent-unload runs BEFORE the renderer replies to the dialog. Resolving
     // there lets a second close join the first cancellation and never finish.
-    // Electron 44.7.2 emits this internal marker after Chromium's response (upstream
-    // emitter unchanged from 44.7.0, reverified 2026-10-15). It is
+    // Electron 45.0.0 retains this internal marker after Chromium's response;
+    // its interactive veto moved to C++ (reviewed 2026-10-26). It is
     // intentionally isolated here and must be reverified on every runtime upgrade.
     const lifecycle: NodeJS.EventEmitter = tab.contents;
     let stayCompletion: NodeJS.Immediate | undefined;
@@ -240,6 +240,13 @@ export class TabManager {
     contents.on('did-start-loading', changed);
     contents.on('did-stop-loading', changed);
     contents.on('did-frame-finish-load', changed);
+    // BUG-110: Electron 45 can resolve loadURL before a subsequent load fails.
+    // Native failure events also cover page links and history navigations.
+    contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+      if (isMainFrame && code !== -3 && this.tabs.get(tab.id) === tab) {
+        this.options.onNavigationError?.(tab, Object.assign(new Error(description), { code: description }));
+      }
+    });
     // A navigation/popup grant covers only that navigation becoming a download, not the page it commits.
     contents.on('did-navigate', (_event, url) => {
       tab.restore = undefined; tab.restorePending = false;

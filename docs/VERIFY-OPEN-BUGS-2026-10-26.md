@@ -1,5 +1,10 @@
 # Open bugs and release gate — October 26, 2026
 
+**Later October 26 instruction:** the owner authorized migration to stable 45.0.0,
+superseding the runtime-wait steps below. Source now prepares 0.1.1. Follow the
+[Electron 45 ledger](ELECTRON45-2026-10-26.md) for fresh execution results; this
+earlier source/package evidence retains its original 44.9.3 scope.
+
 Incoming checkout: `main`, `7c88f49`, clean. Repository-local identity verified as
 `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`. Windows 11; Node 24.19.0,
 npm 11.17.0, Python 3.15.1. Package and lockfile remain app 0.1.0 / Electron 44.9.3.

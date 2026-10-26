@@ -5,6 +5,12 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+**October 26 runtime migration (supersedes the wait below):** owner authorized
+stable Electron **45.0.0**. Source prepares app **0.1.1**, with fresh source,
+package and update/rollback gates in progress. See the
+[migration ledger](ELECTRON45-2026-10-26.md) for final results and candidate paths.
+The installed/published 0.1.0 remains the earlier 44.9.3 build until signed delivery.
+
 **October 26 catch-up:** installed 0.1.0 still lacks completion; the preview contains
 it (read-only ASAR checks). Electron 45 still has only 45.0.0, so the agreed wait
 continues. No new release/install. **Second PC: owner PASS October 26** for share

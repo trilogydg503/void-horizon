@@ -91,6 +91,14 @@ by the popup repair and must not silently grant website clipboard-read permissio
 
 ## Runtime/dependency maintenance (2026-10-17)
 
+**October 26 superseding migration:** source now pins Electron **45.0.0** and
+prepares app **0.1.1**, authorized by the owner in place of the point-release wait.
+Preload removals, screen-capture denial, ASAR I/O, popup sandbox inheritance and
+the internal beforeunload emitter were reviewed against exact upstream tags.
+The event remains, with the interactive veto moved to C++. Fresh native/package
+gates determine compatibility. [Review and evidence](ELECTRON45-2026-10-26.md).
+The 44.x and source-audit statements below describe their historical milestones.
+
 Finalized October 18: clean install/typecheck/lint/build PASS, full source 734/734,
 fresh maintenance package 52/52 with all 65 modules and 12 assets matching.
 

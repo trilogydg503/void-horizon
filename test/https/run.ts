@@ -174,6 +174,23 @@ async function run(): Promise<void> {
     assert.ok(server.seen('preferred', 'site').length); assert.equal(server.seen('preferred', 'ads').length, 0);
     pass('bare-domain address submission uses HTTPS with no insecure fallback');
 
+    // BUG-110 negative control: a failed child must not label its healthy top page failed.
+    stage = 'subframe certificate refusal';
+    const childUrl = `${rogue.origin('site')}/basic.html?t=rogue-child`;
+    const top = shell.tabs.active!.contents; let childFailed = false;
+    const failedChild = (_event: Electron.Event, code: number, _description: string, failedUrl: string, main: boolean): void => {
+      if (!main && code === -202 && failedUrl === childUrl) childFailed = true;
+    };
+    top.on('did-fail-load', failedChild);
+    try {
+      await top.executeJavaScript(`{ const child = document.createElement('iframe'); child.id = 'bad-certificate'; child.src = ${JSON.stringify(childUrl)}; document.body.append(child); }`);
+      await wait(() => childFailed);
+      assert.equal(rogue.seen('rogue-child').length, 0);
+      assert.doesNotMatch(shell.state().message, /Page could not load/);
+      await top.executeJavaScript("document.getElementById('bad-certificate').remove()");
+    } finally { top.off('did-fail-load', failedChild); }
+    pass('a native subframe certificate failure stays blocked without marking the healthy top-level page failed');
+
     stage = 'certificate refusal UX';
     await shell.command({ action: 'navigate', input: `${rogue.origin('site')}/basic.html?t=rogue` });
     await wait(() => shell.state().message.includes('Page could not load'));

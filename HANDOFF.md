@@ -1,5 +1,29 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-26 — Codex: Electron 45 migration (in progress)
+
+- Incoming `main` / `1e2cab0`, clean; local Git identity configured and effective
+  `.git/config` values verified. Owner now authorizes Electron 45.0.0 migration,
+  superseding the earlier point-release wait. Official stable release dated
+  October 20, announcement October 21; exact npm version/integrity checked.
+- Source prepares app 0.1.1 / Electron 45.0.0. Only those package/lock fields
+  change; patch `tools/patches/electron45_migration.py`. Clean npm install and
+  Electron setup PASS. Baseline typecheck/lint/build and units 282/282 PASS;
+  migrated typecheck/lint PASS. Full source gate running; later results supersede
+  this provisional entry. See `docs/ELECTRON45-2026-10-26.md`.
+- Actual code review: preloads use no removed shims; screen capture stays denied.
+  Internal beforeunload emitter retained, but interactive veto moved from JS to
+  C++; requires native regression evidence. Sandbox, TLS, permission policy and
+  profile schema unchanged. No owner profile/install/share/key/shortcut edits.
+- Open BUG-021 (accepted upstream limitation) and BUG-108 (installed delivery).
+  BUG-065 remains Closed. New BUG-110: certificate-error status missing despite
+  intact TLS; two RED runs show early loadURL resolution. Native main-frame
+  failure forwarding fixes it, focused HTTPS 15/15 and typecheck/lint/build PASS,
+  patch rerun no-op. Full source rerun running. Next free BUG-111.
+  Initial `electron45-2026-10-26` packages/bootstrap predate BUG-110, must not ship.
+  Fresh replacement package/full E2E results and
+  implementation commit will be recorded after verification. No publication.
+
 ## 2026-10-26 — Claude Code: BUG-065 closed by owner acceptance (current)
 
 - Incoming `main` / **`6975fb8`**, clean; local identity verified. No product code

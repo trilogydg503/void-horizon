@@ -185,8 +185,11 @@ will refuse updates signed by the new key until reinstalled, by design.
 | U4 | End-to-end on packages | **Done 2026-10-23.** `npm run test:e2e-update` **6/6** (not in `npm test`; builds two packages): real production packages 0.1.0/0.1.1 built into TEMP with a throwaway key, real publish + install.ps1, the installed packaged app's own utility process downloads and verifies 0.1.1 (app.asar included), Restart path via the product's `launchHelper` + window close, same TEMP profile, rollback. Found and fixed **BUG-095** (detached PowerShell never ran the helper). Restarts keep an explicit `--user-data-dir`. Full `npm test` 816 PASS with clipboard NOT RUN (before the BUG-095 fix; updater suites rerun after it). Package gate: see HANDOFF |
 | U5 | Owner setup | Owner creates the share and key, publishes, installs on a second device, updates it |
 
-The Electron 45 migration, once a 45.0.x point release exists, is then delivered to
-every device as an ordinary update.
+The owner authorized Electron **45.0.0** on October 26, superseding the earlier
+point-release wait. The prepared **0.1.1** candidate must pass fresh gates before
+signed delivery to each device as an ordinary update. See the
+[migration ledger](ELECTRON45-2026-10-26.md). Actual-device restart/rollback remains
+an owner acceptance step; TEMP E2E evidence has its own scope.
 
 ## Owner setup (U5), step by step
 

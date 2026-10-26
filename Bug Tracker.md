@@ -2,7 +2,14 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-110**
+**Next free ID: BUG-111**
+
+**October 26 — Electron 45 migration in progress:** owner authorized 45.0.0,
+superseding the first-point-release wait. Source prepares app 0.1.1 on Electron
+45.0.0; clean install/typecheck/lint PASS, fresh release gates in progress.
+BUG-021 needs the runtime recheck; BUG-108 remains Open until installed delivery.
+BUG-110 tracks the reproduced certificate-error status regression.
+[Migration evidence](docs/ELECTRON45-2026-10-26.md).
 
 October 26, Claude Code: **BUG-065 Verified/Closed by owner acceptance**, without a
 proven cause. The original trace shows prompt, Leave and destruction with no
@@ -116,6 +123,20 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
+| BUG-110 | Medium | Fixed — awaiting verification | Electron 45 certificate refusal lacks the trusted load-error status |
+
+## BUG-110 — Electron 45 certificate refusal lacks the trusted load-error status
+
+- **Severity/status:** Medium; Fixed — awaiting verification.
+- **Discovered/environment:** 2026-10-26, Windows 11, Node 24.19.0; app 0.1.1 candidate / Electron 45.0.0, migrated from `1e2cab0`.
+- **Reproduction:** Build on Electron 45, run `npm run test:https`. After a good HTTPS navigation, submit the fixture's untrusted-certificate URL.
+- **Expected/actual:** Expected trusted chrome to show "Page could not load" while TLS is refused. Chromium refuses the certificate before HTTP transmission, but the status stays "Development preview" and the gate times out.
+- **Evidence:** `test-results/electron45-full-source.log` (exit 1 at HTTPS), `electron45-https-probe-cli.log` (second reproduction). Diagnostic copy logs `loadURL` resolving before both native failure events (-202 / ERR_CERT_AUTHORITY_INVALID); no navigation-error callback, message unchanged. No network-change exit marker. TLS refusal is intact; this is the trusted error-status defect.
+- **Root cause:** BrowserShell relied on the programmatic navigation promise rejecting. The observed Electron 45 sequence resolves it early during successive navigation, while native main-frame failure events still fire.
+- **Affected files:** `src/main/tabs.ts`, `test/https/run.ts`.
+- **Fix:** `TabManager` forwards native main-frame `did-fail-load` errors to the existing trusted per-tab status, excluding canceled (-3), subframe and forgotten-tab events. No TLS, permission or certificate exception changes. Patch `tools/patches/BUG-110_native_navigation_error.py`; rerun changes nothing.
+- **Verification:** Two RED reproductions above. Typecheck/lint/build PASS; focused `npm run test:https` **15/15 PASS**, exit 0 (`electron45-bug110-https.log`): rejected certificates never reach the servers, visible trusted error for wrong leaf/hostname, new subframe negative control leaves healthy top-page status alone. Full source/package gates pending. Earlier generated `electron45-2026-10-26` packages predate the fix and must not ship.
+- **Fixing commit(s):** Pending.
 
 ## BUG-109 — Scheduled-update media check fails when the looping tone wraps
 

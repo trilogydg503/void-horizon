@@ -238,8 +238,9 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    0.1.0, the UNC share, checks enabled and current -> app-0.1.0; EXE/ASAR match the
    tested package, Desktop/Start shortcuts target current. Owner subsequently
    confirmed the update check works and bookmarks/saved tabs are present. This
-   accepts that first-launch/check/restore flow on this PC; another device and a
-   real version upgrade/restart/rollback remain NOT RUN.
+   accepts that first-launch/check/restore flow on this PC. **October 25: second-device
+   installation/browsing is owner PASS via the USB kit.** Its About → Check now/share
+   reachability and a real higher-version upgrade/restart/rollback remain NOT RUN.
    Obtain the trusted starter and expected ZIP digest independently from this build PC.
    The legacy command executing install.ps1 directly on the share is no longer supported.
    The installer asks before replacing an existing Desktop **VOID HORIZON** shortcut.

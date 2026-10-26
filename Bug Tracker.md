@@ -4,6 +4,17 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-110**
 
+October 26 catch-up: full source **852/852 PASS**, exit 0 (real clipboard skipped);
+typecheck/lint/build, installed dependency pins and live audit (zero advisories)
+PASS. No new defect or product fix established. BUG-065 stays Investigating;
+ten extra traced beforeunload runs pass (240 Stay/Leave cycles), controls 3/3 PASS.
+BUG-021 remains upstream Blocked and owner-accepted for personal use. Installed
+0.1.0 still lacks completion while the preview contains it (read-only ASAR check).
+BUG-108 remains Open; Electron 45 still has only 45.0.0, so the agreed wait remains.
+Release docs now correctly carry second-device install and preview completion
+owner PASS, without implying share access or final-candidate acceptance.
+[Current evidence and release order](docs/VERIFY-OPEN-BUGS-2026-10-26.md).
+
 October 25, Codex continuation: BUG-065 has verified close-source diagnostics and
 three deliberate-close attribution controls; its historical cause remains unknown.
 BUG-021 reproduces in the current native probe (13/13 media checks PASS, denied
@@ -115,6 +126,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Root cause:** The feature exists only in an uninstalled local preview. Updates reach installed copies only through a signed version above 0.1.0, which waits on the release gates (Electron 45 point release, BUG-021/065, owner acceptance).
 - **Fix:** None yet. Interim: close every VOID HORIZON window, then launch the preview by its full path (`docs/VERIFY-AUTOCOMPLETE-2026-10-25.md`). Permanent: ship completion in the next signed release.
 - **2026-10-25 owner decision:** Keep the agreed Electron 45 first-point-release wait. Live `npm view electron@45 version --json` still returns only 45.0.0. No version bump, publication or install this session; this delivery gap stays Open until the newer signed release is installed.
+- **2026-10-26 recheck:** Installed EXE/ASAR still identifies 0.1.0 without the completion preload channel; the preview has it. Install metadata still enables checks on the home share. Registry still lists only 45.0.0. No owner profile opened, runtime change, new release or installation; delivery acceptance remains pending.
 - **Verification/next acceptance:** **Owner manual PASS on the preview, 2026-10-25 9:33:** launched by full path from Windows PowerShell, typing `y` in a new tab showed `youtube.com` with `outube.com` selected (owner screenshot), on the owner's real profile. Remaining: the same in the installed copy after the next signed update.
 - **Fixing commit(s):** None.
 
@@ -797,6 +809,7 @@ output destination and normal/private modes were not specified and are not infer
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
 - **Severity/status:** Low; Investigating (verification failure; no product cause established).
+- **2026-10-26 source recheck:** Full source 852/852 PASS (real clipboard skipped), including beforeunload 5/5; deliberate main/shortcut/IPC attribution controls 3/3 PASS. Ten additional complete traced runs pass all five groups each (240 immediate Stay/Leave cycles), with full logs retained as `test-results/catchup-2026-10-26-beforeunload-{01..10}.log`. No recurrence. Original trace and production close/native-completion policy reviewed; no historical cause or product fix established. Status remains Investigating; current evidence in `docs/VERIFY-OPEN-BUGS-2026-10-26.md`.
 - **2026-10-25 investigation:** Re-read the original `bug064-full-final.log`: cycle 14 logs prompt 29 with Leave, native completion true and destruction while `arm()` is running, before that cycle's explicit close. This establishes an unexpected unload attempt; the old log cannot distinguish its caller or prove external input. Fixture-only tracing now records close-command/manager/native-method call stacks, keyboard modifiers, native UI/page input, timestamps and identities. Caught failures also retain a unique JSON trace. Three deliberate-close controls (main, native Ctrl+W, trusted IPC) PASS: each child must fail the media check with its distinct source; they do not establish the historical cause. Normal suite 5/5, typecheck/lint/build and patch idempotence PASS. No product lifecycle or timeout change. Patch: `tools/patches/BUG-065_close_attribution.py`; diagnostics commit `1878380` (not a product fixing commit). Full-source result follows in the current evidence document.
 - **2026-10-23 ordered-fix follow-up (`9e25c0d`):** Ten further complete native beforeunload runs PASS, all logs retained (`test-results/bug065-current-run01.log` through `run10.log`, summary `bug065-current-repeat.log`). Existing creation/navigation/input/renderer-loss/destruction traces remain active before arming. No recurrence, product change or root cause; status remains Investigating. Do not treat these repeats as closure evidence.
 - **2026-10-23 gate:** Ten additional native runs pass, including 240 immediate
@@ -2326,6 +2339,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 
 - **Severity:** Low (page API compatibility; denial still prevents window takeover)
 - **Status:** Blocked
+- **2026-10-26 recheck:** Full-source media 13/13 PASS; separate observation-only media probe 13/13 PASS, with hidden/trusted-UI/child promises still pending after >=1.3 s and denial intact (`test-results/catchup-2026-10-26-fullscreen.log`). Upstream #37719 still closed as not planned. Preserve the October 25 personal-use acceptance and technical Blocked status; recheck settlement during the planned Electron migration.
 - **2026-10-25 recheck/disposition:** Current source, Electron 44.9.3: observation-only media probe again reports hidden/UI/child requests `pending` after at least 1.3 s while fullscreen stays denied; 13/13 media checks PASS, exit 0 (`test-results/bug021-1025-probe.log`). Upstream #37719 remains closed as not planned, checked live. Owner explicitly accepts this documented limitation for personal use: it no longer blocks that release, while this technical upstream entry stays Blocked. No page API replacement or permission weakening; recheck during the Electron 45 migration.
 - **2026-10-23 recheck (`9e25c0d`, Electron 44.9.3):** An observation-only copy of the existing native media fixture retains policy/assertions and adds one second before reading each existing denial result. Hidden page, trusted UI and child-frame results are all `pending` after at least 1.3 s, with fullscreen still denied; all 13 media checks PASS. `test-results/bug021-current-probe.log`, generator `bug021-probe.py`. Upstream issue #37719 was read live and remains closed as not planned. No permission weakening or runtime change; status unchanged.
 - **Discovered:** 2026-10-10, Codex Phase 3b negative permission checks

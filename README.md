@@ -3,6 +3,19 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 26 — open-bug/release refresh:** full source **852/852 PASS**, exit 0
+(real OS clipboard skipped); typecheck/lint/build and the live dependency audit
+(zero advisories) PASS. No product fix or bug closure is claimed: BUG-065 remains
+Investigating, BUG-021 remains upstream Blocked with its accepted personal-use
+disposition, and BUG-108 awaits delivery in a higher signed version. Read-only
+checks confirm installed 0.1.0 still lacks completion while the preview contains it.
+Electron 45 still has only 45.0.0; preserve the agreed point-release wait.
+**Next available check:** on the second PC, About → **Check now** and record share
+reachability. Its installation/browsing already has owner PASS. Then follow the
+[release order and current evidence](docs/VERIFY-OPEN-BUGS-2026-10-26.md): runtime
+migration and fresh gates, BUG-065 disposition, real update/restart/rollback and
+candidate-specific manual sign-off. No new package, publication or installation.
+
 **October 25 — remaining-bug investigation:** BUG-065's fixture now captures
 the source of close calls and retains caught-failure traces. Three deliberate-close
 controls PASS, as does the normal Stay/Leave suite; the historical cause remains

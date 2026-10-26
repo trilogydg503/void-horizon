@@ -5,6 +5,13 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+**October 26 catch-up:** installed 0.1.0 still lacks completion; the preview contains
+it (read-only ASAR checks). Electron 45 still has only 45.0.0, so the agreed wait
+continues. No new release/install. Next available owner check: About → Check now on
+the second PC. Its installation/browsing already passed; share reachability and a
+real higher-version update/restart/rollback remain pending.
+[Current source/open-bug evidence and release order](VERIFY-OPEN-BUGS-2026-10-26.md).
+
 **October 25 open-bug disposition:** the owner accepts BUG-021's documented denied
 fullscreen pending-promise limitation for personal use; its technical tracker entry
 remains upstream Blocked. BUG-065 remains Investigating, with verified fixture
@@ -27,9 +34,12 @@ module path). BUG-107 is now fixed: installer suite **19/19**. After BUG-109 (te
 looped-audio check), full `npm test` with the real clipboard suite is **exit 0, 864/864
 PASS**. The preview package above predates those fixes, which touch only the bootstrap
 installer and a test, not the app. **BUG-108:** shortcuts open the
-installed 0.1.0, which has no completion. Clipboard
-and hands-on owner acceptance of this preview are NOT RUN. Existing BUG-021/065
-and signed real higher-version upgrade/restart/rollback gates remain.
+installed 0.1.0, which has no completion. **Owner PASS October 25:** preview launched
+by full path, `y` completed to `youtube.com` on the real profile. This accepts that
+completion check; the broader final-candidate manual matrix remains NOT RUN.
+BUG-065 still needs resolution or explicit acceptance; BUG-021's limitation is
+owner-accepted for personal use. Signed real higher-version update/restart/rollback
+remains pending.
 
 [Controls, exact commands, SHA-256 and evidence](VERIFY-AUTOCOMPLETE-2026-10-25.md).
 

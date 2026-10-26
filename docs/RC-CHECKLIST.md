@@ -8,9 +8,9 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current exit gates — October 24, 2026
+## Current exit gates — October 26, 2026
 
-The latest verified production package is **rekey-2026-10-24**, version 0.1.0,
+The published/installed production package is **rekey-2026-10-24**, version 0.1.0,
 Electron 44.9.3, with the owner's replacement public key. Typecheck/lint/build,
 units 277/277, installer/key-replacement 15/15, fresh package 74/74 and authenticated
 bootstrap inspection PASS. Source 834/834 (real clipboard NOT RUN) was run earlier
@@ -22,12 +22,21 @@ and manual reports retain their original key/build scope. The owner published 0.
 signature, all 78 files and build-PC UNC read access verify. Owner installation on
 this PC is complete with automatic checks On and installed Desktop/Start shortcuts;
 owner confirms the installed update check works and bookmarks/saved tabs are present.
-Another device and a real version upgrade/restart/rollback remain pending.
+Second-device installation/browsing has owner PASS (October 25, USB kit).
+That PC's share reachability/Check now and a real version upgrade/restart/rollback
+remain pending. A later uninstalled bookmark-completion preview exists; it does
+not update the installed 0.1.0.
+
+**Next available owner check:** on the second PC, About VOID HORIZON → **Check now**;
+record whether the home share is reachable. Preserve the Electron 45 first-point-release
+wait; no higher-version candidate is being prepared on 44.9.3. The current source
+recheck and ordered next-candidate procedure are in
+[October 26 evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
 
 | Remaining step for the owner's devices | Required evidence | State |
 | --- | --- | --- |
 | Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Owner published/installed 0.1.0 on this PC October 24, checks On, Desktop shortcut replaced; signature/files/metadata/shortcuts verified. Owner PASS: installed update check and bookmarks/saved tabs. **Second device: owner PASS October 25** via the USB install kit (BUG-105), checks On, browsing works; its share reachability/Check now not yet reported. Real version upgrade/restart/rollback remains NOT RUN |
-| Planned Electron 45 migration | Wait for the agreed first 45.0.x point release, review breaking changes, then clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | Waiting: registry still lists only 45.0.0 on October 25 (`npm view electron@45 version`); 44.9.3 remains pinned |
+| Planned Electron 45 migration | Wait for the agreed first 45.0.x point release, review breaking changes, then clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | Waiting: registry still lists only 45.0.0 on October 26 (`npm view electron@45 version --json`); 44.9.3 remains pinned |
 | Candidate-specific hands-on acceptance | M1–M13 on that candidate, plus real clipboard/external editor, many-tab close/scroll and bookmark opening during playback; record exact build and results | NOT RUN on the final candidate; earlier reports below retain their scope |
 | Remaining low-severity limitations | BUG-065: capture bounded trace if it recurs and resolve or explicitly accept; BUG-021: retain denied fullscreen policy and recheck the pending-promise limitation on runtime upgrades | BUG-065 Investigating; close-source diagnostics/positive controls verified October 25. BUG-021 remains upstream Blocked, **owner-accepted October 25 for personal use**, so its release disposition is complete |
 | Personal stable sign-off | Record exact version, commit, package/bootstrap hashes, automated results and owner acceptance; keep rollback available | Pending the steps above |

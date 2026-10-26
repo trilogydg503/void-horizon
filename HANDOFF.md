@@ -1,5 +1,58 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-26 — Codex: open-bug recheck and release-gate reconciliation (current)
+
+- Incoming `main` / **`7c88f49`**, clean; no owner edits. Local identity set and
+  effective `.git/config` origin verified as `jass3n1337` / `53981802+trilogydg503@users.noreply.github.com`.
+  Pre-handoff HEAD remains **`7c88f49`**; latest fixture implementation is `1878380`.
+  No implementation changes this session. This handoff and verification record ship
+  in the ensuing docs commit; its own hash is deliberately omitted. Recheck Git.
+- **BUG-065 Investigating:** original failure and production close/native-completion
+  handling reviewed. Full-source beforeunload 5/5 and **ten extra native runs, 5/5
+  groups each**, PASS (240 immediate Stay/Leave cycles plus retained form/audio,
+  concurrent/window-close and disposal checks). All per-run logs retained. Three
+  deliberate-close attribution controls PASS; those expected child failures prove
+  tracing, not a historical recurrence. No unexpected destruction or causal fix.
+- **BUG-021 Blocked, personal-use limitation already accepted:** fresh observation-only
+  probe still reports hidden/trusted-UI/child promises pending after >=1.3 s; fullscreen
+  denial intact, media 13/13 PASS. Upstream #37719 remains closed as not planned. Keep
+  the owner disposition and recheck on the runtime upgrade; do not weaken permissions.
+- **BUG-108 Open:** read-only installed EXE/ASAR check confirms 0.1.0 without the
+  completion preload channel; the autocomplete preview contains it. Install metadata
+  still enables checks on the UNC home share. No profile was read/opened. Live
+  `npm view electron@45 version --json` still returns only `"45.0.0"`; official release
+  notes checked. Preserve the first-point-release wait; no 0.1.1 preparation on 44.9.3.
+- **Automated verification:** `npm run typecheck`, `npm run lint` PASS;
+  `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'` then `npm test` **exit 0, 852/852 PASS**
+  (282 units + 87 spike + 483 other checks, including installer 19/19, autocomplete
+  9/9, media 13/13 and accessibility 90/90). Build runs inside `npm test`.
+  `npm audit --json` zero advisories; `npm ls --depth=0` matches pins; `git diff --check`
+  PASS. Extra controls, ten repeats and the observation probe are separate totals.
+  Node 24.19.0 / npm 11.17.0 / Python 3.15.1; Electron/package/lockfile unchanged.
+- **Evidence:** [VERIFY-OPEN-BUGS-2026-10-26.md](docs/VERIFY-OPEN-BUGS-2026-10-26.md),
+  `test-results/catchup-2026-10-26-{full-source,probes,controls,fullscreen,installed}.log`,
+  all ten `catchup-2026-10-26-beforeunload-{01..10}.log`. Scratch probe helpers are
+  ignored local evidence, not fresh-checkout commands. Initial archive-inspection
+  path/module mistakes were corrected; no app defect arose. Initial sandbox startup
+  failed before any command; successful execution used approved escalation.
+- **Docs corrected:** RC checklist and U5 steps no longer call second-device installation
+  pending; its owner PASS already existed. RELEASE now carries the owner's scoped
+  preview-completion PASS instead of NOT RUN. README/tracker/release docs link current
+  evidence and the ordered gate. Historical package/manual results retain their scope.
+- **NOT RUN:** clean dependency reinstall, new package, real-package update E2E, OS
+  clipboard, owner manual matrix or second-PC interaction. Only disposable test profiles;
+  no owner files/profile data, installed app, share, keys, shortcuts, or Windows settings
+  changed. No publishing/signing/install action. New defects none; next free **BUG-110**.
+- **Next concrete task:** on the second PC, About VOID HORIZON → **Check now**; record
+  share reachability/result (its USB-kit installation/browsing already has owner PASS).
+  After the agreed first Electron 45 point release: review/migrate, clean install and
+  source/package/E2E gates; resolve or explicitly disposition BUG-065; build/gate a higher
+  signed version containing completion; owner verifies installed update/restart/rollback
+  and completion to close BUG-108; finish exact-candidate M1–M13 plus added editing/tab/
+  media checks, then personal stable sign-off. No owner decision inferred.
+- Before the final docs commit, only the intended seven documentation files are dirty;
+  no incoming owner edits. Expected post-commit tree clean; verify rather than assume.
+
 ## 2026-10-25 — Codex: open-bug evidence and close-source attribution (current)
 
 - Incoming `main` / `104e7f2`, clean; no owner edits. Local identity set/verified

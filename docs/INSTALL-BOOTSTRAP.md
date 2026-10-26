@@ -52,7 +52,10 @@ Read-only check on the build PC PASS: kit starter authenticated and extracted th
 the bundled verifier accepted the signature, all 78 files match, installer and starter
 bytes match source. **Owner PASS October 25:** installed from this kit on the second
 PC (checks On, Desktop + Start-menu shortcuts, previous source-tree shortcut replaced)
-and browsed with it. Whether that PC can reach the share for Check now is not yet reported.
+and browsed with it. **Owner PASS October 26:** after the Windows network credential
+flow, Explorer opened the share and installed About → Check now reported 0.1.0 up
+to date (share offers 0.1.0), Electron 44.9.3, automatic checks On. Real higher-version
+update/restart/rollback remains pending.
 
 On the other device:
 

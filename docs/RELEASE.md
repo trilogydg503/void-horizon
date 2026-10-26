@@ -7,9 +7,10 @@ and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remain
 
 **October 26 catch-up:** installed 0.1.0 still lacks completion; the preview contains
 it (read-only ASAR checks). Electron 45 still has only 45.0.0, so the agreed wait
-continues. No new release/install. Next available owner check: About → Check now on
-the second PC. Its installation/browsing already passed; share reachability and a
-real higher-version update/restart/rollback remain pending.
+continues. No new release/install. **Second PC: owner PASS October 26** for share
+access and installed About → Check now: 0.1.0 current, share offers 0.1.0, automatic
+checks On. Its installation/browsing already passed. A real higher-version
+update/restart/rollback remains pending.
 [Current source/open-bug evidence and release order](VERIFY-OPEN-BUGS-2026-10-26.md).
 
 **October 25 open-bug disposition:** the owner accepts BUG-021's documented denied

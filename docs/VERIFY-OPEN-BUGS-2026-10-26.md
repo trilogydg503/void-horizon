@@ -30,9 +30,11 @@ been published, installed, signed, or changed in the owner's profiles or shortcu
 
 ## Release order
 
-1. **Available now, on the second PC:** open the installed browser's About panel,
-   choose **Check now**, and record whether it reaches the home share. Its USB-kit
-   installation/browsing already has owner PASS; share access is still unconfirmed.
+1. **Second-PC share/current-version check: owner PASS October 26.** Following the
+   Windows credential flow, Explorer opened the home share, then installed About →
+   **Check now** reported 0.1.0 up to date, share offers 0.1.0, at 4:10:35 PM. The
+   screenshot shows Electron 44.9.3 and automatic checks On. Its earlier USB-kit
+   installation/browsing PASS remains; this is not a higher-version update/rollback.
 2. **Keep the agreed runtime wait.** Fresh `npm view electron@45 version --json`
    returns only `"45.0.0"`. The official [45.0.0 release notes](https://releases.electronjs.org/release/v45.0.0)
    were checked. Do not prepare 0.1.1 on 44.9.3 or overwrite published 0.1.0.
@@ -84,3 +86,25 @@ The installed/preview read-only probe is retained as ignored local evidence:
 `test-results/catchup-2026-10-26-installed.mjs` and its `.log`. Initial scratch-probe
 attempts used the wrong archive path/module; the corrected check reads the actual
 preload entry and passes for both copies. These were probe mistakes, not app defects.
+
+## Later owner-device acceptance — second PC
+
+Owner photos `PXL_20261026_230853999.jpg` (Explorer share contents) and
+`PXL_20261026_231044724.jpg` (installed About/Check now) were viewed as supplied;
+no photos or credentials were copied into the repository. The latter displays
+0.1.0 / Electron 44.9.3, the configured home UNC share, automatic checks checked,
+last checked 10/26/2026 4:10:35 PM, next check 10:10:35 PM, and current-version success.
+
+The earlier `UNKNOWN` share-read failure recovered after the Windows network
+credential flow. Build-PC read-only checks found the share present with Everyone
+Read, server service/listener running and a successful local UNC manifest read.
+The Wi-Fi profile was Public and the standard SMB-In rule disabled; full firewall
+port-filter inspection was denied without administrator access. Those observations
+do not establish the initial cause; the later second-PC success required no network
+change by the agent. Account identity was read to guide the owner; no password was
+requested, read, entered by the agent, or retained.
+
+**Owner manual PASS:** second-device share access and installed signed-manifest
+current-version check. **NOT RUN:** a real higher-version download/restart/rollback,
+saved-credential persistence across Windows sign-out/reboot, unattended scheduled
+check, or final-candidate manual acceptance. No new product defect/ID or app fix.

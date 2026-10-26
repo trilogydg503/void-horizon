@@ -1,5 +1,39 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-26 — Owner second-PC share and installed update-check PASS (current)
+
+- Incoming `main` / **`6f23064`**, clean; repository-local identity verified. Latest
+  fixture implementation remains `1878380`; no implementation change. This acceptance
+  record and synchronized release docs are in the ensuing docs commit; recheck Git.
+- Owner photos show the initial share-read `UNKNOWN` failure, then a Run entry missing
+  the UNC prefix, then Windows network credentials with the corrected UNC, Explorer
+  share contents, and finally installed About → Check now success. The final photo
+  (`PXL_20261026_231044724.jpg`) displays **0.1.0 / Electron 44.9.3**, correct home
+  share, checks On, **up to date (share offers 0.1.0)**, checked **4:10:35 PM** with
+  next check 10:10:35 PM. **Owner manual PASS:** second-PC share/current-version check.
+  Photos viewed as supplied, not copied; no credentials requested or retained.
+- Read-only host checks: share exists, Everyone Read, server service/listener active,
+  local UNC manifest read PASS. Public Wi-Fi and disabled standard SMB-In rule were
+  observed, but complete firewall port-filter inspection needed administrator access.
+  No network/security/account changes made; successful second-PC authentication/check
+  does not establish those earlier host observations as the cause. Host account name/
+  type read only to guide the owner; password entered by the owner in Windows.
+- Updated README, tracker (BUG-105 follow-up; remains Closed), U5/runbook, bootstrap,
+  RELEASE, RC checklist and current evidence. No new defect, next free **BUG-110**. BUG-021
+  remains technically Blocked/accepted personally; BUG-065 Investigating; BUG-108 Open.
+- Fresh `npm view electron@45 version --json` still returns only `"45.0.0"`. Keep the
+  agreed point-release wait. Earlier source **852/852** retains its scope; no repeated
+  runtime tests for this docs-only acceptance record. Documentation diff/check PASS.
+  New package, E2E, higher-version update/restart/rollback, saved-credential persistence,
+  unattended scheduled check and final-candidate manual matrix NOT RUN.
+- Next: after the first Electron 45 point release, review/migrate and run fresh clean
+  install/source/package/E2E gates; resolve or explicitly disposition BUG-065; gate a
+  higher signed version, verify installed completion and real update/restart/rollback,
+  then exact-candidate manual acceptance/stable sign-off. No further second-PC check
+  is needed for the current-version connectivity slice. Owner files/profiles/install,
+  share contents, key and shortcuts unchanged by the agent. Pre-handoff HEAD `6f23064`;
+  only intended docs dirty before the ensuing commit, no incoming edits.
+
 ## 2026-10-26 — Codex: open-bug recheck and release-gate reconciliation (current)
 
 - Incoming `main` / **`7c88f49`**, clean; no owner edits. Local identity set and

@@ -13,7 +13,10 @@ and 0.1.0 candidate exist. October 24 read-only `Get-SmbShare` confirms
 Its replacement-key signature and all 78 files (411,710,708 bytes) verify against
 the tested package. Build-PC UNC access and owner installation on this PC PASS;
 owner also confirms the installed update check works and bookmarks/saved tabs are
-present. Another device and real version update/restart/rollback remain NOT RUN. The SMB share grants
+present. Second-device installation/browsing has owner PASS October 25; share
+access and the installed current-version check have owner PASS October 26 after
+the Windows credential flow. Real higher-version update/restart/rollback remains
+NOT RUN. The SMB share grants
 Everyone Read (no Change/Full Control).
 The owner replaced the signing key on October 24. The current package and bootstrap
 are **rekey-2026-10-24**, fingerprint
@@ -239,8 +242,9 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
    tested package, Desktop/Start shortcuts target current. Owner subsequently
    confirmed the update check works and bookmarks/saved tabs are present. This
    accepts that first-launch/check/restore flow on this PC. **October 25: second-device
-   installation/browsing is owner PASS via the USB kit.** Its About → Check now/share
-   reachability and a real higher-version upgrade/restart/rollback remain NOT RUN.
+   installation/browsing is owner PASS via the USB kit.** **October 26: share access
+   and installed About → Check now are owner PASS**, 0.1.0 current, share offers
+   0.1.0, automatic checks On. A real higher-version upgrade/restart/rollback remains NOT RUN.
    Obtain the trusted starter and expected ZIP digest independently from this build PC.
    The legacy command executing install.ps1 directly on the share is no longer supported.
    The installer asks before replacing an existing Desktop **VOID HORIZON** shortcut.
@@ -249,3 +253,20 @@ passphrase or changes Windows sharing. Everything else an agent can do and verif
 6. **Later releases** — an agent bumps the version and builds/gates `release-<x-y-z>`;
    you run step 4 with that label. Each device shows **VOID HORIZON · Update ready**;
    choose **Restart to update** when convenient.
+
+### When the second PC asks for network credentials
+
+Open the configured UNC path in Explorer, including both leading backslashes.
+Enter an authorized Windows account on the share host and its password in the
+Windows Security dialog; a Windows Hello PIN is not that account password.
+Choosing **Remember my credentials** stores the choice in Windows for later access.
+Then retry About → **Check now** under the same Windows user. Keep credentials out
+of browser settings and shared logs. Do not disable password protection or guest
+access policy to bypass authentication.
+
+October 26 owner evidence: initial installed check reported a share-read `UNKNOWN`
+error; Explorer reached the Windows credential dialog after correcting a Run entry
+that omitted the UNC prefix. The owner subsequently showed the share contents and
+the installed app's successful 0.1.0 current-version check. No network/firewall/account
+setting was changed by the agent. Saved-credential persistence across sign-out/reboot
+and an unattended six-hour check were not separately observed.

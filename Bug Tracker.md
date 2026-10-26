@@ -4,6 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-110**
 
+October 26 owner follow-up: **second-device share access and installed Check now
+PASS** (screenshots): after the Windows credential flow, 0.1.0 / Electron 44.9.3
+reports up to date, share offers 0.1.0, automatic checks On, last checked 4:10:35 PM.
+U5's connectivity/current-version slice is complete. No new defect ID or product fix;
+real higher-version update/restart/rollback and final-candidate acceptance remain.
+
 October 26 catch-up: full source **852/852 PASS**, exit 0 (real clipboard skipped);
 typecheck/lint/build, installed dependency pins and live audit (zero advisories)
 PASS. No new defect or product fix established. BUG-065 stays Investigating;
@@ -157,6 +163,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 ## BUG-105 — A device that cannot reach the update share cannot install
 
 - **Severity/status:** Medium; Verified/Closed (2026-10-25, owner manual PASS on the second PC after automated PASS 2026-10-24).
+- **2026-10-26 owner follow-up:** After the Windows network credential flow, owner photos show Explorer opening the home share and the installed 0.1.0 / Electron 44.9.3 About panel reporting up to date (share offers 0.1.0), automatic checks On, last checked 4:10:35 PM. This completes share/current-version check acceptance. No new app fix or network-setting change by the agent; real higher-version update/restart/rollback remains NOT RUN.
 - **Discovered/environment:** 2026-10-24, owner's second Windows PC, repository copy at `E:\Void Horizon`, bootstrap `rekey-2026-10-24` (`b6f9c1a7…fb16`), `main` at `9eae0c7`.
 - **Reproduction:** On a PC that cannot open `\\DESKTOP-HOME\VoidHorizonUpdates`, run the documented `start-install.ps1 … -Share "\\DESKTOP-HOME\VoidHorizonUpdates"` command.
 - **Expected/actual:** Expected a way to install without live access to the share, or at least a clear next step. Actually the bootstrap authenticated and extracted, then `install.ps1` stopped with `Resolve-Path : Cannot find path '\\DESKTOP-HOME\VoidHorizonUpdates' because it does not exist.` Nothing was installed.

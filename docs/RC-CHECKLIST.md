@@ -29,8 +29,8 @@ rollback remains pending. A later uninstalled bookmark-completion preview exists
 it does not update the installed 0.1.0.
 
 **Next release work:** preserve the Electron 45 first-point-release wait; then
-review/migrate and run fresh source/package/E2E gates. BUG-065 still needs resolution
-or explicit owner disposition; no higher-version candidate is being prepared on
+review/migrate and run fresh source/package/E2E gates. BUG-065 is closed by owner
+acceptance (October 26); no higher-version candidate is being prepared on
 44.9.3. The current source recheck and ordered next-candidate procedure are in
 [October 26 evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
 
@@ -39,7 +39,7 @@ or explicit owner disposition; no higher-version candidate is being prepared on
 | Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Owner published/installed 0.1.0 on this PC October 24, checks On, Desktop shortcut replaced; signature/files/metadata/shortcuts verified. Owner PASS: installed update check and bookmarks/saved tabs. **Second-device installation/browsing: owner PASS October 25** via USB kit (BUG-105). **Share access and installed Check now: owner PASS October 26**, 0.1.0 current, share offers 0.1.0, automatic checks On. Real version upgrade/restart/rollback remains NOT RUN |
 | Planned Electron 45 migration | Wait for the agreed first 45.0.x point release, review breaking changes, then clean install, source/package/E2E gates including beforeunload, cookies, PDF and media | Waiting: registry still lists only 45.0.0 on October 26 (`npm view electron@45 version --json`); 44.9.3 remains pinned |
 | Candidate-specific hands-on acceptance | M1–M13 on that candidate, plus real clipboard/external editor, many-tab close/scroll and bookmark opening during playback; record exact build and results | NOT RUN on the final candidate; earlier reports below retain their scope |
-| Remaining low-severity limitations | BUG-065: capture bounded trace if it recurs and resolve or explicitly accept; BUG-021: retain denied fullscreen policy and recheck the pending-promise limitation on runtime upgrades | BUG-065 Investigating; close-source diagnostics/positive controls verified October 25. BUG-021 remains upstream Blocked, **owner-accepted October 25 for personal use**, so its release disposition is complete |
+| Remaining low-severity limitations | BUG-065: capture bounded trace if it recurs and resolve or explicitly accept; BUG-021: retain denied fullscreen policy and recheck the pending-promise limitation on runtime upgrades | BUG-065 **closed by owner acceptance October 26** (cause unproven; lifecycle gate and close-source tracing retained). BUG-021 remains upstream Blocked, **owner-accepted October 25 for personal use**, so its release disposition is complete |
 | Personal stable sign-off | Record exact version, commit, package/bootstrap hashes, automated results and owner acceptance; keep rollback available | Pending the steps above |
 
 The current scope is the owner's personal browser. Public distribution introduces

@@ -38,7 +38,7 @@ installer and a test, not the app. **BUG-108:** shortcuts open the
 installed 0.1.0, which has no completion. **Owner PASS October 25:** preview launched
 by full path, `y` completed to `youtube.com` on the real profile. This accepts that
 completion check; the broader final-candidate manual matrix remains NOT RUN.
-BUG-065 still needs resolution or explicit acceptance; BUG-021's limitation is
+BUG-065 is closed by owner acceptance (October 26, cause unproven); BUG-021's limitation is
 owner-accepted for personal use. Signed real higher-version update/restart/rollback
 remains pending.
 
@@ -97,8 +97,8 @@ version upgrade/restart/rollback remain pending.
 The [current exit gates](RC-CHECKLIST.md) now separate personal stable acceptance
 from public distribution. Remaining personal-device work: real U5 share/install/
 signed update/restart/rollback; the agreed Electron 45 point-release migration;
-hands-on acceptance on that exact candidate; disposition of BUG-065 and upstream
-BUG-021; final sign-off. Existing M1–M13 reports retain their original build scope.
+hands-on acceptance on that exact candidate; disposition of BUG-065 (owner-accepted
+October 26) and upstream BUG-021; final sign-off. Existing M1–M13 reports retain their original build scope.
 Registry and official release listings still show 45.0.0 only on October 24;
 the recorded point-release wait and Electron 44.9.3 pin remain.
 

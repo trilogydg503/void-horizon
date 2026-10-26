@@ -44,8 +44,9 @@ been published, installed, signed, or changed in the owner's profiles or shortcu
    completion event. Run clean-install, typecheck/lint/build, full source, fresh
    production/fixture package and real-package update/rollback E2E gates. Recheck
    Shield first requests, cookies/private storage, PDF, media and fullscreen denial.
-4. Resolve BUG-065 from an attributed recurrence, or obtain an explicit owner
-   personal-release disposition. Passing repeats do not close this investigation.
+4. **BUG-065: done, owner acceptance October 26.** Code review found only tab-close
+   input or a window close can produce the logged signature. The cause is unproven. See
+   the tracker entry. Keep the lifecycle gate. A traced recurrence gets a new bug ID.
 5. Gate a higher app version containing completion, then have the owner sign/publish
    it. Verify real installed update → explicit restart → rollback with saved state
    preserved, plus completion in the installed copy (BUG-108). Keep old artifacts.

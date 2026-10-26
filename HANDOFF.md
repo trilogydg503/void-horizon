@@ -1,6 +1,29 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-26 — Owner second-PC share and installed update-check PASS (current)
+## 2026-10-26 — Claude Code: BUG-065 closed by owner acceptance (current)
+
+- Incoming `main` / **`6975fb8`**, clean; local identity verified. No product code
+  change. The plan change, patch script, docs and this handoff ship in one commit;
+  its own hash is omitted. Recheck Git.
+- Owner asked to "either find a resolution or just accept it." Re-read the original
+  UTF-16 log. In cycle 14 the trace shows prompt (leftover Leave), will-prevent-unload,
+  native completion true and destroyed, with no harness `close called`. Only
+  `TabManager.closeTab` produces that signature. Its callers are the tab ×/middle
+  click, Ctrl+W and window close (`closeAll`). Nothing closes a tab on a timer.
+  Most probable cause: outside input on the visible test window. Not proven.
+  **Verified/Closed by owner acceptance.**
+- `test/open-bugs/plan.ts` marks BUG-065 CLOSED (patch
+  `tools/patches/BUG-065_owner_disposition.py`, rerun is a no-op). The ten-run lifecycle
+  gate, close-source tracing and attribution controls are kept. A traced recurrence
+  gets a **new** bug ID with its recorded caller.
+- Verification: `npm run typecheck`, `npm run lint` PASS; `npm run test:unit`
+  **282/282 PASS**. Native/full source NOT RUN (no window-opening tests for a
+  plan/docs-only change). New defects none; next free **BUG-110**.
+- Open: BUG-021 Blocked (owner-accepted), BUG-108 Open. Release order step 4 is done.
+  Next: wait for Electron 45's first point release, then migrate and run the gates.
+  Then ship a higher signed version and close BUG-108 in the installed copy.
+
+## 2026-10-26 — Owner second-PC share and installed update-check PASS
 
 - Incoming `main` / **`6f23064`**, clean; repository-local identity verified. Latest
   fixture implementation remains `1878380`; no implementation change. This acceptance

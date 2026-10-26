@@ -4,6 +4,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-110**
 
+October 26, Claude Code: **BUG-065 Verified/Closed by owner acceptance**, without a
+proven cause. The original trace shows prompt, Leave and destruction with no
+harness close call. In code, only `TabManager.closeTab` produces that signature, and
+every caller of it starts from tab-close input (× button, middle click, Ctrl+W) or a
+window close. Nothing closes a tab on a timer. Most likely cause: outside input on the
+visible test window. No recurrence in 80 dedicated runs or any later full-source run. The lifecycle gate and
+close-source tracing stay. No product change. Open: BUG-021 (accepted), BUG-108.
+
 October 26 owner follow-up: **second-device share access and installed Check now
 PASS** (screenshots): after the Windows credential flow, 0.1.0 / Electron 44.9.3
 reports up to date, share offers 0.1.0, automatic checks On, last checked 4:10:35 PM.
@@ -107,7 +115,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-065 | Low | Investigating | Beforeunload fixture contents unexpectedly destroyed while arming media |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
 
 ## BUG-109 — Scheduled-update media check fails when the looping tone wraps
@@ -815,7 +822,8 @@ output destination and normal/private modes were not specified and are not infer
 
 ## BUG-065 — Beforeunload fixture contents unexpectedly destroyed while arming media
 
-- **Severity/status:** Low; Investigating (verification failure; no product cause established).
+- **Severity/status:** Low; Verified/Closed (2026-10-26, owner acceptance; root cause not proven, no product defect found).
+- **2026-10-26 disposition (Claude Code):** Owner instruction: "either find a resolution or just accept it." Re-read the original trace (`bug064-full-final.log`, UTF-16): cycle 13 ends normally with `close called`/`close resolved`. Cycle 14 then shows `prompt 29 choice=1`, `will-prevent-unload prevented=true`, `native completion true`, `destroyed`, with **no harness `close called`**. `choice=1` is the leftover Leave answer from cycle 13. Code review of current `src/` shows that only `TabManager.closeTab` (`contents.close({ waitForBeforeUnload: true })`) runs the page's beforeunload prompt and then destroys the tab. `dispose()`, blob popups and the document sanitizer close without beforeunload. Every `closeTab` caller starts from the tab-strip × or middle click (`src/ui/browser.ts`), Ctrl+W (`browser-shell.ts` shortcut), or the window `close` event (`closeAll`). None runs on a timer, and the fixture page never calls `window.close()`. The old harness traced neither window close nor input. If the window was closed, `closeAll` would close the about:blank tab silently (it had no destroyed recorder) and only the fixture tab's events would appear, exactly as logged. **Most probable cause:** outside input on the visible test window during the 12:02 full run (an owner-closed test window was confirmed on 2026-10-23). This is not proven. No recurrence in 80 dedicated runs (50 repeats on 2026-10-21, 30 traced gate/catch-up runs on 2026-10-23/26) or any later full-source run. Owner accepted it on 2026-10-26. `test/open-bugs/plan.ts` now records CLOSED (patch `tools/patches/BUG-065_owner_disposition.py`, idempotent). The ten-run lifecycle gate, close-source tracing and attribution controls are kept: a recurrence now records its caller and should be logged as a new bug with that trace. Typecheck/lint PASS, units 282/282 PASS. Native suites NOT RUN for this docs/plan-only change.
 - **2026-10-26 source recheck:** Full source 852/852 PASS (real clipboard skipped), including beforeunload 5/5; deliberate main/shortcut/IPC attribution controls 3/3 PASS. Ten additional complete traced runs pass all five groups each (240 immediate Stay/Leave cycles), with full logs retained as `test-results/catchup-2026-10-26-beforeunload-{01..10}.log`. No recurrence. Original trace and production close/native-completion policy reviewed; no historical cause or product fix established. Status remains Investigating; current evidence in `docs/VERIFY-OPEN-BUGS-2026-10-26.md`.
 - **2026-10-25 investigation:** Re-read the original `bug064-full-final.log`: cycle 14 logs prompt 29 with Leave, native completion true and destruction while `arm()` is running, before that cycle's explicit close. This establishes an unexpected unload attempt; the old log cannot distinguish its caller or prove external input. Fixture-only tracing now records close-command/manager/native-method call stacks, keyboard modifiers, native UI/page input, timestamps and identities. Caught failures also retain a unique JSON trace. Three deliberate-close controls (main, native Ctrl+W, trusted IPC) PASS: each child must fail the media check with its distinct source; they do not establish the historical cause. Normal suite 5/5, typecheck/lint/build and patch idempotence PASS. No product lifecycle or timeout change. Patch: `tools/patches/BUG-065_close_attribution.py`; diagnostics commit `1878380` (not a product fixing commit). Full-source result follows in the current evidence document.
 - **2026-10-23 ordered-fix follow-up (`9e25c0d`):** Ten further complete native beforeunload runs PASS, all logs retained (`test-results/bug065-current-run01.log` through `run10.log`, summary `bug065-current-repeat.log`). Existing creation/navigation/input/renderer-loss/destruction traces remain active before arming. No recurrence, product change or root cause; status remains Investigating. Do not treat these repeats as closure evidence.
@@ -842,14 +850,14 @@ output destination and normal/private modes were not specified and are not infer
 - **Affected files/root cause:** `test/beforeunload/run.ts` `arm()`; possible lifecycle/
   fixture or external-state cause not isolated. Download save-retry code is not exercised
   by this harness; no overwrite regression or production cause inferred.
-- **Fix:** None. Next recurrence should capture fixture tab/owner IDs, destruction and
-  native input/close events before arming; keep the real destruction failure visible,
-  rather than treating a destroyed contents check as a passing media test.
+- **Fix:** None needed in the product (owner-accepted 2026-10-26). Diagnostics retained:
+  fixture tab/owner IDs, destruction and native input/close events are captured before
+  arming, and the real destruction failure stays visible instead of passing as media.
 - **Verification:** Investigating; 2026-10-14 baseline and final full runs both pass
   beforeunload 5/5, including 24 immediate Stay/Leave cycles. Final full 631/631 PASS
   does not establish the earlier destruction cause. No fixing commit, timeout
   relaxation, forced media resume or lifecycle patch.
-- **Fixing commit(s):** None.
+- **Fixing commit(s):** None (no product fix). Diagnostics `1878380`; disposition recorded in the ensuing commit.
 
 ## BUG-064 — Confirmed Save As replacement fails with EPERM, falls back and cannot retry saving
 

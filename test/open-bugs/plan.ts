@@ -48,7 +48,7 @@ export const remaining = [
   { bug: 'BUG-056', status: 'CLOSED', reason: 'Owner normal-profile launch, launch-while-running and reopen on October 23 logged zero stderr bytes; a pre-fix positive control proves the capture method.' },
   { bug: 'BUG-058', status: 'CLOSED', reason: 'Owner first launch on October 23 showed no prompt; no firewall rule exists for any build after the loopback fix.' },
   { bug: 'BUG-064', status: 'CLOSED', reason: 'Owner-approved fixture acceptance: real native overwrite and locked-file recovery. Does not identify the historical owner file lock/ACL state.' },
-  { bug: 'BUG-065', status: 'INVESTIGATING', reason: 'Stress passes cannot identify the historical destroyed-tab cause; failures retain lifecycle evidence.' },
+  { bug: 'BUG-065', status: 'CLOSED', reason: 'Owner accepted on October 26 without a proven cause. The single failure matches an external close (tab close input or window close); no product route closes a tab unprompted. The lifecycle gate and close-source tracing remain.' },
   { bug: 'BUG-071', status: 'CLOSED', reason: 'Owner approved a fixture in place of the forgotten site; genuine scripted blank popup labeling is guarded by the shell suite.' },
   { bug: 'BUG-083', status: 'CLOSED', reason: 'GHSA-hp3w-g68c-fv3c withdrawn upstream October 22, verified October 23; packaged exclusion remains guarded. Advisory status must be refreshed during maintenance.' },
 ] as const;

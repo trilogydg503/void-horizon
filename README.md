@@ -3,6 +3,14 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 27 — 0.1.2 candidate gated: `rc-0-1-2-2026-10-27`** (supersedes 0.1.1 for
+signing). It adds BUG-114 **Return to <version>** after Use previous version. Clean install,
+audit 0, source **868/868**, native/package **20/20 groups** (unchanged rerun after a
+BUG-113 fixture stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Return
+appears only in a version that has it, so it can first be tried on a device after 0.1.3
+(roll back to 0.1.2). Do not test Use previous version on 0.1.2 with 0.1.0 as the previous
+version. See the [0.1.2 ledger](docs/RC-0-1-2-2026-10-27.md).
+
 **October 27 — 0.1.1 candidate rebuilt and gated: `rc2-0-1-1-2026-10-27`.** It replaces
 the October 26 candidate for signing because BUG-112 changed application code (a window
 closed during startup now quits normally). Clean install, typecheck/lint, audit (0),
@@ -151,8 +159,8 @@ real version update/rollback remains). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. After you use a previous version, automatic checks never re-download
-the version you left; builds after 0.1.1 show **Return to X**, which re-verifies it first
-(BUG-114). Updates are verified with your own release key before use and are
+the version you left. If the version you switched back to is 0.1.2 or later, About shows
+**Return to X**, which re-verifies it first (BUG-114). Updates are verified with your own release key before use and are
 applied only when you choose Restart; the browser never restarts itself, and it asks
 first when audio is playing or a private window is open. Copies not installed from a
 share (the repository `release` folder, the Desktop source launcher) say so and never

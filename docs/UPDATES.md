@@ -154,7 +154,10 @@ Return after a rollback (BUG-114, builds after 0.1.1): automatic checks never do
 version you switched back from. About shows **Return to <version>**. After a confirmation
 it reads the share's signed release again and re-hashes every file of the kept folder
 (a mismatch is refused). Then **Restart** switches as for any update. A version that
-*failed to start* is never offered again. Copies at 0.1.1 or older lack the button; to
+*failed to start* is never offered again. The button lives in the older version you
+switched back *to*, so it needs that version to be 0.1.2 or later. Note that an update
+keeps only the new and the updated-from folders, so "previous" is the version you updated
+from. Copies at 0.1.1 or older lack the button; to
 return there without a newer release, close VOID HORIZON and rerun the authenticated
 bootstrap installer (it verifies the kept folder against the signed release and only
 re-points `current`).

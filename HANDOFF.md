@@ -1,6 +1,32 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: BUG-114 Return after rollback; BUG-115 logged (current)
+## 2026-10-27 — Claude Code: 0.1.2 candidate rc-0-1-2-2026-10-27 gated (current)
+
+- Owner asked for 0.1.2 with Brave closed. Version bump `8639f47` (patch
+  `release_0_1_2_version.py`; lockfile consistent). App changes vs 0.1.1: `22e8456` (BUG-114).
+- Gates:
+  - `npm ci` with 0 vulnerabilities, pins exact, Electron 45.0.0; typecheck/lint and audit 0.
+  - Source **868/868** (clipboard NOT RUN).
+  - Packages + bootstrap; inspection PASS (updater/shell byte-match, BUG-114/112 present,
+    no canary code).
+  - Remaining-bug first run FAIL at save-recovery (BUG-113, now with evidence: PID created
+    at 0 ms, silent for 10 s); unchanged rerun **20/20**, packaged **75/75**.
+  - E2E **6/6**; canary **5 PASS** (owner browser running, untouched).
+  - Ledger and hashes: [docs/RC-0-1-2-2026-10-27.md](docs/RC-0-1-2-2026-10-27.md).
+- Correction caught while writing the ledger: Return is UI in the version switched back
+  *to*. On the owner's PC an update 0.1.0 → 0.1.2 keeps only app-0.1.0 and app-0.1.2 (the
+  helper prunes 0.1.1), so Use previous version would go to 0.1.0, which lacks Return. The
+  owner must **not** test rollback on 0.1.2. BUG-114 device verification waits for 0.1.3.
+  The docs say so (patch `rc_0_1_2_2026_10_27_docs.py`).
+- NOT RUN: OS clipboard on the candidate, signing/publication, installed 0.1.0 → 0.1.2
+  update, M1–M13. Owner's installed copy is currently 0.1.0 (rolled back).
+- Open: BUG-021 (accepted), BUG-113, BUG-114 (awaiting device verification), BUG-115. Next
+  free **BUG-116**. This handoff is in the ensuing docs commit.
+- Next: owner runs `npm run release:publish -- --build-label=rc-0-1-2-2026-10-27
+  --share="C:\VoidHorizonUpdates"`, then About → Check now → Restart → confirm 0.1.2 ·
+  Electron 45.0.0. After the release: the BUG-113 first-statement marker.
+
+## 2026-10-27 — Claude Code: BUG-114 Return after rollback; BUG-115 logged
 
 - The owner tested **Use previous version** on the installed copy: it worked (0.1.0 /
   Electron 44.9.3, tabs and playback fine). They could not go back: the updater skips a

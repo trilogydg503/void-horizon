@@ -40,6 +40,10 @@ timeout is retained separately from its successful unchanged repeat.
 supersede the earlier runtime-wait step in the
 [morning evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
 
+**October 27, later — 0.1.2 candidate:** **rc-0-1-2-2026-10-27** (BUG-114 Return) supersedes
+rc2-0-1-1 for signing. Source **868/868**, native/package **20/20 groups**, package **75/75**,
+E2E **6/6**, canary **5 PASS**. [0.1.2 ledger](RC-0-1-2-2026-10-27.md).
+
 **October 27 replacement candidate:** **rc2-0-1-1-2026-10-27** (app code `16b22f1`, BUG-112
 startup-close fix) supersedes electron45-final-2026-10-26 for signing. Clean install,
 audit 0, source **867/867**, native/package **20/20 groups**, package **75/75**, TEMP

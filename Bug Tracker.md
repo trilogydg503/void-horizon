@@ -4,6 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-116**
 
+**October 27 — 0.1.2 candidate gated (`rc-0-1-2-2026-10-27`, `8639f47`):** source 868/868,
+native/package 20/20 groups on an unchanged rerun (the first run hit BUG-113; new evidence:
+helper created instantly, then silent for 10 s), packaged 75/75, E2E 6/6, canary 5 PASS.
+BUG-114 is in it. Device verification of Return must wait for 0.1.3: on this PC the
+rollback target of 0.1.2 is 0.1.0, which lacks the button. [0.1.2 ledger](docs/RC-0-1-2-2026-10-27.md).
+
 **October 27 — BUG-114 fixed in source (`22e8456`):** after an owner-chosen rollback, About
 offers **Return to <version>**, which re-verifies the kept version before the owner's
 Restart. Automatic checks still skip it; failed-start versions are never re-offered. Full
@@ -195,7 +201,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
 
-- **Severity/status:** Low; Fixed — awaiting verification (in source; reaches installed copies only in a release above 0.1.1).
+- **Severity/status:** Low; Fixed — awaiting verification (released in candidate `rc-0-1-2-2026-10-27`). The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: first possible after 0.1.3 (0.1.3 → previous 0.1.2 → Return). Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
 - **Discovered/environment:** 2026-10-27, owner's installed copy: 0.1.1 / Electron 45.0.0 (`rc2-0-1-1-2026-10-27`), rolled back to 0.1.0 / Electron 44.9.3.
 - **Reproduction:** Installed 0.1.1 → About → Use previous version (0.1.0) → Switch back. Then About → Check now.
 - **Expected/actual:** The owner expected (and the agent's instructions said) Check now would return to 0.1.1. Actually About shows "The share offers 0.1.1, which was rolled back or did not start. Waiting for a newer release." and "0.1.1 is not offered again; a newer release will be." (owner screenshot 12:51:33). Rollback itself worked: playback and tabs were fine on 0.1.0 (owner).
@@ -216,6 +222,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Fix so far (diagnostics only):** the timeout now reports elapsed time, the child PID, whether and when Windows created the process, stdout size and the stderr tail. The deadline, handshake and all assertions are unchanged. Patch `tools/patches/BUG-113_lock_readiness_diagnostics.py`; rerun applies 0 hunks. The new message itself is NOT yet exercised; the next recurrence supplies it.
 - **Verification:** NOT RUN for a cause. Lock controls after the change: 5/5 ready, about 210 ms. The next remaining-bug run (`open-bugs-V9UD9m`, rc2) passed save-recovery 22/22, so there was no recurrence and the new evidence was not exercised.
 - **Fixing commit(s):** diagnostics `1cb2834`; no cause fix.
+- **2026-10-27 recurrence with evidence (0.1.2 candidate, `8639f47`, Brave closed):** first remaining-bug run 3/20 at save-recovery (`open-bugs-y5U7zs`): `timed out after 10016 ms (pid 34036, process created after 0 ms, stdout 0 chars, stderr: (none))`. Windows created `powershell.exe` at once, but it printed neither READY nor any error. That rules out slow process creation and a File.Open error (which would reach stderr under `$ErrorActionPreference = "Stop"`). Remaining candidates: PowerShell 5.1 stalling before its first statement, or File.Open blocking. The unchanged rerun passed 20/20 (`open-bugs-an3Knw`). Totals: 3 of the last 6 remaining-bug runs failed here; it never failed inside `npm test`. Next diagnostic step (after the release): emit a marker as the helper's first statement, to split host start from File.Open. Then consider a pre-warmed or longer-lived helper only with evidence.
 
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 

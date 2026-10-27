@@ -2,7 +2,14 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-112**
+**Next free ID: BUG-113**
+
+**October 27 — owner-run full `npm test`, VOID HORIZON open:** **877/877 PASS** (294 units
+including Layer 1 YouTube coverage on the current downloaded lists, 87 spike, 496 other
+native checks; real clipboard 12/12 restored, accessibility 90, installer 19). One
+new **BUG-112** (Open, low): the launcher's "normal window close" stage passed although
+the fixture exited through the startup-failure path. Open: BUG-021 (accepted), BUG-108,
+BUG-112.
 
 **October 27 — YouTube ad regression checks (feature, no defect):** Layer 1 offline
 coverage check (`test/unit/youtube-coverage.test.ts`) runs in every unit run against
@@ -138,6 +145,18 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
+
+## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
+
+- **Severity/status:** Low; Open (test assertion gap; possible minor product edge, see root cause).
+- **Discovered/environment:** 2026-10-27, owner's Windows 11 PC, owner-run full `npm test` at `4144f7a` (app 0.1.1 / Electron 45.0.0), with the owner's installed VOID HORIZON open.
+- **Reproduction:** Run `npm run test:launcher`. It is intermittent and timing-dependent; it was seen once.
+- **Expected/actual:** Expected the last stage to close a fully started fixture window through the normal quit path (exit 0). Actually the fixture process printed `[VOID HORIZON] startup failed [Error: ERR_FAILED (-2) loading 'void://browser/index.html']`, which is `main.ts`'s catch followed by `app.exit(1)`. The stage still reported **PASS** ("normal window close exits the fixture process and preserves pruned history"). Launcher summary 6 PASS.
+- **Evidence:** owner-supplied terminal output of that run (not saved under `test-results`). The line does not appear in any earlier retained full-run log (searched all `test-results` logs on 2026-10-27).
+- **Affected files/root cause (inferred, not yet reproduced):** `test/launcher/run.ps1` treats "a top-level window exists" as ready. It then sends WM_CLOSE right away and only checks `WaitForExit`, never the exit code. History pruning happens before any window exists, so it cannot tell the two exits apart. If the close lands while `BrowserShell.open()` is still loading the trusted UI, that load rejects, and `main()` exits 1 through the startup-failure path. That path skips `before-quit` (history/session flush). Product effect is limited to a window closed within the first moments of startup: the app quits with exit 1 and a console error instead of a normal quit.
+- **Fix (proposed):** the test waits for the UI to finish loading (or a ready marker) before closing, and requires exit code 0. Optionally, `main.ts` treats "window closed before the UI finished loading" as a normal quit, not a startup failure. Not implemented yet.
+- **Verification:** NOT RUN.
+- **Fixing commit(s):** none yet.
 
 ## BUG-111 — Share test asserts private notice before the asynchronous renderer update
 

@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: YouTube ad regression checks (current)
+## 2026-10-27 — Owner-run full source gate after the YouTube checks (current)
+
+- Owner ran `npm test` at `4144f7a` with their installed VOID HORIZON open and pasted the
+  output: **877/877 PASS** (294 units, 87 spike, 496 other native). The real clipboard
+  suite ran (12/12, backup restored). Layer 1 YouTube coverage passed on the downloaded
+  lists 202610271750. Counted from the pasted per-suite summaries; no log file is saved.
+- New **BUG-112** (Open, low): the launcher suite printed `startup failed … loading
+  void://browser/index.html` (`main.ts` → `app.exit(1)`), yet "normal window close" passed.
+  The test closes as soon as a window exists and never checks the exit code. Cause is
+  inferred, not reproduced. Fix proposed in the tracker, not implemented. Next free
+  **BUG-113**.
+- Still NOT RUN: the Layer 2 canary with the owner's browser open, and an owner-confirmed
+  canary run. `npm test` does not include Layer 2.
+- "FIXTURE WINDOW CLOSED during after BUG-070" in Save As is normal teardown; it appears
+  in every recent full-run log.
+
+## 2026-10-27 — Claude Code: YouTube ad regression checks
 
 - Incoming `main` / `ae924e8`, clean; local identity verified (`jass3n1337` /
   `53981802+trilogydg503@users.noreply.github.com`). Node 24.19.0 / npm 11.17.0 / Python 3.15.1. Baseline:

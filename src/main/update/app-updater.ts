@@ -13,7 +13,7 @@ import path from 'node:path';
 import { utilityProcess } from 'electron';
 import type { AppUpdateState } from '../../shared/browser';
 import { compareVersions } from './manifest';
-import { markStarted, readResult, saveChecks, type HelperResult, type InstallLookup, type Installation } from './install-config';
+import { keptPrevious, markStarted, readResult, saveChecks, STARTED_FILE, type HelperResult, type InstallLookup, type Installation } from './install-config';
 import type { WorkerReply, WorkerRequest } from './share-worker';
 
 export const FIRST_CHECK_MS = 60_000;
@@ -21,6 +21,9 @@ export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 45_000;
 const DOWNLOAD_IDLE_MS = 60_000;
 const QUIT_CANCEL_MS = 30_000;
+// BUG-116: how often and how long a version started by the restart helper looks for its result.
+const HELPER_POLL_MS = 500;
+const HELPER_RESULT_MS = 90_000;
 
 /** The parts of an Electron UtilityProcess the updater uses (a test seam). */
 export interface WorkerProcess {
@@ -78,21 +81,17 @@ export class AppUpdater {
   private cancelTimer: NodeJS.Timeout | undefined;
   private worker: WorkerProcess | undefined;
   private pending: Pending | undefined;
-  private readonly skip: string;
-  private readonly returnable: string;
+  private skip = '';
+  private returnable = '';
+  private helperTimer: NodeJS.Timeout | undefined;
   private disposed = false;
 
   constructor(private readonly options: AppUpdaterOptions) {
     this.installation = options.lookup.installed ? options.lookup.installation : undefined;
-    const result = this.installation ? readResult(this.installation.root) : undefined;
-    // A version that failed to start or that the owner rolled back from is not offered again.
-    this.skip = result && (result.outcome === 'reverted' || result.outcome === 'rolled-back') && compareVersions(result.version, options.version) > 0 ? result.version : '';
-    // BUG-114: only an owner-chosen rollback can be undone, and only by an explicit Return.
-    this.returnable = result?.outcome === 'rolled-back' && this.skip === result.version ? result.version : '';
     const base: AppUpdateState = {
       version: options.version, electron: options.electron, installed: this.installation !== undefined, share: this.installation?.share ?? '',
       checks: this.installation?.checks ?? false, status: 'idle', detail: '', pending: '', progress: 0, checkedAt: '', nextCheckAt: '',
-      previous: this.installation?.previous ?? '', returnTo: this.returnable, lastResult: this.installation && result ? this.describe(result) : '',
+      ...this.reread(),
     };
     if (!options.lookup.installed) this.current = { ...base, status: 'unavailable', detail: options.lookup.reason };
     else if (options.publicKeyPem === null) this.current = { ...base, status: 'unavailable', detail: 'This build has no release key, so it cannot verify updates. Rebuild it after running release:keygen.' };
@@ -104,14 +103,22 @@ export class AppUpdater {
   /** Begin automatic checks (when the owner chose them) and tell a waiting restart helper this version started. */
   start(): void {
     if (!this.installation) return;
+    // A restart helper deletes the start marker before it starts a version, then waits for it.
+    const helperWaits = !fs.existsSync(path.join(this.installation.root, STARTED_FILE));
+    const since = Date.now();
     try { markStarted(this.installation, process.pid); } catch { /* The helper then reverts; it reports why. */ }
+    if (helperWaits) this.awaitHelper(since, since + HELPER_RESULT_MS);
     this.schedule(this.options.firstCheckMs ?? FIRST_CHECK_MS);
   }
 
-  async check(): Promise<void> { await this.checkFor(this.skip); }
+  async check(): Promise<void> {
+    this.refresh();
+    await this.checkFor(this.skip);
+  }
 
   /** BUG-114: after a confirmation, check again without skipping the version the owner switched back from. */
   async returnToNewer(): Promise<void> {
+    this.refresh();
     const version = this.current.returnTo;
     if (!this.ready() || !version || this.pending || this.worker || ['checking', 'downloading', 'ready', 'restarting'].includes(this.current.status)) throw new Error('No version to return to');
     const detail = [`VOID HORIZON checks the share's signed ${version} again and verifies every kept file before anything changes. You then choose Restart to switch; nothing restarts on its own.`,
@@ -172,6 +179,7 @@ export class AppUpdater {
 
   /** Switch back to the kept older version, after an explicit confirmation. */
   async rollback(): Promise<void> {
+    this.refresh();
     const installation = this.installation;
     if (!installation || !this.current.previous || this.pending || this.worker) throw new Error('No previous version is available');
     const previous = this.current.previous;
@@ -180,6 +188,12 @@ export class AppUpdater {
     const detail = [`VOID HORIZON restarts with version ${previous}. Version ${this.options.version} stays on disk. Automatic checks will not download it again; About then offers Return to ${this.options.version}.`,
       'Your profile is kept. If the newer version changed a settings format, the older version leaves that file unchanged.', this.restartWarnings()].filter(Boolean).join('\n\n');
     if (!await this.options.confirm(`Switch back to VOID HORIZON ${previous}?`, detail, 'Switch back')) return;
+    // BUG-116: never quit for a version that is gone; the helper would refuse and not restart.
+    this.refresh();
+    if (this.current.previous !== previous) {
+      this.set({ detail: `Version ${previous} is no longer kept on this PC, so nothing changed.${this.current.previous ? ` Use previous version now offers ${this.current.previous}.` : ''}` });
+      return;
+    }
     this.begin({ helper, target: previous, mode: 'rollback' }, `Restarting into VOID HORIZON ${previous}…`);
   }
 
@@ -192,7 +206,7 @@ export class AppUpdater {
   }
 
   dispose(): void {
-    this.disposed = true; this.clearSchedule(); clearTimeout(this.cancelTimer);
+    this.disposed = true; this.clearSchedule(); clearTimeout(this.cancelTimer); clearTimeout(this.helperTimer);
     this.worker?.kill(); this.worker = undefined;
   }
 
@@ -216,6 +230,39 @@ export class AppUpdater {
     const privateCount = this.options.privateWindows();
     if (privateCount) notes.push(`${privateCount === 1 ? 'A private window is' : `${privateCount} private windows are`} open; restarting closes ${privateCount === 1 ? 'it' : 'them'} and discards private browsing data.`);
     return notes.join('\n\n');
+  }
+
+  /**
+   * What the restart helper last reported and kept. BUG-116: the helper writes its result and
+   * removes old folders only after this version reports its start, so this is read again then.
+   */
+  private reread(): Pick<AppUpdateState, 'previous' | 'returnTo' | 'lastResult'> {
+    const installation = this.installation;
+    if (!installation) return { previous: '', returnTo: '', lastResult: '' };
+    const result = readResult(installation.root);
+    // A version that failed to start or that the owner rolled back from is not offered again.
+    this.skip = result && (result.outcome === 'reverted' || result.outcome === 'rolled-back') && compareVersions(result.version, this.options.version) > 0 ? result.version : '';
+    // BUG-114: only an owner-chosen rollback can be undone, and only by an explicit Return.
+    this.returnable = result?.outcome === 'rolled-back' && this.skip === result.version ? result.version : '';
+    const previous = keptPrevious(installation.root, this.options.version, result);
+    this.installation = { ...installation, previous };
+    return { previous, returnTo: this.returnable, lastResult: result ? this.describe(result) : '' };
+  }
+  private refresh(): void {
+    if (!this.installation) return;
+    const { returnTo, ...kept } = this.reread();
+    // A Return already under way (or its ready download) keeps the state it set.
+    this.set(['checking', 'downloading', 'ready', 'restarting'].includes(this.current.status) ? kept : { ...kept, returnTo });
+  }
+  /** BUG-116: re-read once the waiting helper reported on this start (or when it never does). */
+  private awaitHelper(since: number, deadline: number): void {
+    this.helperTimer = setTimeout(() => {
+      this.helperTimer = undefined;
+      if (this.disposed || !this.installation) return;
+      const result = readResult(this.installation.root);
+      if (result && Date.parse(result.at) >= since || Date.now() >= deadline) this.refresh();
+      else this.awaitHelper(since, deadline);
+    }, HELPER_POLL_MS);
   }
 
   private ready(): boolean { return this.installation !== undefined && this.options.publicKeyPem !== null && !this.disposed; }

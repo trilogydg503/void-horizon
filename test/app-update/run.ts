@@ -205,6 +205,62 @@ async function run(): Promise<void> {
       pass('BUG-114: after an owner rollback, checks skip 0.1.1; Return asks, re-verifies the kept folder (refusing tampering) and restarts only on Restart');
     } finally { back.dispose(); if (!backShell.window.isDestroyed()) backShell.window.destroy(); }
 
+    // BUG-116: the helper writes its result and removes old folders only after the version it
+    // started reported its start, so that version must read both again.
+    const helperResult = (root: string, outcome: string, version: string, previous: string): void => fs.writeFileSync(path.join(root, 'update-result.json'),
+      JSON.stringify({ schema: 1, outcome, version, previous, at: new Date().toISOString(), detail: '' }));
+    const fakeInstall = (name: string, versions: readonly string[]): ReturnType<typeof findInstallation> => {
+      const root = path.join(DATA, name);
+      for (const version of versions) {
+        fs.mkdirSync(path.join(root, `app-${version}`, 'resources'), { recursive: true });
+        fs.writeFileSync(path.join(root, `app-${version}`, 'VOID HORIZON.exe'), version);
+        fs.writeFileSync(path.join(root, `app-${version}`, 'resources', 'update-helper.ps1'), '# test');
+      }
+      fs.symlinkSync(path.join(root, 'app-0.1.2'), path.join(root, 'current'), 'junction');
+      fs.writeFileSync(path.join(root, 'install.json'), JSON.stringify({ schema: 1, share, checks: false }));
+      return findInstallation(path.join(root, 'current', 'VOID HORIZON.exe'), '0.1.2', true);
+    };
+    let freshQuits = 0; let vanish = '';
+    const freshUpdater = (lookup: ReturnType<typeof findInstallation>): AppUpdater => new AppUpdater({
+      lookup, version: '0.1.2', electron: '1.0.0', publicKeyPem: key.pem, workerPath: '', onChange: () => undefined,
+      confirm: () => { if (vanish) fs.rmSync(vanish, { recursive: true, force: true }); return Promise.resolve(true); },
+      audible: () => false, privateWindows: () => 0, quit: () => { freshQuits++; }, spawnHelper: () => assert.fail('no helper'),
+    });
+    // The owner's PC on October 27: 0.1.0 active after a rollback from 0.1.1, then updated to 0.1.2.
+    const updatedRoot = path.join(DATA, 'install-116-update');
+    const updatedLookup = fakeInstall('install-116-update', ['0.1.0', '0.1.1', '0.1.2']);
+    helperResult(updatedRoot, 'rolled-back', '0.1.1', '0.1.0');
+    const afterUpdate = freshUpdater(updatedLookup);
+    try {
+      assert.equal(afterUpdate.state.previous, '0.1.1', 'before the helper reports, only the folders on disk are known');
+      afterUpdate.start();
+      helperResult(updatedRoot, 'updated', '0.1.2', '0.1.0');
+      await wait(() => afterUpdate.state.previous === '0.1.0', 5000);
+      assert.ok(fs.existsSync(path.join(updatedRoot, 'app-0.1.1')), 'the kept version is known before the helper finishes removing the others');
+      assert.match(afterUpdate.state.lastResult, /^Updated to 0\.1\.2 on .+\. 0\.1\.0 is kept for Use previous version\.$/);
+      fs.rmSync(path.join(updatedRoot, 'app-0.1.1'), { recursive: true });
+      vanish = path.join(updatedRoot, 'app-0.1.0');
+      await afterUpdate.rollback();
+      assert.equal(freshQuits, 0, 'a version that vanished during the question never closes the browser');
+      assert.equal(afterUpdate.state.detail, 'Version 0.1.0 is no longer kept on this PC, so nothing changed.');
+      assert.equal(afterUpdate.state.previous, '');
+      await assert.rejects(afterUpdate.rollback(), /No previous version is available/);
+    } finally { afterUpdate.dispose(); }
+    // A rollback 0.1.3 -> 0.1.2: the started 0.1.2 first sees the update result, then the rollback.
+    const rolledRoot = path.join(DATA, 'install-116-rollback');
+    const rolledLookup = fakeInstall('install-116-rollback', ['0.1.2', '0.1.3']);
+    helperResult(rolledRoot, 'updated', '0.1.3', '0.1.2');
+    const afterRollback = freshUpdater(rolledLookup);
+    try {
+      assert.equal(afterRollback.state.returnTo, '');
+      afterRollback.start();
+      helperResult(rolledRoot, 'rolled-back', '0.1.3', '0.1.2');
+      await wait(() => afterRollback.state.returnTo === '0.1.3', 5000);
+      assert.match(afterRollback.state.lastResult, /^You switched back from 0\.1\.3 to 0\.1\.2 on .+Return to 0\.1\.3 goes back to it\.$/);
+      assert.equal(afterRollback.state.previous, '');
+    } finally { afterRollback.dispose(); }
+    pass('BUG-116: once the waiting helper reports, About shows the kept previous version, the update line and Return; a vanished version never closes the browser');
+
     const plain = new AppUpdater({ lookup: findInstallation(process.execPath, '0.1.0', false), version: '0.1.0', electron: '1.0.0', publicKeyPem: key.pem, workerPath: '', onChange: () => undefined,
       confirm: () => Promise.resolve(false), audible: () => false, privateWindows: () => 0, quit: () => assert.fail('never quits') });
     assert.equal(plain.state.status, 'unavailable'); assert.match(plain.state.detail, /not installed from an update share/);

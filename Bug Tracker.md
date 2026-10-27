@@ -192,11 +192,11 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-114 | Low | Fixed — awaiting verification | No way back after an owner-chosen Use previous version |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
-| BUG-116 | Medium | Open | Right after an update, About offers a previous version the helper has just removed |
+| BUG-116 | Medium | Fixed — awaiting verification | Right after an update, About offers a previous version the helper has just removed |
 
 ## BUG-116 — Right after an update, About offers a previous version the helper has just removed
 
-- **Severity/status:** Medium; Open (root cause established; no fix yet). It affects every installed update while more than one older version is kept, and every owner rollback.
+- **Severity/status:** Medium; Fixed — awaiting verification (needs a signed 0.1.3 on the device). It affects every installed update while more than one older version is kept, and every owner rollback.
 - **Discovered/environment:** 2026-10-27, owner's installed copy, signed in-app update 0.1.0 → 0.1.2 (`rc-0-1-2-2026-10-27`), Windows 11.
 - **Reproduction:** Installed copy whose folder holds app-0.1.0 and app-0.1.1 with `current` → app-0.1.0 (after a rollback). About → Check now → Restart to update to 0.1.2. Open About in the restarted 0.1.2 without relaunching.
 - **Expected/actual:** Expected Use previous version (0.1.0), the only older version the helper keeps, and the line "Updated to 0.1.2 on … 0.1.0 is kept". Actually About shows **Use previous version (0.1.1)** and no update line (owner screenshot 15:59:01). Read-only install check: `update-helper.log` shows `starting 0.1.2` 15:58:54, `result: updated 0.1.2 (previous 0.1.0)` 15:58:55.60, `removed app-0.1.1` 15:58:55.69. The kept folders are app-0.1.0 and app-0.1.2.
@@ -205,8 +205,21 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
   - Choosing the stale Use previous version closes the browser. The helper then refuses (`The version folder or the install link was not found.`) and does not restart it. Not destructive: the owner relaunches from the shortcut.
   - The same stale read follows a rollback, inferred from the code and not yet observed on a device. The older version starts with the *previous* result, so in that session `skip`/`returnTo` are empty. That means no Return button (BUG-114), and the first automatic check may download the version just left and offer Restart again. Both are correct after the next launch. Verifying BUG-114 therefore needs a relaunch after switching back, until the rollback target contains the fix.
 - **Workaround:** close and reopen VOID HORIZON once after an update or rollback. Do not choose Use previous version in the same session.
-- **Fix (proposed):** re-read the kept folders and the helper result after the helper finishes (e.g. on About open and before `rollback()`), and have `rollback()` refuse a missing folder before quitting. Add a regression covering a helper that prunes and writes its result after `markStarted`.
-- **Fixing commit(s):** none yet.
+- **Fix:**
+  - After an update to the running version, the kept previous version is the helper's reported `previous` if its folder still holds the browser (`keptPrevious`, `install-config.ts`). It is no longer every folder still on disk while the helper removes the others.
+  - `start()` notices a waiting helper (the helper deletes the start marker before it starts a version). It polls every 500 ms, for at most 90 s, for a helper result newer than this start, then re-reads the result and the kept folders and pushes them to About (`AppUpdater.reread`/`refresh`).
+  - `check()`, Return and Use previous version re-read first. Use previous version re-reads again after its question and, if the version is gone, says so ("Version X is no longer kept on this PC, so nothing changed.") instead of quitting.
+  - A Return already under way keeps its state.
+  - Files: `src/main/update/app-updater.ts`, `src/main/update/install-config.ts`, `docs/UPDATES.md`. Patch `tools/patches/BUG-116_reread_after_helper.py` (rerun 0 hunks).
+- **Verification:**
+  - Automated:
+    - Typecheck/lint PASS.
+    - Units **295/295**. A new `keptPrevious` test covers the reported folder, an older result, a rollback result, an empty or equal previous, and a removed folder.
+    - `test:app-update` **9/9**. A new BUG-116 stage reproduces the owner's PC: a stale rolled-back result, app-0.1.0/0.1.1/0.1.2 present, then the helper result written after `start()`. About switches to 0.1.0 and the "Updated to 0.1.2" line before app-0.1.1 is removed. A version removed during the question never quits. A 0.1.3 → 0.1.2 rollback gains Return 0.1.3.
+    - **RED control:** the same stage against the HEAD `app-updater.ts` timed out waiting for previous 0.1.0.
+    - Full source **870/870**, exit 0, real clipboard NOT RUN (`test-results/bug116-full-source.log`).
+  - NOT RUN: the real helper end to end on an installed copy (needs a signed 0.1.3). The E2E update test was not extended.
+- **Fixing commit(s):** the ensuing `fix: BUG-116` commit.
 
 ## BUG-115 — Media suite's first "video ready" wait intermittently times out
 

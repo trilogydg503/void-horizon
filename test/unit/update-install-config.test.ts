@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { findInstallation, markStarted, previousVersion, readResult, saveChecks, RESULT_FILE, STARTED_FILE } from '../../src/main/update/install-config';
+import { findInstallation, keptPrevious, markStarted, previousVersion, readResult, saveChecks, RESULT_FILE, STARTED_FILE, type HelperResult } from '../../src/main/update/install-config';
 import { parseCommand } from '../../src/shared/browser';
 
 function layout(): { root: string; exe: string; cleanup: () => void } {
@@ -61,6 +61,21 @@ test('the previous version is the highest kept lower version that contains the b
     fs.mkdirSync(path.join(root, 'app-0.10.0'));
     fs.writeFileSync(path.join(root, 'app-0.10.0', 'VOID HORIZON.exe'), 'x');
     assert.equal(previousVersion(root, '0.11.0'), '0.10.0');
+  } finally { cleanup(); }
+});
+
+test('BUG-116: after an update the kept previous version is the one the helper reports, not every folder still on disk', () => {
+  const { root, cleanup } = layout();
+  try {
+    const result = (outcome: HelperResult['outcome'], version: string, previous: string): HelperResult => ({ outcome, version, previous, at: new Date().toISOString(), detail: '' });
+    assert.equal(keptPrevious(root, '0.1.1', result('updated', '0.1.1', '0.0.9')), '0.0.9', 'app-0.1.0 is being removed');
+    assert.equal(keptPrevious(root, '0.1.1', undefined), '0.1.0');
+    assert.equal(keptPrevious(root, '0.1.1', result('updated', '0.1.0', '0.0.9')), '0.1.0', 'an older update result says nothing about this version');
+    assert.equal(keptPrevious(root, '0.1.1', result('rolled-back', '0.1.2', '0.1.1')), '0.1.0');
+    assert.equal(keptPrevious(root, '0.1.1', result('updated', '0.1.1', '')), '');
+    assert.equal(keptPrevious(root, '0.1.1', result('updated', '0.1.1', '0.1.1')), '', 'never the running version');
+    fs.rmSync(path.join(root, 'app-0.0.9'), { recursive: true });
+    assert.equal(keptPrevious(root, '0.1.1', result('updated', '0.1.1', '0.0.9')), '', 'a reported folder that is gone is not offered');
   } finally { cleanup(); }
 });
 

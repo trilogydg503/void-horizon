@@ -57,6 +57,17 @@ export function previousVersion(root: string, version: string): string {
   return best;
 }
 
+/**
+ * BUG-116: the version Use previous version switches to. After an update to `version` the
+ * helper keeps only the folder it reports as `previous` and removes the others, possibly while
+ * this version already runs. Otherwise the highest kept folder below `version`.
+ */
+export function keptPrevious(root: string, version: string, result: HelperResult | undefined): string {
+  if (result?.outcome !== 'updated' || result.version !== version) return previousVersion(root, version);
+  const kept = result.previous !== '' && compareVersions(result.previous, version) < 0 && fs.existsSync(path.join(root, `app-${result.previous}`, 'VOID HORIZON.exe'));
+  return kept ? result.previous : '';
+}
+
 /** The owner's automatic-check choice; the share path is never changed by the app. */
 export function saveChecks(installation: Installation, checks: boolean): Installation {
   writeJsonAtomic(path.join(installation.root, INSTALL_FILE), { schema: 1, share: installation.share, checks }, undefined, MAX_CONFIG_BYTES);

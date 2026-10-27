@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Owner installed 0.1.2; BUG-116 logged (current)
+## 2026-10-27 — Claude Code: BUG-116 fixed (current)
+
+- The updater now re-reads the helper result and the kept folders once the waiting helper
+  reports, and again before Check now, Return and Use previous version. After an update the
+  kept previous version comes from the helper's result. Use previous version never quits for
+  a removed version. Patch `BUG-116_reread_after_helper.py` (15 hunks; rerun 0).
+- Verification: typecheck/lint PASS; units **295/295**; app-update **9/9** (new BUG-116 stage,
+  RED against HEAD's updater: timed out at previous 0.1.0); full source **870/870**, exit 0,
+  clipboard NOT RUN. Real-helper device behavior NOT RUN (needs 0.1.3).
+- Open: BUG-021, BUG-113, BUG-114 and BUG-116 (both awaiting device verification), BUG-115.
+  Next free **BUG-117**.
+- Next: cut **0.1.3** (version bump, candidate gates, canary; ask the owner to close Brave
+  first), owner signs and updates 0.1.2 → 0.1.3. Then About should show "Updated to 0.1.3"
+  and Use previous version (0.1.2) without relaunching (BUG-116). The BUG-114 check is
+  0.1.3 → previous 0.1.2 → reopen if Return is missing (0.1.2 lacks the BUG-116 fix) →
+  Return to 0.1.3.
+
+## 2026-10-27 — Owner installed 0.1.2; BUG-116 logged
 
 - Owner published `rc-0-1-2-2026-10-27`; the installed copy updated 0.1.0 → 0.1.2 at 15:58:55.
   Read-only install checks (no profile opened):

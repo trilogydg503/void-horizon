@@ -150,6 +150,12 @@ Rollback (owner, explicit): Updates panel → **Use previous version**, which ru
 same helper towards the kept folder. Older builds already treat newer profile schema
 files as read-only, so a rollback cannot silently rewrite newer data.
 
+The helper writes its result and removes old folders only after the started version reports
+its start. From 0.1.3 the started version reads both again once the helper has reported
+(and before Check now, Return and Use previous version), and Use previous version re-checks
+the folder after its question, so it never closes the browser for a removed version
+(BUG-116). In 0.1.2 and older, About shows the pre-update state until the next launch.
+
 Return after a rollback (BUG-114, builds after 0.1.1): automatic checks never download a
 version you switched back from. About shows **Return to <version>**. After a confirmation
 it reads the share's signed release again and re-hashes every file of the kept folder

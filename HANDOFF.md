@@ -21,7 +21,14 @@
   failure forwarding fixes it, focused HTTPS 15/15 and typecheck/lint/build PASS,
   patch rerun no-op. Full source rerun running. Next free BUG-111.
   Initial `electron45-2026-10-26` packages/bootstrap predate BUG-110, must not ship.
-  Fresh replacement package/full E2E results and
+  Fresh `electron45-final-2026-10-26` production/fixture/bootstrap built from
+  `8be5c71`; bootstrap/source/key/inventory checks PASS. Second full run failed
+  Share's immediate private-notice assertion (BUG-111, test synchronization);
+  unchanged focused/diagnostic runs PASS. Test-only bounded DOM wait added;
+  focused repeats 3/3 runs, 7/7 each, typecheck/lint/build and patch rerun PASS.
+  Candidate app bytes unchanged; next free BUG-112. Final serial source/open-bug/
+  package/fullscreen-observation/E2E runner is in progress; logs `electron45-final-*`.
+  Final source/package/E2E results and
   implementation commit will be recorded after verification. No publication.
 
 ## 2026-10-26 — Claude Code: BUG-065 closed by owner acceptance (current)

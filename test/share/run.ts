@@ -177,7 +177,8 @@ async function run(): Promise<void> {
     await wait(() => !privateBrowser.tabs.active!.contents.isLoading());
     await privateBrowser.command({ action: 'share-panel', open: true });
     assert.equal(privateBrowser.state().share.privateWindow, true);
-    assert.equal(await evaluate(privateBrowser.ui.webContents, "document.getElementById('share-private').hidden"), false);
+    // Direct main commands publish asynchronously; require the actual visible renderer state.
+    await wait(() => evaluate<boolean>(privateBrowser.ui.webContents, "document.getElementById('share-private').hidden === false"));
     const privateContents = [privateBrowser.ui.webContents, ...privateBrowser.tabs.all.map((tab) => tab.contents)];
     privateBrowser.window.destroy();
     await wait(() => privateContents.every((contents) => contents.isDestroyed()));

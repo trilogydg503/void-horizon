@@ -11,6 +11,9 @@ found **BUG-110**, a missing trusted certificate-error message despite intact TL
 refusal; native failure handling fixes it, focused HTTPS **15/15 PASS**. Fresh
 full source/package/update gates are in progress. Installed/published 0.1.0 retains Electron 44.9.3 until a
 later signed update. [Migration review and current gates](docs/ELECTRON45-2026-10-26.md).
+The rerun also exposed **BUG-111**, a private Share test checking DOM state before
+asynchronous publication; its fix waits for the same visible disclosure within
+the existing deadline. Production Share behavior is unchanged.
 
 **October 26 — BUG-065 closed by owner acceptance.** The single 2026-10-13 test
 failure (a tab destroyed during the beforeunload suite) has no proven cause. Its trace

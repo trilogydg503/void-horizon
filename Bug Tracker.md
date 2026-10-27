@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-111**
+**Next free ID: BUG-112**
 
 **October 26 — Electron 45 migration in progress:** owner authorized 45.0.0,
 superseding the first-point-release wait. Source prepares app 0.1.1 on Electron
@@ -124,6 +124,19 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
 | BUG-110 | Medium | Fixed — awaiting verification | Electron 45 certificate refusal lacks the trusted load-error status |
+| BUG-111 | Low | Fixed — awaiting verification | Share test asserts private notice before the asynchronous renderer update |
+
+## BUG-111 — Share test asserts private notice before the asynchronous renderer update
+
+- **Severity/status:** Low; Fixed — awaiting verification (verification defect).
+- **Discovered/environment:** 2026-10-26, Windows 11, app 0.1.1 / Electron 45.0.0, implementation `8be5c71`.
+- **Reproduction:** Run the full source gate. In the private Share stage, call the main-only `privateBrowser.command` then immediately read the trusted renderer's `share-private.hidden` value.
+- **Expected/actual:** The test should wait for the published UI state, then require the private disclosure to be visible. Instead it asserts immediately: main state says `privateWindow: true`, while the renderer still reports hidden. Standalone unchanged `npm run test:share` passes 7/7, confirming intermittence.
+- **Evidence:** `test-results/electron45-bug110-full-source.log` (exit 1, private Share DOM assertion); `electron45-share-repeat.log` (unchanged focused suite exit 0). Initial migration full run passed Share; no persistent missing-disclosure product behavior established.
+- **Affected files/root cause:** `test/share/run.ts`; unlike the surrounding UI checks, this direct main command has no wait for renderer state delivery. Main state and DOM are separate asynchronous observations.
+- **Fix:** Wait within the existing bounded helper for the same visible private notice, keeping all private-state, teardown and audio assertions. No production UI or timing change. Patch `tools/patches/BUG-111_share_notice_sync.py`; rerun applies zero hunks.
+- **Verification:** Focused diagnostic shows the actual notice visible; three corrected `npm run test:share` runs **7/7 PASS** each, exit 0 (`electron45-share-fixed-{1..3}.log`); typecheck/lint/build PASS. Final full source/package gates pending.
+- **Fixing commit(s):** Pending.
 
 ## BUG-110 — Electron 45 certificate refusal lacks the trusted load-error status
 

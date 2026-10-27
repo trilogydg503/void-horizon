@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Owner-run full source gate after the YouTube checks (current)
+## 2026-10-27 — Claude Code: BUG-112 fixed (current)
+
+- Incoming `main` / `3952a95`, clean. Implementation commit **`16b22f1`**: `BrowserShell.open()`
+  treats its own window being closed or closing during startup as a normal close (exit 0),
+  not `main.ts`'s startup-failure `app.exit(1)`. `initializing` still guards saved tabs.
+  The launcher suite waits for real startup (the fresh profile's `session.json`), requires
+  exit 0, and adds an end-to-end early-close case. The shell suite adds a deterministic
+  regression. Patch `tools/patches/BUG-112_close_during_startup.py` (rerun 0 hunks).
+- Evidence: RED repro 5/5 exit 1; RED shell/launcher with the product change set aside;
+  GREEN shell 30/30, launcher 7/7 ×3, repro 5/5 exit 0; full source **867/867**, exit 0,
+  real clipboard NOT RUN (`test-results/bug112-*.log`). Package/E2E NOT RUN; `src/` changed,
+  so the next release candidate must be rebuilt and package-gated.
+- BUG-112 Verified/Closed. Open: BUG-021 (accepted), BUG-108. Next free **BUG-113**. This
+  handoff is in the ensuing docs commit.
+- Next: the 0.1.1 release candidate needs rebuilding with `16b22f1` (the earlier
+  `electron45-final-2026-10-26` package predates it). Then run the package/E2E gates and
+  the YouTube canary on it, and the owner signs/publishes.
+
+## 2026-10-27 — Owner-run full source gate after the YouTube checks
 
 - Owner ran `npm test` at `4144f7a` with their installed VOID HORIZON open and pasted the
   output: **877/877 PASS** (294 units, 87 spike, 496 other native). The real clipboard

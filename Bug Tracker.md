@@ -8,8 +8,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 including Layer 1 YouTube coverage on the current downloaded lists, 87 spike, 496 other
 native checks; real clipboard 12/12 restored, accessibility 90, installer 19). One
 new **BUG-112** (Open, low): the launcher's "normal window close" stage passed although
-the fixture exited through the startup-failure path. Open: BUG-021 (accepted), BUG-108,
-BUG-112.
+the fixture exited through the startup-failure path. Later the same day **BUG-112 was fixed
+and Verified/Closed** (`16b22f1`): a window closed during startup now quits normally (exit
+0). Full source 867/867, real clipboard NOT RUN. Open: BUG-021 (accepted), BUG-108.
 
 **October 27 — YouTube canary, owner-confirmed:** with the owner's VOID HORIZON open, the
 live canary gave **5 PASS / 0 FAIL / 0 INCONCLUSIVE**. The owner watched and confirmed
@@ -153,15 +154,16 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 
-- **Severity/status:** Low; Open (test assertion gap; possible minor product edge, see root cause).
+- **Severity/status:** Low; Verified/Closed (2026-10-27, automated). Product edge plus test assertion gap.
 - **Discovered/environment:** 2026-10-27, owner's Windows 11 PC, owner-run full `npm test` at `4144f7a` (app 0.1.1 / Electron 45.0.0), with the owner's installed VOID HORIZON open.
 - **Reproduction:** Run `npm run test:launcher`. It is intermittent and timing-dependent; it was seen once.
 - **Expected/actual:** Expected the last stage to close a fully started fixture window through the normal quit path (exit 0). Actually the fixture process printed `[VOID HORIZON] startup failed [Error: ERR_FAILED (-2) loading 'void://browser/index.html']`, which is `main.ts`'s catch followed by `app.exit(1)`. The stage still reported **PASS** ("normal window close exits the fixture process and preserves pruned history"). Launcher summary 6 PASS.
 - **Evidence:** owner-supplied terminal output of that run (not saved under `test-results`). The line does not appear in any earlier retained full-run log (searched all `test-results` logs on 2026-10-27).
-- **Affected files/root cause (inferred, not yet reproduced):** `test/launcher/run.ps1` treats "a top-level window exists" as ready. It then sends WM_CLOSE right away and only checks `WaitForExit`, never the exit code. History pruning happens before any window exists, so it cannot tell the two exits apart. If the close lands while `BrowserShell.open()` is still loading the trusted UI, that load rejects, and `main()` exits 1 through the startup-failure path. That path skips `before-quit` (history/session flush). Product effect is limited to a window closed within the first moments of startup: the app quits with exit 1 and a console error instead of a normal quit.
-- **Fix (proposed):** the test waits for the UI to finish loading (or a ready marker) before closing, and requires exit code 0. Optionally, `main.ts` treats "window closed before the UI finished loading" as a normal quit, not a startup failure. Not implemented yet.
-- **Verification:** NOT RUN.
-- **Fixing commit(s):** none yet.
+- **Reproduction (deterministic):** start the source app with a fresh `--user-data-dir`, poll every 10 ms for its "VOID HORIZON" window, and post WM_CLOSE at once. Result: **5/5 exit code 1** with the startup-failure line, and no session snapshot written (`test-results/bug112-red-repro.log`).
+- **Affected files/root cause (confirmed):** `BaseWindow` exists, with its final title, before `BrowserShell.open()` has loaded the trusted UI. A close in that interval destroys the UI contents, the pending `loadURL` rejects with `ERR_FAILED`, and `BrowserWindows.revealNormal` rethrows. `main()` then exits 1 through its startup-failure path, which pre-empts the normal `window-all-closed` quit. `test/launcher/run.ps1` treated "a window exists" as ready and never checked the exit code. Saved tabs were not at risk: `saveTabs()` is guarded by `initializing`. Files: `src/main/browser-shell.ts`, `test/launcher/run.ps1`, `test/shell/run.ts`.
+- **Fix:** `BrowserShell.open()` returns quietly when its own window is destroyed or closing, so the app quits normally with exit 0. `initializing` stays set, so saved tabs are never overwritten. Private cleanup still runs from the `'closed'` listener. Genuine UI load failures with a live window still go through the startup-failure path. The launcher suite now waits for the fresh profile's session snapshot (written only after startup) before its normal close, and requires exit 0. It adds an end-to-end early-close case through the production entry (exit 0, no "startup failed" output, close proven to land before startup finished, up to 3 attempts). The shell suite adds a deterministic regression: open, then close at once, `open()` resolves and the saved session bytes are unchanged. Patch `tools/patches/BUG-112_close_during_startup.py`; rerun applies 0 hunks.
+- **Verification:** RED with the product change set aside: shell suite fails at `await earlyOpen` (`ERR_FAILED`), launcher early-close case fails with "exited with code 1" (`bug112-red-shell.log`, `bug112-red-launcher.log`). GREEN: shell **30/30**, launcher **7/7** in 3/3 runs, reproduction **5/5 exit 0** (`bug112-green-*.log`). Typecheck/lint PASS. Full source gate (`$env:VOID_HORIZON_SKIP_CLIPBOARD='1'` then `npm test`) **exit 0, 867/867** (real clipboard NOT RUN; the owner's run earlier the same day passed it 12/12), with no "startup failed" line (`bug112-full-source.log`). Package/E2E NOT RUN for this change.
+- **Fixing commit(s):** `16b22f1`.
 
 ## BUG-111 — Share test asserts private notice before the asynchronous renderer update
 

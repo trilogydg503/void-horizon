@@ -2,7 +2,12 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-113**
+**Next free ID: BUG-114**
+
+**October 27 — 0.1.1 candidate rebuild:** the first remaining-bug gate on
+`rc-0-1-1-2026-10-27` failed at save-recovery: the file-lock fixture never reported ready.
+That is the second occurrence, now **BUG-113** (Investigating, test fixture; diagnostics
+added, no deadline relaxed). Open: BUG-021 (accepted), BUG-108, BUG-113.
 
 **October 27 — owner-run full `npm test`, VOID HORIZON open:** **877/877 PASS** (294 units
 including Layer 1 YouTube coverage on the current downloaded lists, 87 spike, 496 other
@@ -152,6 +157,18 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
 
+## BUG-113 — File-lock fixture intermittently never reports ready inside the remaining-bug gate
+
+- **Severity/status:** Low; Investigating (test-fixture defect; no product defect established).
+- **Discovered/environment:** first seen 2026-10-26 (`open-bugs-D9JT6P`, recorded as unattributed in `docs/ELECTRON45-2026-10-26.md`). Recurred 2026-10-27 at `4610db0` on Windows 11, Electron 45.0.0, with candidate `rc-0-1-1-2026-10-27`.
+- **Reproduction:** `npm run test:open-bugs -- --build-label=<label> --repeat=10`. The `save-recovery` group (`test:save-as`) fails at "BUG-064 locked replacement". It is intermittent: 2 of the last 3 remaining-bug runs failed there. The same suite has passed inside every full `npm test` run recorded, including three on 2026-10-27.
+- **Expected/actual:** `holdFixtureFile` should start Windows PowerShell 5.1, open the TEMP fixture file and print READY. Actually no READY arrives within the unchanged 10 s deadline, and the error carried no further evidence. This happens before any product locked-file recovery runs.
+- **Evidence:** `test-results/open-bugs-uzLaCW/save-recovery.log` (2026-10-27; 3 PASS / 1 FAIL / 16 NOT RUN). Controls on the same PC the same day: 20/20 ready, 184–219 ms (median 201), from Node; 20/20 ready, 176–231 ms, inside an Electron child spawned exactly as the runner does (`windowsHide`, stdin ignored, stdout/stderr to a file); PowerShell 7 `PSModulePath` not inherited (`rc-0-1-1-2026-10-27-lock-controls.log`, `…-lock-electron-context.log`). So the runner's launch context alone does not reproduce it.
+- **Affected files/root cause:** `test/fixtures/file-lock.ts`. Cause unknown: the timeout recorded no PID, process-creation time, output or stderr.
+- **Fix so far (diagnostics only):** the timeout now reports elapsed time, the child PID, whether and when Windows created the process, stdout size and the stderr tail. The deadline, handshake and all assertions are unchanged. Patch `tools/patches/BUG-113_lock_readiness_diagnostics.py`; rerun applies 0 hunks. The new message itself is NOT yet exercised; the next recurrence supplies it.
+- **Verification:** NOT RUN for a cause. Lock controls after the change: 5/5 ready, about 210 ms.
+- **Fixing commit(s):** diagnostics in the ensuing test commit; no cause fix.
+
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 
 - **Severity/status:** Low; Verified/Closed (2026-10-27, automated). Product edge plus test assertion gap.
@@ -164,6 +181,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Fix:** `BrowserShell.open()` returns quietly when its own window is destroyed or closing, so the app quits normally with exit 0. `initializing` stays set, so saved tabs are never overwritten. Private cleanup still runs from the `'closed'` listener. Genuine UI load failures with a live window still go through the startup-failure path. The launcher suite now waits for the fresh profile's session snapshot (written only after startup) before its normal close, and requires exit 0. It adds an end-to-end early-close case through the production entry (exit 0, no "startup failed" output, close proven to land before startup finished, up to 3 attempts). The shell suite adds a deterministic regression: open, then close at once, `open()` resolves and the saved session bytes are unchanged. Patch `tools/patches/BUG-112_close_during_startup.py`; rerun applies 0 hunks.
 - **Verification:** RED with the product change set aside: shell suite fails at `await earlyOpen` (`ERR_FAILED`), launcher early-close case fails with "exited with code 1" (`bug112-red-shell.log`, `bug112-red-launcher.log`). GREEN: shell **30/30**, launcher **7/7** in 3/3 runs, reproduction **5/5 exit 0** (`bug112-green-*.log`). Typecheck/lint PASS. Full source gate (`$env:VOID_HORIZON_SKIP_CLIPBOARD='1'` then `npm test`) **exit 0, 867/867** (real clipboard NOT RUN; the owner's run earlier the same day passed it 12/12), with no "startup failed" line (`bug112-full-source.log`). Package/E2E NOT RUN for this change.
 - **Fixing commit(s):** `16b22f1`.
+- **Follow-up (2026-10-27):** the regression raised the shell suite to 30 checks, but `test/open-bugs/plan.ts` still required `Shell summary: 29 PASS` for the blank-popup gate. That would have failed the remaining-bug runner on a missing completion marker; it was caught before that gate ran. Updated to 30 by `tools/patches/BUG-112_open_bug_shell_marker.py` in the ensuing test commit.
 
 ## BUG-111 — Share test asserts private notice before the asynchronous renderer update
 

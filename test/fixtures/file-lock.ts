@@ -16,9 +16,16 @@ export async function holdFixtureFile(file: string): Promise<() => Promise<void>
     { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, VH_FIXTURE_LOCK_FILE: file } });
   let stderr = ''; child.stderr.on('data', (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-2048); });
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+  // BUG-113: record when Windows actually created the helper, for the timeout evidence.
+  const started = Date.now(); let spawnedAfter: number | undefined;
+  child.once('spawn', () => { spawnedAfter = Date.now() - started; });
   await new Promise<void>((resolve, reject) => {
     let output = '';
-    const timer = setTimeout(() => { child.kill(); reject(new Error('Fixture file lock timed out')); }, 10000);
+    const timer = setTimeout(() => {
+      const evidence = `pid ${child.pid ?? 'none'}, process created ${spawnedAfter === undefined ? 'never' : `after ${spawnedAfter} ms`}, `
+        + `stdout ${output.length} chars, stderr: ${stderr.trim().slice(-300) || '(none)'}`;
+      child.kill(); reject(new Error(`Fixture file lock timed out after ${Date.now() - started} ms (${evidence})`));
+    }, 10000);
     child.once('error', (error) => { clearTimeout(timer); reject(error); });
     child.once('exit', () => { clearTimeout(timer); reject(new Error(`Fixture file lock exited before ready: ${stderr}`)); });
     child.stdout.on('data', (chunk: Buffer) => {

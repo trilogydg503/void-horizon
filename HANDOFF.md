@@ -1,5 +1,46 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-27 — Claude Code: YouTube ad regression checks (current)
+
+- Incoming `main` / `ae924e8`, clean; local identity verified (`jass3n1337` /
+  `53981802+trilogydg503@users.noreply.github.com`). Node 24.19.0 / npm 11.17.0 / Python 3.15.1. Baseline:
+  typecheck/lint/build PASS, units 282/282. No product (`src/`) code changed.
+- Commits: `9acff15` Layer 1 (offline coverage check), `e40c6f7` Layer 2 (live canary),
+  `00fbc2c` first run record, routines and the release-absence regression. This handoff
+  is in the ensuing docs commit; its own hash is omitted.
+- **Layer 1** `test/unit/youtube-coverage.test.ts` (in `npm run test:unit`). Cases are in
+  `test/youtube-coverage/cases.ts`, each citing the bundled list and exact rule line.
+  They run through `HorizonShield.decide`/`cosmeticsFor` against the bundled lists and
+  the installed browser's downloaded lists (`%APPDATA%\VOID HORIZON\filters`, read only
+  via `FilterCache.load`; override `VOID_HORIZON_FILTER_CACHE`; skipped = NOT RUN when
+  absent). Pruning is VOID HORIZON's authored `youtube-preload.ts`, not a list scriptlet:
+  there are no YouTube `+js` rules and the engine produces 0 scriptlets. It is proven on
+  the sanitized `test/fixtures/youtube-player-response.json`. RED control: a synthetic
+  cache without `||youtube.com/pagead/` and `youtube.com##yt-overlay-product-sticker`
+  failed and named both cases in both modes.
+- **Layer 2** `tools\canary\Invoke-YouTubeCanary.ps1` → `test/youtube/canary.ts` (Electron,
+  test-only, never packaged; regression checks `src/` and the packager). It runs in a TEMP
+  `void-horizon-youtube-canary-*` profile only (other paths refused, exit 2) and deletes it
+  afterwards. It requests no single-instance lock, mutes audio (`--mute-audio` + muted
+  tab), stays signed out and reads Shield's log via `pipeline.addObserver`. It plays each
+  video once for about 60 s. On FAIL it updates lists into the throwaway profile and
+  reruns once. Unit-tested verdict logic: `test/youtube/canary-verdict.ts`.
+- **First run, automated:** owner approved 5 videos (`approved-by-owner: 2026-10-27`).
+  Result **5 PASS / 0 FAIL / 0 INCONCLUSIVE**, about 61 s played each, 0 ad-endpoint
+  requests allowed (doubleclick/ptracking/pagead blocked). Report
+  `test-results/youtube-canary/2026-10-27_182421.json`, row in `docs/YOUTUBE-CANARY.md`.
+- **NOT RUN:** isolation with the owner's VOID HORIZON open (it was closed before the run;
+  the process-snapshot query was validated on a live process); owner-confirmed watching;
+  full `npm test`, package and E2E (test/docs-only change). Android/GeckoView parts are
+  not applicable to this repository.
+- Verification: typecheck/lint/build PASS; `npm run test:unit` **294/294**; refusal paths:
+  unapproved list → NOT RUN exit 3, non-TEMP profile → exit 2 with no report. Both patch
+  scripts rerun with 0 hunks. No new defect; next free **BUG-112**. Open: BUG-021
+  (accepted), BUG-108.
+- Next: rerun the canary once **with the owner's VOID HORIZON open** and the owner watching,
+  and record it as owner-confirmed. Then continue the release order above (sign/publish
+  0.1.1, installed update/rollback, M1–M13), running the canary on that candidate.
+
 ## 2026-10-26 — Codex: Electron 45.0.0 / app 0.1.1 automated candidate PASS (current)
 
 - Incoming `main` / `1e2cab0`, clean; repository-local identity configured and

@@ -4,6 +4,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-117**
 
+**October 27, evening — BUG-114 verified on the device:** 0.1.3 → Use previous version (0.1.2) →
+reopen → **Return to 0.1.3** → Restart; the helper restarted into 0.1.3 and kept 0.1.2.
+**BUG-114 Verified/Closed** (owner manual PASS).
+
 **October 27, evening — owner installed 0.1.3:** 0.1.2 → 0.1.3, exe/asar equal the candidate.
 About showed the update line and Use previous version (0.1.2) at once: **BUG-116
 Verified/Closed**. Rollback to 0.1.2 PASS. The owner returned through Check now in un-reopened
@@ -200,7 +204,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
-| BUG-114 | Low | Fixed — awaiting verification | No way back after an owner-chosen Use previous version |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
 
 ## BUG-116 — Right after an update, About offers a previous version the helper has just removed
@@ -248,7 +251,9 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
 
-- **Severity/status:** Low; Fixed — awaiting verification (released in 0.1.2, which the owner installed). The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: possible now that 0.1.3 is installed. Steps: 0.1.3 → previous 0.1.2 → close and reopen once (BUG-116 in 0.1.2) → Return. The first attempt (2026-10-27 16:44) skipped the reopen. 0.1.2 showed no Return, as predicted, and the owner went back through Check now, so Return itself is still NOT RUN on the device. Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
+- **Severity/status:** Low; **Verified/Closed** 2026-10-27 (owner manual PASS, second attempt).
+- **Device verification:** installed 0.1.3 → Use previous version (0.1.2), at 16:49:36 → reopened. About showed "You switched back from 0.1.3 to 0.1.2 on 10/27/2026, 4:49:36 PM. Automatic checks do not offer 0.1.3 again; Return to 0.1.3 goes back to it." and **Return to 0.1.3**. The owner confirmed "Return to VOID HORIZON 0.1.3?" (screenshot 16:50:09). The helper log shows `update to 0.1.3`, started 16:50:16, `updated 0.1.3 (previous 0.1.2)`. `current` → app-0.1.3, exe/asar equal `rc-0-1-3-2026-10-27`, app-0.1.2 kept. In the reopened 0.1.2 a plain check skips 0.1.3, so the ready update came from Return.
+- **Earlier history:** Fixed in 0.1.2, which the owner installed. The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: possible now that 0.1.3 is installed. Steps: 0.1.3 → previous 0.1.2 → close and reopen once (BUG-116 in 0.1.2) → Return. The first attempt (2026-10-27 16:44) skipped the reopen. 0.1.2 showed no Return, as predicted, and the owner went back through Check now, so Return itself is still NOT RUN on the device. Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
 - **Discovered/environment:** 2026-10-27, owner's installed copy: 0.1.1 / Electron 45.0.0 (`rc2-0-1-1-2026-10-27`), rolled back to 0.1.0 / Electron 44.9.3.
 - **Reproduction:** Installed 0.1.1 → About → Use previous version (0.1.0) → Switch back. Then About → Check now.
 - **Expected/actual:** The owner expected (and the agent's instructions said) Check now would return to 0.1.1. Actually About shows "The share offers 0.1.1, which was rolled back or did not start. Waiting for a newer release." and "0.1.1 is not offered again; a newer release will be." (owner screenshot 12:51:33). Rollback itself worked: playback and tabs were fine on 0.1.0 (owner).

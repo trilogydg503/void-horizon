@@ -1,6 +1,17 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Owner installed 0.1.3; BUG-116 closed (current)
+## 2026-10-27 — Owner verified BUG-114 Return on the device (current)
+
+- Second attempt with the reopen: 0.1.3 → 0.1.2 (16:49:36) → reopen → About showed the rollback
+  line and Return to 0.1.3 → confirmed (16:50:09) → helper `updated 0.1.3 (previous 0.1.2)` at
+  16:50:17. Read-only check: `current` → app-0.1.3, exe/asar equal the candidate, app-0.1.2 kept.
+  **BUG-114 Verified/Closed.**
+- Records: ledger, RC-CHECKLIST U5, README (patch `owner_bug114_return_2026_10_27.py`, rerun 0),
+  tracker. The owner's open tab address in the screenshot was not recorded.
+- Open: BUG-021 (accepted), BUG-113, BUG-115. Next free **BUG-117**.
+- Next: the BUG-113 first-statement marker (split PowerShell start from File.Open).
+
+## 2026-10-27 — Owner installed 0.1.3; BUG-116 closed
 
 - Owner published `rc-0-1-3-2026-10-27`; 0.1.2 → 0.1.3 at 16:44:02. Read-only checks: `current`
   → app-0.1.3, kept app-0.1.2 and app-0.1.3, exe/asar equal the candidate.

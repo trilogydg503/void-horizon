@@ -79,6 +79,7 @@ export class AppUpdater {
   private worker: WorkerProcess | undefined;
   private pending: Pending | undefined;
   private readonly skip: string;
+  private readonly returnable: string;
   private disposed = false;
 
   constructor(private readonly options: AppUpdaterOptions) {
@@ -86,10 +87,12 @@ export class AppUpdater {
     const result = this.installation ? readResult(this.installation.root) : undefined;
     // A version that failed to start or that the owner rolled back from is not offered again.
     this.skip = result && (result.outcome === 'reverted' || result.outcome === 'rolled-back') && compareVersions(result.version, options.version) > 0 ? result.version : '';
+    // BUG-114: only an owner-chosen rollback can be undone, and only by an explicit Return.
+    this.returnable = result?.outcome === 'rolled-back' && this.skip === result.version ? result.version : '';
     const base: AppUpdateState = {
       version: options.version, electron: options.electron, installed: this.installation !== undefined, share: this.installation?.share ?? '',
       checks: this.installation?.checks ?? false, status: 'idle', detail: '', pending: '', progress: 0, checkedAt: '', nextCheckAt: '',
-      previous: this.installation?.previous ?? '', lastResult: this.installation && result ? this.describe(result) : '',
+      previous: this.installation?.previous ?? '', returnTo: this.returnable, lastResult: this.installation && result ? this.describe(result) : '',
     };
     if (!options.lookup.installed) this.current = { ...base, status: 'unavailable', detail: options.lookup.reason };
     else if (options.publicKeyPem === null) this.current = { ...base, status: 'unavailable', detail: 'This build has no release key, so it cannot verify updates. Rebuild it after running release:keygen.' };
@@ -105,24 +108,38 @@ export class AppUpdater {
     this.schedule(this.options.firstCheckMs ?? FIRST_CHECK_MS);
   }
 
-  async check(): Promise<void> {
+  async check(): Promise<void> { await this.checkFor(this.skip); }
+
+  /** BUG-114: after a confirmation, check again without skipping the version the owner switched back from. */
+  async returnToNewer(): Promise<void> {
+    const version = this.current.returnTo;
+    if (!this.ready() || !version || this.pending || this.worker || ['checking', 'downloading', 'ready', 'restarting'].includes(this.current.status)) throw new Error('No version to return to');
+    const detail = [`VOID HORIZON checks the share's signed ${version} again and verifies every kept file before anything changes. You then choose Restart to switch; nothing restarts on its own.`,
+      `Automatic checks never download a version you switched back from; only Return to ${version} does.`].join('\n\n');
+    if (!await this.options.confirm(`Return to VOID HORIZON ${version}?`, detail, 'Return')) return;
+    await this.checkFor('');
+  }
+
+  private async checkFor(skip: string): Promise<void> {
     if (!this.ready() || this.worker || ['checking', 'downloading', 'ready', 'restarting'].includes(this.current.status)) return;
     const installation = this.installation!;
     this.clearSchedule();
     this.set({ status: 'checking', detail: `Checking ${installation.share} for a newer version…`, progress: 0 });
     try {
-      const reply = await this.run('check', CHECK_TIMEOUT_MS, () => undefined);
+      const reply = await this.run('check', CHECK_TIMEOUT_MS, () => undefined, skip);
       if (reply.type !== 'checked') throw new Error('unexpected reply');
       const result = reply.result;
       if (result.kind === 'current') this.set({ status: 'current', detail: `VOID HORIZON ${this.options.version} is up to date (the share offers ${result.latest}).` });
-      else if (result.kind === 'skipped') this.set({ status: 'current', detail: `The share offers ${result.version}, which was rolled back or did not start. Waiting for a newer release.` });
+      else if (result.kind === 'skipped') this.set({ status: 'current', detail: result.version === this.current.returnTo
+        ? `The share offers ${result.version}, which you switched back from. Automatic checks do not download it again; choose Return to ${result.version} to go back to it.`
+        : `The share offers ${result.version}, which did not start. Waiting for a newer release.` });
       else {
         this.set({ status: 'downloading', pending: result.version, progress: 0, detail: `Downloading VOID HORIZON ${result.version} from the share…` });
         const done = await this.run('download', this.options.downloadIdleMs ?? DOWNLOAD_IDLE_MS, (progress) => {
           this.set({ progress: progress.total ? progress.done / progress.total : 0, detail: `Downloading VOID HORIZON ${result.version}: ${Math.floor(100 * progress.done / Math.max(progress.total, 1))}%.` });
-        });
+        }, skip);
         if (done.type !== 'downloaded') throw new Error('unexpected reply');
-        this.set({ status: 'ready', pending: done.version, progress: 1,
+        this.set({ status: 'ready', pending: done.version, progress: 1, returnTo: '',
           detail: `VOID HORIZON ${done.version} is downloaded and verified. Restart VOID HORIZON to finish; it never restarts on its own.` });
       }
     } catch (error: unknown) {
@@ -160,7 +177,7 @@ export class AppUpdater {
     const previous = this.current.previous;
     const helper = path.join(installation.active, 'resources', 'update-helper.ps1');
     if (!fs.existsSync(helper)) throw new Error('This version has no restart helper');
-    const detail = [`VOID HORIZON restarts with version ${previous}. Version ${this.options.version} stays on disk and is not offered again; a newer release will be.`,
+    const detail = [`VOID HORIZON restarts with version ${previous}. Version ${this.options.version} stays on disk. Automatic checks will not download it again; About then offers Return to ${this.options.version}.`,
       'Your profile is kept. If the newer version changed a settings format, the older version leaves that file unchanged.', this.restartWarnings()].filter(Boolean).join('\n\n');
     if (!await this.options.confirm(`Switch back to VOID HORIZON ${previous}?`, detail, 'Switch back')) return;
     this.begin({ helper, target: previous, mode: 'rollback' }, `Restarting into VOID HORIZON ${previous}…`);
@@ -203,9 +220,9 @@ export class AppUpdater {
 
   private ready(): boolean { return this.installation !== undefined && this.options.publicKeyPem !== null && !this.disposed; }
 
-  private run(op: WorkerRequest['op'], idleMs: number, onProgress: (progress: { done: number; total: number }) => void): Promise<WorkerReply> {
+  private run(op: WorkerRequest['op'], idleMs: number, onProgress: (progress: { done: number; total: number }) => void, skip: string): Promise<WorkerReply> {
     const installation = this.installation!;
-    const request: WorkerRequest = { op, request: { share: installation.share, publicKeyPem: this.options.publicKeyPem!, installed: this.options.version, skip: this.skip, root: installation.root, active: installation.active } };
+    const request: WorkerRequest = { op, request: { share: installation.share, publicKeyPem: this.options.publicKeyPem!, installed: this.options.version, skip, root: installation.root, active: installation.active } };
     return new Promise((resolve, reject) => {
       const worker = (this.options.fork ?? defaultFork)(this.options.workerPath);
       this.worker = worker;
@@ -243,8 +260,9 @@ export class AppUpdater {
     const at = new Date(result.at).toLocaleString();
     switch (result.outcome) {
       case 'updated': return result.version === this.options.version ? `Updated to ${result.version} on ${at}.${result.previous ? ` ${result.previous} is kept for Use previous version.` : ''}` : '';
-      case 'reverted': return `Version ${result.version} did not start on ${at}, so VOID HORIZON went back to ${result.previous}. It is not offered again; a newer release will be.`;
-      case 'rolled-back': return `You switched back from ${result.version} to ${result.previous} on ${at}. ${result.version} is not offered again; a newer release will be.`;
+      // Once the newer version runs again (BUG-114 Return or a reinstall), these notes are stale.
+      case 'reverted': return compareVersions(result.version, this.options.version) > 0 ? `Version ${result.version} did not start on ${at}, so VOID HORIZON went back to ${result.previous}. It is not offered again; a newer release will be.` : '';
+      case 'rolled-back': return compareVersions(result.version, this.options.version) > 0 ? `You switched back from ${result.version} to ${result.previous} on ${at}. Automatic checks do not offer ${result.version} again; Return to ${result.version} goes back to it.` : '';
       default: return `The last restart on ${at} could not finish: ${result.detail}`;
     }
   }

@@ -317,14 +317,15 @@ export class BrowserShell {
       case 'shield-panel': this.setPanel(command.open); break;
       case 'share-panel': this.shareNotice = ''; this.setPanel(command.open, 'share'); break;
       case 'about-panel': this.setPanel(command.open, 'about'); break;
-      case 'app-update-check': case 'app-update-checks': case 'app-update-restart': case 'app-update-rollback': {
+      case 'app-update-check': case 'app-update-checks': case 'app-update-restart': case 'app-update-rollback': case 'app-update-return': {
         const updater = this.windows.appUpdater;
         // Only from the open About panel of the normal window; the updater also checks its own state.
         if (!updater || this.profile.kind !== 'normal' || this.openPanel() !== 'about') throw new Error('Open About VOID HORIZON first');
         if (command.action === 'app-update-check') void updater.check();
         else if (command.action === 'app-update-checks') updater.setChecks(command.enabled);
         else if (command.action === 'app-update-restart') await updater.restart();
-        else await updater.rollback();
+        else if (command.action === 'app-update-rollback') await updater.rollback();
+        else await updater.returnToNewer();
         break;
       }
       case 'share-copy': await this.share(command.id, command.variant); break;

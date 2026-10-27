@@ -150,6 +150,15 @@ Rollback (owner, explicit): Updates panel → **Use previous version**, which ru
 same helper towards the kept folder. Older builds already treat newer profile schema
 files as read-only, so a rollback cannot silently rewrite newer data.
 
+Return after a rollback (BUG-114, builds after 0.1.1): automatic checks never download a
+version you switched back from. About shows **Return to <version>**. After a confirmation
+it reads the share's signed release again and re-hashes every file of the kept folder
+(a mismatch is refused). Then **Restart** switches as for any update. A version that
+*failed to start* is never offered again. Copies at 0.1.1 or older lack the button; to
+return there without a newer release, close VOID HORIZON and rerun the authenticated
+bootstrap installer (it verifies the kept folder against the signed release and only
+re-points `current`).
+
 ## First install on another device
 
 Use the [authenticated bootstrap procedure](INSTALL-BOOTSTRAP.md). The trusted

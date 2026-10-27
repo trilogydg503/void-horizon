@@ -150,7 +150,9 @@ the share is registered, 0.1.0 published and installed on both PCs, the second v
 real version update/rollback remains). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
-previous version**. Updates are verified with your own release key before use and are
+previous version**. After you use a previous version, automatic checks never re-download
+the version you left; builds after 0.1.1 show **Return to X**, which re-verifies it first
+(BUG-114). Updates are verified with your own release key before use and are
 applied only when you choose Restart; the browser never restarts itself, and it asks
 first when audio is playing or a private window is open. Copies not installed from a
 share (the repository `release` folder, the Desktop source launcher) say so and never

@@ -87,7 +87,7 @@ test('saving the checks choice keeps the share; markers and helper results are v
 test('app-update commands accept only their exact shapes', () => {
   assert.deepEqual(parseCommand({ action: 'about-panel', open: true }), { action: 'about-panel', open: true });
   assert.deepEqual(parseCommand({ action: 'app-update-checks', enabled: false }), { action: 'app-update-checks', enabled: false });
-  for (const action of ['app-update-check', 'app-update-restart', 'app-update-rollback']) assert.deepEqual(parseCommand({ action }), { action });
+  for (const action of ['app-update-check', 'app-update-restart', 'app-update-rollback', 'app-update-return']) assert.deepEqual(parseCommand({ action }), { action });
   for (const bad of [{ action: 'about-panel', open: 'yes' }, { action: 'app-update-checks', enabled: 1 }, { action: 'app-update-restart', version: '9.9.9' },
     { action: 'app-update-check', share: '\\\\evil\\share' }, { action: 'app-update-rollback', confirmed: true }]) {
     assert.throws(() => parseCommand(bad), /Invalid command payload/);

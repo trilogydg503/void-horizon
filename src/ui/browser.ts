@@ -578,6 +578,10 @@ function renderAbout(state: BrowserState): void {
   rollback.hidden = !update?.previous;
   rollback.disabled = busy;
   rollback.textContent = `Use previous version (${update?.previous ?? ''})`;
+  const back = element<HTMLButtonElement>('about-return');
+  back.hidden = !update?.returnTo || ready || update?.status === 'restarting';
+  back.disabled = busy;
+  back.textContent = `Return to ${update?.returnTo ?? ''}`;
   const progress = element<HTMLProgressElement>('about-progress');
   progress.hidden = update?.status !== 'downloading';
   progress.value = update?.progress ?? 0;
@@ -592,6 +596,7 @@ element('about-close').addEventListener('click', () => { void command({ action: 
 element('about-check').addEventListener('click', () => { void command({ action: 'app-update-check' }); });
 element('about-restart').addEventListener('click', () => { void command({ action: 'app-update-restart' }); });
 element('about-rollback').addEventListener('click', () => { void command({ action: 'app-update-rollback' }); });
+element('about-return').addEventListener('click', () => { void command({ action: 'app-update-return' }); });
 element('about-checks').addEventListener('change', (event) => {
   void command({ action: 'app-update-checks', enabled: (event.target as HTMLInputElement).checked });
 });

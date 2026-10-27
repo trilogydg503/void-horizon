@@ -149,6 +149,62 @@ async function run(): Promise<void> {
     assert.deepEqual(spawned[0]!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid)]);
     pass('Restart quits through the normal path and hands over to the verified helper exactly once');
 
+    // BUG-114: an owner-chosen rollback from 0.1.1 (kept on disk) and a failed start, in a fresh window.
+    const writeResult = (outcome: string): void => fs.writeFileSync(path.join(install, 'update-result.json'),
+      JSON.stringify({ schema: 1, outcome, version: '0.1.1', previous: '0.1.0', at: new Date().toISOString(), detail: '' }));
+    writeResult('reverted');
+    const failed = new AppUpdater({ lookup, version: '0.1.0', electron: '1.0.0', publicKeyPem: key.pem, workerPath: '', onChange: () => undefined,
+      confirm: () => Promise.resolve(true), audible: () => false, privateWindows: () => 0, quit: () => assert.fail('never quits') });
+    assert.equal(failed.state.returnTo, '');
+    assert.match(failed.state.lastResult, /did not start/);
+    await assert.rejects(failed.returnToNewer(), /No version to return to/);
+    failed.dispose();
+    writeResult('rolled-back');
+    const backWindows: { windows?: BrowserWindows } = {};
+    const back = new AppUpdater({
+      lookup, version: '0.1.0', electron: process.versions.electron, publicKeyPem: key.pem,
+      workerPath: path.join(ROOT, 'out/src/main/update/share-worker.js'), onChange: () => backWindows.windows?.refreshNormal(),
+      confirm: (message, detail, action) => { confirms.push({ message, detail, action }); return Promise.resolve(answer); },
+      audible: () => false, privateWindows: () => 0, quit: () => { quits++; }, spawnHelper: (script, args) => { spawned.push({ helper: script, args }); },
+      firstCheckMs: 60 * 60 * 1000, intervalMs: 60 * 60 * 1000,
+    });
+    backWindows.windows = new BrowserWindows(ROOT, profile, startup.status, { appUpdater: back });
+    const backShell = await backWindows.windows.revealNormal();
+    try {
+      const backUi = backShell.ui.webContents;
+      const backText = (id: string): Promise<string> => evaluate(backUi, `document.getElementById(${JSON.stringify(id)}).textContent`);
+      const backShown = (id: string): Promise<boolean> => evaluate(backUi, `!document.getElementById(${JSON.stringify(id)}).hidden`);
+      const backClick = (id: string): Promise<void> => evaluate(backUi, `document.getElementById(${JSON.stringify(id)}).click()`);
+      assert.equal(back.state.returnTo, '0.1.1');
+      assert.match(back.state.lastResult, /Return to 0\.1\.1 goes back to it/);
+      await back.check();
+      assert.equal(back.state.status, 'current', 'an automatic or plain check never downloads the version the owner left');
+      assert.match(back.state.detail, /you switched back from\. Automatic checks do not download it again; choose Return to 0\.1\.1/);
+      await backClick('about'); await wait(async () => await backShown('about-panel'));
+      await wait(async () => await backShown('about-return'));
+      assert.equal(await backText('about-return'), 'Return to 0.1.1');
+      answer = false; const asked = confirms.length;
+      await backClick('about-return'); await wait(() => confirms.length === asked + 1);
+      assert.equal(confirms[asked]!.message, 'Return to VOID HORIZON 0.1.1?');
+      assert.match(confirms[asked]!.detail, /verifies every kept file before anything changes/);
+      await delay(200); assert.equal(back.state.status, 'current'); assert.equal(back.state.returnTo, '0.1.1');
+      const kept = path.join(install, 'app-0.1.1', 'resources', 'new.txt');
+      fs.writeFileSync(kept, 'ABC'); answer = true;
+      await backClick('about-return'); await wait(() => back.state.status === 'failed');
+      assert.match(back.state.detail, /app-0\.1\.1 already exists but does not match the release/);
+      assert.equal(back.state.returnTo, '0.1.1', 'a refused return can be retried after repair');
+      fs.writeFileSync(kept, 'abc');
+      await backClick('about-return'); await wait(() => back.state.status === 'ready');
+      assert.equal(back.state.pending, '0.1.1'); assert.equal(back.state.returnTo, '');
+      await wait(async () => !await backShown('about-return') && await backText('about-restart') === 'Restart to update to 0.1.1');
+      const quitsBefore: number = quits; const spawnedBefore: number = spawned.length;
+      await backClick('about-restart'); await wait(() => quits === quitsBefore + 1);
+      back.willQuit();
+      assert.equal(spawned.length, spawnedBefore + 1);
+      assert.deepEqual(spawned.at(-1)!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid)]);
+      pass('BUG-114: after an owner rollback, checks skip 0.1.1; Return asks, re-verifies the kept folder (refusing tampering) and restarts only on Restart');
+    } finally { back.dispose(); if (!backShell.window.isDestroyed()) backShell.window.destroy(); }
+
     const plain = new AppUpdater({ lookup: findInstallation(process.execPath, '0.1.0', false), version: '0.1.0', electron: '1.0.0', publicKeyPem: key.pem, workerPath: '', onChange: () => undefined,
       confirm: () => Promise.resolve(false), audible: () => false, privateWindows: () => 0, quit: () => assert.fail('never quits') });
     assert.equal(plain.state.status, 'unavailable'); assert.match(plain.state.detail, /not installed from an update share/);

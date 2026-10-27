@@ -32,7 +32,7 @@ export type BrowserCommand =
   | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean }
   | { action: 'permission-revoke'; top: string; origin: string; kind: PermissionKind }
   | { action: 'about-panel'; open: boolean }
-  | { action: 'app-update-check' | 'app-update-restart' | 'app-update-rollback' }
+  | { action: 'app-update-check' | 'app-update-restart' | 'app-update-rollback' | 'app-update-return' }
   | { action: 'app-update-checks'; enabled: boolean };
 /** A downloaded document shown from the local viewer cache (never fetched twice). */
 export interface ViewerTabState {
@@ -160,6 +160,8 @@ export interface AppUpdateState {
   checkedAt: string; nextCheckAt: string;
   /** The kept older version Use previous version switches to; '' when none. */
   previous: string;
+  /** BUG-114: the newer version the owner switched back from; Return re-verifies it. '' when none. */
+  returnTo: string;
   /** What the last restart helper reported (updated, reverted, rolled back); '' when nothing new. */
   lastResult: string;
 }
@@ -232,7 +234,7 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'permissions-clear':
       if (keys === 'action') return { action: 'permissions-clear' };
       break;
-    case 'app-update-check': case 'app-update-restart': case 'app-update-rollback':
+    case 'app-update-check': case 'app-update-restart': case 'app-update-rollback': case 'app-update-return':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'app-update-checks':

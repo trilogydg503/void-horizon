@@ -2,7 +2,15 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-115**
+**Next free ID: BUG-116**
+
+**October 27 — BUG-114 fixed in source (`22e8456`):** after an owner-chosen rollback, About
+offers **Return to <version>**, which re-verifies the kept version before the owner's
+Restart. Automatic checks still skip it; failed-start versions are never re-offered. Full
+source 868/868, app-update 8/8. Needs a signed release above 0.1.1 to reach the installed
+copy. The first full run stopped on an intermittent media fixture timeout, now **BUG-115**
+(Investigating; owner had Brave open; diagnostics added). Open: BUG-021 (accepted), BUG-113,
+BUG-114 (awaiting verification), BUG-115.
 
 **October 27 — owner device rollback:** "Use previous version" returned the installed copy
 to 0.1.0 / Electron 44.9.3 with tabs and playback intact (owner PASS for rollback). Saved
@@ -173,17 +181,29 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
 
+## BUG-115 — Media suite's first "video ready" wait intermittently times out
+
+- **Severity/status:** Low; Investigating (test reliability; no product defect established).
+- **Discovered/environment:** 2026-10-27, Windows 11, Electron 45.0.0, working tree with the uncommitted BUG-114 change (`5e35f32` + diff), during a full `npm test`.
+- **Reproduction:** `npm run test:media`. Intermittent: the first stage (`video ready media-a`) waits 15 s after a native click on the fixture's Prepare button and times out.
+- **Expected/actual:** the Prepare handler should resume an AudioContext, record about 1.4 s of VP8 from a canvas, load it, and set `videoReady`. Actually `videoReady` stayed false; there was no evidence of which step stalled, or whether the click arrived.
+- **Evidence:** failures in `bug114-full-source.log` and `bug114-media-repeat-2.log`. Totals: with the BUG-114 change, 2 failed of 9 runs; a clean-HEAD worktree control, 0 of 8 (`bug114-media-ab.log`: 5+5 alternating, all PASS). The difference is not meaningful (p ≈ 0.5), and the media suite loads no updater code. The timeout is absent from all 86 earlier passing logs. Both failures happened while the owner was using the PC; the owner reports Brave was open and VOID HORIZON was playing YouTube. The cause is unproven (focus loss before the native click, or media/encoder contention, are the leading candidates).
+- **Affected files/root cause:** `test/media/run.ts`, `test/fixtures/media-page.ts`; cause unknown.
+- **Fix so far (diagnostics only):** the fixture records `prepareStage` (not clicked → clicked → audio resumed → recording → loading clip → ready). On the unchanged 15 s timeout, the suite logs that stage, `mediaError`, document focus/visibility, video readyState and native window/contents focus. Patch `tools/patches/BUG-115_media_ready_evidence.py` (rerun 0 hunks).
+- **Verification:** after the change, media 13/13 and full source 868/868 with no recurrence; the evidence path is not yet exercised.
+- **Fixing commit(s):** diagnostics in the ensuing commit; no cause fix.
+
 ## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
 
-- **Severity/status:** Low; Open (update UX gap; workaround available).
+- **Severity/status:** Low; Fixed — awaiting verification (in source; reaches installed copies only in a release above 0.1.1).
 - **Discovered/environment:** 2026-10-27, owner's installed copy: 0.1.1 / Electron 45.0.0 (`rc2-0-1-1-2026-10-27`), rolled back to 0.1.0 / Electron 44.9.3.
 - **Reproduction:** Installed 0.1.1 → About → Use previous version (0.1.0) → Switch back. Then About → Check now.
 - **Expected/actual:** The owner expected (and the agent's instructions said) Check now would return to 0.1.1. Actually About shows "The share offers 0.1.1, which was rolled back or did not start. Waiting for a newer release." and "0.1.1 is not offered again; a newer release will be." (owner screenshot 12:51:33). Rollback itself worked: playback and tabs were fine on 0.1.0 (owner).
 - **Root cause:** By design, `AppUpdater` skips any version newer than the running one when the helper's last result is `rolled-back` *or* `reverted` (`src/main/update/app-updater.ts:88`, `share-ops.ts:107`). That rule protects against re-installing a version that failed to start. It does not distinguish a deliberate owner rollback (such as testing rollback), so the kept `app-0.1.1` folder can only come back with a newer release. The agent's instruction to "Check now to return to 0.1.1" was wrong: it did not match the documented behavior.
 - **Workaround (no new release):** close every VOID HORIZON window, then rerun the trusted bootstrap installer against the home share. It verifies the signed 0.1.1 manifest with the pinned key and checks every file of the kept `app-0.1.1` against it. If they match, it re-points `current` without copying or touching the profile. Afterwards the updater no longer skips anything (the recorded rolled-back version equals the running one). The About "You switched back…" line may stay until the next helper result.
-- **Proposed fix:** for an owner-chosen rollback only (not `reverted`), offer an explicit, confirmed "Return to <version>" that re-verifies the kept folder, or re-offer it on Check now with confirmation. Keep failed-start versions skipped. Delivery needs a release above 0.1.1. Not implemented.
-- **Verification:** NOT RUN.
-- **Fixing commit(s):** none.
+- **Fix:** an owner-chosen rollback (helper result `rolled-back`, newer than the running version) exposes `returnTo`. About shows **Return to <version>**. After a native confirmation, `returnToNewer()` runs the normal check/download with only that version un-skipped. `downloadRelease` re-reads the signed manifest and re-hashes every file of the kept folder, refusing any mismatch. The owner then chooses **Restart** (helper update mode with its start check). Automatic and plain checks still skip it. `reverted` (failed start) never gets Return. Stale rolled-back/reverted text is hidden once the newer version runs. New exact IPC command `app-update-return`, only from the open About panel of the normal window. Files: `src/main/update/app-updater.ts`, `src/shared/browser.ts`, `src/main/browser-shell.ts`, `src/ui/index.html`, `src/ui/browser.ts`, `docs/UPDATES.md`, README. Patch `tools/patches/BUG-114_return_after_rollback.py` (rerun 0 hunks).
+- **Verification:** automated: typecheck/lint PASS; units **294/294** (exact command shape); native `test:app-update` **8/8** with the real update worker and About panel. That covers a reverted result (no Return), a plain check skipping 0.1.1, decline changing nothing, a tampered kept file refused and retryable, then ready and Restart → helper `-Mode update` for 0.1.1. Full source **868/868**, exit 0, real clipboard NOT RUN (`test-results/bug114-full-source-2.log`; an earlier attempt stopped at BUG-115, below). The real-package E2E was not extended: it cannot click the About panel, and the path reuses its covered download/Restart steps. NOT RUN: installed delivery (needs a signed release above 0.1.1) and the owner trying Return on the device.
+- **Fixing commit(s):** `22e8456`.
 
 ## BUG-113 — File-lock fixture intermittently never reports ready inside the remaining-bug gate
 

@@ -1,6 +1,35 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Owner installed 0.1.1; BUG-108 closed (current)
+## 2026-10-27 — Claude Code: BUG-114 Return after rollback; BUG-115 logged (current)
+
+- The owner tested **Use previous version** on the installed copy: it worked (0.1.0 /
+  Electron 44.9.3, tabs and playback fine). They could not go back: the updater skips a
+  rolled-back version by design. My earlier instruction ("Check now to return") was wrong.
+  Logged **BUG-114**.
+- Workaround given (not yet run by the owner; `current` still → app-0.1.0): close the
+  browser, then rerun `scripts\start-install.ps1` with the rc2 bootstrap and digest
+  `4055418b…f7c8`. It verifies the kept app-0.1.1 against the signed release and only
+  re-points `current`.
+- Owner said "Y" (taken as: implement the fix, since the install state showed the installer
+  was not run). Implementation **`22e8456`**: About **Return to <version>** after an
+  owner-chosen rollback, confirmed, then the normal verified download path (kept folder
+  re-hashed) and Restart. Automatic checks still skip; `reverted` is never re-offered.
+  New IPC command `app-update-return`. Patch `BUG-114_return_after_rollback.py`.
+- Verification: units 294/294, app-update **8/8** (new stage with the real worker), full
+  source **868/868** (clipboard NOT RUN). E2E not extended. BUG-114 is Fixed — awaiting
+  verification: it needs a release above 0.1.1.
+- First full attempt stopped at media "video ready media-a" (also 1 of 3 repeats). Clean-HEAD
+  worktree control 0/8 vs 2/9 with the change, which is not meaningful. The owner reports
+  Brave was open. Logged **BUG-115** (Investigating, test reliability) with stage/focus
+  diagnostics (`BUG-115_media_ready_evidence.py`, in the ensuing commit). Scratch worktree
+  `media-control-wt` in the session scratchpad was used for the control (git worktree
+  registered; remove with `git worktree remove` if it lingers).
+- Open: BUG-021 (accepted), BUG-113, BUG-114 (awaiting delivery), BUG-115. Next free
+  **BUG-116**.
+- Next: if the owner wants Return on the device, cut **0.1.2** (version bump, full gates,
+  canary, owner signs). Until then, the installer rerun is the way back to 0.1.1.
+
+## 2026-10-27 — Owner installed 0.1.1; BUG-108 closed
 
 - The owner published `rc2-0-1-1-2026-10-27` and the installed copy updated itself. Read-only
   install checks (no profile opened):

@@ -7,14 +7,15 @@ export function mediaLifecyclePage(cdn: string, ads: string, site: string, token
 <audio id="a" src="${cdn}/tone.wav?t=${token}" loop preload="auto"></audio>
 <div id="ad-banner">Ad banner</div><script src="${ads}/media-ad.js?t=${token}"></script>
 <script>
-window.pageMarker = Math.random(); window.videoReady = false; window.mediaError = '';
+window.pageMarker = Math.random(); window.videoReady = false; window.mediaError = ''; window.prepareStage = 'not clicked';
 const video = document.getElementById('v'), audio = document.getElementById('a');
 document.getElementById('play').onclick = () => Promise.all([audio.play(), video.play()]).catch(e => window.mediaError = String(e));
 document.getElementById('pause').onclick = () => { audio.pause(); video.pause(); };
 document.getElementById('full').onclick = () => video.requestFullscreen().catch(e => window.mediaError = String(e));
 document.getElementById('popup').onclick = () => window.open('${site}/media-lifecycle.html?t=${token}-popup');
 document.getElementById('prepare').onclick = async () => { try {
-  const context = new AudioContext(); await context.resume();
+  window.prepareStage = 'clicked';
+  const context = new AudioContext(); await context.resume(); window.prepareStage = 'audio resumed';
   const oscillator = context.createOscillator(), destination = context.createMediaStreamDestination();
   oscillator.frequency.value = 440; oscillator.connect(destination); oscillator.start();
   const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 90;
@@ -27,12 +28,12 @@ document.getElementById('prepare').onclick = async () => { try {
     ctx.fillStyle = frame++ % 2 ? '#20aa88' : '#155570'; ctx.fillRect(0, 0, 160, 90);
     ctx.fillStyle = 'white'; ctx.font = '12px sans-serif'; ctx.fillText('VOID local VP8', 25, 48);
   };
-  draw(); const timer = setInterval(draw, 65); recorder.start();
+  draw(); const timer = setInterval(draw, 65); recorder.start(); window.prepareStage = 'recording';
   await new Promise(resolve => setTimeout(resolve, 1400)); recorder.stop(); await stopped;
   clearInterval(timer); stream.getTracks().forEach(track => track.stop()); oscillator.stop(); await context.close();
   const source = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType }));
-  video.src = source; await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = reject; });
-  window.videoReady = true;
+  window.prepareStage = 'loading clip'; video.src = source; await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = reject; });
+  window.videoReady = true; window.prepareStage = 'ready';
 } catch(e) { window.mediaError = String(e); } };
 </script>`;
 }

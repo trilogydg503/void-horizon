@@ -70,7 +70,14 @@ async function run(): Promise<void> {
     await shell.tabs.navigate(tab, `${fixture.origin('site')}/media-lifecycle.html?t=${token}`);
     if (token === 'media-a') assert.equal(await evaluate(tab.contents, 'document.body.requestFullscreen().then(()=>true,()=>false)'), false);
     await click(tab.contents, '#prepare');
-    await wait(async () => await evaluate(tab.contents, 'window.videoReady === true'));
+    try { await wait(async () => await evaluate(tab.contents, 'window.videoReady === true')); }
+    catch (error: unknown) {
+      // BUG-115: record how far the fixture got; the deadline and assertions are unchanged.
+      const evidence = await evaluate<unknown>(tab.contents, "({ stage: window.prepareStage, mediaError: window.mediaError, focused: document.hasFocus(), visibility: document.visibilityState, videoReadyState: document.getElementById('v').readyState })")
+        .catch(() => 'page state unavailable');
+      console.error(`EVIDENCE [media] ${stage} ${JSON.stringify(evidence)} contentsFocused=${tab.contents.isFocused()} windowFocused=${shell.window.isFocused()}`);
+      throw error;
+    }
     assert.equal(await evaluate(tab.contents, 'window.mediaError'), '');
   };
   const pageFull = async (tab: Tab): Promise<void> => {

@@ -190,6 +190,10 @@ point-release wait. The prepared **0.1.1** candidate must pass fresh gates befor
 signed delivery to each device as an ordinary update. See the
 [migration ledger](ELECTRON45-2026-10-26.md). Actual-device restart/rollback remains
 an owner acceptance step; TEMP E2E evidence has its own scope.
+Final October 26 automated gates PASS: source 853/853, native/package 20/20 groups,
+package 75/75 and TEMP real-package update/restart/rollback 6/6. Use the final
+`electron45-final-2026-10-26` label for owner signing; no new home-share release
+or owner installation has been made by the agent.
 
 ## Owner setup (U5), step by step
 

@@ -95,8 +95,11 @@ by the popup repair and must not silently grant website clipboard-read permissio
 prepares app **0.1.1**, authorized by the owner in place of the point-release wait.
 Preload removals, screen-capture denial, ASAR I/O, popup sandbox inheritance and
 the internal beforeunload emitter were reviewed against exact upstream tags.
-The event remains, with the interactive veto moved to C++. Fresh native/package
-gates determine compatibility. [Review and evidence](ELECTRON45-2026-10-26.md).
+The event remains, with the interactive veto moved to C++. Fresh source 853/853,
+native/package 20/20 groups, package 75/75 and TEMP update/rollback 6/6 PASS.
+BUG-110 now derives main-frame load errors from native failure events because
+the observed 45.0.0 navigation promise resolved before certificate failure; TLS
+refusal is unchanged. [Review and evidence](ELECTRON45-2026-10-26.md).
 The 44.x and source-audit statements below describe their historical milestones.
 
 Finalized October 18: clean install/typecheck/lint/build PASS, full source 734/734,

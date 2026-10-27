@@ -4,11 +4,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-112**
 
-**October 26 — Electron 45 migration in progress:** owner authorized 45.0.0,
-superseding the first-point-release wait. Source prepares app 0.1.1 on Electron
-45.0.0; clean install/typecheck/lint PASS, fresh release gates in progress.
-BUG-021 needs the runtime recheck; BUG-108 remains Open until installed delivery.
-BUG-110 tracks the reproduced certificate-error status regression.
+**October 26 — Electron 45 candidate gated:** owner authorized 45.0.0,
+superseding the first-point-release wait. App 0.1.1 / Electron 45.0.0 passes clean
+install/typecheck/lint/build, source 853/853, native/package 20/20 groups,
+package 75/75 and real-package E2E 6/6. BUG-110 (trusted certificate-error status)
+and BUG-111 (Share fixture synchronization) are Verified/Closed. BUG-021 still
+reproduces on 45.0.0 and remains accepted/Blocked. BUG-108 awaits installed
+signed delivery. One file-lock fixture readiness timeout remains unattributed;
+unchanged controls/Save As and the full native/package repeat PASS; no product
+cause established. OS clipboard and owner candidate acceptance remain NOT RUN.
 [Migration evidence](docs/ELECTRON45-2026-10-26.md).
 
 October 26, Claude Code: **BUG-065 Verified/Closed by owner acceptance**, without a
@@ -123,24 +127,22 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
-| BUG-110 | Medium | Fixed — awaiting verification | Electron 45 certificate refusal lacks the trusted load-error status |
-| BUG-111 | Low | Fixed — awaiting verification | Share test asserts private notice before the asynchronous renderer update |
 
 ## BUG-111 — Share test asserts private notice before the asynchronous renderer update
 
-- **Severity/status:** Low; Fixed — awaiting verification (verification defect).
+- **Severity/status:** Low; Verified/Closed (verification defect, 2026-10-26).
 - **Discovered/environment:** 2026-10-26, Windows 11, app 0.1.1 / Electron 45.0.0, implementation `8be5c71`.
 - **Reproduction:** Run the full source gate. In the private Share stage, call the main-only `privateBrowser.command` then immediately read the trusted renderer's `share-private.hidden` value.
 - **Expected/actual:** The test should wait for the published UI state, then require the private disclosure to be visible. Instead it asserts immediately: main state says `privateWindow: true`, while the renderer still reports hidden. Standalone unchanged `npm run test:share` passes 7/7, confirming intermittence.
 - **Evidence:** `test-results/electron45-bug110-full-source.log` (exit 1, private Share DOM assertion); `electron45-share-repeat.log` (unchanged focused suite exit 0). Initial migration full run passed Share; no persistent missing-disclosure product behavior established.
 - **Affected files/root cause:** `test/share/run.ts`; unlike the surrounding UI checks, this direct main command has no wait for renderer state delivery. Main state and DOM are separate asynchronous observations.
 - **Fix:** Wait within the existing bounded helper for the same visible private notice, keeping all private-state, teardown and audio assertions. No production UI or timing change. Patch `tools/patches/BUG-111_share_notice_sync.py`; rerun applies zero hunks.
-- **Verification:** Focused diagnostic shows the actual notice visible; three corrected `npm run test:share` runs **7/7 PASS** each, exit 0 (`electron45-share-fixed-{1..3}.log`); typecheck/lint/build PASS. Final full source/package gates pending.
-- **Fixing commit(s):** Pending.
+- **Verification:** Focused diagnostic shows the actual notice visible; three corrected `npm run test:share` runs **7/7 PASS** each, exit 0 (`electron45-share-fixed-{1..3}.log`); typecheck/lint/build PASS. Final full source **853/853**, exit 0; native/package gate **20/20 groups**, packaged **75/75** PASS (`electron45-final-full-source.log`, `open-bugs-cCMsW1/report.json`).
+- **Fixing commit(s):** `e068476` (test synchronization); candidate app bytes unchanged from `8be5c71`.
 
 ## BUG-110 — Electron 45 certificate refusal lacks the trusted load-error status
 
-- **Severity/status:** Medium; Fixed — awaiting verification.
+- **Severity/status:** Medium; Verified/Closed (2026-10-26, automated).
 - **Discovered/environment:** 2026-10-26, Windows 11, Node 24.19.0; app 0.1.1 candidate / Electron 45.0.0, migrated from `1e2cab0`.
 - **Reproduction:** Build on Electron 45, run `npm run test:https`. After a good HTTPS navigation, submit the fixture's untrusted-certificate URL.
 - **Expected/actual:** Expected trusted chrome to show "Page could not load" while TLS is refused. Chromium refuses the certificate before HTTP transmission, but the status stays "Development preview" and the gate times out.
@@ -148,8 +150,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Root cause:** BrowserShell relied on the programmatic navigation promise rejecting. The observed Electron 45 sequence resolves it early during successive navigation, while native main-frame failure events still fire.
 - **Affected files:** `src/main/tabs.ts`, `test/https/run.ts`.
 - **Fix:** `TabManager` forwards native main-frame `did-fail-load` errors to the existing trusted per-tab status, excluding canceled (-3), subframe and forgotten-tab events. No TLS, permission or certificate exception changes. Patch `tools/patches/BUG-110_native_navigation_error.py`; rerun changes nothing.
-- **Verification:** Two RED reproductions above. Typecheck/lint/build PASS; focused `npm run test:https` **15/15 PASS**, exit 0 (`electron45-bug110-https.log`): rejected certificates never reach the servers, visible trusted error for wrong leaf/hostname, new subframe negative control leaves healthy top-page status alone. Full source/package gates pending. Earlier generated `electron45-2026-10-26` packages predate the fix and must not ship.
-- **Fixing commit(s):** Pending.
+- **Verification:** Two RED reproductions above. Typecheck/lint/build PASS; focused `npm run test:https` **15/15 PASS**, exit 0 (`electron45-bug110-https.log`): rejected certificates never reach the servers, visible trusted error for wrong leaf/hostname, new subframe negative control leaves healthy top-page status alone. Final full source **853/853**, exit 0; rebuilt `electron45-final-2026-10-26` package **75/75** and native/package gate **20/20 groups** PASS. All 77 app modules and 13 assets byte-match current source/build. Earlier `electron45-2026-10-26` packages predate the fix and must not ship.
+- **Fixing commit(s):** `8be5c71`.
 
 ## BUG-109 — Scheduled-update media check fails when the looping tone wraps
 
@@ -170,10 +172,11 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Reproduction:** Open VOID HORIZON from the taskbar, Desktop or Start menu, with `https://www.youtube.com/` bookmarked. Press Ctrl+L, type `you`.
 - **Expected/actual:** Owner expected `youtube.com` with `tube.com` selected. Actually `you` stays as typed (owner screenshots 8:29:59 and 8:35:32).
 - **Evidence (read-only):** Both times the running window was the installed copy. `update-started.json` in the install root was written at 8:29:35 (pid 13584) and 8:34:44 (pid 3716), version 0.1.0, which only an installed launch writes. Pid 3716 runs `...\Programs\VOID HORIZON\current\VOID HORIZON.exe`, parent `explorer.exe`. All three shortcuts target that installed EXE. Installed `app.asar` has no `horizon:complete-address`; the preview's has it. The owner's YouTube bookmark (`https://www.youtube.com/`) is visible in the Bookmarks panel and matches `you` in the unit tests. No profile was read by the agent.
-- **Root cause:** The feature exists only in an uninstalled local preview. Updates reach installed copies only through a signed version above 0.1.0, which waits on the release gates (Electron 45 point release, BUG-021/065, owner acceptance).
+- **Root cause:** The feature exists only in an uninstalled local preview. Updates reach installed copies only through a signed version above 0.1.0. At discovery, delivery waited on the Electron 45 point release and other gates; the later migration/acceptance decisions below supersede that wait.
 - **Fix:** None yet. Interim: close every VOID HORIZON window, then launch the preview by its full path (`docs/VERIFY-AUTOCOMPLETE-2026-10-25.md`). Permanent: ship completion in the next signed release.
 - **2026-10-25 owner decision:** Keep the agreed Electron 45 first-point-release wait. Live `npm view electron@45 version --json` still returns only 45.0.0. No version bump, publication or install this session; this delivery gap stays Open until the newer signed release is installed.
 - **2026-10-26 recheck:** Installed EXE/ASAR still identifies 0.1.0 without the completion preload channel; the preview has it. Install metadata still enables checks on the home share. Registry still lists only 45.0.0. No owner profile opened, runtime change, new release or installation; delivery acceptance remains pending.
+- **Later 2026-10-26 migration:** Owner authorized stable 45.0.0, superseding the point-release wait. Local app 0.1.1 candidate `electron45-final-2026-10-26` carries completion; native source completion 9/9 and package 75/75 PASS, including actual ASAR lookup/inline submission. No signed publication or owner installation; BUG-108 stays Open until installed acceptance.
 - **Verification/next acceptance:** **Owner manual PASS on the preview, 2026-10-25 9:33:** launched by full path from Windows PowerShell, typing `y` in a new tab showed `youtube.com` with `outube.com` selected (owner screenshot), on the owner's real profile. Remaining: the same in the installed copy after the next signed update.
 - **Fixing commit(s):** None.
 
@@ -2389,6 +2392,7 @@ Last review: Phase 4a packaging (Codex, 2026-10-11). BUG-042 found after a clean
 
 - **Severity:** Low (page API compatibility; denial still prevents window takeover)
 - **Status:** Blocked
+- **Later 2026-10-26 Electron 45 recheck:** On 45.0.0, hidden/trusted-UI/child promises all remain `pending` after >=1.3 s while native/DOM fullscreen stays denied. Observation-only media probe 13/13 PASS (`test-results/electron45-final-fullscreen.log`); source and remaining-bug native denial checks also PASS. Preserve technical Blocked status and the owner's personal-use acceptance. No permission weakening or page API shim.
 - **2026-10-26 recheck:** Full-source media 13/13 PASS; separate observation-only media probe 13/13 PASS, with hidden/trusted-UI/child promises still pending after >=1.3 s and denial intact (`test-results/catchup-2026-10-26-fullscreen.log`). Upstream #37719 still closed as not planned. Preserve the October 25 personal-use acceptance and technical Blocked status; recheck settlement during the planned Electron migration.
 - **2026-10-25 recheck/disposition:** Current source, Electron 44.9.3: observation-only media probe again reports hidden/UI/child requests `pending` after at least 1.3 s while fullscreen stays denied; 13/13 media checks PASS, exit 0 (`test-results/bug021-1025-probe.log`). Upstream #37719 remains closed as not planned, checked live. Owner explicitly accepts this documented limitation for personal use: it no longer blocks that release, while this technical upstream entry stays Blocked. No page API replacement or permission weakening; recheck during the Electron 45 migration.
 - **2026-10-23 recheck (`9e25c0d`, Electron 44.9.3):** An observation-only copy of the existing native media fixture retains policy/assertions and adds one second before reading each existing denial result. Hidden page, trusted UI and child-frame results are all `pending` after at least 1.3 s, with fullscreen still denied; all 13 media checks PASS. `test-results/bug021-current-probe.log`, generator `bug021-probe.py`. Upstream issue #37719 was read live and remains closed as not planned. No permission weakening or runtime change; status unchanged.

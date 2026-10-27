@@ -1,35 +1,71 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-26 — Codex: Electron 45 migration (in progress)
+## 2026-10-26 — Codex: Electron 45.0.0 / app 0.1.1 automated candidate PASS (current)
 
-- Incoming `main` / `1e2cab0`, clean; local Git identity configured and effective
-  `.git/config` values verified. Owner now authorizes Electron 45.0.0 migration,
-  superseding the earlier point-release wait. Official stable release dated
-  October 20, announcement October 21; exact npm version/integrity checked.
-- Source prepares app 0.1.1 / Electron 45.0.0. Only those package/lock fields
-  change; patch `tools/patches/electron45_migration.py`. Clean npm install and
-  Electron setup PASS. Baseline typecheck/lint/build and units 282/282 PASS;
-  migrated typecheck/lint PASS. Full source gate running; later results supersede
-  this provisional entry. See `docs/ELECTRON45-2026-10-26.md`.
-- Actual code review: preloads use no removed shims; screen capture stays denied.
-  Internal beforeunload emitter retained, but interactive veto moved from JS to
-  C++; requires native regression evidence. Sandbox, TLS, permission policy and
-  profile schema unchanged. No owner profile/install/share/key/shortcut edits.
-- Open BUG-021 (accepted upstream limitation) and BUG-108 (installed delivery).
-  BUG-065 remains Closed. New BUG-110: certificate-error status missing despite
-  intact TLS; two RED runs show early loadURL resolution. Native main-frame
-  failure forwarding fixes it, focused HTTPS 15/15 and typecheck/lint/build PASS,
-  patch rerun no-op. Full source rerun running. Next free BUG-111.
-  Initial `electron45-2026-10-26` packages/bootstrap predate BUG-110, must not ship.
-  Fresh `electron45-final-2026-10-26` production/fixture/bootstrap built from
-  `8be5c71`; bootstrap/source/key/inventory checks PASS. Second full run failed
-  Share's immediate private-notice assertion (BUG-111, test synchronization);
-  unchanged focused/diagnostic runs PASS. Test-only bounded DOM wait added;
-  focused repeats 3/3 runs, 7/7 each, typecheck/lint/build and patch rerun PASS.
-  Candidate app bytes unchanged; next free BUG-112. Final serial source/open-bug/
-  package/fullscreen-observation/E2E runner is in progress; logs `electron45-final-*`.
-  Final source/package/E2E results and
-  implementation commit will be recorded after verification. No publication.
+- Incoming `main` / `1e2cab0`, clean; repository-local identity configured and
+  effective `.git/config` values verified. Owner authorized stable **45.0.0**,
+  superseding the earlier first-point-release wait. Official release October 20,
+  announcement October 21; live npm version/integrity verified. Node 24.19.0 /
+  npm 11.17.0; Windows 11. No other dependency resolutions changed.
+- Implementation **`8be5c71`**: app **0.1.1** / Electron **45.0.0**, plus
+  **BUG-110** product fix. Two RED HTTPS runs showed `loadURL` resolving before
+  certificate failure, leaving trusted status at Development preview. TabManager
+  now observes main-frame `did-fail-load`, excluding aborts/subframes/forgotten
+  tabs; TLS stays refused. Native HTTPS 15/15 includes actual failed-child
+  negative control and zero server-observed wrong-certificate/hostname requests.
+- Test commit/pre-handoff HEAD **`e068476`**: **BUG-111**, private Share assertion
+  ran before asynchronous renderer publication. Existing bounded wait now checks
+  the same visible notice; no production UI/deadline change. Three focused runs
+  7/7 each PASS, then final full source PASS. Both bugs Verified/Closed. All three
+  Python patch scripts rerun with zero hunks. Fixing hashes recorded in tracker
+  in the ensuing docs commit, which includes this handoff; its own hash omitted.
+- Runtime review: preloads use no removed shims; display capture stays denied;
+  ASAR I/O and popup isolation reviewed. Internal beforeunload emitter retained,
+  interactive veto moved from JS to C++; native cycles verify compatibility.
+  No sandbox/TLS/IPC/permission weakening, profile migration or media restart.
+- **Final automated PASS:** clean `npm ci`/Electron setup; typecheck/lint/build;
+  `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'` then `npm test` **853/853**, exit 0
+  (282 units + 87 spike + 484 other checks; HTTPS 15, Share 7, installer 19,
+  autocomplete 9, media 13, accessibility 90). Live audit zero advisories;
+  installed direct pins and actual runtime 45.0.0 match; diff/check PASS.
+- `npm run test:open-bugs -- --build-label=electron45-final-2026-10-26 --repeat=10`
+  **20/20 groups PASS**, exit 0, zero NOT RUN; includes real native Save As/
+  overwrite, locked-file recovery, ten lifecycle runs/240 immediate Stay/Leave
+  cycles and package **75/75**. Report `test-results/open-bugs-cCMsW1/report.json`.
+  All **77 app modules + 13 curated assets** byte-match current source/build.
+- `npm run test:e2e-update` **6/6 PASS**, exit 0: two actual production packages,
+  TEMP share/install/profile, throwaway key, utility-process verified download,
+  restart and rollback. Both fixture versions use 45.0.0/current source; this does
+  not prove actual-device 44.9.3 → 45.0.0 migration or real profile preservation.
+- **Retained failures:** initial full runs found BUG-110 then BUG-111, fixed above.
+  First native run `open-bugs-D9JT6P` stopped 3 PASS/1 FAIL/16 NOT RUN when the
+  PowerShell file-lock fixture never reported ready within its unchanged 10 s.
+  Three unchanged controls ready in 223/219/224 ms; unchanged Save As 22/22 and
+  complete native/package repeat PASS. Cause unproven, no product defect assigned,
+  no timeout/negative assertion relaxed. Some optional screenshots unavailable;
+  no fresh owner visual acceptance inferred. Sandbox process-start refusals were
+  tool/environment failures; reported gates used approved execution.
+- **Final local candidate:** `release\electron45-final-2026-10-26\VOID HORIZON-win32-x64`,
+  app bytes from `8be5c71`; `e068476` changes only tests/docs. Companion has the
+  `-fixture` label. Bootstrap alongside production verifies exact inventory,
+  all six source-byte hashes, version, reviewed Node pin and existing public key.
+  Hashes/commands/full evidence: `docs/ELECTRON45-2026-10-26.md`.
+  Earlier `electron45-2026-10-26` outputs predate BUG-110 and **must not ship**.
+- Open **BUG-021** remains upstream Blocked/owner-accepted: 45.0.0 observation
+  probe still shows hidden/UI/child promises pending after >=1.3 s, denial intact,
+  13/13 media PASS. **BUG-108** stays Open until signed installed delivery;
+  packaged completion already passes. BUG-065 remains Closed; next free **BUG-112**.
+- Only disposable data used. No owner profile/files/sign-in, existing installation,
+  home share, private key, shortcut, clipboard or Windows settings changed. No
+  signing/publication/owner install. Generated packages/logs ignored, not committed.
+- **Next:** owner signs/publishes exact 0.1.1 final label (command in ledger; enters
+  their own passphrase), then verifies actual-device update → explicit restart →
+  rollback with saved state and installed completion. Refresh USB kit after
+  publication. Complete exact-candidate M1–M13 plus clipboard/external editor,
+  many-tab/scroll and bookmark/media checks, then personal stable sign-off.
+  All remain NOT RUN on this candidate; earlier owner passes retain their scope.
+- No incoming owner edits. Before final handoff commit, only intended docs dirty;
+  expected post-commit tree clean, verified after committing. Next agent rechecks Git.
 
 ## 2026-10-26 — Claude Code: BUG-065 closed by owner acceptance (current)
 

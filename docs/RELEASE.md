@@ -6,8 +6,12 @@ and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
 **October 26 runtime migration (supersedes the wait below):** owner authorized
-stable Electron **45.0.0**. Source prepares app **0.1.1**, with fresh source,
-package and update/rollback gates in progress. See the
+stable Electron **45.0.0**. Candidate **electron45-final-2026-10-26**, app **0.1.1**,
+passes source **853/853**, native/package **20/20 groups**, packaged **75/75** and
+TEMP update/rollback **6/6**, plus clean install/typecheck/lint/build and audit.
+BUG-110/111 are verified closed. OS clipboard and candidate-specific owner checks
+remain NOT RUN. One fixture startup timeout is retained with its successful
+unchanged controls/repeat. See the
 [migration ledger](ELECTRON45-2026-10-26.md) for final results and candidate paths.
 The installed/published 0.1.0 remains the earlier 44.9.3 build until signed delivery.
 

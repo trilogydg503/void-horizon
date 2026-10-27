@@ -3,17 +3,23 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**October 26 — Electron 45 migration in progress.** Electron **45.0.0** is stable
-(released October 20; announcement October 21). The owner authorized proceeding
-with 45.0.0, replacing the prior point-release wait. Source now prepares **0.1.1**;
-clean dependency installation and typecheck/lint/build PASS. The first full gate
-found **BUG-110**, a missing trusted certificate-error message despite intact TLS
-refusal; native failure handling fixes it, focused HTTPS **15/15 PASS**. Fresh
-full source/package/update gates are in progress. Installed/published 0.1.0 retains Electron 44.9.3 until a
-later signed update. [Migration review and current gates](docs/ELECTRON45-2026-10-26.md).
-The rerun also exposed **BUG-111**, a private Share test checking DOM state before
-asynchronous publication; its fix waits for the same visible disclosure within
-the existing deadline. Production Share behavior is unchanged.
+**October 26 — Electron 45 candidate gated.** Electron **45.0.0** is stable
+(released October 20; announcement October 21). The owner authorized proceeding,
+replacing the prior point-release wait. App **0.1.1** is built at
+`release\electron45-final-2026-10-26\VOID HORIZON-win32-x64`, with a verified
+installer bootstrap beside it. Clean install, typecheck/lint/build, source
+**853/853**, native/package **20/20 groups**, packaged **75/75**, update/rollback
+E2E **6/6** and zero-advisory audit PASS. OS clipboard and final-candidate owner
+manual checks remain NOT RUN. **BUG-110** restores the trusted certificate-error
+message from native failure events, preserving TLS refusal; **BUG-111** fixes a
+Share test's asynchronous UI assertion. Both are Verified/Closed. The first
+native attempt had an unexplained file-lock fixture startup timeout; unchanged
+controls and a complete repeat pass, with the failed report retained.
+**Not published or installed:** existing 0.1.0 remains the 44.9.3 build. Next:
+owner signs/publishes this exact 0.1.1, verifies actual-device update/restart/
+rollback and installed completion (BUG-108), then completes manual acceptance.
+BUG-021 remains an accepted upstream limitation on 45.0.0.
+[Candidate hashes, commands, failures and final evidence](docs/ELECTRON45-2026-10-26.md).
 
 **October 26 — BUG-065 closed by owner acceptance.** The single 2026-10-13 test
 failure (a tab destroyed during the beforeunload suite) has no proven cause. Its trace

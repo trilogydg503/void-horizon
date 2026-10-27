@@ -11,6 +11,11 @@ new **BUG-112** (Open, low): the launcher's "normal window close" stage passed a
 the fixture exited through the startup-failure path. Open: BUG-021 (accepted), BUG-108,
 BUG-112.
 
+**October 27 — YouTube canary, owner-confirmed:** with the owner's VOID HORIZON open, the
+live canary gave **5 PASS / 0 FAIL / 0 INCONCLUSIVE**. The owner watched and confirmed
+no ads on any video. The owner browser's main process was unchanged and the throwaway
+profile was deleted. No defect. [Run log](docs/YOUTUBE-CANARY.md).
+
 **October 27 — YouTube ad regression checks (feature, no defect):** Layer 1 offline
 coverage check (`test/unit/youtube-coverage.test.ts`) runs in every unit run against
 the bundled lists and the installed browser's downloaded lists. A RED control with

@@ -11,8 +11,15 @@
   The test closes as soon as a window exists and never checks the exit code. Cause is
   inferred, not reproduced. Fix proposed in the tracker, not implemented. Next free
   **BUG-113**.
-- Still NOT RUN: the Layer 2 canary with the owner's browser open, and an owner-confirmed
-  canary run. `npm test` does not include Layer 2.
+- Later: the Layer 2 canary ran at `ddbbd0a` (clean) **with the owner's browser open**:
+  **5 PASS / 0 FAIL / 0 INCONCLUSIVE**. Owner PID 6496 had the same start time before and
+  after; the profile was deleted; zero sign-in cookies. The owner watched and confirmed
+  all five (no ads, all played). The row is relabeled **owner-confirmed** in
+  `docs/YOUTUBE-CANARY.md`. Report `test-results/youtube-canary/2026-10-27_184651.json`.
+  The YouTube checks feature is complete for desktop. Android stays not applicable here.
+- Next: fix BUG-112 (the launcher test waits for UI ready and asserts exit 0; consider
+  treating "closed during startup" as a normal quit). Then continue the 0.1.1 release
+  order, running the canary on that candidate.
 - "FIXTURE WINDOW CLOSED during after BUG-070" in Save As is normal teardown; it appears
   in every recent full-run log.
 

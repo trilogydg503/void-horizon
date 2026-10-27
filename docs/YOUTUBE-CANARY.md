@@ -158,7 +158,21 @@ release-APK absence check belong to the Android project: **NOT RUN here**.
   after, muted, no single-instance lock request. **The owner's VOID HORIZON was not running
   during this run**, so the "browser open" isolation case is **NOT RUN**. The
   process-snapshot query was checked separately on a live process.
-- Label: **automated**. Owner-confirmed watching: **NOT RUN**.
+- Label: **automated**. The owner did not watch this run.
+
+## Owner-confirmed run — 2026-10-27 18:52 UTC
+
+- Same build/runtime/lists, commit `ddbbd0a` (clean). The owner's installed VOID HORIZON
+  **was open**: its main process (same PID and start time) was unchanged before and after.
+  The throwaway profile was deleted, there were zero sign-in cookies before and after,
+  and no lock request was made. This closes the "browser open" isolation case.
+- **5 PASS / 0 FAIL / 0 INCONCLUSIVE.** Each video autoplayed for about 61 s; Shield blocked 9–11 requests
+  per video; no ad-endpoint request was allowed.
+- The owner watched the whole run and confirmed that all five verdicts matched what they saw:
+  no ads, every video played. The script recorded the row as *automated*. After that
+  confirmation, its label was changed to **owner-confirmed**. The git-ignored JSON
+  (`2026-10-27_184651.json`) keeps the script's original label.
+- Still a sample, not a guarantee: no ad seen in 5 plays.
 
 ## Run log
 
@@ -168,3 +182,4 @@ Labels: *automated* (script verdict only), *manual* (a person watched),
 | Date (UTC) | Label | Commit | App / runtime | Engine | Mode | Lists (version, origin) | Lists updated | PASS | FAIL | INCONCLUSIVE | Overall | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-27 18:30 | automated | e40c6f7+dirty | 0.1.1 / Electron 45.0.0 | @ghostery/adblocker 2.20.1 | balanced | EasyList 202610271750 (downloaded); EasyPrivacy 202610271750 (downloaded); Fanboy's Annoyance List 202610271750 (downloaded) | 2026-10-27T18:00:10.706Z | 5 | 0 | 0 | **PASS** | lists: owner-cache; owner browser not running; profile deleted |
+| 2026-10-27 18:52 | owner-confirmed | ddbbd0a | 0.1.1 / Electron 45.0.0 | @ghostery/adblocker 2.20.1 | balanced | EasyList 202610271750 (downloaded); EasyPrivacy 202610271750 (downloaded); Fanboy's Annoyance List 202610271750 (downloaded) | 2026-10-27T18:00:10.706Z | 5 | 0 | 0 | **PASS** | lists: owner-cache; owner browser running, untouched; profile deleted; owner watched all five: no ads, all played (confirmed in session) |

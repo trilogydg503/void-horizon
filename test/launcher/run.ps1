@@ -77,6 +77,12 @@ try {
         throw 'Idle fixture launch did not prune its expired history on disk.'
     }
     Pass 'idle launcher profile prunes expired history without opening any website'
+    # BUG-112: a window exists before the trusted UI has loaded. A fresh profile writes its
+    # session snapshot only after startup finished, so wait for it before the normal close.
+    $sessionFile = Join-Path $profileDirectory 'session.json'
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    while (-not (Test-Path -LiteralPath $sessionFile) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
+    if (-not (Test-Path -LiteralPath $sessionFile)) { throw 'Launcher did not finish starting (no session snapshot).' }
 } finally {
     if (-not $browserProcess.HasExited) {
         $normalClose = [VoidHorizon.LauncherFixture.WindowProbe]::CloseWindow($browserProcess.Id)
@@ -87,8 +93,35 @@ try {
         }
     }
 }
+$browserProcess.WaitForExit()
+if ($browserProcess.ExitCode -ne 0) { throw ('Normal window close exited with code ' + $browserProcess.ExitCode + ', not 0.') }
 $history = Get-Content -LiteralPath $historyFile -Raw | ConvertFrom-Json
 if ($history.entries.Count -ne 1 -or $history.entries[0].url -ne $recent.url) { throw 'Idle close did not preserve pruned fixture history.' }
-Pass 'normal window close exits the fixture process and preserves pruned history'
+Pass 'normal window close after startup exits 0 and preserves pruned history'
+# BUG-112: closing the window while it is still starting is a normal quit (exit 0), not a
+# startup failure. Same production entry, its own fresh TEMP profile, no address.
+$electronExe = Join-Path $projectRoot 'node_modules\electron\dist\electron.exe'
+$exercised = $false
+for ($attempt = 1; $attempt -le 3 -and -not $exercised; $attempt++) {
+    $earlyProfile = Join-Path $env:TEMP ('void-horizon-launcher-early ' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $earlyProfile | Out-Null
+    $earlyLog = Join-Path $destination ('early-close-' + $attempt + '.log')
+    $early = Start-Process -FilePath $electronExe -ArgumentList @(('"' + $projectRoot + '"'), ('"--user-data-dir=' + $earlyProfile + '"')) -RedirectStandardError $earlyLog -PassThru
+    $null = $early.Handle # Cache the handle so ExitCode is still readable after exit.
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    while (-not [VoidHorizon.LauncherFixture.WindowProbe]::HasWindow($early.Id) -and -not $early.HasExited -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 10 }
+    $earlyClose = [VoidHorizon.LauncherFixture.WindowProbe]::CloseWindow($early.Id)
+    if (-not $earlyClose -or -not $early.WaitForExit(15000)) {
+        if (-not $early.HasExited) { Stop-Process -Id $early.Id -Force -ErrorAction SilentlyContinue }
+        throw 'Early-close fixture did not open a window or required forced cleanup.'
+    }
+    $early.WaitForExit()
+    if ($early.ExitCode -ne 0) { throw ('Closing during startup exited with code ' + $early.ExitCode + ', not 0.') }
+    if ((Get-Content -LiteralPath $earlyLog -Raw) -match 'startup failed') { throw 'Closing during startup was reported as a startup failure.' }
+    # No snapshot means the close really landed before startup finished; otherwise retry.
+    $exercised = -not (Test-Path -LiteralPath (Join-Path $earlyProfile 'session.json'))
+}
+if (-not $exercised) { throw 'The early close never landed before startup finished in 3 attempts.' }
+Pass 'BUG-112: closing the window during startup quits normally (exit 0) without a startup error'
 Write-Results
 Write-Output ('Launcher summary: ' + $results.Count + ' PASS')

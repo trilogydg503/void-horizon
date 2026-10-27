@@ -139,13 +139,20 @@ export class BrowserShell {
   }
 
   async open(input?: string): Promise<void> {
-    await this.ui.webContents.loadURL(UI_URL);
-    const restored = this.savedSession?.snapshot;
-    if (restored?.tabs.length) {
-      // An explicit launch address opens beside saved tabs without loading them.
-      if (input !== undefined) { this.tabs.createTab(this.profile); await this.command({ action: 'navigate', input }); }
-      else this.tabs.activate(this.tabs.all[restored.activeIndex]!.id, false);
-    } else await this.command({ action: 'navigate', input: input ?? 'about:blank' });
+    try {
+      await this.ui.webContents.loadURL(UI_URL);
+      const restored = this.savedSession?.snapshot;
+      if (restored?.tabs.length) {
+        // An explicit launch address opens beside saved tabs without loading them.
+        if (input !== undefined) { this.tabs.createTab(this.profile); await this.command({ action: 'navigate', input }); }
+        else this.tabs.activate(this.tabs.all[restored.activeIndex]!.id, false);
+      } else await this.command({ action: 'navigate', input: input ?? 'about:blank' });
+    } catch (error: unknown) {
+      // BUG-112: the user closed this window while it was starting. That is a normal close,
+      // not a startup failure; `initializing` stays set so saved tabs are never overwritten.
+      if (this.window.isDestroyed() || this.closing) return;
+      throw error;
+    }
     this.initializing = false;
     this.publish();
   }

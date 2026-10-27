@@ -12,6 +12,7 @@ import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { isWebsiteTab, WEBSITE_WEB_PREFERENCES, type Tab } from '../../src/main/tabs';
 import { trustedUiSender } from '../../src/main/ui-ipc';
 import { registerUiScheme, uiAsset } from '../../src/main/ui-protocol';
+import { SESSION_FILE, SessionStore } from '../../src/main/session-restore';
 import { type BrowserCommand, type BrowserState, type ShieldStatus } from '../../src/shared/browser';
 import { FixtureServer, FIXTURE_FILTERS } from '../fixtures/server';
 import { captureArtifact } from '../capture';
@@ -416,6 +417,20 @@ async function run(): Promise<void> {
     await wait(() => raceShell.window.isDestroyed());
     assert.equal(raceTab.contents.isDestroyed(), true);
     pass('closing the window while its last tab closes does not reopen a tab');
+
+    // BUG-112: a window closed while open() is still loading the trusted UI is a normal close.
+    const savedDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-bug112-'));
+    const seeded = SessionStore.open(savedDirectory);
+    seeded.update([{ url: 'https://saved.example/', title: 'Saved fixture' }], 0); seeded.flush();
+    const savedBytes = fs.readFileSync(path.join(savedDirectory, SESSION_FILE));
+    const earlyShell = new BrowserShell(ROOT, profile, fixtureStatus, undefined, undefined, undefined, SessionStore.open(savedDirectory));
+    const earlyUi = earlyShell.ui.webContents;
+    const earlyOpen = earlyShell.open();
+    earlyShell.window.close();
+    await earlyOpen; // Rejecting here is the old startup-failure path (main.ts exits 1).
+    await wait(() => earlyShell.window.isDestroyed() && earlyUi.isDestroyed());
+    assert.deepEqual(fs.readFileSync(path.join(savedDirectory, SESSION_FILE)), savedBytes);
+    pass('BUG-112: closing the window while it starts resolves normally and leaves saved tabs unchanged');
 
     await delay(200);
     if (await captureArtifact(ui, path.join(ROOT, 'test-results/shell-preview.png'))) pass('shell screenshot captured for visual inspection');

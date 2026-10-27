@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-117**
 
+**October 27, evening — owner installed 0.1.3:** 0.1.2 → 0.1.3, exe/asar equal the candidate.
+About showed the update line and Use previous version (0.1.2) at once: **BUG-116
+Verified/Closed**. Rollback to 0.1.2 PASS. The owner returned through Check now in un-reopened
+0.1.2 (the predicted BUG-116 side effect, observed), so BUG-114 Return is still not device-verified.
+
 **October 27, evening — 0.1.3 candidate gated (`rc-0-1-3-2026-10-27`, `e19b89a`):** carries
 BUG-116. Source 870/870, native/package 20/20 groups on an unchanged rerun (the first run hit
 BUG-113 again, same signature), packaged 75/75, E2E 6/6, canary 5 PASS. Updating 0.1.2 → 0.1.3
@@ -197,11 +202,14 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-114 | Low | Fixed — awaiting verification | No way back after an owner-chosen Use previous version |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
-| BUG-116 | Medium | Fixed — awaiting verification | Right after an update, About offers a previous version the helper has just removed |
 
 ## BUG-116 — Right after an update, About offers a previous version the helper has just removed
 
-- **Severity/status:** Medium; Fixed — awaiting verification (in candidate `rc-0-1-3-2026-10-27`; needs the signed 0.1.3 on the device). It affects every installed update while more than one older version is kept, and every owner rollback.
+- **Severity/status:** Medium; **Verified/Closed** 2026-10-27 (owner manual PASS on the installed 0.1.3).
+- **Device verification:**
+  - **Update path:** the owner updated 0.1.2 → 0.1.3 at 16:44:02. The screenshot at 16:44:09, without a reopen, shows "Updated to 0.1.3 on 10/27/2026, 4:44:02 PM. 0.1.2 is kept for Use previous version." and **Use previous version (0.1.2)**. Installed exe/asar equal `rc-0-1-3-2026-10-27`.
+  - **Old behavior also observed:** after the owner switched back to 0.1.2 (which lacks the fix) without reopening, About showed no Return. A Check now at 16:44:46 downloaded 0.1.3 again, ignoring the rollback skip. That confirms the rollback consequence above, previously only inferred.
+  - **Rollback-target path in a fixed build** (switching back *to* 0.1.3 or later) is covered by `test:app-update` only, until a 0.1.4 exists. It affects every installed update while more than one older version is kept, and every owner rollback.
 - **Discovered/environment:** 2026-10-27, owner's installed copy, signed in-app update 0.1.0 → 0.1.2 (`rc-0-1-2-2026-10-27`), Windows 11.
 - **Reproduction:** Installed copy whose folder holds app-0.1.0 and app-0.1.1 with `current` → app-0.1.0 (after a rollback). About → Check now → Restart to update to 0.1.2. Open About in the restarted 0.1.2 without relaunching.
 - **Expected/actual:** Expected Use previous version (0.1.0), the only older version the helper keeps, and the line "Updated to 0.1.2 on … 0.1.0 is kept". Actually About shows **Use previous version (0.1.1)** and no update line (owner screenshot 15:59:01). Read-only install check: `update-helper.log` shows `starting 0.1.2` 15:58:54, `result: updated 0.1.2 (previous 0.1.0)` 15:58:55.60, `removed app-0.1.1` 15:58:55.69. The kept folders are app-0.1.0 and app-0.1.2.
@@ -240,7 +248,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
 
-- **Severity/status:** Low; Fixed — awaiting verification (released in 0.1.2, which the owner installed). The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: possible once 0.1.3 (`rc-0-1-3-2026-10-27`) is installed. Steps: 0.1.3 → previous 0.1.2 → close and reopen once (BUG-116 in 0.1.2) → Return. Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
+- **Severity/status:** Low; Fixed — awaiting verification (released in 0.1.2, which the owner installed). The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: possible now that 0.1.3 is installed. Steps: 0.1.3 → previous 0.1.2 → close and reopen once (BUG-116 in 0.1.2) → Return. The first attempt (2026-10-27 16:44) skipped the reopen. 0.1.2 showed no Return, as predicted, and the owner went back through Check now, so Return itself is still NOT RUN on the device. Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
 - **Discovered/environment:** 2026-10-27, owner's installed copy: 0.1.1 / Electron 45.0.0 (`rc2-0-1-1-2026-10-27`), rolled back to 0.1.0 / Electron 44.9.3.
 - **Reproduction:** Installed 0.1.1 → About → Use previous version (0.1.0) → Switch back. Then About → Check now.
 - **Expected/actual:** The owner expected (and the agent's instructions said) Check now would return to 0.1.1. Actually About shows "The share offers 0.1.1, which was rolled back or did not start. Waiting for a newer release." and "0.1.1 is not offered again; a newer release will be." (owner screenshot 12:51:33). Rollback itself worked: playback and tabs were fine on 0.1.0 (owner).

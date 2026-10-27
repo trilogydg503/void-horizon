@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: 0.1.3 candidate rc-0-1-3-2026-10-27 gated (current)
+## 2026-10-27 — Owner installed 0.1.3; BUG-116 closed (current)
+
+- Owner published `rc-0-1-3-2026-10-27`; 0.1.2 → 0.1.3 at 16:44:02. Read-only checks: `current`
+  → app-0.1.3, kept app-0.1.2 and app-0.1.3, exe/asar equal the candidate.
+- Owner screenshots:
+  - 16:44:09: update line and Use previous version (0.1.2) without a reopen. **BUG-116
+    Verified/Closed.**
+  - 16:44:42: rollback to 0.1.2 PASS, no Return (0.1.2 not reopened).
+  - 16:44:50: Check now re-downloaded 0.1.3 (the stale 0.1.2 side effect, now observed).
+  - The owner restarted into 0.1.3 at 16:44:56.
+- BUG-114 Return still NOT RUN on the device. Retry: Use previous version (0.1.2) → close and
+  reopen → Return to 0.1.3 → Restart.
+- Records: ledger, RC-CHECKLIST U5, README (patch `owner_0_1_3_install_2026_10_27.py`, rerun 0),
+  tracker.
+- Open: BUG-021, BUG-113, BUG-114 (device check pending), BUG-115. Next free **BUG-117**.
+- Next: the BUG-114 retry (owner), then the BUG-113 first-statement marker.
+
+## 2026-10-27 — Claude Code: 0.1.3 candidate rc-0-1-3-2026-10-27 gated
 
 - Owner asked for 0.1.3 with Brave closed. Version bump `e19b89a` (patch
   `release_0_1_3_version.py`; lockfile consistent). App changes vs 0.1.2: `54e8e6c` (BUG-116).

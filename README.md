@@ -9,7 +9,9 @@ audit 0, source **868/868**, native/package **20/20 groups** (unchanged rerun af
 BUG-113 fixture stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Return
 appears only in a version that has it, so it can first be tried on a device after 0.1.3
 (roll back to 0.1.2). Do not test Use previous version on 0.1.2 with 0.1.0 as the previous
-version. See the [0.1.2 ledger](docs/RC-0-1-2-2026-10-27.md).
+version. See the [0.1.2 ledger](docs/RC-0-1-2-2026-10-27.md). **Owner installed it the same
+day** (0.1.0 → 0.1.2, hashes match). New BUG-116: right after an update, About can name a
+previous version the helper has just removed; it is correct after the next launch.
 
 **October 27 — 0.1.1 candidate rebuilt and gated: `rc2-0-1-1-2026-10-27`.** It replaces
 the October 26 candidate for signing because BUG-112 changed application code (a window

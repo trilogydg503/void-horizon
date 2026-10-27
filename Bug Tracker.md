@@ -2,7 +2,11 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-116**
+**Next free ID: BUG-117**
+
+**October 27 — owner installed 0.1.2:** 0.1.0 → 0.1.2 via the in-app update; installed exe/asar
+equal the candidate. About offered **Use previous version (0.1.1)** for a folder the helper
+removed a second later: logged **BUG-116**.
 
 **October 27 — 0.1.2 candidate gated (`rc-0-1-2-2026-10-27`, `8639f47`):** source 868/868,
 native/package 20/20 groups on an unchanged rerun (the first run hit BUG-113; new evidence:
@@ -185,7 +189,24 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
-| BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
+| BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
+| BUG-114 | Low | Fixed — awaiting verification | No way back after an owner-chosen Use previous version |
+| BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
+| BUG-116 | Medium | Open | Right after an update, About offers a previous version the helper has just removed |
+
+## BUG-116 — Right after an update, About offers a previous version the helper has just removed
+
+- **Severity/status:** Medium; Open (root cause established; no fix yet). It affects every installed update while more than one older version is kept, and every owner rollback.
+- **Discovered/environment:** 2026-10-27, owner's installed copy, signed in-app update 0.1.0 → 0.1.2 (`rc-0-1-2-2026-10-27`), Windows 11.
+- **Reproduction:** Installed copy whose folder holds app-0.1.0 and app-0.1.1 with `current` → app-0.1.0 (after a rollback). About → Check now → Restart to update to 0.1.2. Open About in the restarted 0.1.2 without relaunching.
+- **Expected/actual:** Expected Use previous version (0.1.0), the only older version the helper keeps, and the line "Updated to 0.1.2 on … 0.1.0 is kept". Actually About shows **Use previous version (0.1.1)** and no update line (owner screenshot 15:59:01). Read-only install check: `update-helper.log` shows `starting 0.1.2` 15:58:54, `result: updated 0.1.2 (previous 0.1.0)` 15:58:55.60, `removed app-0.1.1` 15:58:55.69. The kept folders are app-0.1.0 and app-0.1.2.
+- **Root cause:** `AppUpdater`'s constructor reads the kept folders (`previousVersion`) and the helper result (`readResult`) once, at startup (`src/main/update/app-updater.ts:86-95`, `install-config.ts:44`). The helper waits for `markStarted()` in `start()`, which runs after the constructor. Only then does it write `update-result.json` and remove old folders (`scripts/update-helper.ps1:113-123`). So the new process always sees the pre-update state: the folder about to be removed, and the previous result. This dates from U3 (`0a3f842`).
+- **Consequences:**
+  - Choosing the stale Use previous version closes the browser. The helper then refuses (`The version folder or the install link was not found.`) and does not restart it. Not destructive: the owner relaunches from the shortcut.
+  - The same stale read follows a rollback, inferred from the code and not yet observed on a device. The older version starts with the *previous* result, so in that session `skip`/`returnTo` are empty. That means no Return button (BUG-114), and the first automatic check may download the version just left and offer Restart again. Both are correct after the next launch. Verifying BUG-114 therefore needs a relaunch after switching back, until the rollback target contains the fix.
+- **Workaround:** close and reopen VOID HORIZON once after an update or rollback. Do not choose Use previous version in the same session.
+- **Fix (proposed):** re-read the kept folders and the helper result after the helper finishes (e.g. on About open and before `rollback()`), and have `rollback()` refuse a missing folder before quitting. Add a regression covering a helper that prunes and writes its result after `markStarted`.
+- **Fixing commit(s):** none yet.
 
 ## BUG-115 — Media suite's first "video ready" wait intermittently times out
 

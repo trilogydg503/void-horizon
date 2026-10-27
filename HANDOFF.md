@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: 0.1.2 candidate rc-0-1-2-2026-10-27 gated (current)
+## 2026-10-27 — Owner installed 0.1.2; BUG-116 logged (current)
+
+- Owner published `rc-0-1-2-2026-10-27`; the installed copy updated 0.1.0 → 0.1.2 at 15:58:55.
+  Read-only install checks (no profile opened):
+  - `current` → `app-0.1.2`, kept folders app-0.1.0 and app-0.1.2.
+  - Exe/asar SHA-256 equal the candidate.
+  - Helper log: `updated 0.1.2 (previous 0.1.0)`, then `removed app-0.1.1`.
+- Owner screenshot 15:59:01: About 0.1.2 · Electron 45.0.0 (owner PASS), but **Use previous
+  version (0.1.1)**. Logged **BUG-116**: the updater reads kept folders and the helper result
+  only in its constructor, before `markStarted()`, so it always sees the pre-update state.
+  It also means a rolled-back version shows no Return until relaunch (inferred from the code).
+- Records: ledger, RC-CHECKLIST U5, README (patch `owner_0_1_2_install_2026_10_27.py`,
+  rerun 0 hunks), tracker (summary table refreshed: it still listed closed BUG-108).
+- Open: BUG-021, BUG-113, BUG-114 (awaiting device verification), BUG-115, BUG-116. Next free
+  **BUG-117**.
+- Next: fix BUG-116 (re-read after the helper finishes; refuse a missing previous folder) with
+  a regression, then 0.1.3. The BUG-114 device check needs a relaunch after switching back.
+
+## 2026-10-27 — Claude Code: 0.1.2 candidate rc-0-1-2-2026-10-27 gated
 
 - Owner asked for 0.1.2 with Brave closed. Version bump `8639f47` (patch
   `release_0_1_2_version.py`; lockfile consistent). App changes vs 0.1.1: `22e8456` (BUG-114).

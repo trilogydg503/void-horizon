@@ -1,6 +1,26 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: 0.1.1 candidate rc2-0-1-1-2026-10-27 gated (current)
+## 2026-10-27 — Owner installed 0.1.1; BUG-108 closed (current)
+
+- The owner published `rc2-0-1-1-2026-10-27` and the installed copy updated itself. Read-only
+  install checks (no profile opened):
+  - `current` → `app-0.1.1`.
+  - Installed exe/asar SHA-256 equal the candidate (`15f61b29…a981`, `17472d90…1de0`).
+  - `update-result.json`: `updated 0.1.1 (previous 0.1.0)` at 12:46:22 local; the new
+    version reported its start; `install.json` keeps the home share with checks on.
+- Owner screenshots:
+  - 12:46:43: bookmark completion in the installed window (`c` → `claude.com`).
+  - 12:47:44: About shows 0.1.1 · Electron 45.0.0, the update time and 0.1.0 kept.
+  - **BUG-108 Verified/Closed** (owner manual PASS).
+- Docs: tracker, RC-CHECKLIST U5 row and the candidate ledger. Patch
+  `tools/patches/owner_0_1_1_install_2026_10_27.py` (rerun 0 hunks). No code changed.
+- Still NOT RUN: device rollback (About → Use previous version (0.1.0), then back to 0.1.1),
+  saved-tab/playback confirmation after the update, second-device update, M1–M13 owner
+  matrix, OS clipboard on the installed copy.
+- Open: BUG-021 (accepted), BUG-113 (test fixture). Next free **BUG-114**. This handoff is
+  in the ensuing docs commit.
+
+## 2026-10-27 — Claude Code: 0.1.1 candidate rc2-0-1-1-2026-10-27 gated
 
 - Owner asked to rebuild the 0.1.1 candidate after BUG-112 and run the gates. Implementation
   HEAD **`1cb2834`** (app code = `16b22f1`; later commits are tests/docs only). Ledger,

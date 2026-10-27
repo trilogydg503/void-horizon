@@ -4,6 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-114**
 
+**October 27 — 0.1.1 installed (owner):** the owner published `rc2-0-1-1-2026-10-27`. The
+installed copy updated 0.1.0 → 0.1.1 through the signed share, restarted via the helper,
+and its exe/asar match the gated candidate byte for byte. Bookmark completion works there
+(owner screenshot): **BUG-108 Verified/Closed.** Device rollback ("Use previous version")
+and saved-tab/playback confirmation are still owner steps. Open: BUG-021 (accepted), BUG-113.
+
 **October 27 — 0.1.1 candidate rebuild:** the first remaining-bug gate on
 `rc-0-1-1-2026-10-27` failed at save-recovery: the file-lock fixture never reported ready.
 That is the second occurrence, now **BUG-113** (Investigating, test fixture; diagnostics
@@ -225,7 +231,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-108 — Owner's launched VOID HORIZON has no bookmark completion
 
-- **Severity/status:** Low; Open (delivery gap, not a defect in the completion code).
+- **Severity/status:** Low; Verified/Closed (2026-10-27, owner manual PASS in the installed copy).
 - **Discovered/environment:** 2026-10-25, owner's Windows 11 PC; installed 0.1.0 under `%LOCALAPPDATA%\Programs\VOID HORIZON`; preview `release\autocomplete-2026-10-25` built from `a58c0dd`.
 - **Reproduction:** Open VOID HORIZON from the taskbar, Desktop or Start menu, with `https://www.youtube.com/` bookmarked. Press Ctrl+L, type `you`.
 - **Expected/actual:** Owner expected `youtube.com` with `tube.com` selected. Actually `you` stays as typed (owner screenshots 8:29:59 and 8:35:32).
@@ -235,8 +241,9 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **2026-10-25 owner decision:** Keep the agreed Electron 45 first-point-release wait. Live `npm view electron@45 version --json` still returns only 45.0.0. No version bump, publication or install this session; this delivery gap stays Open until the newer signed release is installed.
 - **2026-10-26 recheck:** Installed EXE/ASAR still identifies 0.1.0 without the completion preload channel; the preview has it. Install metadata still enables checks on the home share. Registry still lists only 45.0.0. No owner profile opened, runtime change, new release or installation; delivery acceptance remains pending.
 - **Later 2026-10-26 migration:** Owner authorized stable 45.0.0, superseding the point-release wait. Local app 0.1.1 candidate `electron45-final-2026-10-26` carries completion; native source completion 9/9 and package 75/75 PASS, including actual ASAR lookup/inline submission. No signed publication or owner installation; BUG-108 stays Open until installed acceptance.
-- **Verification/next acceptance:** **Owner manual PASS on the preview, 2026-10-25 9:33:** launched by full path from Windows PowerShell, typing `y` in a new tab showed `youtube.com` with `outube.com` selected (owner screenshot), on the owner's real profile. Remaining: the same in the installed copy after the next signed update.
-- **Fixing commit(s):** None.
+- **Verification/next acceptance:** **Owner manual PASS on the preview, 2026-10-25 9:33:** launched by full path from Windows PowerShell, typing `y` in a new tab showed `youtube.com` with `outube.com` selected (owner screenshot), on the owner's real profile.
+- **2026-10-27 installed delivery — owner manual PASS:** the owner signed and published candidate `rc2-0-1-1-2026-10-27`; the installed 0.1.0 updated itself. Read-only install checks (no profile opened): `current` → `app-0.1.1`; installed `VOID HORIZON.exe` and `app.asar` SHA-256 equal the gated candidate (`15f61b29…a981`, `17472d90…1de0`). Helper log and `update-result.json`: `updated 0.1.1 (previous 0.1.0)` at 12:46:22 local, and the new version reported its start. Owner screenshot at 12:46:43, in that installed window: typing `c` in the address bar showed `claude.com` with `laude.com` selected, Horizon Shield Strict, lists 2026-10-27. Owner screenshot at 12:47:44: About shows **Version 0.1.1 · Electron 45.0.0**, "Updated to 0.1.1 on 10/27/2026, 12:46:22 PM. 0.1.0 is kept for Use previous version", and automatic checks on. Closes the delivery gap. "Use previous version" rollback on the device is not part of this bug and was not yet run.
+- **Fixing commit(s):** completion `a58c0dd` and later; delivered in candidate `rc2-0-1-1-2026-10-27` (app code `16b22f1`).
 
 ## BUG-107 — Installer hash check cannot resolve Get-FileHash in the tested child process
 

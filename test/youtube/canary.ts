@@ -1,0 +1,210 @@
+/**
+ * Layer 2 live YouTube canary (on demand; NOT in `npm test`; never packaged).
+ * Start it with `tools/canary/Invoke-YouTubeCanary.ps1`, which owns the throwaway profile.
+ *
+ * Isolation: a fresh TEMP user-data directory (refused otherwise), a persistent partition
+ * inside it, no single-instance lock request (so it can never reach the owner's running
+ * browser), no preferences/library/session stores, signed out, and all audio muted at the
+ * Chromium level. Shield's request log is read through the pipeline's observer API; the
+ * canary registers no webRequest listener. Page state is read only by this test harness.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { app, session, type WebContents } from 'electron';
+import { BrowserShell } from '../../src/main/browser-shell';
+import { applyAppHardening } from '../../src/main/hardening';
+import { createNormalProfile } from '../../src/main/profiles';
+import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
+import { FilterCache, type ListRecord } from '../../src/main/shield/filter-cache';
+import { FilterUpdater } from '../../src/main/shield/filter-updates';
+import type { RequestDecisionEvent } from '../../src/main/shield/pipeline';
+import { initializeShield } from '../../src/main/shield/startup';
+import { electronTransport } from '../../src/main/shield/update-transport';
+import { isWebsiteTab } from '../../src/main/tabs';
+import { registerUiScheme } from '../../src/main/ui-protocol';
+import { disableNativeOcclusionForTests } from '../harness';
+import { adEndpointCategory } from '../youtube-coverage/cases';
+import { describeFailures, evaluateCoverage, ownerFilterCacheDir } from '../youtube-coverage/coverage';
+import { countVerdicts, observe, overallVerdict, PAGE_AD_SELECTORS, parseVideoList, PLAYER_AD_SELECTORS, redactUrl,
+  type Sample, type Verdict, videoVerdict } from './canary-verdict';
+
+const ROOT = path.join(__dirname, '../../..');
+const arg = (name: string): string | undefined => process.argv.find((item) => item.startsWith(`--${name}=`))?.slice(name.length + 3);
+const profileDir = path.resolve(arg('canary-profile') ?? '');
+const videoFile = arg('videos') ?? path.join(ROOT, 'tools', 'canary', 'youtube-videos.txt');
+const outFile = arg('out') ?? '';
+const mode = arg('mode') === 'strict' ? 'strict' : 'balanced';
+const listSource = arg('lists') === 'bundled' ? 'bundled' : 'owner-cache';
+const updateLists = process.argv.includes('--update-lists');
+const playSeconds = Math.min(Math.max(Number(arg('play-seconds') ?? 60), 20), 120);
+const SAMPLE_MS = 1000;
+const START_TIMEOUT_MS = 45_000;
+const GAP_MS = 5000;
+
+// Refuse anything but a fresh, empty, script-created TEMP directory: never the owner's profile.
+const real = (target: string): string => { try { return fs.realpathSync.native(target).toLowerCase(); } catch { return ''; } };
+const temp = real(os.tmpdir());
+if (!path.basename(profileDir).startsWith('void-horizon-youtube-canary-') || !temp || real(path.dirname(profileDir)) !== temp
+  || !fs.existsSync(profileDir) || fs.readdirSync(profileDir).length > 0) {
+  console.error(`Refusing to run: --canary-profile must be a new empty ${temp}\\void-horizon-youtube-canary-* directory.`);
+  process.exit(2);
+}
+if (!outFile) { console.error('Refusing to run: --out=<report.json> is required.'); process.exit(2); }
+const videos = parseVideoList(fs.readFileSync(videoFile, 'utf8'));
+
+app.setPath('userData', profileDir);
+app.setPath('sessionData', profileDir);
+app.commandLine.appendSwitch('mute-audio'); // Audio is King: nothing reaches the speakers.
+disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme();
+app.on('window-all-closed', () => undefined);
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+const SAMPLE_SCRIPT = `(() => {
+  const visible = (element) => { const style = getComputedStyle(element); const box = element.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 && box.width > 1 && box.height > 1; };
+  const found = (selectors) => selectors.filter((selector) => [...document.querySelectorAll(selector)].slice(0, 20).some(visible));
+  const player = document.getElementById('movie_player');
+  const video = player?.querySelector('video') ?? document.querySelector('video');
+  let playability = null, state = null, time = null;
+  try { const status = player?.getPlayerResponse?.()?.playabilityStatus?.status; if (typeof status === 'string') playability = status.slice(0, 40); } catch {}
+  try { const value = player?.getPlayerState?.(); if (typeof value === 'number') state = value; } catch {}
+  try { const value = player?.getCurrentTime?.(); if (typeof value === 'number' && Number.isFinite(value)) time = value; } catch {}
+  if (time === null && video && Number.isFinite(video.currentTime)) time = video.currentTime;
+  return { host: location.hostname, playerPresent: !!player,
+    adShowing: !!player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting')),
+    playerAdSelectors: found(${JSON.stringify(PLAYER_AD_SELECTORS)}), pageAdSelectors: found(${JSON.stringify(PAGE_AD_SELECTORS)}),
+    playability, playerState: state, contentTime: time, paused: video ? video.paused : null };
+})()`;
+
+interface RequestTally { total: number; blocked: number; adEndpoints: Record<string, { blocked: number; allowed: number }>; examples: string[] }
+
+async function sample(contents: WebContents): Promise<Sample | undefined> {
+  try { return { at: Date.now(), ...(await contents.executeJavaScript(SAMPLE_SCRIPT) as Omit<Sample, 'at'>) }; } catch { return undefined; }
+}
+
+async function signedInCookies(): Promise<number> {
+  const cookies = await session.fromPartition('persist:youtube-canary').cookies.get({});
+  // Names only; values are never read into the report.
+  return cookies.filter((cookie) => ['SID', 'SAPISID', '__Secure-1PSID', '__Secure-3PSID', 'LOGIN_INFO'].includes(cookie.name)).length;
+}
+
+async function run(): Promise<void> {
+  await app.whenReady(); installCosmeticIpc(isWebsiteTab);
+  // Read-only: the owner's verified downloaded lists (or bundled ones). Nothing is written there.
+  const cacheDir = listSource === 'owner-cache' ? ownerFilterCacheDir() : undefined;
+  const startup = await initializeShield(ROOT, () => false, cacheDir === undefined ? {} : { cacheDir });
+  if (!startup || startup.status.state !== 'active') throw new Error('Horizon Shield did not initialize; refusing to run unprotected');
+  const profile = createNormalProfile(startup.shield, 'persist:youtube-canary');
+  profile.pipeline.configureModes(startup.status, startup.strict);
+  if (mode === 'strict') profile.pipeline.setMode('strict');
+  let records: readonly ListRecord[] = startup.records;
+  let updatedAt = startup.updatedAt;
+  let listUpdate: { status: string; detail: string } | null = null;
+  if (updateLists) {
+    // Production updater, but its cache is this throwaway profile's: the owner's cache is never written.
+    const updater = new FilterUpdater({ cache: new FilterCache(path.join(profileDir, 'filters')),
+      transport: electronTransport(session.fromPartition('horizon-list-updates')), records: startup.records, bundled: startup.bundled,
+      updatedAt: startup.updatedAt, available: true, apply: (set) => profile.pipeline.replaceEngines(set.balanced, set.strict), onChange: () => undefined });
+    const state = await updater.check();
+    listUpdate = { status: state.status, detail: state.detail };
+    if (state.status === 'failed') throw new Error(`List update failed: ${state.detail}`);
+    records = updater.active; updatedAt = state.updatedAt || updatedAt;
+  }
+  // Layer 1 on the exact lists this run uses.
+  const coverage = evaluateCoverage(listSource, records);
+  const shell = new BrowserShell(ROOT, profile, startup.status);
+  await shell.open();
+  shell.window.setTitle('VOID HORIZON — YouTube canary (test window, muted)');
+  let current: number | undefined;
+  let tally: RequestTally = { total: 0, blocked: 0, adEndpoints: {}, examples: [] };
+  const observer = (event: RequestDecisionEvent): void => {
+    if (event.webContentsId !== current) return;
+    tally.total++;
+    const blocked = event.decision.action === 'block' || event.decision.action === 'error-blocked';
+    if (blocked) tally.blocked++;
+    const category = adEndpointCategory(event.url);
+    if (category === undefined) return;
+    const entry = tally.adEndpoints[category] ??= { blocked: 0, allowed: 0 };
+    if (blocked) entry.blocked++; else entry.allowed++;
+    const example = `${blocked ? 'blocked' : 'ALLOWED'} ${event.resourceType} ${redactUrl(event.url)}`;
+    if (tally.examples.length < 12 && !tally.examples.includes(example)) tally.examples.push(example);
+  };
+  const unsubscribe = profile.pipeline.addObserver(observer);
+  const results = [];
+  const cookiesBefore = await signedInCookies();
+  try {
+    for (const [index, videoId] of videos.ids.entries()) {
+      if (index > 0) await delay(GAP_MS);
+      tally = { total: 0, blocked: 0, adEndpoints: {}, examples: [] };
+      const tab = shell.tabs.createTab(profile);
+      tab.contents.setAudioMuted(true);
+      current = tab.contents.id;
+      const samples: Sample[] = [];
+      let navigationError: string | undefined;
+      let startedBy: 'autoplay' | 'canary-play' | null = null;
+      let screenshot: string | undefined;
+      const began = Date.now();
+      try { await shell.tabs.navigate(tab, `https://www.youtube.com/watch?v=${videoId}`); }
+      catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        // A superseded load (page-initiated redirect) keeps sampling; real failures are INCONCLUSIVE.
+        if (!message.includes('ERR_ABORTED')) navigationError = message.replace(/https?:\/\/\S+/g, '[URL]').slice(0, 160);
+      }
+      let playingSince: number | undefined;
+      let nudged = false;
+      while (navigationError === undefined) {
+        const now = Date.now();
+        const item = await sample(tab.contents);
+        if (item) {
+          samples.push(item);
+          const adSeen = item.adShowing || item.playerAdSelectors.length > 0 || item.pageAdSelectors.length > 0;
+          if (adSeen && screenshot === undefined) {
+            screenshot = `${outFile.replace(/\.json$/i, '')}-video${index + 1}.png`;
+            try { fs.writeFileSync(screenshot, (await tab.contents.capturePage()).toPNG()); } catch { screenshot = undefined; }
+          }
+          if (playingSince === undefined && item.playerState === 1 && !item.adShowing) { playingSince = now; startedBy ??= 'autoplay'; }
+          // One play request, as the owner pressing Play would; never seek, skip or speed up.
+          if (!nudged && playingSince === undefined && !item.adShowing && item.paused === true && now - began > 8000) {
+            nudged = true; startedBy = 'canary-play';
+            try { await tab.contents.executeJavaScript("document.getElementById('movie_player')?.playVideo?.()", true); } catch { /* recorded by samples */ }
+          }
+          if (item.host.startsWith('consent.') || (item.playability !== null && item.playability !== 'OK' && now - began > 10_000)) break;
+        }
+        if (playingSince !== undefined && now - playingSince >= playSeconds * 1000) break;
+        if (playingSince === undefined && now - began > START_TIMEOUT_MS) break;
+        await delay(SAMPLE_MS);
+      }
+      const observation = observe(samples, navigationError);
+      const { verdict, reasons } = videoVerdict(observation);
+      results.push({ index: index + 1, videoId, verdict, reasons, startedBy, observation, requests: tally, ...(screenshot ? { screenshot: path.basename(screenshot) } : {}) });
+      console.log(`[canary] video ${index + 1}/${videos.ids.length} ${videoId}: ${verdict} — ${reasons.join('; ')}`);
+      current = undefined;
+      await shell.tabs.closeTab(tab.id);
+    }
+  } finally { unsubscribe(); }
+  const cookiesAfter = await signedInCookies();
+  const verdicts: Verdict[] = results.map((item) => item.verdict);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
+  const engine = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/@ghostery/adblocker/package.json'), 'utf8')) as { version: string };
+  const report = {
+    schema: 1, kind: 'youtube-canary', label: arg('label') ?? 'automated', finishedAt: new Date().toISOString(),
+    commit: arg('commit') ?? 'unknown', app: pkg.version, electron: process.versions.electron, chrome: process.versions.chrome,
+    engine: `@ghostery/adblocker ${engine.version}`, mode, listSource, listUpdate, listsUpdatedAt: updatedAt || 'bundled',
+    lists: records.map((record) => ({ title: record.title, version: record.version, origin: record.origin })),
+    coverage: { failures: describeFailures(coverage), droppedScripts: coverage.modes.map((item) => item.droppedScripts) },
+    videoListApprovedOn: videos.approvedOn, playSeconds,
+    isolation: { profileDir, singleInstanceLockRequested: false, audioMuted: 'mute-audio switch + muted webContents',
+      signedInCookiesBefore: cookiesBefore, signedInCookiesAfter: cookiesAfter, ownerPreferencesRead: false },
+    videos: results, counts: countVerdicts(verdicts), overall: overallVerdict(verdicts),
+  };
+  fs.writeFileSync(outFile, JSON.stringify(report, null, 2));
+  console.log(`[canary] overall ${report.overall} — PASS ${report.counts.PASS}, FAIL ${report.counts.FAIL}, INCONCLUSIVE ${report.counts.INCONCLUSIVE}`);
+  const ui = shell.ui.webContents;
+  shell.window.destroy();
+  for (let i = 0; i < 100 && !ui.isDestroyed(); i++) await delay(50);
+  app.exit(0);
+}
+
+const timer = setTimeout(() => { console.error('[canary] overall timeout'); app.exit(1); }, (videos.ids.length * (playSeconds + 120) + 120) * 1000);
+void run().then(() => clearTimeout(timer)).catch((error: unknown) => { clearTimeout(timer); console.error('[canary] failed:', error); app.exit(1); });

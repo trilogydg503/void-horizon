@@ -1,0 +1,11 @@
+# VOID HORIZON — YouTube canary video list (Layer 2, desktop)
+#
+# 3 to 5 PUBLIC videos that usually carry ads. One 11-character video ID, or a
+# https://www.youtube.com/watch?v=... address, per line. Each plays once per run,
+# muted and signed out, for about 60 seconds.
+#
+# OWNER GATE: the canary refuses to run until the owner picks or approves this list
+# and sets the date on the approval line below (format YYYY-MM-DD).
+# Never put videos from your own history, private/unlisted videos or account pages here.
+#
+# approved-by-owner: PENDING

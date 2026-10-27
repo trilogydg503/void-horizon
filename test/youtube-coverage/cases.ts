@@ -102,7 +102,7 @@ export const PRUNED_PLAYER_FIELDS = ['adPlacements', 'playerAds', 'adSlots'] as 
 export const PRUNED_ENDPOINTS = ['/youtubei/v1/player', '/youtubei/v1/next'] as const;
 export const PRUNING_GATE_LIST = 'EasyList';
 
-/** Known ad/ad-measurement endpoints, for classifying Shield's request log (no query is read). */
+/** Known ad/ad-measurement endpoints, for classifying Shield's request log (no query value is read). */
 export function adEndpointCategory(raw: string): string | undefined {
   let url: URL;
   try { url = new URL(raw); } catch { return undefined; }
@@ -111,6 +111,8 @@ export function adEndpointCategory(raw: string): string | undefined {
   if (youtube && route.startsWith('/pagead/')) return 'youtube-pagead';
   if (youtube && route.startsWith('/youtubei/v1/player/ad_break')) return 'youtube-ad-break';
   if (youtube && route === '/get_midroll_info') return 'youtube-midroll-info';
+  // Presence of the parameter name only; its value is never read or logged.
+  if (youtube && route === '/get_video_info' && url.searchParams.has('adunit')) return 'youtube-video-info-adunit';
   if (youtube && route === '/api/stats/ads') return 'youtube-ad-stats';
   if (youtube && route === '/ptracking') return 'youtube-ptracking';
   if (youtube && route === '/pcs/activeview') return 'youtube-activeview';

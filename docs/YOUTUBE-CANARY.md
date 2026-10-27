@@ -58,3 +58,93 @@ cd "C:\Void Horizon"
 npm run build
 node --test out/test/unit/youtube-coverage.test.js
 ```
+
+## Layer 2 — live canary (on demand, not in `npm test`)
+
+```powershell
+cd "C:\Void Horizon"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1"
+```
+
+**When to run it:** before a release, after filter-list updates, and after every
+Electron runtime upgrade. It is a step in the Electron upgrade routine and the release
+gate (`docs/RELEASE.md`, `docs/RC-CHECKLIST.md`, `CLAUDE.md`).
+
+**Video list.** The canary plays `tools\canary\youtube-videos.txt`: 3–5 public videos
+that usually carry ads. 🛑 **Owner gate:** the owner picks or approves the list and sets
+`# approved-by-owner: YYYY-MM-DD`. Until then the script prints NOT RUN and exits 3.
+Each video plays **once** per run for about 60 s, with a 5 s gap between videos.
+There is no rapid repeat.
+
+**Isolation (mandatory).**
+
+- The PowerShell script creates a new `%TEMP%\void-horizon-youtube-canary-*` profile and
+  deletes it afterwards. It verifies the deletion and records it. The Electron side
+  refuses any other directory, so it can never use the owner's profile, history,
+  bookmarks, preferences or Shield exceptions. No preference, library or session store
+  is opened.
+- It never requests the single-instance lock, so it cannot hand anything to the
+  owner's running VOID HORIZON. The script records the owner's main browser processes
+  before and after the run and checks that they are unchanged.
+- It is signed out. The report counts Google sign-in cookie names in the throwaway
+  session before and after; it never reads their values. It never clicks a consent or
+  sign-in button.
+- **Audio is King:** the process runs with Chromium's `--mute-audio` and each tab is
+  muted too. Nothing reaches the speakers or interrupts the owner's playback.
+- Lists: by default it uses the installed browser's current verified downloaded lists,
+  read only, the same lists the owner is browsing with. `-Lists Bundled` uses the
+  bundled baseline. `-UpdateLists` first runs the production list updater, but only
+  into the throwaway profile; the owner's cache is never written. Mode is Balanced
+  (`-Mode Strict` is available). Layer 1 also runs on the exact lists in use and
+  goes into the report.
+
+**What it observes per video** (test-only automation in `test/youtube/canary.ts`; no
+bridge or hook exists in release builds, and `out/test` is not packaged):
+
+- the player's ad state once per second: the `ad-showing`/`ad-interrupting` marker on
+  the player, visible player ad UI (skip button, ad badge, preview, overlay) and
+  visible page ad slots. Only our own selector names are recorded;
+- Horizon Shield's request log, through the policy pipeline's observer API. The
+  canary registers no `webRequest` listener. Requests to known ad endpoints are
+  counted as blocked or allowed. Examples are redacted to scheme, host and path, with
+  no query string, fragment, credentials or cookies;
+- whether the video really played: content seconds advanced outside ads, player state
+  and the playability status word. If autoplay does not start within about 8 s, the
+  canary presses Play once, as the owner would. It never seeks, skips or changes speed.
+
+**Verdicts** (per video and overall):
+
+| Verdict | Meaning |
+| --- | --- |
+| PASS | the video played at least 20 s of content and **no ad was observed during this run** |
+| FAIL | an ad was observed; the reason names how (marker, player ad UI or page slot) and a screenshot is saved next to the JSON |
+| INCONCLUSIVE | consent page, sign-in/bot check, video unavailable, player did not start or advance, or a network error. **Never counted as PASS** |
+
+Overall is FAIL if any video failed, PASS only if every video passed, otherwise
+INCONCLUSIVE. **A PASS means "no ad seen in N plays", never "all ads are blocked".**
+Ads are served unpredictably. A run with no ads can simply mean none were scheduled.
+
+**Output.** `test-results\youtube-canary\<date>_<time>.json` (git-ignored) has the full
+redacted evidence. Each run appends one row to the run log below: date, label,
+build/commit, app and Electron version, engine version, list versions and origin,
+last list update time, and the verdict counts. It never records video titles, the
+owner's history or account data. Exit codes: 0 PASS, 1 FAIL, 2 INCONCLUSIVE,
+3 could not run.
+
+**On FAIL.** The script updates the lists (throwaway profile only) and reruns once,
+recording both rows (`-NoRerun` turns this off). If it still fails, log a Bug
+Tracker entry classified as a **filter gap / upstream**, unless the evidence shows our
+code is at fault. Attach the redacted JSON excerpt and the screenshot. Never weaken
+Shield or add a broad exception to make the canary pass.
+
+**Android (GeckoView).** Not applicable to this repository, which is the Windows
+Electron desktop browser. The Android canary, its debug/canary build variant and its
+release-APK absence check belong to the Android project: **NOT RUN here**.
+
+## Run log
+
+Labels: *automated* (script verdict only), *manual* (a person watched),
+*owner-confirmed* (the owner watched and agreed with the verdicts).
+
+| Date (UTC) | Label | Commit | App / runtime | Engine | Mode | Lists (version, origin) | Lists updated | PASS | FAIL | INCONCLUSIVE | Overall | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

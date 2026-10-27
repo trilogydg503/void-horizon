@@ -72,6 +72,18 @@ test('request evidence is redacted and ad endpoints are classified from the case
   assert.equal(adEndpointCategory('https://www.youtube.com.attacker.test/pagead/x'), undefined);
 });
 
+test('canary automation is test-only: no release source or production package references it', () => {
+  const walk = (directory: string): string[] => fs.readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => entry.isDirectory() ? walk(path.join(directory, entry.name)) : [path.join(directory, entry.name)]);
+  for (const file of walk(path.join(ROOT, 'src'))) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /canary|ad-showing|youtube-coverage/i, path.relative(ROOT, file));
+  }
+  // The production package copies only out/src/main and out/src/shared; fixture-only test files are listed explicitly.
+  const packager = fs.readFileSync(path.join(ROOT, 'scripts', 'package-windows.mjs'), 'utf8');
+  assert.doesNotMatch(packager, /out\/test\/youtube\/canary|out\/test\/youtube-coverage|canary/);
+  assert.doesNotMatch(packager, /copy\('out\/test'/);
+});
+
 test('summary rows stay one Markdown table row', () => {
   const row = markdownRow({ date: '2026-10-27 18:00', label: 'automated', commit: 'abc1234', app: '0.1.1', electron: '45.0.0',
     engine: '@ghostery/adblocker 2.20.1', mode: 'balanced', lists: [{ title: 'EasyList', version: '202610271750', origin: 'downloaded' }],

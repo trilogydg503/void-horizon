@@ -141,6 +141,25 @@ Shield or add a broad exception to make the canary pass.
 Electron desktop browser. The Android canary, its debug/canary build variant and its
 release-APK absence check belong to the Android project: **NOT RUN here**.
 
+## First recorded run — 2026-10-27 (automated)
+
+- Owner approved the five-video list in the session on 2026-10-27 (`approved-by-owner: 2026-10-27`).
+- Windows 11 Pro 10.0.26300, app 0.1.1 / Electron 45.0.0, `@ghostery/adblocker` 2.20.1,
+  Balanced, the installed browser's downloaded lists (all 202610271750, updated
+  2026-10-27 18:00 UTC), read only. Commit `e40c6f7` plus the uncommitted approved
+  list and routine docs (`+dirty`).
+- **5 PASS / 0 FAIL / 0 INCONCLUSIVE.** Every video autoplayed and advanced about 61 s of
+  content with no ad marker, ad UI or visible page ad slot. Shield blocked 9–11 requests
+  per video, including `googleads.g.doubleclick.net/pagead/id`,
+  `static.doubleclick.net/instream/ad_status.js`, `/ptracking` and (4 of 5)
+  `/pagead/viewthroughconversion/[id]`. **No ad-endpoint request was allowed.** Layer 1
+  on the same lists: no lost case, no scriptlets.
+- Isolation: throwaway profile deleted (verified), zero Google sign-in cookies before and
+  after, muted, no single-instance lock request. **The owner's VOID HORIZON was not running
+  during this run**, so the "browser open" isolation case is **NOT RUN**. The
+  process-snapshot query was checked separately on a live process.
+- Label: **automated**. Owner-confirmed watching: **NOT RUN**.
+
 ## Run log
 
 Labels: *automated* (script verdict only), *manual* (a person watched),
@@ -148,3 +167,4 @@ Labels: *automated* (script verdict only), *manual* (a person watched),
 
 | Date (UTC) | Label | Commit | App / runtime | Engine | Mode | Lists (version, origin) | Lists updated | PASS | FAIL | INCONCLUSIVE | Overall | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-27 18:30 | automated | e40c6f7+dirty | 0.1.1 / Electron 45.0.0 | @ghostery/adblocker 2.20.1 | balanced | EasyList 202610271750 (downloaded); EasyPrivacy 202610271750 (downloaded); Fanboy's Annoyance List 202610271750 (downloaded) | 2026-10-27T18:00:10.706Z | 5 | 0 | 0 | **PASS** | lists: owner-cache; owner browser not running; profile deleted |

@@ -8,4 +8,10 @@
 # and sets the date on the approval line below (format YYYY-MM-DD).
 # Never put videos from your own history, private/unlisted videos or account pages here.
 #
-# approved-by-owner: PENDING
+# approved-by-owner: 2026-10-27
+# (Owner approved the proposed list in the Claude Code session on 2026-10-27.)
+kJQP7kiw5Fk
+JGwWNGJdvx8
+OPf0YbXqDm0
+9bZkp7q19f0
+RgKAFK5djSk

@@ -111,6 +111,24 @@ documentation updates (README, Bug Tracker, HANDOFF entries).
 - Don't weaken `contextIsolation`, `sandbox`, `webSecurity`, or TLS to make a
   test fixture pass.
 
+## YouTube ad regression routine
+
+- Layer 1 runs in every `npm run test:unit` (`test/unit/youtube-coverage.test.ts`).
+  A failure names the YouTube case a list update lost. Treat it as a filter gap,
+  never as a reason to edit the case table to match a weaker list.
+- Layer 2 is on demand only:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1"`.
+  Run it before a release, after filter-list updates and in the test step of every
+  Electron runtime upgrade. It opens a visible muted window: warn the owner first.
+- The video list (`tools\canary\youtube-videos.txt`) is owner-gated. Never add,
+  replace or approve videos without the owner.
+- Label each recorded run automated, manual or owner-confirmed. INCONCLUSIVE is
+  never PASS, and PASS means "no ad seen in N plays", never "all ads blocked".
+- On FAIL, the script updates lists into the throwaway profile and reruns once.
+  A repeated FAIL becomes a Bug Tracker entry classified filter gap / upstream
+  unless the evidence shows our code, with the redacted JSON and screenshot.
+  Never weaken Shield or add a broad exception to make it pass.
+
 ## Phase 0 — Foundation (greenfield start)
 
 1. Create the project folder; `git init` inside it only.

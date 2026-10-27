@@ -650,12 +650,16 @@ does not add telemetry or remote diagnostics.
   then pin versions and update the lockfile. Re-run typecheck/lint, clean-install
   `npm test` and these packaged checks. Specifically reverify BUG-004's internal
   beforeunload completion marker and the experimental cookie switch.
+  Then run the live YouTube canary (`tools\canary\Invoke-YouTubeCanary.ps1`; the
+  player-data hook uses an experimental Electron API) and record its row in
+  [YOUTUBE-CANARY.md](YOUTUBE-CANARY.md).
 - Run an online `npm audit` and review advisories; a zero-advisory result is not a
   security certification. Audit again for every release candidate. Review the
   packager/ASAR/fuse tools too; they are development dependencies.
 - Refresh bundled filters through `tools/update_baseline.py`, retaining unmodified
   licensed texts and updated provenance. Run blocking/cosmetic/update/rollback
-  tests. App startup stays offline; scheduled filter checks require opt-in.
+  tests, including the offline YouTube coverage check, then the live YouTube canary.
+  App startup stays offline; scheduled filter checks require opt-in.
 - Runtime/application replacement is manual: close all VOID HORIZON processes,
   retain the previous complete folder, and use the tested new folder. Do not replace
   a running executable or its archive. There is no background binary updater.

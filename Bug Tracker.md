@@ -4,6 +4,17 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-112**
 
+**October 27 — YouTube ad regression checks (feature, no defect):** Layer 1 offline
+coverage check (`test/unit/youtube-coverage.test.ts`) runs in every unit run against
+the bundled lists and the installed browser's downloaded lists. A RED control with
+two rules removed from a synthetic cache failed and named both cases. The Layer 2
+live canary (`tools\canary\Invoke-YouTubeCanary.ps1`) first ran automated with
+the owner-approved list: **5 PASS / 0 FAIL / 0 INCONCLUSIVE**, no ad-endpoint request
+allowed. The owner browser was not open, so that isolation case and owner-confirmed
+watching are NOT RUN. A future canary FAIL that survives a list update is logged here
+as **filter gap / upstream** unless evidence shows our code.
+[Evidence and run log](docs/YOUTUBE-CANARY.md).
+
 **October 26 — Electron 45 candidate gated:** owner authorized 45.0.0,
 superseding the first-point-release wait. App 0.1.1 / Electron 45.0.0 passes clean
 install/typecheck/lint/build, source 853/853, native/package 20/20 groups,

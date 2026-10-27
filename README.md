@@ -3,6 +3,14 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 27 — 0.1.3 candidate gated: `rc-0-1-3-2026-10-27`** (supersedes 0.1.2 for
+signing). It adds BUG-116: right after an update or rollback, About shows the helper's
+result and the version actually kept, without a relaunch. Clean install, audit 0, source
+**870/870**, native/package **20/20 groups** (unchanged rerun after a BUG-113 fixture
+stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Updating 0.1.2 → 0.1.3 keeps
+0.1.2, which has Return, so BUG-114 can be checked on the device (reopen 0.1.2 once after
+switching back). See the [0.1.3 ledger](docs/RC-0-1-3-2026-10-27.md).
+
 **October 27 — 0.1.2 candidate gated: `rc-0-1-2-2026-10-27`** (supersedes 0.1.1 for
 signing). It adds BUG-114 **Return to <version>** after Use previous version. Clean install,
 audit 0, source **868/868**, native/package **20/20 groups** (unchanged rerun after a

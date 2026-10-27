@@ -5,6 +5,11 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+**October 27, evening — 0.1.3 candidate (supersedes 0.1.2 for signing):**
+`rc-0-1-3-2026-10-27`, adds BUG-116 fresh update state after a restart. Source 870/870,
+native/package 20/20 groups, packaged 75/75, E2E 6/6, canary 5 PASS. Ledger:
+[RC-0-1-3-2026-10-27.md](RC-0-1-3-2026-10-27.md).
+
 **October 27, later — 0.1.2 candidate (supersedes 0.1.1 for signing):**
 `rc-0-1-2-2026-10-27`, adds BUG-114 Return after rollback. Source 868/868, native/package
 20/20 groups, packaged 75/75, E2E 6/6, canary 5 PASS. Ledger:

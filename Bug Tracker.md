@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-117**
 
+**October 27, evening — 0.1.3 candidate gated (`rc-0-1-3-2026-10-27`, `e19b89a`):** carries
+BUG-116. Source 870/870, native/package 20/20 groups on an unchanged rerun (the first run hit
+BUG-113 again, same signature), packaged 75/75, E2E 6/6, canary 5 PASS. Updating 0.1.2 → 0.1.3
+makes the BUG-114 and BUG-116 device checks possible. [0.1.3 ledger](docs/RC-0-1-3-2026-10-27.md).
+
 **October 27 — owner installed 0.1.2:** 0.1.0 → 0.1.2 via the in-app update; installed exe/asar
 equal the candidate. About offered **Use previous version (0.1.1)** for a folder the helper
 removed a second later: logged **BUG-116**.
@@ -196,7 +201,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-116 — Right after an update, About offers a previous version the helper has just removed
 
-- **Severity/status:** Medium; Fixed — awaiting verification (needs a signed 0.1.3 on the device). It affects every installed update while more than one older version is kept, and every owner rollback.
+- **Severity/status:** Medium; Fixed — awaiting verification (in candidate `rc-0-1-3-2026-10-27`; needs the signed 0.1.3 on the device). It affects every installed update while more than one older version is kept, and every owner rollback.
 - **Discovered/environment:** 2026-10-27, owner's installed copy, signed in-app update 0.1.0 → 0.1.2 (`rc-0-1-2-2026-10-27`), Windows 11.
 - **Reproduction:** Installed copy whose folder holds app-0.1.0 and app-0.1.1 with `current` → app-0.1.0 (after a rollback). About → Check now → Restart to update to 0.1.2. Open About in the restarted 0.1.2 without relaunching.
 - **Expected/actual:** Expected Use previous version (0.1.0), the only older version the helper keeps, and the line "Updated to 0.1.2 on … 0.1.0 is kept". Actually About shows **Use previous version (0.1.1)** and no update line (owner screenshot 15:59:01). Read-only install check: `update-helper.log` shows `starting 0.1.2` 15:58:54, `result: updated 0.1.2 (previous 0.1.0)` 15:58:55.60, `removed app-0.1.1` 15:58:55.69. The kept folders are app-0.1.0 and app-0.1.2.
@@ -235,7 +240,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
 
-- **Severity/status:** Low; Fixed — awaiting verification (released in candidate `rc-0-1-2-2026-10-27`). The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: first possible after 0.1.3 (0.1.3 → previous 0.1.2 → Return). Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
+- **Severity/status:** Low; Fixed — awaiting verification (released in 0.1.2, which the owner installed). The button runs in the older version switched back *to*, so device verification needs a rollback target of 0.1.2 or later: possible once 0.1.3 (`rc-0-1-3-2026-10-27`) is installed. Steps: 0.1.3 → previous 0.1.2 → close and reopen once (BUG-116 in 0.1.2) → Return. Rolling back from 0.1.2 to 0.1.0 would strand the copy again.
 - **Discovered/environment:** 2026-10-27, owner's installed copy: 0.1.1 / Electron 45.0.0 (`rc2-0-1-1-2026-10-27`), rolled back to 0.1.0 / Electron 44.9.3.
 - **Reproduction:** Installed 0.1.1 → About → Use previous version (0.1.0) → Switch back. Then About → Check now.
 - **Expected/actual:** The owner expected (and the agent's instructions said) Check now would return to 0.1.1. Actually About shows "The share offers 0.1.1, which was rolled back or did not start. Waiting for a newer release." and "0.1.1 is not offered again; a newer release will be." (owner screenshot 12:51:33). Rollback itself worked: playback and tabs were fine on 0.1.0 (owner).
@@ -257,6 +262,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Verification:** NOT RUN for a cause. Lock controls after the change: 5/5 ready, about 210 ms. The next remaining-bug run (`open-bugs-V9UD9m`, rc2) passed save-recovery 22/22, so there was no recurrence and the new evidence was not exercised.
 - **Fixing commit(s):** diagnostics `1cb2834`; no cause fix.
 - **2026-10-27 recurrence with evidence (0.1.2 candidate, `8639f47`, Brave closed):** first remaining-bug run 3/20 at save-recovery (`open-bugs-y5U7zs`): `timed out after 10016 ms (pid 34036, process created after 0 ms, stdout 0 chars, stderr: (none))`. Windows created `powershell.exe` at once, but it printed neither READY nor any error. That rules out slow process creation and a File.Open error (which would reach stderr under `$ErrorActionPreference = "Stop"`). Remaining candidates: PowerShell 5.1 stalling before its first statement, or File.Open blocking. The unchanged rerun passed 20/20 (`open-bugs-an3Knw`). Totals: 3 of the last 6 remaining-bug runs failed here; it never failed inside `npm test`. Next diagnostic step (after the release): emit a marker as the helper's first statement, to split host start from File.Open. Then consider a pre-warmed or longer-lived helper only with evidence.
+- **2026-10-27 recurrence (0.1.3 candidate, `e19b89a`, Brave closed):** first remaining-bug run 3/20 at save-recovery (`open-bugs-IrV7nK`), identical signature: `timed out after 10014 ms (pid 27356, process created after 0 ms, stdout 0 chars, stderr: (none))`. The unchanged rerun passed 20/20 (`open-bugs-IPCk7r`). Totals: 4 of the last 8 remaining-bug runs failed here, never inside `npm test`. Lead, not a finding: 3 of the last 4 candidates failed their *first* run after a fresh package build (rc-0-1-1, 0.1.2, 0.1.3; rc2-0-1-1's first run passed). The suspected cause is scanning of freshly written files, which is untested. The first-statement marker is still the next diagnostic step.
 
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 

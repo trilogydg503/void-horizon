@@ -40,6 +40,10 @@ timeout is retained separately from its successful unchanged repeat.
 supersede the earlier runtime-wait step in the
 [morning evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
 
+**October 27, evening — 0.1.3 candidate:** **rc-0-1-3-2026-10-27** (BUG-116) supersedes
+rc-0-1-2 for signing. Source **870/870**, native/package **20/20 groups**, package **75/75**,
+E2E **6/6**, canary **5 PASS**. [0.1.3 ledger](RC-0-1-3-2026-10-27.md).
+
 **October 27, later — 0.1.2 candidate:** **rc-0-1-2-2026-10-27** (BUG-114 Return) supersedes
 rc2-0-1-1 for signing. Source **868/868**, native/package **20/20 groups**, package **75/75**,
 E2E **6/6**, canary **5 PASS**. [0.1.2 ledger](RC-0-1-2-2026-10-27.md).

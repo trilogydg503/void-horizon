@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: BUG-116 fixed (current)
+## 2026-10-27 — Claude Code: 0.1.3 candidate rc-0-1-3-2026-10-27 gated (current)
+
+- Owner asked for 0.1.3 with Brave closed. Version bump `e19b89a` (patch
+  `release_0_1_3_version.py`; lockfile consistent). App changes vs 0.1.2: `54e8e6c` (BUG-116).
+- Gates:
+  - `npm ci` with 0 vulnerabilities, Electron 45.0.0, pins unchanged; typecheck/lint and audit 0.
+  - Source **870/870** (clipboard NOT RUN).
+  - Packages + bootstrap; inspection PASS (BUG-116/114/112 present, no canary code).
+  - Remaining-bug first run FAIL at save-recovery (BUG-113, same signature); unchanged rerun
+    **20/20**, packaged **75/75**.
+  - E2E **6/6**; canary **5 PASS** (owner browser not running).
+  - Ledger and hashes: [docs/RC-0-1-3-2026-10-27.md](docs/RC-0-1-3-2026-10-27.md); release
+    docs via `rc_0_1_3_2026_10_27_docs.py`.
+- NOT RUN: OS clipboard, signing/publication, installed 0.1.2 → 0.1.3, BUG-114/116 device
+  checks, M1–M13.
+- Next: owner runs `npm run release:publish -- --build-label=rc-0-1-3-2026-10-27
+  --share="C:\VoidHorizonUpdates"`, then About → Check now → Restart. Confirm right away
+  (no reopen) that About shows the "Updated to 0.1.3" line and Use previous version (0.1.2)
+  (BUG-116). Optional BUG-114: switch back to 0.1.2, reopen once, Return to 0.1.3, Restart.
+  Then the BUG-113 first-statement marker.
+
+## 2026-10-27 — Claude Code: BUG-116 fixed
 
 - The updater now re-reads the helper result and the kept folders once the waiting helper
   reports, and again before Check now, Return and Use previous version. After an update the

@@ -3,6 +3,14 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 27 — 0.1.1 candidate rebuilt and gated: `rc2-0-1-1-2026-10-27`.** It replaces
+the October 26 candidate for signing because BUG-112 changed application code (a window
+closed during startup now quits normally). Clean install, typecheck/lint, audit (0),
+source **867/867**, native/package **20/20 groups**, packaged **75/75**, update/rollback
+E2E **6/6** and the YouTube canary (5 PASS) all pass. OS clipboard on the candidate, signed
+publication and owner device checks remain NOT RUN. A first remaining-bug run hit the
+file-lock fixture timeout again (BUG-113, test fixture). See the [candidate ledger](docs/RC-0-1-1-2026-10-27.md).
+
 **October 26 — Electron 45 candidate gated.** Electron **45.0.0** is stable
 (released October 20; announcement October 21). The owner authorized proceeding,
 replacing the prior point-release wait. App **0.1.1** is built at

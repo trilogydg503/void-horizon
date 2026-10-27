@@ -7,7 +7,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 **October 27 — 0.1.1 candidate rebuild:** the first remaining-bug gate on
 `rc-0-1-1-2026-10-27` failed at save-recovery: the file-lock fixture never reported ready.
 That is the second occurrence, now **BUG-113** (Investigating, test fixture; diagnostics
-added, no deadline relaxed). Open: BUG-021 (accepted), BUG-108, BUG-113.
+added, no deadline relaxed). The rebuilt **rc2-0-1-1-2026-10-27** then passed every gate:
+source 867/867, native/package 20/20 groups (locked-file recovery passed; BUG-113 did not
+recur), packaged 75/75, E2E 6/6, YouTube canary 5 PASS. [Candidate ledger](docs/RC-0-1-1-2026-10-27.md).
+Open: BUG-021 (accepted), BUG-108, BUG-113.
 
 **October 27 — owner-run full `npm test`, VOID HORIZON open:** **877/877 PASS** (294 units
 including Layer 1 YouTube coverage on the current downloaded lists, 87 spike, 496 other
@@ -166,8 +169,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Evidence:** `test-results/open-bugs-uzLaCW/save-recovery.log` (2026-10-27; 3 PASS / 1 FAIL / 16 NOT RUN). Controls on the same PC the same day: 20/20 ready, 184–219 ms (median 201), from Node; 20/20 ready, 176–231 ms, inside an Electron child spawned exactly as the runner does (`windowsHide`, stdin ignored, stdout/stderr to a file); PowerShell 7 `PSModulePath` not inherited (`rc-0-1-1-2026-10-27-lock-controls.log`, `…-lock-electron-context.log`). So the runner's launch context alone does not reproduce it.
 - **Affected files/root cause:** `test/fixtures/file-lock.ts`. Cause unknown: the timeout recorded no PID, process-creation time, output or stderr.
 - **Fix so far (diagnostics only):** the timeout now reports elapsed time, the child PID, whether and when Windows created the process, stdout size and the stderr tail. The deadline, handshake and all assertions are unchanged. Patch `tools/patches/BUG-113_lock_readiness_diagnostics.py`; rerun applies 0 hunks. The new message itself is NOT yet exercised; the next recurrence supplies it.
-- **Verification:** NOT RUN for a cause. Lock controls after the change: 5/5 ready, about 210 ms.
-- **Fixing commit(s):** diagnostics in the ensuing test commit; no cause fix.
+- **Verification:** NOT RUN for a cause. Lock controls after the change: 5/5 ready, about 210 ms. The next remaining-bug run (`open-bugs-V9UD9m`, rc2) passed save-recovery 22/22, so there was no recurrence and the new evidence was not exercised.
+- **Fixing commit(s):** diagnostics `1cb2834`; no cause fix.
 
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 

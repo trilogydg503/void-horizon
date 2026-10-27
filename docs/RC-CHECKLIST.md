@@ -40,6 +40,12 @@ timeout is retained separately from its successful unchanged repeat.
 supersede the earlier runtime-wait step in the
 [morning evidence](VERIFY-OPEN-BUGS-2026-10-26.md).
 
+**October 27 replacement candidate:** **rc2-0-1-1-2026-10-27** (app code `16b22f1`, BUG-112
+startup-close fix) supersedes electron45-final-2026-10-26 for signing. Clean install,
+audit 0, source **867/867**, native/package **20/20 groups**, package **75/75**, TEMP
+E2E **6/6**, YouTube canary **5 PASS**. OS clipboard on the candidate, signed delivery
+and the owner matrix remain NOT RUN. [Candidate ledger](RC-0-1-1-2026-10-27.md).
+
 | Remaining step for the owner's devices | Required evidence | State |
 | --- | --- | --- |
 | Finish U5 on the actual home share and a second device | Authenticate the bootstrap with an independently obtained digest; install; verify saved state; receive a newer signed version; explicitly restart; roll back with the same profile | Owner published/installed 0.1.0 on this PC October 24, checks On, Desktop shortcut replaced; signature/files/metadata/shortcuts verified. Owner PASS: installed update check and bookmarks/saved tabs. **Second-device installation/browsing: owner PASS October 25** via USB kit (BUG-105). **Share access and installed Check now: owner PASS October 26**, 0.1.0 current, share offers 0.1.0, automatic checks On. Real version upgrade/restart/rollback remains NOT RUN |

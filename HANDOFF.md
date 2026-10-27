@@ -1,6 +1,37 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Claude Code: BUG-112 fixed (current)
+## 2026-10-27 — Claude Code: 0.1.1 candidate rc2-0-1-1-2026-10-27 gated (current)
+
+- Owner asked to rebuild the 0.1.1 candidate after BUG-112 and run the gates. Implementation
+  HEAD **`1cb2834`** (app code = `16b22f1`; later commits are tests/docs only). Ledger,
+  hashes and exact commands: [docs/RC-0-1-1-2026-10-27.md](docs/RC-0-1-1-2026-10-27.md).
+- Results:
+  - `npm ci` with 0 vulnerabilities, pins exact, Electron 45.0.0; typecheck/lint and live
+    audit 0 PASS.
+  - Source **867/867** on the clean install (real clipboard NOT RUN).
+  - First label `rc-0-1-1-2026-10-27`: remaining-bug gate FAIL at save-recovery (file-lock
+    fixture never ready = **BUG-113**, second occurrence, Investigating). Controls 40/40
+    ready in about 200 ms. Diagnostics added; deadline unchanged. Do not ship that label.
+  - While reviewing the runner I found my BUG-112 change had made the blank-popup gate
+    expect 29 shell checks; corrected to 30 (`1cb2834`).
+  - `rc2-0-1-1-2026-10-27`: exe/asar byte-identical to the first build; bootstrap
+    inspection PASS (owner key `a317a262…2038`); remaining-bug **20/20 groups** with
+    packaged **75/75**; E2E **6/6**; YouTube canary **5 PASS** (automated, owner browser
+    not running).
+- Patch scripts: `BUG-112_open_bug_shell_marker.py`, `BUG-113_lock_readiness_diagnostics.py`,
+  `rc_0_1_1_2026_10_27_docs.py` (all rerun with 0 hunks). Generated packages/logs are
+  git-ignored.
+- NOT RUN: OS clipboard on the candidate, signing/publication, actual-device 0.1.0 → 0.1.1
+  update/restart/rollback, M1–M13 owner matrix. No owner files, install, share, key or
+  shortcut touched.
+- Open: BUG-021 (accepted), BUG-108, BUG-113. Next free **BUG-114**. This handoff is in
+  the ensuing docs commit.
+- Next: the owner reviews the ledger and runs
+  `npm run release:publish -- --build-label=rc2-0-1-1-2026-10-27 --share="C:\VoidHorizonUpdates"`
+  in their own terminal. Then Check now → restart → saved tabs/completion/playback →
+  Use previous version once, and record the results to close BUG-108.
+
+## 2026-10-27 — Claude Code: BUG-112 fixed
 
 - Incoming `main` / `3952a95`, clean. Implementation commit **`16b22f1`**: `BrowserShell.open()`
   treats its own window being closed or closing during startup as a normal close (exit 0),

@@ -5,6 +5,11 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+**October 27 candidate (supersedes October 26 for signing):** `rc2-0-1-1-2026-10-27`,
+app 0.1.1 / Electron 45.0.0, adds the BUG-112 startup-close fix. Source 867/867,
+native/package 20/20 groups, packaged 75/75, E2E 6/6, YouTube canary 5 PASS. Hashes,
+commands and NOT RUN items: [RC-0-1-1-2026-10-27.md](RC-0-1-1-2026-10-27.md).
+
 **October 26 runtime migration (supersedes the wait below):** owner authorized
 stable Electron **45.0.0**. Candidate **electron45-final-2026-10-26**, app **0.1.1**,
 passes source **853/853**, native/package **20/20 groups**, packaged **75/75** and

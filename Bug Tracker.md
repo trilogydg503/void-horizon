@@ -2,7 +2,14 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-114**
+**Next free ID: BUG-115**
+
+**October 27 — owner device rollback:** "Use previous version" returned the installed copy
+to 0.1.0 / Electron 44.9.3 with tabs and playback intact (owner PASS for rollback). Saved
+tabs and playback on 0.1.1 were also owner-confirmed before that. The app then refused to
+return to 0.1.1: **BUG-114** (Open, low; design gap; the agent's earlier instruction was
+wrong). Workaround: rerun the authenticated installer. Open: BUG-021 (accepted), BUG-113,
+BUG-114.
 
 **October 27 — 0.1.1 installed (owner):** the owner published `rc2-0-1-1-2026-10-27`. The
 installed copy updated 0.1.0 → 0.1.1 through the signed share, restarted via the helper,
@@ -165,6 +172,18 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | --- | --- | --- | --- |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-108 | Low | Open | Owner's launched VOID HORIZON has no bookmark completion (installed 0.1.0 predates it) |
+
+## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
+
+- **Severity/status:** Low; Open (update UX gap; workaround available).
+- **Discovered/environment:** 2026-10-27, owner's installed copy: 0.1.1 / Electron 45.0.0 (`rc2-0-1-1-2026-10-27`), rolled back to 0.1.0 / Electron 44.9.3.
+- **Reproduction:** Installed 0.1.1 → About → Use previous version (0.1.0) → Switch back. Then About → Check now.
+- **Expected/actual:** The owner expected (and the agent's instructions said) Check now would return to 0.1.1. Actually About shows "The share offers 0.1.1, which was rolled back or did not start. Waiting for a newer release." and "0.1.1 is not offered again; a newer release will be." (owner screenshot 12:51:33). Rollback itself worked: playback and tabs were fine on 0.1.0 (owner).
+- **Root cause:** By design, `AppUpdater` skips any version newer than the running one when the helper's last result is `rolled-back` *or* `reverted` (`src/main/update/app-updater.ts:88`, `share-ops.ts:107`). That rule protects against re-installing a version that failed to start. It does not distinguish a deliberate owner rollback (such as testing rollback), so the kept `app-0.1.1` folder can only come back with a newer release. The agent's instruction to "Check now to return to 0.1.1" was wrong: it did not match the documented behavior.
+- **Workaround (no new release):** close every VOID HORIZON window, then rerun the trusted bootstrap installer against the home share. It verifies the signed 0.1.1 manifest with the pinned key and checks every file of the kept `app-0.1.1` against it. If they match, it re-points `current` without copying or touching the profile. Afterwards the updater no longer skips anything (the recorded rolled-back version equals the running one). The About "You switched back…" line may stay until the next helper result.
+- **Proposed fix:** for an owner-chosen rollback only (not `reverted`), offer an explicit, confirmed "Return to <version>" that re-verifies the kept folder, or re-offer it on Check now with confirmation. Keep failed-start versions skipped. Delivery needs a release above 0.1.1. Not implemented.
+- **Verification:** NOT RUN.
+- **Fixing commit(s):** none.
 
 ## BUG-113 — File-lock fixture intermittently never reports ready inside the remaining-bug gate
 

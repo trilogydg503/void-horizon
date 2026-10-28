@@ -4,13 +4,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-123**
 
-**October 28 — source bumped to 0.1.7:** package/lock metadata only; BUG-122 included.
-Version agreement, idempotent patch replay and typecheck/lint/build PASS. No new
-defect or status change. Packaging/publication/installation not performed.
+**October 28 — 0.1.7 packaged:** BUG-122 included. Source **912/912**, repeated
+native/package **20/20 groups**, package **91/91**, E2E **6/6**, clean install,
+typecheck/lint/build/audit 0 and live canary **5 PASS**. Signing pending. No new defect or
+status change. [Release ledger](docs/RC-0-1-7-2026-10-28.md).
 
 **Latest product fix: BUG-122 (Low, Verified/Closed — automated source/preview)** —
 saved document-viewer copies now appear in Downloads/history. Installed acceptance
-is NOT RUN and delivery needs a version above published 0.1.6. Existing
+is NOT RUN; the fix is included in the new 0.1.7 package. Existing
 BUG-021/113/115 remain unchanged.
 
 ## BUG-122 — Saved document copies missing from download history
@@ -40,7 +41,9 @@ BUG-021/113/115 remain unchanged.
   download-resume 6/6 plus fresh-process child, units 308/308, typecheck/lint/build
   PASS. Windows preview package **91/91 PASS**, including all seven new ASAR checks;
   all 82 app modules + 13 curated assets match source. Original 0.1.6 RC hashes
-  unchanged. Full `npm test`, real clipboard and live canary NOT RUN for this fix.
+  unchanged. Fresh 0.1.7 source **912/912**, repeated groups **20/20**, package
+  **91/91** and E2E **6/6** also PASS; see its ledger for delivery/live canary.
+  Real clipboard and owner-installed acceptance remain NOT RUN.
 - **Fixing commit:** `9c5ee48`. [Verification and delivery limits](docs/VERIFY-BUG-122-2026-10-28.md).
 
 **October 28 — 0.1.6 candidate gated (`9cb231a`):** version bump and six packaged

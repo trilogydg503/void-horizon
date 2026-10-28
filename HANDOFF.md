@@ -1,5 +1,48 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: 0.1.7 fully gated; publication in progress (current)
+
+- Branch `main`; incoming/implementation HEAD **`befc973`**, clean at startup.
+  User explicitly requested packaging and publication. App 0.1.7, Electron 45.0.0;
+  dependencies/runtime unchanged. No application-source edits in this milestone.
+- Fresh immutable label **`rc-0-1-7-2026-10-28`**, companion `-fixture`, bootstrap.
+  Includes BUG-122 `9c5ee48`; all 82 modules + 13 curated assets byte-match source,
+  no tests/canary in production; companion has seven document-save checks.
+  Bootstrap seven entries/six byte-matched payloads, expected public key/version.
+- PASS exit 0: `npm ci` (189 packages), `npm run setup:electron`, `npm ls --depth=0`,
+  `npm audit --json` (0), typecheck/lint, `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`
+  **912/912** (308 units + 604 native, includes build). Native fixtures only;
+  real clipboard skipped. Production/companion/bootstrap builders PASS.
+- `npm run test:open-bugs -- --build-label=rc-0-1-7-2026-10-28 --repeat=10`:
+  **20/20 groups PASS first run**, ten lifecycle repetitions, package **91/91**
+  (71 native). Fresh `test-results/open-bugs-PGjQcq/report.json`. BUG-113/115 did
+  not recur. `npm run test:e2e-update`: **6/6 PASS**, TEMP real-package update/
+  rollback with throwaway key/share and preserved fixture profile; version labels
+  0.1.0/0.1.1 both use current source. No actual owner update acceptance inferred.
+- Live canary **5 PASS / 0 FAIL / 0 INCONCLUSIVE**, exit 0, automated; approved
+  five-video list unchanged, 61.4–61.6 content seconds/play, no ad observed in this
+  run. Clean source `befc973`; owner process lists empty before/after and unchanged;
+  disposable profile deleted. Report `test-results/youtube-canary/2026-10-28_201715.json`
+  and isolation JSON; automatic row in YOUTUBE-CANARY.md. Publication waits
+  for local hidden-input signing. Never request/read the passphrase
+  in chat, tools, logs or environment. User authorized publishing to the existing
+  `C:\VoidHorizonUpdates` / `\\DESKTOP-HOME\VoidHorizonUpdates` share.
+- Read-only baseline: owner installed `current` → `app-0.1.6`; share offers 0.1.6.
+  No owner browser running before canary. Old 0.1.6 candidate hashes unchanged.
+  Owner installation/profile, accounts, documents, clipboard, shortcuts and media
+  untouched. Do not auto-install or restart for this packaging request.
+- BUG-122 remains Verified/Closed for automated evidence; owner acceptance NOT RUN.
+  BUG-021 accepted upstream; BUG-113/115 recurrence investigations; next **BUG-123**.
+  No new product defect. Remaining installed/native/manual checks are in the ledger.
+- Ledger: [RC-0-1-7-2026-10-28.md](docs/RC-0-1-7-2026-10-28.md); ignored logs
+  `test-results/rc-0-1-7-*`. Version patch rerun no-op; all five artifact hashes
+  unchanged after gates; bootstrap reverified; diff check PASS.
+  Intended docs-only changes, no unrelated edits. This handoff belongs to the
+  ensuing release documentation commit; recheck Git rather than infer its hash.
+- Next: commit candidate evidence, perform local signing and verify signed manifest
+  plus every payload via local/UNC paths.
+  Then owner About → Check now → Restart and synthetic PDF/DOCX save/persistence.
+
 ## 2026-10-28 — Codex: version bumped to 0.1.7 (current)
 
 - Branch `main`; incoming 23cc8e3, clean. User requested a version bump only.

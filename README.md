@@ -3,9 +3,11 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**Source version: 0.1.7** (October 28). Includes the BUG-122 document-history fix.
-Package and lockfile agree; typecheck/lint/build PASS. The version bump does not
-rebuild, publish or install release packages. Fresh 0.1.7 release gates remain.
+**Source/package version: 0.1.7** (October 28). Includes the BUG-122 document-history
+fix. Clean install/audit 0, typecheck/lint/build, source **912/912**, repeated
+native/package **20/20 groups**, package **91/91**, E2E **6/6**, live canary **5 PASS**.
+Signed publication pending. Real clipboard and installed acceptance NOT RUN.
+[0.1.7 release ledger and artifact hashes](docs/RC-0-1-7-2026-10-28.md).
 
 **October 28 — document-save history fix (BUG-122, source):** saving a document
 from the viewer now adds one Completed entry to Downloads, with its actual saved
@@ -14,12 +16,12 @@ DOC/DOCX and the other previewed formats. Save As, confirmed replacement and Ope
 in app use the same records. Copies still come from cached bytes; saving never
 repeats a one-time request or POST. Normal records persist; private records stay
 in their window. Cancelled/failed saves add no Completed entry. Previewing alone
-is not a saved download. Installed/published builds are unchanged; a new release
-above 0.1.6 is needed to deliver the fix there.
+is not a saved download. The fix is included in the new 0.1.7 package; delivery
+and owner-installed acceptance are tracked in its release ledger.
 Verification: units 308/308; focused viewer/save-history/PDF/download/private
 checks PASS; Windows preview **91/91 PASS**. [BUG-122 ledger](docs/VERIFY-BUG-122-2026-10-28.md).
 
-**October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
+**Historical October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
 features below. Clean install/audit 0, typecheck/lint/build, source **905/905**,
 repeated native/package **20/20 groups**, package **84/84** (six new ASAR checks),
 E2E **6/6** and live canary **5 PASS**. Real clipboard NOT RUN. Installed and shared
@@ -32,8 +34,8 @@ normal window can be reopened at their address during that run. Private tabs,
 new tabs and local/generated documents are excluded. A cancelled close is not
 remembered. Forms and navigation stacks are not restored; media needs activation.
 `npm run test:reopen` exercises native close/reopen with isolated profiles.
-The owner-installed **0.1.5** matches its gated candidate (latest HANDOFF); these
-new source features need a later release before they reach that installation.
+The last read-only owner-install check targets **0.1.6**; the four features are
+included there. The 0.1.7 release adds the document-save history fix.
 
 **History suggestions (source feature).** The address bar now completes saved
 history URL prefixes locally, most recent match first, after checking bookmarks.

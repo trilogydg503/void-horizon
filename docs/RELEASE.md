@@ -5,7 +5,13 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
-**October 28 — 0.1.6 candidate ready for owner signing:**
+**October 28 — 0.1.7 packaged, publication requested:**
+`rc-0-1-7-2026-10-28`, implementation `befc973`, includes BUG-122 document-save
+history. Source 912/912, repeated native/package 20/20 groups, package 91/91 and
+E2E 6/6, live canary 5 PASS; clean install/typecheck/lint/build/audit 0. Signing
+pending; no owner install/restart. [Current release ledger](RC-0-1-7-2026-10-28.md).
+
+**Historical October 28 — 0.1.6 candidate ready for owner signing:**
 `rc-0-1-6-2026-10-28`, commit `9cb231a`, delivers reopen, local history completion,
 bookmark folders/export and download Pause/Resume/history. Source 905/905,
 native/package 20/20 groups first run, package 84/84, E2E 6/6 and canary 5 PASS;

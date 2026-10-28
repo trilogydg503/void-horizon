@@ -4,6 +4,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-117**
 
+**October 28 — website images could not be downloaded (feature gap, no ID):** right-clicking
+an image offered only Copy / Select all (owner screenshot). Added **Download image** and **Copy
+image** (`7f1c170`): ordinary downloads from the image's tab, so Shield and download rules
+apply. Units 297/297, text-editing 15/15, downloads 15/15, shell 30/30. Full source, real
+clipboard (Copy image on the Windows clipboard) and the installed copy NOT RUN; the owner gets
+it with the next release. Open: BUG-021 (accepted), BUG-113, BUG-115.
+
 **October 27, evening — BUG-114 verified on the device:** 0.1.3 → Use previous version (0.1.2) →
 reopen → **Return to 0.1.3** → Restart; the helper restarted into 0.1.3 and kept 0.1.2.
 **BUG-114 Verified/Closed** (owner manual PASS).

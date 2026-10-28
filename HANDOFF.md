@@ -1,6 +1,32 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-27 — Owner verified BUG-114 Return on the device (current)
+## 2026-10-28 — Claude Code: Download image / Copy image (current)
+
+- Owner screenshot: right-clicking a website image showed only Copy / Select all, so
+  pictures could not be downloaded. Implementation **`7f1c170`** (patch
+  `image_download_menu.py`, rerun 0):
+  - `imageItems()` in `src/main/text-edit-policy.ts` builds the menu entries. `TextEditing`
+    adds them above the edit items for `mediaType === 'image'` on website (`isWebUrl`) pages.
+  - **Download image** calls `contents.downloadURL(srcURL)` on the image's tab, which goes
+    through the normal `will-download` path (Shield, folder, Ask, panel).
+  - **Copy image** goes through the new `TextEditingBackend.copyImage` seam (native
+    `copyImageAt`). Fixtures refuse it.
+- Verification: baseline before the change was build/typecheck/lint PASS and units 295/295.
+  After: typecheck/lint/build PASS, units **297/297**, `test:text-editing` **15/15** (3 new
+  stages: GIF/PNG/extensionless-JPEG byte-exact as `cat.gif`/`dot.png`/`photo.jpg`; Copy image
+  hits the clicked element; a Shield-blocked image shows as interrupted with no server
+  request), `test:downloads` 15/15, `test:shell` 30/30. There was no separate RED run: before
+  the change, the menu had no image entries (owner screenshot).
+- NOT RUN: full `npm test`, `test:clipboard` (real Copy image), packaged/installed check. The
+  owner's installed 0.1.3 lacks the feature until a 0.1.4 release.
+- Known gaps (in the README): no Referer on the image request, and no Open image in new tab or
+  Copy image address.
+- Open: BUG-021 (accepted), BUG-113, BUG-115. Next free **BUG-117**. This handoff is in the
+  ensuing docs commit.
+- Next: if the owner wants it on the device, cut 0.1.4 (version bump, full gates, canary;
+  ask the owner to close Brave first). Otherwise, the BUG-113 first-statement marker.
+
+## 2026-10-27 — Owner verified BUG-114 Return on the device
 
 - Second attempt with the reopen: 0.1.3 → 0.1.2 (16:49:36) → reopen → About showed the rollback
   line and Return to 0.1.3 → confirmed (16:50:09) → helper `updated 0.1.3 (previous 0.1.2)` at

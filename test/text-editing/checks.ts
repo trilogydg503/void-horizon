@@ -24,11 +24,13 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   // Native C++ clipboard calls are never allowed to run in this fixture process.
   let clipboardAvailable = true; // Includes an available text format whose value is empty.
   const pageOwnsKeys = new WeakSet<WebContents>();
+  const menuEvents = new WeakMap<WebContents, number>(); // BUG-121: did Chromium raise the menu at all?
   const safety = (_event: Electron.Event, contents: WebContents): void => {
     // Chromium's canPaste otherwise consults the owner's unrelated real clipboard.
     // Only this availability flag is controlled for this fixture; native isEditable,
     // frame/focus/ownership and every other editing flag remain untouched.
     contents.prependListener('context-menu', (_menuEvent: Electron.Event, params: ContextMenuParams) => {
+      menuEvents.set(contents, (menuEvents.get(contents) ?? 0) + 1);
       console.log('CHECK [fixture paste availability]', params.isEditable, params.editFlags.canPaste, clipboardAvailable);
       params.editFlags.canPaste = params.isEditable && clipboardAvailable;
     });
@@ -146,8 +148,20 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
           await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 30, y: 30, button: 'right', buttons: 0, clickCount: 1 }, attached.sessionId);
         } finally { await contents.debugger.sendCommand('Target.detachFromTarget', { sessionId: attached.sessionId }); }
       } else {
-        contents.sendInputEvent({ type: 'keyDown', keyCode: 'F10', modifiers: ['shift'] });
-        contents.sendInputEvent({ type: 'keyUp', keyCode: 'F10', modifiers: ['shift'] });
+        // BUG-121: a Shift+F10 sent while a new tab's focus settles can be lost before Chromium
+        // raises any context-menu event. Resend once only then; a menu the app refused still fails.
+        const events = menuEvents.get(contents) ?? 0;
+        const shiftF10 = (): void => {
+          contents.sendInputEvent({ type: 'keyDown', keyCode: 'F10', modifiers: ['shift'] });
+          contents.sendInputEvent({ type: 'keyUp', keyCode: 'F10', modifiers: ['shift'] });
+        };
+        shiftF10();
+        const end = Date.now() + 1500;
+        while (Date.now() < end && (menuEvents.get(contents) ?? 0) === events) await delay(25);
+        if ((menuEvents.get(contents) ?? 0) === events) {
+          console.log('CHECK [BUG-121] no context-menu event 1500 ms after Shift+F10; resending once', contents.isFocused(), contents.focusedFrame === contents.mainFrame);
+          shiftF10();
+        }
       }
       await wait(() => shown !== undefined); return shown!;
     };

@@ -3,6 +3,11 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 28 — bank signup compatibility investigation (BUG-120).** The owner reports
+a confirmation step that stalls even with Shield off. Cause unresolved; no general
+bank-compatibility claim. A temporary-profile, owner-operated diagnostic is documented
+in [BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
+
 **October 28 — Download image / Copy image; 0.1.4 candidate gated.**
 Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same
 path) now offers **Download

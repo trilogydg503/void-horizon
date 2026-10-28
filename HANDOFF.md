@@ -1,5 +1,14 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: bank compatibility investigation, BUG-120
+
+- Incoming main 5e9be2c, clean. Source and installed current both 0.1.4. Owner reports KeyBank review confirmation stalls; Brave advances. Owner also tried Shield off and cookies allowed: still fails. Personal fields are not recorded.
+- No cause fix. Public landing-page-only probe twice reports HTTP2 -337 with Shield allow; HTTP/1.1 comparison inconclusive. Does not establish the button-failure cause.
+- Added test-only public probe and owner-operated mode with DevTools; parent creates and deletes a temp profile after Electron exits. No automatic form action. docs/BANK-COMPATIBILITY.md covers commands and redaction.
+- Baseline typecheck/lint/build PASS; host units 298/298. Sandboxed unit failures were environmental native-process/junction restrictions. Interactive mode and signup progression remain NOT RUN. No release, install, profile or Shield changes.
+- Open BUG-120 (High, Investigating); next free BUG-121. Earlier open bugs retained. Next: owner supplies redacted click-time Console error; local fake-data reproduction then targeted fix. This handoff is included in the ensuing diagnostic commit.
+
+
 ## 2026-10-28 — Claude Code: 0.1.4 candidate rc-0-1-4-2026-10-28 gated (current)
 
 - Owner asked for 0.1.4. Version bump `90e2158` (patch `release_0_1_4_version.py`; lockfile

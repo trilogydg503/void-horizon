@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-120**
+**Next free ID: BUG-121**
 
 **October 28 — 0.1.4 candidate gated (`rc-0-1-4-2026-10-28`, `90e2158`):** carries Download image
 / Copy image. Source 875/875, native/package 20/20 groups and packaged 78/78 on a rerun, E2E 6/6,
@@ -215,10 +215,23 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 (relative bootstrap destination) reproduced and Verified/Closed. Full source **834/834**
 (clipboard NOT RUN), fresh package `bug101-2026-10-23` **74/74**, E2E **6/6**.
 
+## BUG-120 — Bank application confirmation does not advance
+
+- **Severity/status:** High; Investigating (site compatibility; cause unknown).
+- **Discovered:** 2026-10-28, owner-installed 0.1.4 / Electron 45.0.0.
+- **Reproduction:** KeyBank application contact-review confirmation; owner clicks Looks Good To Me. VOID HORIZON stays on the dialog; Brave shows a spinner and advances.
+- **Expected/actual:** confirmation advances; instead no visible activity. Owner reports the same with Shield off and third-party cookies allowed.
+- **Evidence:** owner screenshot (personal fields deliberately not transcribed); public-only fresh-profile probes twice fail main-frame -337 / HTTP2 protocol error with an allowed Shield decision; HTTP/1.1 comparison inconclusive. These do not reproduce the confirmation failure.
+- **Affected files/root cause:** unknown; filter, transport, site script and browser compatibility remain hypotheses. No broad exception or production policy change.
+- **Work so far:** test/compatibility/keybank-public.ts and parent launcher tools/compatibility/keybank-public.mjs; bounded redacted evidence, temp profile, test-only Developer Tools for owner-operated diagnosis. No automatic application actions.
+- **Verification:** typecheck/lint/build PASS; existing host units 298/298. Live signup/interactive diagnostic NOT RUN; public probe is not a signup verdict.
+- **Fix/commits:** no cause fix; diagnostic milestone in the ensuing commit. See docs/BANK-COMPATIBILITY.md for commands, privacy limits and next steps.
+
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
+| BUG-120 | High | Investigating | Bank application confirmation does not advance; fails with Shield off |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |

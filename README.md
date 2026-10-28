@@ -49,6 +49,12 @@ saved files remain. Read/write failures are shown in the panel, and newer schema
 are left untouched. Corrupt copies are kept aside until Clear finished records.
 `npm run test:download-resume` includes a fresh-process restart check.
 
+Behavior, storage limits, implementation commits and verification:
+[Four-feature ledger](docs/FEATURES-2026-10-28.md).
+Final source verification: **905/905 PASS**, exit 0 (308 units + 597 native;
+real clipboard NOT RUN), plus typecheck/lint/build PASS. All four features are local
+source commits; packaged/installed acceptance remains for the next release.
+
 **October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
 accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
 handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate

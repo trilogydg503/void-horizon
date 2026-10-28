@@ -1,5 +1,47 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: all four features complete, final source gate
+
+- Branch `main`. Latest implementation HEAD **`fcbc3a9`**; earlier feature commits
+  `76ff7c0` reopen, `e3e3b2a` history completion and `9a943e0` folders/export.
+  This handoff and the verification ledger are in the ensuing docs commit.
+- Final `npm run typecheck`, `npm run lint`, `npm run build`: automated PASS.
+  `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`: **905/905 PASS**, exit 0,
+  in one complete run (308 units + 597 native). Log (ignored):
+  `test-results/features-full-source.log`. Clipboard NOT RUN; it was not touched.
+  Additional fresh-process child establishes saved download records, zero restart
+  requests, explicit Reveal and metadata Clear that keeps file bytes.
+- All feature patch scripts rerun as no-op; `git diff --check` PASS. Dependency
+  pins/lockfile unchanged. Incoming tree was clean; no unrelated edits existed.
+  The working tree before this final docs commit contains only README/tracker/
+  HANDOFF/ledger changes; recheck Git after the commit.
+- [Feature ledger](docs/FEATURES-2026-10-28.md) records behavior, schema transitions,
+  exact focused gates, privacy boundaries and release limitations. Screenshots of
+  folder controls and paused downloads inspected; they are ignored test evidence.
+- Private tabs are not remembered; private history/bookmarks/download metadata do
+  not enter normal stores. All tests used temporary profiles/download destinations.
+  Owner install and profiles untouched; source still 0.1.5. Nothing published.
+- Open: BUG-021 (owner-accepted upstream limitation), BUG-113 and BUG-115
+  (recurrence investigations, no new evidence here). Next free **BUG-122**.
+  No new product defect discovered. Full gate passed without those known fixture
+  recurrences; this does not close them.
+- NOT RUN: packaged verification of these four features, live canary, real OS
+  clipboard, physical keyboard/Narrator/DPI/native export-dialog acceptance,
+  other-browser import of the export, signed install/update/rollback and owner
+  acceptance of a new release. Existing installed 0.1.5 evidence keeps its scope.
+- Next concrete task: prepare **0.1.6** (or another version above 0.1.5). Rebuild
+  both labeled packages, verify all new modules/assets and new feature behaviors in
+  the package, then run native/package/E2E/canary gates. Never rebuild over the
+  published 0.1.5 candidate. Owner controls signing/publication/install. Test normal
+  bookmark schema-2 folders across restart and consider older-build rollback
+  compatibility; old versions preserve that schema but cannot display it.
+
+Reproduce from `C:\Void Horizon`: `npm run typecheck`, `npm run lint`, then
+`$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test` (build included). For focused reruns
+after a build: `npm run test:reopen`, `npm run test:autocomplete`, `npm run
+test:bookmark-folders`, `npm run test:download-resume`. Native suites open test
+windows; leave those fixture windows open. No OS clipboard authorization inferred.
+
 ## 2026-10-28 — Codex: download pause/resume and history (milestone 4)
 
 - Implementation HEAD before this commit: `9a943e0` (bookmark folders/export).

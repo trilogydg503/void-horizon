@@ -81,6 +81,7 @@ try {
   for (const list of provenance.lists) await copy(`assets/filters/${list.file}`);
   if (fixture) {
     await copy('out/test/packaged/native.js');
+    await copy('out/test/packaged/daily-features.js');
     await copy('out/test/packaged/private-storage.js');
     await copy('out/test/packaged/frame-cosmetics.js');
     await copy('out/test/packaged/player.js');

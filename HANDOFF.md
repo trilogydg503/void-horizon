@@ -1,5 +1,26 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: 0.1.6 candidate prepared, broad gates pending
+
+- Incoming `main` a2afb27, clean. Source feature code remains fcbc3a9; version is
+  bumped to 0.1.6 in package/lock root only. Dependency/runtime pins unchanged.
+- New `test/packaged/daily-features.ts` adds six actual ASAR feature checks to the
+  companion. Package builder includes it only in the fixture; expected native
+  count 58 → 64, overall package 78 → 84. Patch `release_0_1_6.py` and follow-up
+  fixture polish are idempotent. This entry ships in the ensuing prep commit.
+- Clean `npm ci`/setup/build PASS; live audit 0, typecheck/lint PASS, units 308/308.
+  Both packages and bootstrap built under rc-0-1-6-2026-10-28 (no existing output
+  replaced). Initial `npm run test:packaged -- --build-label=rc-0-1-6-2026-10-28`
+  **84/84 PASS**, including all four features, private exclusion and audio.
+- Read-only inspection: all 82 app modules + 13 curated assets byte-match; no
+  test/canary code in production; owner public key matches. Bootstrap has 7 entries,
+  all 6 payloads byte-match, provenance 0.1.6. Hashes in the candidate ledger.
+- NOT FINISHED: fresh full source, repeat/open-bug group, E2E and live canary.
+  Logs `test-results/rc-0-1-6-*`. No publication/install/profile/account action.
+  Owner browsers were not running at startup. Installed 0.1.5 left untouched.
+- Open BUG-021/113/115; next BUG-122. Next: finish all release gates serially,
+  record truthful results, re-hash unchanged artifacts and leave signing to owner.
+
 ## 2026-10-28 — Codex: all four features complete, final source gate
 
 - Branch `main`. Latest implementation HEAD **`fcbc3a9`**; earlier feature commits

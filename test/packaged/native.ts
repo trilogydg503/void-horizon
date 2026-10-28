@@ -28,6 +28,7 @@ import { disableNativeOcclusionForTests } from '../harness';
 import { verifyPrivateStorage } from './private-storage';
 import { verifyPackagedFrameCosmetics } from './frame-cosmetics';
 import { verifyPackagedPlayer } from './player';
+import { dailyFeatureChecks } from './daily-features';
 import { PlayerFixture } from '../fixtures/youtube-player';
 import { minimalPdf } from '../fixtures/pdf';
 import { minimalDocx } from '../fixtures/zip';
@@ -354,6 +355,8 @@ async function run(): Promise<void> {
     stage = 'packaged default download folder';
     const folderResults = await downloadFolderChecks(ROOT, path.join(DATA, 'folder-checks'), initialized.shield, initialized.status, DATA);
     for (const label of folderResults) pass(`ASAR folder: ${label}`);
+    stage = 'packaged daily features';
+    await dailyFeatureChecks(ROOT, DATA, fixture, pass);
     stage = 'packaged bookmark completion';
     const completionDirectory = path.join(DATA, 'completion-library');
     const completionLibrary = { bookmarks: BookmarkStore.open(completionDirectory), history: HistoryStore.open(completionDirectory) };

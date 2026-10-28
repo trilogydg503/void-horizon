@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-122**
 
+**October 28 — 0.1.6 release preparation:** version bump and six packaged feature
+checks added. Initial package 84/84, units 308/308, clean install/audit 0 and
+typecheck/lint/build PASS. Broader gates pending; no defect found or status changed.
+BUG-021 remains accepted/upstream; BUG-113 and BUG-115 remain recurrence investigations.
+
 **October 28 — planned features in progress:** reopen closed tab added in source
 (`76ff7c0`; unit 2/2, native 4/4 PASS); local history completion also added (unit
 1/1, autocomplete 11/11 PASS). No new product defect found. Existing BUG-021,

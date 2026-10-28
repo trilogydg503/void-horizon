@@ -84,13 +84,19 @@ export async function dailyFeatureChecks(root: string, data: string, fixture: Fi
     const historyUrl = `${fixture.origin('cdn')}/basic.html?t=packaged-history`;
     library.history.record(99999, historyUrl, 'History only'); library.history.flush();
     const savedHistory = fs.readFileSync(path.join(directory, 'history.json')); const seen = fixture.observed.length;
-    await js(shell.ui.webContents, "{const a=document.getElementById('address');a.focus();a.value='cdn.local';a.setSelectionRange(9,9);a.dispatchEvent(new InputEvent('input',{inputType:'insertText'}));}");
+    const typeAddress = (text: string): Promise<unknown> => js(shell.ui.webContents,
+      `{const a=document.getElementById('address');a.focus();a.value=${JSON.stringify(text)};a.setSelectionRange(${text.length},${text.length});a.dispatchEvent(new InputEvent('input',{inputType:'insertText'}));}`);
+    // BUG-123: a hostname completes to the site only; a typed path completes the exact visited URL.
+    const cdnSite = fixture.origin('cdn').slice(7);
+    await typeAddress('cdn.local');
+    await wait(() => js<boolean>(shell.ui.webContents, `document.getElementById('address').value === ${JSON.stringify(cdnSite)}`));
+    await typeAddress(`${cdnSite}/b`);
     await wait(() => js<boolean>(shell.ui.webContents, `document.getElementById('address').value === ${JSON.stringify(historyUrl.slice(7))}`));
     assert.equal(fixture.observed.length, seen); assert.deepEqual(fs.readFileSync(path.join(directory, 'history.json')), savedHistory);
     await js(shell.ui.webContents, "document.getElementById('navigation').requestSubmit()");
     await wait(() => shell.tabs.active!.contents.getURL() === historyUrl && !shell.tabs.active!.contents.isLoading());
     await command({ action: 'history-clear' }); assert.equal(await js(shell.ui.webContents, "window.horizon.completeAddress('cdn.local')"), null);
-    pass('ASAR history-only inline completion has no requests/writes while typing, submits the exact URL and clears immediately');
+    pass('ASAR history completion offers the site from a hostname and the exact URL once a path is typed; no requests/writes while typing; clears immediately');
 
     library.bookmarks.toggle(historyUrl, '<script>Hostile & café</script>');
     const beforeFolder = fs.readFileSync(path.join(directory, BOOKMARKS_FILE));

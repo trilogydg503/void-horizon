@@ -479,7 +479,7 @@ export class BrowserShell {
     const page = downloadKind(url) === 'page';
     let document: ViewerDocument | undefined;
     try {
-      document = this.profile.viewer.claim(item, { choice, name, source: page ? pageSource(url) : downloadSource(url), sourceUrl: page ? '' : url }, () => this.schedulePublish());
+      document = this.profile.viewer.claim(item, { choice, name, source: page ? pageSource(url) : downloadSource(url), sourceUrl: page ? '' : url, initiator: downloadSource(item.getInitiatorOrigin()) }, () => this.schedulePublish());
     } catch { return false; }
     if (!document) return false;
     // A tab whose navigation became this download shows the document; otherwise open a new tab.
@@ -553,6 +553,7 @@ export class BrowserShell {
         saved = copyDownload(document.file, folder, document.name, false);
       }
       const marking = ensureInternetZone(saved.path) ? '' : " Windows could not keep its downloaded-from-the-Internet marking on that drive.";
+      downloads.recordSavedCopy(this.downloadOwner, saved.path, { source: document.source, initiator: document.initiator, detail: marking.trim() });
       if (!open) { this.messages.set(tab.id, `Saved a copy to ${saved.path}.${marking}`); return; }
       const failure = await shell.openPath(saved.path);
       if (this.tabs.has(tab.id)) this.messages.set(tab.id, failure

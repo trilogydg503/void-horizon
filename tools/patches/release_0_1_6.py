@@ -1,5 +1,7 @@
 """0.1.6 version and packaged acceptance for the four daily-use features."""
-from patchlib import apply
+from patchlib import apply, already_applied
+
+already_applied('release_0_1_6', [('package.json', '"version": "0.1.6"'), ('test/packaged/native.ts', 'dailyFeatureChecks(ROOT,'), ('scripts/package-windows.mjs', "copy('out/test/packaged/daily-features.js')")])
 
 apply('release_0_1_6', [
     ('package.json', '  "version": "0.1.5",', '  "version": "0.1.6",'),

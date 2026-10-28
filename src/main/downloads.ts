@@ -279,6 +279,20 @@ export class DownloadManager {
     entry.state.canResume = entry.item.canResume(); this.owners.get(owner)?.changed();
   }
 
+  /** Main-only cached save: record the successfully placed file, never fetch its source. */
+  recordSavedCopy(owner: number, file: string, provenance: { source: string; initiator: string; detail?: string }): void {
+    const handlers = this.owners.get(owner);
+    if (!handlers || handlers.window.isDestroyed()) throw new Error('Download window is closed');
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || !Number.isSafeInteger(stat.size) || stat.size < 0) throw new Error('Saved document is not a regular file');
+    this.prune(owner);
+    const state: DownloadState = { id: this.nextId++, name: path.basename(file), source: provenance.source, initiator: provenance.initiator,
+      received: stat.size, total: stat.size, status: 'completed', path: file, detail: provenance.detail ?? '',
+      retryPending: false, retryable: false, choosing: false, canResume: false, startedAt: Date.now() };
+    this.entries.set(state.id, { owner, state, url: '', folder: path.dirname(file) });
+    handlers.changed();
+  }
+
   list(owner: number): DownloadState[] {
     return [...this.entries.values()].filter((entry) => entry.owner === owner).map((entry) => ({ ...entry.state, active: entry.item !== undefined }));
   }

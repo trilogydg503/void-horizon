@@ -3,6 +3,16 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 28 — document-save history fix (BUG-122, source):** saving a document
+from the viewer now adds one Completed entry to Downloads, with its actual saved
+name, path and byte count. This covers PDF (including the built-in Save button),
+DOC/DOCX and the other previewed formats. Save As, confirmed replacement and Open
+in app use the same records. Copies still come from cached bytes; saving never
+repeats a one-time request or POST. Normal records persist; private records stay
+in their window. Cancelled/failed saves add no Completed entry. Previewing alone
+is not a saved download. Installed/published builds are unchanged; a new release
+above 0.1.6 is needed to deliver the fix there.
+
 **October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
 features below. Clean install/audit 0, typecheck/lint/build, source **905/905**,
 repeated native/package **20/20 groups**, package **84/84** (six new ASAR checks),
@@ -809,6 +819,7 @@ lists no patched release.
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity, plus document-toolbar geometry at 640–1280 px and PDF tab names (BUG-081/082); Save As, print and Windows open are stubbed, after a build |
+| `npm run test:viewer-save-history` | BUG-122: cached PDF/DOC/DOCX/Markdown/text/JSON saves create Completed rows; Save As/cancel/failure, explicit Reveal/Open in app, POST fetch-once, persistence/Clear, private exclusion, late answers and advancing audio; dialogs/apps/Explorer stubbed |
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, no OS clipboard contents read or written |
@@ -1582,6 +1593,11 @@ How it works:
   slide sideways: use the mouse wheel over the buttons, or Tab to them.
 - **Download / Open in app** copy the cached file into your download folder (or the
   Save As choice) and keep Windows' downloaded-from-the-internet marking (Zone 3).
+  Each successfully saved copy appears once as Completed in Downloads, including
+  a cached PDF's own Save button. Its actual chosen/numbered filename and byte
+  count are recorded. Normal download history retains it after restart; private
+  copies have window-only records. Merely previewing a document creates no saved
+  download entry. Cancelled/failed saves do not create Completed records.
   Check a saved copy with:
 
   ```powershell

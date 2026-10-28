@@ -33,6 +33,8 @@ export interface ViewerDocument {
   readonly source: string;
   /** Full web URL kept in main for session restore; '' for files a page generated. */
   readonly sourceUrl: string;
+  /** Redacted origin that initiated the original document transfer. */
+  readonly initiator: string;
   status: 'receiving' | 'ready' | 'failed';
   /** Safe local explanation when a claimed preview fails. */
   failure?: string;
@@ -94,7 +96,7 @@ export class DocumentViewer {
   }
 
   /** Take over a download before Chromium starts writing: the bytes land only in the cache. */
-  claim(item: DownloadItem, details: { choice: ViewerChoice; name: string; source: string; sourceUrl: string }, changed: () => void): ViewerDocument | undefined {
+  claim(item: DownloadItem, details: { choice: ViewerChoice; name: string; source: string; sourceUrl: string; initiator?: string }, changed: () => void): ViewerDocument | undefined {
     if (this.documents.size >= MAX_VIEWER_DOCUMENTS) return undefined;
     fs.mkdirSync(this.directory, { recursive: true });
     const stat = fs.lstatSync(this.directory);
@@ -105,7 +107,7 @@ export class DocumentViewer {
     fs.closeSync(fs.openSync(file, 'wx'));
     let settle!: () => void;
     const settled = new Promise<void>((resolve) => { settle = resolve; });
-    const document: ViewerDocument = { ...details, token, file, status: 'receiving', received: 0, total: item.getTotalBytes(), item, settled,
+    const document: ViewerDocument = { ...details, initiator: details.initiator ?? 'Unknown source', token, file, status: 'receiving', received: 0, total: item.getTotalBytes(), item, settled,
       sourceView: false, imagesAllowed: false, remoteImages: 0 };
     this.settlers.set(token, settle);
     this.documents.set(token, document);

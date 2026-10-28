@@ -366,9 +366,11 @@ async function run(): Promise<void> {
     await wait(() => fs.existsSync(savedPdf) && fs.statSync(savedPdf).size > 0);
     assert.equal(fs.readFileSync(savedPdf).subarray(0, 5).toString(), '%PDF-');
     assert.match(zoneOf(savedPdf), /ZoneId=3/);
-    assert.equal(browser.state().downloads.length, rows);
+    assert.equal(browser.state().downloads.length, rows + 1);
+    assert.equal(browser.state().downloads.at(-1)!.path, savedPdf);
+    assert.equal(browser.state().downloads.at(-1)!.status, 'completed');
     assert.equal(count('GET /doc.pdf'), 1);
-    pass("the PDF viewer's own Save keeps the cached bytes and ZoneId=3 with no new request or download row");
+    pass("the PDF viewer's own Save keeps cached bytes/ZoneId=3, adds one Completed download row and makes no new request");
 
     stage = 'document toolbar geometry';
     await wait(async () => await evaluate<string>(ui, `document.querySelector('.tab[data-id="${pdf.id}"] button').textContent`) === 'doc.pdf');

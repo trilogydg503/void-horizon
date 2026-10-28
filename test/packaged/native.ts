@@ -29,6 +29,7 @@ import { verifyPrivateStorage } from './private-storage';
 import { verifyPackagedFrameCosmetics } from './frame-cosmetics';
 import { verifyPackagedPlayer } from './player';
 import { dailyFeatureChecks } from './daily-features';
+import { viewerSaveHistoryChecks } from '../viewer-save-history/checks';
 import { PlayerFixture } from '../fixtures/youtube-player';
 import { minimalPdf } from '../fixtures/pdf';
 import { minimalDocx } from '../fixtures/zip';
@@ -355,6 +356,8 @@ async function run(): Promise<void> {
     stage = 'packaged default download folder';
     const folderResults = await downloadFolderChecks(ROOT, path.join(DATA, 'folder-checks'), initialized.shield, initialized.status, DATA);
     for (const label of folderResults) pass(`ASAR folder: ${label}`);
+    stage = 'packaged cached document save history';
+    await viewerSaveHistoryChecks(ROOT, path.join(DATA, 'viewer-save-history'), label => pass(`ASAR document history: ${label}`));
     stage = 'packaged daily features';
     await dailyFeatureChecks(ROOT, DATA, fixture, pass);
     stage = 'packaged bookmark completion';

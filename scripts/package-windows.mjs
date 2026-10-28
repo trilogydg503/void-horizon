@@ -82,6 +82,7 @@ try {
   if (fixture) {
     await copy('out/test/packaged/native.js');
     await copy('out/test/packaged/daily-features.js');
+    await copy('out/test/viewer-save-history/checks.js');
     await copy('out/test/packaged/private-storage.js');
     await copy('out/test/packaged/frame-cosmetics.js');
     await copy('out/test/packaged/player.js');

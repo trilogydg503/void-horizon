@@ -1,5 +1,30 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: BUG-122 document save history fix, native verified
+
+- Incoming `main` 95cbbed, clean. Owner reported cached documents saving without
+  Downloads records; no personal screenshot, document, bank URL or account data
+  copied into the repo. Source confirms saveViewerCopy bypassed the manager.
+- RED local PDF reproduces 0 rows after a successful save. Main-only completed
+  copy registration now records actual saved filename/path/bytes and the original
+  redacted provenance, using existing bounded normal/private records. No request
+  is repeated, no new IPC/hook, no automatic external-app action. PDF's own cached
+  Save follows this path; original-byte exports already use the manager once.
+- Typecheck/lint/build and 308/308 units PASS. New source regression 7/7; viewer
+  26/26, PDF popup/export 22/22, downloads 15/15, Save As 22/22, private 12/12,
+  download-resume 6/6 + fresh-process child PASS. All synthetic/temp fixtures;
+  dialogs, Explorer and external apps stubbed. Clipboard not accessed.
+- Shared regression is wired into source tests and the companion package. Native
+  package expected count 64 → 71 (overall 84 → 91); separate label
+  `bug122-document-history-2026-10-28` built with source version still 0.1.6.
+  It is a fix preview, not a publishable replacement of the immutable 0.1.6 RC.
+  Packaged verification pending; logs `test-results/bug122-*`.
+- BUG-122 Fixed — awaiting verification; next BUG-123. BUG-021/113/115 unchanged.
+  This entry accompanies the ensuing fix commit; fixing hash goes in next docs.
+- Owner install/share/profile/media untouched. Do not publish/replace 0.1.6;
+  delivery needs a newly versioned release (0.1.7 or later). Next: finish preview
+  package verification, final ledger/handoff, then owner acceptance after delivery.
+
 ## 2026-10-28 — Codex: 0.1.6 fully gated, owner signing next (current)
 
 - Branch `main`; implementation/candidate HEAD **`9cb231a`**. The final ledger/

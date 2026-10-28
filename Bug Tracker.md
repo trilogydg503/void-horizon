@@ -2,7 +2,36 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-122**
+**Next free ID: BUG-123**
+
+**Current product fix: BUG-122 (Low, Fixed — awaiting verification)** — saved document-viewer
+copies are missing from Downloads/history. Existing BUG-021/113/115 remain unchanged.
+
+## BUG-122 — Saved document copies missing from download history
+
+- **Severity/status:** Low / Fixed — awaiting verification (packaged check pending).
+- **Discovered:** 2026-10-28, owner screenshots/report; Windows 11, 0.1.6 feature build.
+- **Reproduction:** Open a PDF, DOC/DOCX or other document in the built-in viewer;
+  choose Download/Save, finish Save As, then inspect Downloads. Ordinary image/video
+  downloads show rows; the saved document copy does not. Use synthetic local files
+  for regression; no personal document, bank address or account data is recorded.
+- **Expected:** Each successfully saved copy appears once as Completed with its
+  actual filename/path/bytes and can persist in normal-profile download history.
+- **Actual/evidence:** `saveViewerCopy()` copies cached bytes via `copyDownload()`
+  and reports the save only in the toolbar message. It never registers that copy
+  with DownloadManager. The native PDF Save regression even expects no new row.
+- **Affected files/root cause:** `src/main/browser-shell.ts` direct cached save path;
+  `src/main/downloads.ts` has no completed-local-copy registration path. This is a
+  missing integration, not a file-extension filter or failed download.
+- **Fix:** Register only successful cached copies in the owning manager with
+  redacted provenance and actual file bytes. Preserve fetch-once, Save As/cancel,
+  explicit Open in app, original-byte PDF export, private isolation and ZoneId.
+- **Verification/commits:** Baseline typecheck/lint/build and units 308/308 PASS.
+  RED: synthetic PDF saves bytes but has 0 rows instead of 1 (`bug122-red.log`).
+  GREEN: shared save-history regression 7/7, viewer 26/26 (PDF's own Save adds one
+  row), PDF popup/export 22/22, downloads 15/15, Save As 22/22, private 12/12,
+  download-resume 6/6 plus fresh-process child, units 308/308, typecheck/lint/build
+  PASS. Packaged verification next. Fixing hash recorded in the next docs commit.
 
 **October 28 — 0.1.6 candidate gated (`9cb231a`):** version bump and six packaged
 feature checks. Source **905/905**, repeated native/package **20/20 groups** on the

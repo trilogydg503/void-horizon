@@ -4,6 +4,22 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Cached document save records (BUG-122, 2026-10-28)
+
+`BrowserShell.saveViewerCopy()` now registers each successfully placed local copy
+through the main-only `DownloadManager.recordSavedCopy()`. Owner/liveness and a
+regular saved file are checked; filename and actual byte count come from that
+file. The entry is terminal/Completed, has no retry URL or live DownloadItem, and
+uses the original redacted source/initiating origin retained by DocumentViewer.
+It follows the existing bounded normal history writer and private in-memory list.
+This adds no IPC, webRequest listener, remote request or extra file-content read.
+Zone marking, owner-bound Save As consent, fetch-once and explicit Open in app
+remain in the original path. A successfully saved file is recorded even if its
+external application refuses to open. Cancel/failure/late closed-tab answers do
+not create Completed rows. Previews remain cache-only. The PDF viewer's cached
+Save intercept calls this same path; original-byte embedded-PDF exports already
+go through the regular manager and do not get a second record.
+
 ## Download controls and history (2026-10-28)
 
 The session's existing DownloadManager remains the only `will-download` owner.
@@ -358,7 +374,8 @@ Design, keeping the owner's preferred PDFium viewer and the fetch-once/trusted-t
   frames (unit + native evidence).
 - A download whose URL is a viewer document (the PDF viewer's Save) is offered first to
   the owner's `viewerSave`, which prevents the transfer and runs the trusted cached-copy
-  save. No download row, no request.
+  save. Since BUG-122, a successful copy creates one Completed download row;
+  it still makes no new request. The earlier no-row behavior was the integration gap.
 
 Known limits: PDFs in page subframes stay blank (no grant model for embedded documents);
 the PDF viewer's own Print button and our Print on a PDF tab are NOT RUN manually; the

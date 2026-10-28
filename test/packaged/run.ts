@@ -76,8 +76,8 @@ async function run(): Promise<void> {
   await productionCookies(exe, DATA, pass);
   await launch(fixture, [`--fixture-dir=${DATA}`]);
   const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number; versions: { electron: string; chrome: string; node: string } };
-  // Six ASAR daily-feature checks join the 58 existing native checks in 0.1.6.
-  assert.equal(native.passed, 64);
+  // BUG-122 adds seven cached-document-save checks to the 64 existing native checks.
+  assert.equal(native.passed, 71);
   assert.equal(native.versions.electron, pkg.devDependencies.electron, 'Executed packaged runtime must match the exact Electron pin');
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
   const passed = results.length + instance.passed + native.passed + startupCache.checks.length;

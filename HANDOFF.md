@@ -1,6 +1,34 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: BUG-123 and BUG-124 fixed in source (current)
+## 2026-10-28 — Claude Code: 0.1.8 candidate rc2-0-1-8-2026-10-28 gated (current)
+
+- Branch `main`; candidate HEAD **`86f1083`** (version bump `138027c`, fixes
+  `25c8d6a` BUG-123, `fede709` BUG-124). This entry, the ledger, tracker/README and
+  the automatic canary row ship in the ensuing docs commit. Dependencies/runtime
+  unchanged (Electron 45.0.0). Owner requested the build.
+- Automated PASS, exit 0: clean `npm ci` (189), setup, `npm ls`, audit 0,
+  typecheck/lint/build; `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test` **914/914**
+  (309 + 605) on `138027c`; open-bug gate on rc2 **20/20**, package **91/91**
+  (`test-results/open-bugs-UcW565`); E2E **6/6**; canary **5 PASS** on clean
+  `86f1083`. Inspection: 82 modules + 13 assets byte-match, no test code, BUG-123/124
+  code present, key unchanged, bootstrap 7 entries; hashes unchanged after gates.
+- First label `rc-0-1-8-2026-10-28` failed its package group: the companion check in
+  `test/packaged/daily-features.ts` still expected the pre-BUG-123 deep-URL
+  completion (missed in the fix). Test-only `86f1083`, rebuilt as rc2; production
+  EXE/ASAR identical across labels. rc-0-1-8 left on disk; never publish it.
+- Agent mistake during bootstrap: Bash quoting wrote a first ZIP to a stray
+  `release$L\` folder; that folder (only the ZIP) was removed and the bootstrap
+  rebuilt at the intended path. Only the rc2 bootstrap hash counts.
+- Read-only: installed `current` → app-0.1.7; share offers 0.1.7. Nothing signed,
+  published or installed; owner profiles untouched.
+- Next: owner runs
+  `npm run release:publish -- --build-label=rc2-0-1-8-2026-10-28 --share="C:\VoidHorizonUpdates"`
+  locally (passphrase prompt; never in chat), then About → Check now → Restart and
+  the three checks in [the ledger](docs/RC-0-1-8-2026-10-28.md). After publication,
+  verify the signed share against the rc2 hashes (as for 0.1.7). BUG-123/124 stay
+  Fixed — awaiting verification until the owner checks; next free BUG-125.
+
+## 2026-10-28 — Claude Code: BUG-123 and BUG-124 fixed in source
 
 - Branch `main`; implementation HEAD **`fede709`** (BUG-124), after `25c8d6a`
   (BUG-123). This entry and the fixing hashes ship in the ensuing docs commit.

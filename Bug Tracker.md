@@ -4,6 +4,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-125**
 
+**October 28 — 0.1.8 candidate gated (`rc2-0-1-8-2026-10-28`, `86f1083`):** carries
+BUG-123 and BUG-124. Clean install/audit 0, source **914/914**, repeated groups
+**20/20**, package **91/91**, E2E **6/6**, canary **5 PASS**. The first label
+`rc-0-1-8` failed only its package group on a stale BUG-123 test expectation
+(see BUG-123); production files of both labels are byte-identical. Not signed or
+published. [0.1.8 ledger](docs/RC-0-1-8-2026-10-28.md).
+
 **October 28 — Claude Code review of Codex's 0.1.6/0.1.7 work:** source diffs for the
 four features and BUG-122 reviewed; typecheck/lint/build PASS, units **308/308**
 (native suites NOT RUN in this review). Two new defects, both Open:
@@ -69,8 +76,12 @@ BUG-115; awaiting verification: BUG-123, BUG-124.
   **11/11** with the history stage rewritten. It types `cdn.local` → site
   `cdn.local:<port>`, then `<site>/b` → exact saved `?t=` URL, with zero requests or
   writes and audio continuing until Enter. Installed copy: NOT RUN (needs 0.1.8).
-- **Status:** Fixed — awaiting verification (owner check on a release containing it).
-- **Fixing commit:** `25c8d6a`.
+- **Follow-up:** the packaged companion check (`test/packaged/daily-features.ts`)
+  also encoded the old behavior and was missed; it timed out in the
+  `rc-0-1-8-2026-10-28` package gate (19/20). Test-only correction `86f1083`;
+  `rc2-0-1-8-2026-10-28` package 91/91, groups 20/20.
+- **Status:** Fixed — awaiting verification (owner check on installed 0.1.8).
+- **Fixing commits:** `25c8d6a` (fix), `86f1083` (packaged expectation).
 
 ## BUG-124 — Bookmark folder name errors give no specific feedback
 

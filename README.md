@@ -10,6 +10,14 @@ Signed update share verified through local/UNC paths: all 78 files match the
 tested package. Installed 0.1.7 EXE/ASAR also match (read-only observation).
 Real clipboard and hands-on installed acceptance NOT RUN.
 [0.1.7 release ledger and artifact hashes](docs/RC-0-1-7-2026-10-28.md).
+The owner confirmed saved DOCX/PDF copies appear as Completed rows in installed 0.1.7.
+
+**0.1.8 candidate gated, not yet published:** `rc2-0-1-8-2026-10-28` carries
+BUG-123 (site-first history suggestions) and BUG-124 (folder name feedback).
+Source **914/914**, groups **20/20**, package **91/91**, E2E **6/6**, canary **5 PASS**.
+Sign and publish locally (prompts for the key passphrase):
+`npm run release:publish -- --build-label=rc2-0-1-8-2026-10-28 --share="C:\VoidHorizonUpdates"`.
+[0.1.8 ledger](docs/RC-0-1-8-2026-10-28.md).
 
 **October 28 — document-save history fix (BUG-122, source):** saving a document
 from the viewer now adds one Completed entry to Downloads, with its actual saved

@@ -56,9 +56,12 @@ The trusted renderer requests one inline URL prediction through
 `horizon:complete-address`. `ui-ipc.ts` uses the same registered owner, exact main
 frame and `void://browser/index.html` checks as browser commands, validates the
 bounded string, and calls the window's bookmark store. Private windows have no
-store and return null. Titles never participate. If no bookmark matches, the most
-recent eligible history URL is tried locally; deleted/cleared/expired visits cannot
-complete. Full bookmark lists
+store and return null. Titles never participate. If no bookmark matches, history
+is tried locally: while the input has no path character after the host, only site
+roots (`origin/`) of eligible visits are candidates, most recent first, and an
+input equal to a visited site returns null rather than a deeper page (BUG-123).
+With a path character, the most recent eligible full URL prefix wins.
+Deleted/cleared/expired visits cannot complete. Full bookmark lists
 are still sent only while their panel is open. Lookup performs no navigation,
 network, logging or disk writes. Saved HTTP(S) addresses without credentials or
 separate-network names are matched by URL prefix, with case-sensitive paths.

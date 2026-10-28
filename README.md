@@ -40,13 +40,15 @@ The last read-only owner-install check targets **0.1.7** with matching EXE/ASAR.
 The 0.1.7 release adds the document-save history fix to the four features.
 
 **History suggestions (source feature).** The address bar now completes saved
-history URL prefixes locally, most recent match first, after checking bookmarks.
+history URL prefixes locally, after checking bookmarks. While you type a hostname
+it suggests only the site of the most recent matching visit (`you` → `youtube.com`),
+never a deeper page or an earlier search; a hostname typed exactly as visited is
+left as typed. Once you type a `/` and a path character, the most recent matching
+full address is offered (`youtube.com/w` → the last watched page). Fixed in source
+by **BUG-123**; the installed 0.1.7 still has the old behavior until 0.1.8.
 It sends no typed text to a server. Removing/clearing history removes its suggestions
 immediately; visits older than 90 days are excluded. Private windows suggest neither
 bookmarks nor history. The existing selected-suffix editing controls still apply.
-Known limitation (**BUG-123**, Open): the newest matching full URL wins, so typing
-a site name can fill a deep page or an earlier search (`you` → last video). Press
-Delete before Enter to drop the suggested suffix.
 
 **Bookmark folders + export (source feature).** In Bookmarks, create or rename
 named folders and use each bookmark's folder selector to move it. The folder filter

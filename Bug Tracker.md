@@ -11,9 +11,18 @@ four features and BUG-122 reviewed; typecheck/lint/build PASS, units **308/308**
 **BUG-124** (Low) folder name errors show only "Browser command failed."
 Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-123, BUG-124.
 
+**October 28, 15:46 — owner confirmed BUG-122 on installed 0.1.7:** owner screenshot
+shows saved document copies `file-sample_100kB.docx` (111,303 bytes) and
+`pdf-sample_0.pdf` (13,264 bytes) as Completed rows with source, initiator, start
+time and Show in folder (Ask mode on). Owner manual PASS for the row itself;
+persistence after restart not shown (NOT RUN). Screenshot not copied into the repo.
+
+**October 28 — BUG-123 fixed in source:** history completion is site first. Units
+309/309, native autocomplete 11/11. Fixed — awaiting verification (needs 0.1.8).
+
 ## BUG-123 — History completion fills the most recent deep URL, not the site
 
-- **Severity/status:** Medium / Open.
+- **Severity/status:** Medium / Fixed — awaiting verification.
 - **Discovered:** 2026-10-28, Claude Code source review of `e3e3b2a`; reproduced
   with a temporary-directory `HistoryStore` probe against the `15eddc7` build
   (no owner profile used). Present in published 0.1.6 and 0.1.7.
@@ -38,12 +47,25 @@ Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-123, BUG-124.
   `test/autocomplete/run.ts` ("history-only URL completion…") asserts that typing a
   host completes a full `?t=` query URL, and the unit test only covers recency, so
   the existing suites encode this behavior.
-- **Fix:** Not started. Rank history candidates as host/origin first, then paths
-  only when the input already extends past the authority; treat an exact host
-  match as complete. Update the native expectation and add unit cases for
-  exact-host, query-bearing and `www.` inputs. Bookmark-first precedence, no-request
-  /no-write while typing, Clear history and private isolation must stay unchanged.
-- **Verification/commits:** Pending.
+- **Fix:** `HistoryStore.complete()` is site first. While the input has no path
+  character after the host (scheme stripped first), candidates are the site roots
+  (`origin/`) of eligible visits, most recent first. An input equal to a visited
+  site (with/without scheme, `www.` or one trailing `/`) returns null, even if an
+  older different host would extend it. With a path character, the most recent
+  matching full URL wins, as before. Bookmark-first precedence, no request/write
+  while typing, Clear history, expiry and private isolation unchanged. Patch
+  `tools/patches/BUG-123_history_site_first.py` (rerun no-op).
+- **Verification:** RED: the new unit run against the unfixed `history.ts` returned
+  `youtube.com/watch?v=abc&t=42` for `you` (expected `youtube.com`). The first
+  GREEN attempt then caught a regex backtracking flaw (`https://www.youtube.com`
+  read as a path), fixed in the script before commit. GREEN: typecheck/lint/build
+  PASS, units **309/309** (new BUG-123 case covers exact host, `www.`, scheme,
+  trailing slash, query, port and `.onion`), native `npm run test:autocomplete`
+  **11/11** with the history stage rewritten. It types `cdn.local` → site
+  `cdn.local:<port>`, then `<site>/b` → exact saved `?t=` URL, with zero requests or
+  writes and audio continuing until Enter. Installed copy: NOT RUN (needs 0.1.8).
+- **Status:** Fixed — awaiting verification (owner check on a release containing it).
+- **Fixing commit:** recorded in the next documentation commit.
 
 ## BUG-124 — Bookmark folder name errors give no specific feedback
 

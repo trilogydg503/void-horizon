@@ -134,18 +134,34 @@ export class HistoryStore {
     return results;
   }
 
-  /** Most recent eligible URL prefix; no writes or refresh of retention while typing. */
+  /**
+   * Site first (BUG-123). Until the input reaches past the host, only the most recent
+   * matching site root is offered, never a deeper page or query, and a host typed
+   * exactly as visited stays as typed. Then the most recent matching full URL.
+   * No writes or refresh of retention while typing.
+   */
   complete(input: string): AddressCompletion | null {
     const oldest = this.now() - HISTORY_DAYS * DAY;
+    const site = !/\/./.test(input.replace(/^[a-z][a-z\d+.-]*:\/\//i, ''));
+    const typed = input.replace(/\/$/, '').toLowerCase();
     const seen = new Set<string>();
+    let best: AddressCompletion | null = null;
     for (let i = this.entries.length - 1; i >= 0; i--) {
       const entry = this.entries[i]!;
-      if (entry.visitedAt < oldest || seen.has(entry.url)) continue;
-      seen.add(entry.url);
-      const result = completeBookmark(input, [entry.url]);
-      if (result) return result;
+      if (entry.visitedAt < oldest) continue;
+      let candidate = entry.url;
+      if (site) {
+        const url = new URL(entry.url);
+        const bare = url.origin.slice(url.protocol.length + 2);
+        if ([url.origin, bare, bare.replace(/^www\./, '')].includes(typed)) return null;
+        candidate = `${url.origin}/`;
+      }
+      if (best || seen.has(candidate)) continue;
+      seen.add(candidate);
+      best = completeBookmark(input, [candidate]);
+      if (best && !site) return best;
     }
-    return null;
+    return best;
   }
 
   remove(id: number): void {

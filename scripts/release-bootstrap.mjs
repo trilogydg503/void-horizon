@@ -13,6 +13,8 @@ const args = options(process.argv.slice(2), ['build-label', 'app-dir', 'out']);
 const label = args['build-label'];
 if (typeof args['app-dir'] === 'string' ? label !== undefined : typeof label !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(label) || label.endsWith('-fixture')) throw new Error('Give a production --build-label (or --app-dir for tests).');
 if (typeof args.out !== 'string' || !path.isAbsolute(args.out) || !args.out.endsWith('.zip')) throw new Error('Give --out=<new absolute .zip path>.');
+// BUG-118: one spelling (backslashes) so the staging cleanup check compares like with like.
+args.out = path.resolve(args.out);
 if (fs.existsSync(args.out)) throw new Error('Bootstrap output already exists; it is never overwritten.');
 const pin = JSON.parse(fs.readFileSync(path.join(root, 'assets/update/bootstrap-node.json'), 'utf8'));
 const hash = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');

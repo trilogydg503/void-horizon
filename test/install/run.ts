@@ -56,6 +56,14 @@ async function main(): Promise<void> {
   assert.notEqual(badZip.status, 0); assert.match(badZip.output, /SHA-256 does not match/);
   assert.equal(fs.existsSync(badDestination), false);
   pass('BUG-098: bootstrap bytes are authenticated before extraction or executing the bundled runtime');
+  // BUG-118: a forward-slash --out (as Git Bash passes it) used to exit 1 and leave the staging folder.
+  const forward = path.join(TEMP, 'slash out'); fs.mkdirSync(forward);
+  const slashedZip = path.join(forward, 'install-bootstrap.zip');
+  const slashedMade = runScript('release-bootstrap.mjs', [`--app-dir=${packaged}`, `--out=${slashedZip.replaceAll('\\', '/')}`], '');
+  assert.equal(slashedMade.status, 0, slashedMade.output);
+  assert.deepEqual(entries(forward), ['install-bootstrap.zip'], slashedMade.output);
+  assert.ok(slashedMade.output.includes(sha256(slashedZip)), slashedMade.output);
+  pass('BUG-118: a forward-slash --out builds the bootstrap, exits 0 and leaves no staging folder');
   // The child's process directory deliberately differs from its PowerShell location.
   const processCwd = path.join(TEMP, 'process-cwd'); const location = path.join(TEMP, 'ps-location');
   fs.mkdirSync(processCwd); fs.mkdirSync(location);

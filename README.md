@@ -3,10 +3,12 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**Source/package version: 0.1.7** (October 28). Includes the BUG-122 document-history
+**Published version: 0.1.7** (October 28). Includes the BUG-122 document-history
 fix. Clean install/audit 0, typecheck/lint/build, source **912/912**, repeated
 native/package **20/20 groups**, package **91/91**, E2E **6/6**, live canary **5 PASS**.
-Signed publication pending. Real clipboard and installed acceptance NOT RUN.
+Signed update share verified through local/UNC paths: all 78 files match the
+tested package. Installed 0.1.7 EXE/ASAR also match (read-only observation).
+Real clipboard and hands-on installed acceptance NOT RUN.
 [0.1.7 release ledger and artifact hashes](docs/RC-0-1-7-2026-10-28.md).
 
 **October 28 — document-save history fix (BUG-122, source):** saving a document
@@ -34,8 +36,8 @@ normal window can be reopened at their address during that run. Private tabs,
 new tabs and local/generated documents are excluded. A cancelled close is not
 remembered. Forms and navigation stacks are not restored; media needs activation.
 `npm run test:reopen` exercises native close/reopen with isolated profiles.
-The last read-only owner-install check targets **0.1.6**; the four features are
-included there. The 0.1.7 release adds the document-save history fix.
+The last read-only owner-install check targets **0.1.7** with matching EXE/ASAR.
+The 0.1.7 release adds the document-save history fix to the four features.
 
 **History suggestions (source feature).** The address bar now completes saved
 history URL prefixes locally, most recent match first, after checking bookmarks.

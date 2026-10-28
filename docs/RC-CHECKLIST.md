@@ -13,13 +13,15 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 **0.1.7 `rc-0-1-7-2026-10-28`, implementation `befc973`**: includes BUG-122.
 Clean install/typecheck/lint/build/audit 0; source **912/912**, repeated native/
 package **20/20 groups** on the first run, package **91/91**, E2E **6/6** PASS.
-Live canary **5 PASS / 0 FAIL / 0 INCONCLUSIVE**; signing pending. Seven additional companion-ASAR checks cover
+Live canary **5 PASS / 0 FAIL / 0 INCONCLUSIVE**. Signed share publication verified:
+all 78 files match via local/UNC paths. Seven additional companion-ASAR checks cover
 document save history. [0.1.7 ledger and exact hashes](RC-0-1-7-2026-10-28.md).
 
-Read-only baseline: installed `current` → app-0.1.6 and home share offers 0.1.6.
-No owner install/restart. Candidate-specific real clipboard, hands-on M1–M13,
-native export dialog, other-browser HTML import and actual-device 0.1.6 → 0.1.7
-update/rollback remain NOT RUN. Folder schema 2 is preserved but cannot be shown
+Baseline was installed/shared 0.1.6. Final read-only observation: installed
+`current` → app-0.1.7, EXE/ASAR match the candidate; share offers signed 0.1.7.
+No agent install/restart. Candidate-specific real clipboard, hands-on M1–M13,
+native export dialog, other-browser HTML import and actual-device update/rollback
+flow verification remain NOT RUN. Folder schema 2 is preserved but cannot be shown
 by 0.1.5. Historical evidence below retains its original build scope.
 
 ## Historical baseline — October 26, 2026

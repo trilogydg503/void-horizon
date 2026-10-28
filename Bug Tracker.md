@@ -4,10 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-123**
 
-**October 28 — 0.1.7 packaged:** BUG-122 included. Source **912/912**, repeated
+**October 28 — 0.1.7 published:** BUG-122 included. Source **912/912**, repeated
 native/package **20/20 groups**, package **91/91**, E2E **6/6**, clean install,
-typecheck/lint/build/audit 0 and live canary **5 PASS**. Signing pending. No new defect or
-status change. [Release ledger](docs/RC-0-1-7-2026-10-28.md).
+typecheck/lint/build/audit 0 and live canary **5 PASS**. Signed manifest and all
+78 payloads verified via local/UNC share. Installed 0.1.7 EXE/ASAR match; hands-on
+acceptance NOT RUN. No new defect/status change. [Release ledger](docs/RC-0-1-7-2026-10-28.md).
 
 **Latest product fix: BUG-122 (Low, Verified/Closed — automated source/preview)** —
 saved document-viewer copies now appear in Downloads/history. Installed acceptance

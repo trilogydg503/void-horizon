@@ -1,6 +1,6 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Codex: 0.1.7 fully gated; publication in progress (current)
+## 2026-10-28 — Codex: 0.1.7 published and verified (current)
 
 - Branch `main`; incoming/implementation HEAD **`befc973`**, clean at startup.
   User explicitly requested packaging and publication. App 0.1.7, Electron 45.0.0;
@@ -23,25 +23,39 @@
   five-video list unchanged, 61.4–61.6 content seconds/play, no ad observed in this
   run. Clean source `befc973`; owner process lists empty before/after and unchanged;
   disposable profile deleted. Report `test-results/youtube-canary/2026-10-28_201715.json`
-  and isolation JSON; automatic row in YOUTUBE-CANARY.md. Publication waits
-  for local hidden-input signing. Never request/read the passphrase
-  in chat, tools, logs or environment. User authorized publishing to the existing
-  `C:\VoidHorizonUpdates` / `\\DESKTOP-HOME\VoidHorizonUpdates` share.
+  and isolation JSON; automatic row in YOUTUBE-CANARY.md.
+- Candidate evidence committed as **`4cdfdec`**, the current HEAD before this final
+  publication documentation commit. Signed publication **VERIFIED**, publishedAt
+  **2026-10-28T20:27:51.476Z**. Independently verified owner-key Ed25519 signature,
+  version/runtime, exact inventory and all **78 files / 399,826,658 bytes** against
+  the tested production candidate via both `C:\VoidHorizonUpdates` and
+  `\\DESKTOP-HOME\VoidHorizonUpdates`; manifest/signature bytes identical. Report
+  ignored `test-results/rc-0-1-7-publication.json`; hashes in the release ledger.
+  User authorized publication. No passphrase accessed/captured by the agent.
+- Temporary launcher first hit Get-FileHash error before publication; scratch
+  precheck changed to .NET hashing. A second launcher marker returned exit 1;
+  signed publication subsequently completed locally. Do not infer success/failure
+  from that marker or retry publication: live signed share/file checks PASS.
 - Read-only baseline: owner installed `current` → `app-0.1.6`; share offers 0.1.6.
   No owner browser running before canary. Old 0.1.6 candidate hashes unchanged.
-  Owner installation/profile, accounts, documents, clipboard, shortcuts and media
-  untouched. Do not auto-install or restart for this packaging request.
+  Final read-only installed observation: `current` now targets **app-0.1.7**;
+  installed EXE/ASAR match the tested/published candidate exactly. No agent install,
+  restart or owner-window close. Owner profiles, accounts, documents, clipboard and
+  media were not used or altered by fixtures. Do not infer hands-on acceptance
+  from disk hashes, and do not restart/close a browser for this task.
 - BUG-122 remains Verified/Closed for automated evidence; owner acceptance NOT RUN.
   BUG-021 accepted upstream; BUG-113/115 recurrence investigations; next **BUG-123**.
   No new product defect. Remaining installed/native/manual checks are in the ledger.
 - Ledger: [RC-0-1-7-2026-10-28.md](docs/RC-0-1-7-2026-10-28.md); ignored logs
   `test-results/rc-0-1-7-*`. Version patch rerun no-op; all five artifact hashes
   unchanged after gates; bootstrap reverified; diff check PASS.
-  Intended docs-only changes, no unrelated edits. This handoff belongs to the
-  ensuing release documentation commit; recheck Git rather than infer its hash.
-- Next: commit candidate evidence, perform local signing and verify signed manifest
-  plus every payload via local/UNC paths.
-  Then owner About → Check now → Restart and synthetic PDF/DOCX save/persistence.
+  Intended final changes are this handoff, README/tracker and release/verification
+  docs only; no unrelated edits. This handoff belongs to the ensuing publication
+  docs commit; recheck Git rather than infer its hash.
+- Next: owner checks About 0.1.7, saves a synthetic PDF/DOCX, verifies one Completed
+  row with actual saved path/bytes and history persistence after restart. Real
+  clipboard/native dialogs, M1–M13 and actual owner update/rollback flow evidence
+  remain NOT RUN. No automated release work remains for this publication.
 
 ## 2026-10-28 — Codex: version bumped to 0.1.7 (current)
 

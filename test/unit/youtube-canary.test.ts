@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { adEndpointCategory, NETWORK_CASES } from '../youtube-coverage/cases';
-import { countVerdicts, markdownRow, observe, overallVerdict, parseVideoList, redactUrl, type Sample, videoVerdict } from '../youtube/canary-verdict';
+import { countVerdicts, markdownRow, observe, overallVerdict, parseEvidenceJson, parseVideoList, redactUrl, type Sample, videoVerdict } from '../youtube/canary-verdict';
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const ids = ['AAAAAAAAAA1', 'BBBBBBBBBB2', 'CCCCCCCCCC3'];
@@ -82,6 +82,13 @@ test('canary automation is test-only: no release source or production package re
   const packager = fs.readFileSync(path.join(ROOT, 'scripts', 'package-windows.mjs'), 'utf8');
   assert.doesNotMatch(packager, /out\/test\/youtube\/canary|out\/test\/youtube-coverage|canary/);
   assert.doesNotMatch(packager, /copy\('out\/test'/);
+});
+
+test('BUG-119: evidence JSON from Windows PowerShell 5.1 (UTF-8 BOM) still parses; other junk does not', () => {
+  const json = '{\r\n  "ownerUnchanged": true,\r\n  "profileDeleted": true\r\n}';
+  assert.deepEqual(parseEvidenceJson(`\uFEFF${json}`), { ownerUnchanged: true, profileDeleted: true });
+  assert.deepEqual(parseEvidenceJson(json), { ownerUnchanged: true, profileDeleted: true });
+  assert.throws(() => parseEvidenceJson(`\uFEFF\uFEFF${json}`));
 });
 
 test('summary rows stay one Markdown table row', () => {

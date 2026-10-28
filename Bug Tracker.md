@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-119**
+**Next free ID: BUG-120**
 
 **October 28 — website images could not be downloaded (feature gap, no ID):** right-clicking
 an image offered only Copy / Select all (owner screenshot). Added **Download image** and **Copy
@@ -214,6 +214,16 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
 | BUG-118 | Low | Open | Bootstrap builder leaves its staging folder and exits 1 for a forward-slash `--out` |
 
+## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
+
+- **Severity/status:** Low; **Fixed — awaiting verification** (test tooling; the canary verdict itself was unaffected).
+- **Discovered/environment:** 2026-10-28, `powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1"` (the documented command, Windows PowerShell 5.1) on `7572946`.
+- **Expected/actual:** Expected the run's row in `docs/YOUTUBE-CANARY.md`. Actually the five videos finished (5 PASS, profile deleted), then `canary-summary.js` failed with `SyntaxError: Unexpected token '﻿'` and the script threw "Could not record the canary summary row." (`test-results/rc-0-1-4-2026-10-28-canary.log`).
+- **Root cause:** `Invoke-YouTubeCanary.ps1:89` writes the isolation JSON with `Set-Content -Encoding UTF8`, which in Windows PowerShell 5.1 adds a UTF-8 BOM (bytes EF BB BF in `2026-10-28_115558.isolation.json`). PowerShell 7 does not, which is why earlier runs (started from PowerShell 7) passed. `JSON.parse` rejects the BOM.
+- **Fix:** `parseEvidenceJson` (`test/youtube/canary-verdict.ts`) drops one leading BOM; `canary-summary.ts` reads both files with it. Unit regression in `test/unit/youtube-canary.test.ts`. Patch `tools/patches/BUG-119_canary_bom.py` (rerun 0).
+- **Verification:** canary units 8/8 including the new one. The failing run's own report and isolation files then recorded their row (exit 0). A full canary from Windows PowerShell 5.1 with the fix is NOT RUN yet.
+- **Fixing commit(s):** the ensuing `fix: BUG-119` commit.
+
 ## BUG-118 — Bootstrap builder leaves its staging folder and exits 1 for a forward-slash `--out`
 
 - **Severity/status:** Low; **Open** (release tooling; the shipped bootstrap is unaffected).
@@ -227,13 +237,13 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-117 — Packaged gate expected 55 native checks after the image menu added three
 
-- **Severity/status:** Low; **Fixed — awaiting verification** (test gate; no product defect).
+- **Severity/status:** Low; **Verified/Closed** 2026-10-28 (test gate; no product defect).
 - **Discovered/environment:** 2026-10-28, `npm run test:open-bugs -- --build-label=rc-0-1-4-2026-10-28 --repeat=10`. The result was 19/20; the `package` group failed (report `test-results/open-bugs-qCBSuI`).
 - **Expected/actual:** Expected the packaged suite to pass. Actually all 58 packaged native checks passed, including the three new image stages, but `test/packaged/run.ts:79` asserted `native.passed === 55` (`58 !== 55`).
 - **Root cause:** the packaged fixture runs `textEditingChecks` (`test/packaged/native.ts:328`). Commit `7f1c170` added three stages there without raising the hard-coded packaged count. My miss: the feature was verified with the source suites only.
 - **Fix:** expect 58 (`test/packaged/run.ts`). Patch `tools/patches/BUG-117_packaged_native_count.py` (rerun 0). The test runner isn't packaged, so the candidate's production files are unchanged.
-- **Verification:** pending the gate rerun on the same packages.
-- **Fixing commit(s):** the ensuing `fix: BUG-117` commit.
+- **Verification:** unchanged rerun on the same packages: **20/20 groups**, packaged **78/78** (report `test-results/open-bugs-EAUb0G`).
+- **Fixing commit(s):** `7572946`.
 
 ## BUG-116 — Right after an update, About offers a previous version the helper has just removed
 

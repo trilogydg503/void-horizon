@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { markdownRow, type Verdict } from './canary-verdict';
+import { markdownRow, parseEvidenceJson, type Verdict } from './canary-verdict';
 
 const ROOT = path.join(__dirname, '../../..');
 const arg = (name: string): string | undefined => process.argv.find((item) => item.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -21,8 +21,8 @@ interface Report {
 const reportFile = arg('report');
 const isolationFile = arg('isolation');
 if (!reportFile || !isolationFile) { console.error('usage: canary-summary.js --report=<json> --isolation=<json> [--note=<text>]'); process.exit(2); }
-const report = JSON.parse(fs.readFileSync(reportFile, 'utf8')) as Report;
-const isolation = JSON.parse(fs.readFileSync(isolationFile, 'utf8')) as { ownerUnchanged: boolean; profileDeleted: boolean; ownerRunning: number };
+const report = parseEvidenceJson(fs.readFileSync(reportFile, 'utf8')) as Report;
+const isolation = parseEvidenceJson(fs.readFileSync(isolationFile, 'utf8')) as { ownerUnchanged: boolean; profileDeleted: boolean; ownerRunning: number };
 report.isolation = { ...report.isolation, ...isolation };
 fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
 

@@ -166,6 +166,11 @@ export interface RowInput {
 const cell = (value: string): string => value.replace(/[|\r\n]+/g, ' ').trim() || '—';
 
 /** One Markdown table row for docs/YOUTUBE-CANARY.md. */
+/** BUG-119: Windows PowerShell 5.1 writes JSON with a UTF-8 BOM; accept one leading BOM. */
+export function parseEvidenceJson(text: string): unknown {
+  return JSON.parse(text.replace(/^\uFEFF/, ''));
+}
+
 export function markdownRow(input: RowInput): string {
   const lists = input.lists.map((list) => `${list.title} ${list.version} (${list.origin})`).join('; ');
   return `| ${[input.date, input.label, input.commit, `${input.app} / Electron ${input.electron}`, input.engine, input.mode, lists,

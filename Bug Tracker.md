@@ -4,10 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-122**
 
-**October 28 — 0.1.6 release preparation:** version bump and six packaged feature
-checks added. Initial package 84/84, units 308/308, clean install/audit 0 and
-typecheck/lint/build PASS. Broader gates pending; no defect found or status changed.
-BUG-021 remains accepted/upstream; BUG-113 and BUG-115 remain recurrence investigations.
+**October 28 — 0.1.6 candidate gated (`9cb231a`):** version bump and six packaged
+feature checks. Source **905/905**, repeated native/package **20/20 groups** on the
+first run, package **84/84**, E2E **6/6**, canary **5 PASS**; clean install/audit 0,
+typecheck/lint/build PASS. Real clipboard NOT RUN. No new defect or status change.
+BUG-021 remains accepted/upstream; BUG-113 and BUG-115 remain recurrence investigations
+(no recurrence here). [0.1.6 ledger](docs/RC-0-1-6-2026-10-28.md).
 
 **October 28 — planned features in progress:** reopen closed tab added in source
 (`76ff7c0`; unit 2/2, native 4/4 PASS); local history completion also added (unit

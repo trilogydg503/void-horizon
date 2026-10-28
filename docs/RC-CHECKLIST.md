@@ -8,7 +8,23 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current exit gates — October 26, 2026
+## Current candidate — October 28, 2026
+
+**0.1.6 `rc-0-1-6-2026-10-28`, commit `9cb231a`**: all automated release gates pass.
+Clean install/typecheck/lint/build/audit 0; source **905/905**, repeated native/
+package **20/20 groups** on the first run, package **84/84**, E2E **6/6**, canary
+**5 PASS / 0 FAIL / 0 INCONCLUSIVE**. Six new companion-ASAR checks cover the four
+features and private isolation. Exact hashes and owner command:
+[0.1.6 ledger](RC-0-1-6-2026-10-28.md).
+
+Read-only checks confirm installed `current` → app-0.1.5 with matching candidate
+EXE/ASAR, and the home share still offers 0.1.5. This session publishes/installs
+nothing. Candidate-specific real clipboard, hands-on M1–M13, native export dialog,
+other-browser HTML import and actual-device 0.1.5 → 0.1.6 update/rollback remain
+NOT RUN. Folder schema 2 is preserved but cannot be shown by 0.1.5. Historical
+manual/automated evidence below retains its original build scope.
+
+## Historical baseline — October 26, 2026
 
 The published/installed production package is **rekey-2026-10-24**, version 0.1.0,
 Electron 44.9.3, with the owner's replacement public key. Typecheck/lint/build,

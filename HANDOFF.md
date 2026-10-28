@@ -1,5 +1,62 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: 0.1.6 fully gated, owner signing next (current)
+
+- Branch `main`; implementation/candidate HEAD **`9cb231a`**. The final ledger/
+  handoff/canary row are included in the ensuing documentation commit; no packaged
+  app files change in that commit. Incoming a2afb27 was clean; no unrelated edits.
+- App **0.1.6**, runtime Electron **45.0.0**, dependencies unchanged. Version bump
+  plus six companion-ASAR feature checks; production features are the four prior
+  commits. Candidate label **rc-0-1-6-2026-10-28**; do not rebuild over it.
+- Automated PASS, all on this source/artifact set:
+  - Clean `npm ci` (189 packages), setup, typecheck/lint/build, live audit 0.
+  - `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`: **905/905**, exit 0,
+    in one run (308 units + 597 native). Clipboard explicitly NOT RUN.
+  - `npm run test:open-bugs -- --build-label=rc-0-1-6-2026-10-28 --repeat=10`:
+    **20/20 groups**, first run, package **84/84**. Report
+    `test-results/open-bugs-8xSfun/report.json`; no BUG-113 recurrence.
+  - Separate initial `test:packaged` also **84/84**. New ASAR checks prove reopen
+    shortcut/menu + Shield, history inline/clear, folder backup/move/export,
+    Pause/Resume exact bytes/ZoneId/audio, inert saved records/clear and private
+    exclusion. Dialog answers are stubbed; no physical acceptance inferred.
+  - `npm run test:e2e-update`: **6/6**, real temporary packages/helper/key/share/
+    install. Its version labels 0.1.0/0.1.1 both use this code, not owner versions.
+  - Documented Windows PowerShell canary with `-SkipBuild`, approved list unchanged:
+    **5 PASS / 0 FAIL / 0 INCONCLUSIVE** on clean `9cb231a`. Each played 60.7–61.6
+    content seconds; no ad observed during this run. Profile deletion verified,
+    owner browser absent before/after; row recorded automatically. Report
+    `test-results/youtube-canary/2026-10-28_175458.json`.
+- Inspection after every gate: production ASAR byte-matches all **82 app modules
+  + 13 assets**; no fixture/canary code. Owner public key unchanged. Bootstrap has
+  7 entries and all 6 payloads match source; provenance 0.1.6. All five production/
+  companion/bootstrap hashes equal the initial hashes. Ledger:
+  [RC-0-1-6-2026-10-28.md](docs/RC-0-1-6-2026-10-28.md).
+- Read-only baseline: installed current → app-0.1.5; EXE/ASAR equal the recorded
+  0.1.5 candidate; local share latest.json still offers 0.1.5. No installed window,
+  owner profile, private key, release share or real shortcut changed. Tests used
+  disposable profiles/install roots. No publication or install.
+- Open BUG-021 (accepted/upstream), BUG-113 and BUG-115 (recurrence investigations).
+  No new defect; next free BUG-122. Their non-recurrence does not close them.
+- NOT RUN: real OS clipboard, hands-on M1–M13/physical input/Narrator/DPI/native
+  export-dialog acceptance, other-browser HTML import, signed actual-device
+  0.1.5 → 0.1.6 update/rollback or owner acceptance of 0.1.6.
+- Next concrete action is the **owner's signing/publication command** below. It
+  prompts for the private-key passphrase locally; never request it in chat. Then
+  installed About → Check now → Restart, confirm version and try all four features.
+  Check folders/download history after restart. Active downloads do not resume
+  automatically. After using folders, old 0.1.5 preserves schema 2 but cannot show
+  it; return to 0.1.6 to view it again. Do not wipe/replace the profile.
+
+```powershell
+cd "C:\Void Horizon"
+npm run release:publish -- --build-label=rc-0-1-6-2026-10-28 --share="C:\VoidHorizonUpdates"
+```
+
+Logs are ignored `test-results/rc-0-1-6-*`. Release patches rerun no-op. Final
+`git diff --check` PASS. Before the final docs commit the only working-tree changes
+are the release/feature docs, tracker/handoff and automatically appended canary row;
+recheck Git after that commit.
+
 ## 2026-10-28 — Codex: 0.1.6 candidate prepared, broad gates pending
 
 - Incoming `main` a2afb27, clean. Source feature code remains fcbc3a9; version is

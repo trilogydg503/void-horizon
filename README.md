@@ -3,11 +3,12 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**October 28 — 0.1.6 candidate preparation:** `rc-0-1-6-2026-10-28` carries all four
-features below. Clean install/audit 0, typecheck/lint/build and units 308/308 PASS;
-the initial packaged check is **84/84 PASS**, including six new ASAR feature checks.
-Full release gates are still running. The installed copy is unchanged; nothing
-has been signed or published. [0.1.6 ledger](docs/RC-0-1-6-2026-10-28.md).
+**October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
+features below. Clean install/audit 0, typecheck/lint/build, source **905/905**,
+repeated native/package **20/20 groups**, package **84/84** (six new ASAR checks),
+E2E **6/6** and live canary **5 PASS**. Real clipboard NOT RUN. Installed and shared
+0.1.5 are unchanged. Nothing signed/published/installed by the agent.
+[0.1.6 ledger and owner signing command](docs/RC-0-1-6-2026-10-28.md).
 
 **October 28 — Reopen closed tab (source feature).** Press **Ctrl+Shift+T** or click
 **VOID HORIZON → Reopen closed tab**. The last 25 explicitly closed web tabs in a

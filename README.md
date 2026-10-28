@@ -3,16 +3,16 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**October 28 — standard Chromium user agent (BUG-120, source only, awaiting your check).**
+**October 28 — standard Chromium user agent (BUG-120, owner-verified; source only, not yet released).**
 Websites now see the same kind of user agent Chrome and Brave send, for example
 `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36`.
 Electron's default added `VOIDHORIZON/<version>` and `Electron/45.0.0`. This applies to every
-tab, private window and worker (`src/main/user-agent.ts`, set in `hardening.ts`). It is aimed at
-a bank signup confirmation that stalled even with Shield off. Its likely cause is the site's
-bot management refusing an Electron-identified browser, but that is **not yet confirmed**. It
-is a compatibility change, not fingerprint protection. Units 300/300, shell 31/31 (a new
-stage checks requests, page, worker and private profile; RED without the change). Not in the
-installed 0.1.4. See [BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
+tab, private window and worker (`src/main/user-agent.ts`, set in `hardening.ts`). It fixes a
+bank signup confirmation that stalled even with Shield off. With it, the owner's retry
+advanced. It is a compatibility change, not fingerprint protection. Source gate **879/879**
+(real clipboard NOT RUN; BUG-121 intermittent text-editing timeout, passed on rerun), and the
+YouTube canary was 5 PASS. Not in the installed 0.1.4 until a release. See
+[BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
 
 **October 28 — Download image / Copy image; 0.1.4 candidate gated.**
 Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same

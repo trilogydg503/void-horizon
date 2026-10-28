@@ -2,7 +2,15 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-121**
+**Next free ID: BUG-122**
+
+**October 28 — BUG-120 bank confirmation fixed and owner-verified (`0930ef7`):** websites now
+see the plain Chromium user agent. The owner's KeyBank retry advanced. Source gate **879/879**
+(real clipboard NOT RUN): the first `npm test` stopped in text-editing on an intermittent
+native-menu timeout (**BUG-121**, Low, Open); 3 standalone reruns were 15/15 and the 12
+remaining suites passed. YouTube canary **5 PASS** from Windows PowerShell 5.1, which also
+verifies **BUG-119**. Not packaged or released; the installed 0.1.4 lacks the fix. Open: BUG-021
+(accepted), BUG-113, BUG-115, BUG-118, BUG-121.
 
 **October 28 — 0.1.4 candidate gated (`rc-0-1-4-2026-10-28`, `90e2158`):** carries Download image
 / Copy image. Source 875/875, native/package 20/20 groups and packaged 78/78 on a rerun, E2E 6/6,
@@ -215,9 +223,19 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 (relative bootstrap destination) reproduced and Verified/Closed. Full source **834/834**
 (clipboard NOT RUN), fresh package `bug101-2026-10-23` **74/74**, E2E **6/6**.
 
+## BUG-121 — Text-editing suite's Shift+F10 menu on a new tab intermittently times out
+
+- **Severity/status:** Low; Open (test reliability; no product behavior implicated).
+- **Discovered:** 2026-10-28, during the BUG-120 source gate (`npm test`, clipboard skipped), HEAD `0930ef7`.
+- **Reproduction:** `npm test`; in `test:text-editing`, the closing-tab stage creates a tab, focuses its field, and sends Shift+F10 through `sendInputEvent`.
+- **Expected/actual:** a native context menu is reported. Instead, once, `Error: Editing fixture condition timed out` at `menu()` (`test/text-editing/checks.ts`) after 6 earlier stages passed.
+- **Evidence:** `test-results/gate-bug120-npm-test.log` (git-ignored). Three standalone reruns right after on the same build: 15/15 each (`gate-bug120-text-editing-rerun1..3.log`). The stage path does not read the user agent.
+- **Root cause:** not confirmed. Likely the known pattern of keys sent before a new tab's focus settles being dropped (see the BUG-092 notes).
+- **Fix:** none yet. Candidate: wait for `contents.isFocused()` and `document.hasFocus()` before the key, then measure RED/GREEN over repeats.
+
 ## BUG-120 — Bank application confirmation does not advance
 
-- **Severity/status:** High; **Fixed — awaiting verification** (candidate fix: standard Chromium user agent; cause not confirmed until the owner's retry).
+- **Severity/status:** High; **Verified/Closed** 2026-10-28. Owner-confirmed: with the source build at `0930ef7` (`npm start`), Looks Good To Me advanced on the owner's device. Fixing commit `0930ef7`.
 - **Discovered:** 2026-10-28, owner-installed 0.1.4 / Electron 45.0.0.
 - **Reproduction:** KeyBank application contact-review confirmation; owner clicks Looks Good To Me. VOID HORIZON stays on the dialog; Brave shows a spinner and advances.
 - **Expected/actual:** confirmation advances; instead no visible activity. Owner reports the same with Shield off and third-party cookies allowed.
@@ -234,7 +252,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-120 | High | Fixed — awaiting verification | Bank application confirmation does not advance; fails with Shield off (standard Chromium UA; owner retry pending) |
+| BUG-121 | Low | Open | Text-editing suite's Shift+F10 menu on a new tab intermittently times out |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
@@ -242,7 +260,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 
-- **Severity/status:** Low; **Fixed — awaiting verification** (test tooling; the canary verdict itself was unaffected).
+- **Severity/status:** Low; **Verified/Closed** 2026-10-28. The full canary from Windows PowerShell 5.1 at `0930ef7` recorded its row itself (5 PASS, exit 0; `test-results/gate-bug120-canary.log`).
 - **Discovered/environment:** 2026-10-28, `powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1"` (the documented command, Windows PowerShell 5.1) on `7572946`.
 - **Expected/actual:** Expected the run's row in `docs/YOUTUBE-CANARY.md`. Actually the five videos finished (5 PASS, profile deleted), then `canary-summary.js` failed with `SyntaxError: Unexpected token '﻿'` and the script threw "Could not record the canary summary row." (`test-results/rc-0-1-4-2026-10-28-canary.log`).
 - **Root cause:** `Invoke-YouTubeCanary.ps1:89` writes the isolation JSON with `Set-Content -Encoding UTF8`, which in Windows PowerShell 5.1 adds a UTF-8 BOM (bytes EF BB BF in `2026-10-28_115558.isolation.json`). PowerShell 7 does not, which is why earlier runs (started from PowerShell 7) passed. `JSON.parse` rejects the BOM.

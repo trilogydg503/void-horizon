@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Claude Code: BUG-120 owner-verified; source gate and canary (current)
+
+- Implementation HEAD `0930ef7` (BUG-120 fix). The owner's KeyBank retry via `npm start`
+  advanced: **BUG-120 Verified/Closed**.
+- Gate (Brave and VOID HORIZON not running; `VOID_HORIZON_SKIP_CLIPBOARD=1`):
+  - `npm test` stopped in `test:text-editing`: `Editing fixture condition timed out` at the
+    closing-tab Shift+F10 `menu()`, after 6 stages passed. Logged as **BUG-121** (Low, Open,
+    test reliability). Three standalone reruns: 15/15 each.
+  - The 12 suites after it, run individually in `npm test` order: all exit 0 (clipboard NOT RUN).
+  - Total **879/879** = 0.1.4's 875 + 1 unit (Codex's BUG-120 commit) + 2 units + 1 shell stage.
+    Every other suite count matches the 0.1.4 log.
+  - Logs (git-ignored): `test-results/gate-bug120-*`.
+- YouTube canary (Windows PowerShell 5.1 command): **5 PASS / 0 FAIL / 0 INCONCLUSIVE**,
+  automated, profile deleted. The row recorded itself, so **BUG-119 is Verified/Closed**. The
+  row says `0930ef7+dirty` because of an uncommitted Bug Tracker edit; no source was dirty.
+- NOT RUN: real clipboard, packaging/native/packaged gates, E2E update, signing/publication.
+  The installed 0.1.4 lacks the fix.
+- Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-118, BUG-121. Next free **BUG-122**.
+- Next: if the owner wants the fix installed, cut 0.1.5 (version bump, `npm ci`, full gate,
+  packages + bootstrap, `test:open-bugs` repeat, E2E, canary), following
+  docs/RC-0-1-4-2026-10-28.md. This handoff is in the ensuing docs commit.
+
 ## 2026-10-28 — Claude Code: BUG-120 standard Chromium user agent (owner-approved)
 
 - Incoming main 41930d6, clean. Baseline typecheck/lint/build PASS, units 298/298.

@@ -63,6 +63,10 @@ observation is the owner's Console/Network entry for those two POSTs at click ti
 
 ## Candidate fix and owner check
 
+**Result (2026-10-28): owner-confirmed PASS.** With the source build at `0930ef7`, Looks Good
+To Me advanced. BUG-120 is Verified/Closed. The cause attribution (bot management versus the
+Electron UA) remains an inference: the UA was the only change, and it fixed the step.
+
 Owner-approved: VOID HORIZON now sends the plain Chromium user agent (BUG-120 entry). To
 check it, close every installed VOID HORIZON window first. A second launch only forwards to a
 running copy, and the installed 0.1.4 does not have the change. Then run the source build

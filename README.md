@@ -3,10 +3,16 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**October 28 — bank signup compatibility investigation (BUG-120).** The owner reports
-a confirmation step that stalls even with Shield off. Cause unresolved; no general
-bank-compatibility claim. A temporary-profile, owner-operated diagnostic is documented
-in [BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
+**October 28 — standard Chromium user agent (BUG-120, source only, awaiting your check).**
+Websites now see the same kind of user agent Chrome and Brave send, for example
+`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36`.
+Electron's default added `VOIDHORIZON/<version>` and `Electron/45.0.0`. This applies to every
+tab, private window and worker (`src/main/user-agent.ts`, set in `hardening.ts`). It is aimed at
+a bank signup confirmation that stalled even with Shield off. Its likely cause is the site's
+bot management refusing an Electron-identified browser, but that is **not yet confirmed**. It
+is a compatibility change, not fingerprint protection. Units 300/300, shell 31/31 (a new
+stage checks requests, page, worker and private profile; RED without the change). Not in the
+installed 0.1.4. See [BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
 
 **October 28 — Download image / Copy image; 0.1.4 candidate gated.**
 Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same
@@ -1834,6 +1840,10 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   passing test result. Electron suites open real Windows windows.
 - **Page fails to load**: check the actual URL and connection. HTTPS failures have no
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
+- **A site's button does nothing, even with Shield off** (BUG-120): some sites swallow
+  failed requests silently. VOID HORIZON sends a standard Chromium user agent; it does not
+  disguise itself further to get past a site's fraud or bot checks. Compare with Brave and
+  report the site and step in `Bug Tracker.md`.
 - **Saved tabs show no website yet**: after restart this is expected. Close any open
   panel and use **Open saved tab**, select the saved tab, or Reload to load it. This
   keeps websites and media dormant until you choose to open them.

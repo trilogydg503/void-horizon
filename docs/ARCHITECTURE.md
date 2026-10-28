@@ -1326,6 +1326,11 @@ network-blocked by the engine.
   `webSecurity` on; `nodeIntegration` (including subframes/workers) and `webviewTag`
   off; `allowRunningInsecureContent` off.
 - Every new webContents defaults to `window.open` denied and `<webview>` blocked.
+- **User agent (BUG-120):** `app.userAgentFallback` is the plain Chromium string
+  (`src/main/user-agent.ts`), with no app token, no `Electron/` token and a reduced
+  `Chrome/<major>.0.0.0`. It is set in `applyAppHardening()` before any session exists, and no
+  code sets a per-session or per-tab UA. Client hints are Chromium's own. This is for
+  compatibility only; there is no fingerprint-resistance claim and no further disguise.
 - **Navigation:** top-level http(s) and `about:blank` only. Subframes may also use
   `about:`, `data:`, `blob:`. `file:`, `chrome:` and other schemes are blocked for page-
   and browser-initiated navigations and for main-frame redirects.

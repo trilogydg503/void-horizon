@@ -23,6 +23,8 @@ export interface ObservedRequest {
   readonly kind: 'http' | 'upgrade';
   /** `performance.now()` in the server's process when the request arrived (benchmarks). */
   readonly time: number;
+  /** The User-Agent header the server received (BUG-120). */
+  readonly userAgent: string | undefined;
 }
 
 export const FIXTURE_HOSTS = ['site', 'cdn', 'ads', 'tracker'] as const;
@@ -99,6 +101,7 @@ export class FixtureServer {
       token: url.searchParams.get('t'),
       kind,
       time: performance.now(),
+      userAgent: req.headers['user-agent'],
     });
     return url;
   }

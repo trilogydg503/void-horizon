@@ -12,6 +12,7 @@ import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { isWebsiteTab, WEBSITE_WEB_PREFERENCES, type Tab } from '../../src/main/tabs';
 import { trustedUiSender } from '../../src/main/ui-ipc';
 import { registerUiScheme, uiAsset } from '../../src/main/ui-protocol';
+import { isStandardUserAgent } from '../../src/main/user-agent';
 import { SESSION_FILE, SessionStore } from '../../src/main/session-restore';
 import { type BrowserCommand, type BrowserState, type ShieldStatus } from '../../src/shared/browser';
 import { FixtureServer, FIXTURE_FILTERS } from '../fixtures/server';
@@ -79,6 +80,18 @@ async function run(): Promise<void> {
     assert.equal(await evaluate(first.contents, 'typeof window.horizon'), 'undefined');
     assert.equal(await evaluate(first.contents, "getComputedStyle(document.getElementById('ad-banner')).display"), 'none');
     pass('UI-created navigation keeps first-request blocking, cosmetics and page isolation');
+
+    // BUG-120: the plain Chromium user agent everywhere a website can read it.
+    const userAgent = await evaluate<string>(first.contents, 'navigator.userAgent');
+    assert.ok(isStandardUserAgent(userAgent), userAgent);
+    assert.equal(app.userAgentFallback, userAgent);
+    const received = fixture.seen('shell').map((request) => request.userAgent);
+    assert.ok(received.length > 1 && received.every((value) => value === userAgent), JSON.stringify(received));
+    assert.equal(await evaluate(first.contents, "new Promise((resolve) => { const w = new Worker(URL.createObjectURL(new Blob(['postMessage(navigator.userAgent)']))); w.onmessage = (e) => { resolve(e.data); w.terminate(); }; })"), userAgent);
+    const uaPrivate = createPrivateProfile(profile.pipeline.shieldEngine);
+    assert.equal(uaPrivate.session.getUserAgent(), userAgent);
+    await disposePrivateProfile(uaPrivate);
+    pass('BUG-120: requests, pages, workers and private profiles send the plain Chromium user agent');
     await wait(async () => evaluate(ui, `document.getElementById('real-url').textContent === ${JSON.stringify(first.contents.getURL())}`));
     pass('actual URL is visible independently of address editing');
 

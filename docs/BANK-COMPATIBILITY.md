@@ -61,6 +61,17 @@ carries `Electron/45.0.0` and an app token; Brave's does not. Hypothesis only: a
 Electron-identified client fails bot management on the protected POSTs. The decisive local
 observation is the owner's Console/Network entry for those two POSTs at click time.
 
-Next: identify the request or JavaScript error at confirmation, reproduce its relevant
+## Candidate fix and owner check
+
+Owner-approved: VOID HORIZON now sends the plain Chromium user agent (BUG-120 entry). To
+check it, close every installed VOID HORIZON window first. A second launch only forwards to a
+running copy, and the installed 0.1.4 does not have the change. Then run the source build
+(`npm start`); it opens the same normal profile. Resume or restart the application and click
+Looks Good To Me. A spinner followed by the next step
+is a PASS, recorded as owner-confirmed. If it still stalls, the user agent was not the cause:
+revert the fix commit and use the owner-operated diagnostic below to read the two POSTs'
+Network status.
+
+Next if it still fails: identify the request or JavaScript error at confirmation, reproduce its relevant
 browser behavior with fake data on a local fixture, then make a targeted fix and have
 the owner confirm progression. The current cause remains unknown.

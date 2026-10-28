@@ -1,5 +1,26 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Claude Code: BUG-120 standard Chromium user agent (owner-approved)
+
+- Incoming main 41930d6, clean. Baseline typecheck/lint/build PASS, units 298/298.
+- New `src/main/user-agent.ts` (pure `standardUserAgent`/`isStandardUserAgent`).
+  `applyAppHardening()` sets `app.userAgentFallback` before ready, so every session, private
+  profile and worker inherits it. The fixture server records the received User-Agent; a new
+  shell stage checks the headers, page, worker and private session. Patch
+  `tools/patches/BUG-120_standard_user_agent.py` (rerun 0). Docs: README top note and
+  Troubleshooting, ARCHITECTURE website-view security, BANK-COMPATIBILITY owner check.
+- Verification: typecheck/lint/build PASS; units **300/300**; shell **31/31**, RED with the line
+  removed from compiled output only; spike 87, private 12, strict 12, youtube 12,
+  youtube-player 12, https 15, permissions 12 (all exit 0).
+- NOT RUN: full `npm test` (clipboard is owner-gated), the YouTube canary (opens a visible
+  window; ask the owner to close Brave first), packaging, and the owner's KeyBank retry, which
+  is the real verification. BUG-120 is Fixed — awaiting verification; if the retry still
+  stalls, `git revert` the fix commit and reopen Investigating.
+- Policy: no further disguise (JS environment, client hints, synthetic input) to get past a
+  site's fraud or bot checks.
+- Next: owner retry via `npm start` (close the installed copy first). If PASS: full gate +
+  canary, then a 0.1.5 candidate. Next free BUG-121. The handoff is in the fix commit.
+
 ## 2026-10-28 — Claude Code: BUG-120 submit path traced (no code change)
 
 - Incoming main af85202, clean. Read the site's public AO bundles as text (scratch, not

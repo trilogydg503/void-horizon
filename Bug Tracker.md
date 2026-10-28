@@ -217,7 +217,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-120 — Bank application confirmation does not advance
 
-- **Severity/status:** High; Investigating (site compatibility; cause unknown).
+- **Severity/status:** High; **Fixed — awaiting verification** (candidate fix: standard Chromium user agent; cause not confirmed until the owner's retry).
 - **Discovered:** 2026-10-28, owner-installed 0.1.4 / Electron 45.0.0.
 - **Reproduction:** KeyBank application contact-review confirmation; owner clicks Looks Good To Me. VOID HORIZON stays on the dialog; Brave shows a spinner and advances.
 - **Expected/actual:** confirmation advances; instead no visible activity. Owner reports the same with Shield off and third-party cookies allowed.
@@ -227,12 +227,14 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Verification:** typecheck/lint/build PASS; existing host units 298/298. Live signup/interactive diagnostic NOT RUN; public probe is not a signup verdict.
 - **Fix/commits:** no cause fix; diagnostic milestone in the ensuing commit. See docs/BANK-COMPATIBILITY.md for commands, privacy limits and next steps.
 - **2026-10-28 Claude Code (static read of the site's public JS, no form interaction):** Looks Good To Me submits `confirmInfoModal` → `validateModalForm` → `onNextDigital` → POST validate-address → POST initiate-application. Both `catchError` paths only `console.error` and return EMPTY, so any failed request leaves the dialog open with no message, which matches the symptom. Missing iovation blackboxes only log; they don't block. The page runs Akamai Bot Manager (`/akam/13/…`) and iovation (`mpsnare.iesnare.com`). VOID HORIZON sends Electron's default UA (`… VOIDHORIZON/<ver> Chrome/156… Electron/45.0.0 …`); Brave sends a plain Chrome UA. Leading hypothesis: bot management refuses the protected POSTs for the Electron-branded client. **Unproven.** The Akamai comparison was NOT RUN (the agent's tool policy refused synthetic-input bot-check probing). A hidden fresh-profile deep link reaches the site's error page with either UA, so landing-load behavior is UA-independent.
+- **Candidate fix (owner-approved 2026-10-28):** `src/main/user-agent.ts` `standardUserAgent()` drops the app and `Electron/` tokens and reduces `Chrome/<full>` to `Chrome/<major>.0.0.0`. `applyAppHardening()` sets it as `app.userAgentFallback` before ready, so every session, private profile and worker inherits it. An unrecognized future runtime string is left unchanged, and `test:shell` then fails. Patch `tools/patches/BUG-120_standard_user_agent.py` (rerun 0 hunks). The fixture server now records the received User-Agent. The remaining-bug runner's shell marker is raised to `Shell summary: 31 PASS` in `test/open-bugs/plan.ts` (the same trap as the BUG-112 follow-up).
+- **Verification:** typecheck/lint/build PASS; units **300/300** (2 new); `test:shell` **31/31**. The new stage checks server-received headers, `navigator.userAgent`, a worker and a private session. RED: with the line removed from the compiled output only, it failed on `… Electron/45.0.0 …`. spike 87/87, private 12/12, strict 12/12, youtube 12/12, youtube-player 12/12, https 15/15, permissions 12/12. NOT RUN: full `npm test`, the YouTube canary (real YouTube; owner warning plus Brave closed first), packaged/installed check, and the owner's KeyBank retry, which is the actual verification. If it still stalls, revert the fix commit and return to Investigating.
 
 ## Open bug summary
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-120 | High | Investigating | Bank application confirmation does not advance; fails with Shield off |
+| BUG-120 | High | Fixed — awaiting verification | Bank application confirmation does not advance; fails with Shield off (standard Chromium UA; owner retry pending) |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |

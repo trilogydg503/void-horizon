@@ -31,7 +31,7 @@ export function plan(root: string, repeat: number, label?: string): Gate[] {
     gate('listeners', ['BUG-058'], 'node', 'sockets/run', ['--expect-clean', ...executable], /Socket probe: 2 PASS/),
     gate('native-save', ['BUG-064'], 'electron', 'open-bugs/native', [], /Open-bugs native summary: 4 PASS/),
     gate('save-recovery', ['BUG-064'], 'electron', 'save-as/run', [], /Save As summary: 22 PASS/),
-    gate('blank-popup', ['BUG-071'], 'electron', 'shell/run', [], /Shell summary: 30 PASS/),
+    gate('blank-popup', ['BUG-071'], 'electron', 'shell/run', [], /Shell summary: 31 PASS/),
     gate('focus-control', ['BUG-041'], 'electron', 'open-bugs/focus', [], /Focus attribution summary: 1 PASS/),
     gate('focus', ['BUG-041'], 'electron', 'accessibility/run', ['--test-scale=1'], /Accessibility 1: 18 PASS, 0 FAIL/),
     gate('permissions', [], 'electron', 'permissions/run', [], /Permission summary: \d+ PASS/),

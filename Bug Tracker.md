@@ -70,7 +70,7 @@ BUG-115; awaiting verification: BUG-123, BUG-124.
   `cdn.local:<port>`, then `<site>/b` → exact saved `?t=` URL, with zero requests or
   writes and audio continuing until Enter. Installed copy: NOT RUN (needs 0.1.8).
 - **Status:** Fixed — awaiting verification (owner check on a release containing it).
-- **Fixing commit:** recorded in the next documentation commit.
+- **Fixing commit:** `25c8d6a`.
 
 ## BUG-124 — Bookmark folder name errors give no specific feedback
 
@@ -106,7 +106,7 @@ BUG-115; awaiting verification: BUG-123, BUG-124.
   unchanged; valid create clears note and field), `npm run test:library` 9/9,
   `npm run test:accessibility` 90/90. Installed copy: NOT RUN (needs 0.1.8).
 - **Status:** Fixed — awaiting verification.
-- **Fixing commit:** recorded in the next documentation commit.
+- **Fixing commit:** `fede709`.
 
 **October 28 — 0.1.7 published:** BUG-122 included. Source **912/912**, repeated
 native/package **20/20 groups**, package **91/91**, E2E **6/6**, clean install,

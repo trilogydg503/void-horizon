@@ -1,6 +1,34 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: review of Codex's 0.1.6/0.1.7 work (current)
+## 2026-10-28 — Claude Code: BUG-123 and BUG-124 fixed in source (current)
+
+- Branch `main`; implementation HEAD **`fede709`** (BUG-124), after `25c8d6a`
+  (BUG-123). This entry and the fixing hashes ship in the ensuing docs commit.
+  Source version still 0.1.7; dependencies/runtime unchanged. Nothing packaged.
+- Owner screenshot 15:46: installed 0.1.7 shows saved DOCX (111,303 B) and PDF
+  (13,264 B) copies as Completed rows. BUG-122 owner manual PASS for the row;
+  persistence after restart NOT RUN. Screenshot not copied into the repo.
+- **BUG-123** `25c8d6a`: `HistoryStore.complete()` is site first. No path character
+  after the host → only `origin/` candidates; an input equal to a visited site returns
+  null; with a path character → most recent full URL. RED unit on old code; the first
+  GREEN caught a scheme-regex backtracking flaw, fixed in the uncommitted script.
+- **BUG-124** `fede709`: create/rename refusals become `LibraryState.folderNotice`
+  shown in `#bookmark-folder-note`; field `maxlength` 80; field clears only when the
+  folder list changed. RED native (maxlength 160) on old UI.
+- Automated PASS, exit 0: typecheck, lint, build, units **309/309**, native
+  `test:autocomplete` **11/11**, `test:bookmark-folders` **6/6**, `test:library`
+  **9/9**, `test:accessibility` **90/90**. Logs (ignored) `test-results/bug123-*`,
+  `test-results/bug124-*`. Patch scripts rerun no-op; `git diff --check` PASS.
+  Full `npm test`, open-bug repeat runner, packaged, E2E and canary NOT RUN.
+- Both bugs are Fixed — awaiting verification; next free **BUG-125**. Open:
+  BUG-021 (accepted), BUG-113, BUG-115.
+- Next: cut **0.1.8**. Clean install, full source gate, new labeled production/
+  companion/bootstrap, open-bug/package/E2E/canary gates, then the owner signs and
+  publishes. Owner checks: type `you` → `youtube.com` (not the last video);
+  `youtube.com/w` → last watched page; a duplicate folder name explains itself.
+  Also confirm a saved document row survives a restart (BUG-122).
+
+## 2026-10-28 — Claude Code: review of Codex's 0.1.6/0.1.7 work
 
 - Branch `main`; incoming HEAD **`15eddc7`**, clean; local identity verified.
   Toolchain: Node 24.19.0, npm 11.17.0, Git 2.55.0, Python 3.15.1. No source edits.

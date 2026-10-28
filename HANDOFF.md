@@ -1,6 +1,13 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: BUG-118 and BUG-121 fixed, BUG-113 marker (current)
+## 2026-10-28 — Owner installed 0.1.5 (current)
+
+- Read-only check: `current` → app-0.1.5; installed exe `28f5607f…54a4` and app.asar
+  `d32ab946…193f` equal `rc-0-1-5-2026-10-28`. Helper: `updated 0.1.5 (previous 0.1.4)` at
+  09:26:56 local; app-0.1.4 kept for rollback; the share offers 0.1.5. The BUG-120 user agent
+  now ships in the installed copy. Owner bank re-check on the installed copy: NOT RUN (not reported).
+
+## 2026-10-28 — Claude Code: BUG-118 and BUG-121 fixed, BUG-113 marker
 
 - Owner said 0.1.5 was published and installed, then asked for the suggested order. A read-only
   check at 08:57 found otherwise: `\\DESKTOP-HOME\VoidHorizonUpdates\latest.json` still offers

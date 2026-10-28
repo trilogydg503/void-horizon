@@ -1,5 +1,19 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Claude Code: BUG-120 submit path traced (no code change)
+
+- Incoming main af85202, clean. Read the site's public AO bundles as text (scratch, not
+  committed). The confirm button's two POSTs swallow errors, so a failure leaves the dialog
+  open, as the owner reports. Details and the UA hypothesis are in BUG-120 and docs/BANK-COMPATIBILITY.md.
+- NOT RUN: an Akamai acceptance comparison (the agent's tool policy refused it as bot-check
+  probing) and any click-time evidence. No source, Shield or UA change. No tests are needed
+  for a docs-only change.
+- Owner decision pending: whether VOID HORIZON should send a standard Chromium UA, dropping
+  the `Electron/x` and app tokens, as Brave/Chrome do. If yes: set `app.userAgentFallback`
+  before ready (covers every session, private and workers), add a unit/shell test for the
+  string, rerun the full gate + YouTube canary, then the owner retries KeyBank.
+- Open BUG-120 (High, Investigating); next free BUG-121. This handoff is in the ensuing docs commit.
+
 ## 2026-10-28 — Codex: bank compatibility investigation, BUG-120
 
 - Incoming main 5e9be2c, clean. Source and installed current both 0.1.4. Owner reports KeyBank review confirmation stalls; Brave advances. Owner also tried Shield off and cookies allowed: still fails. Personal fields are not recorded.

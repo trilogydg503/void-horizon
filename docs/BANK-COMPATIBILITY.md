@@ -50,6 +50,17 @@ For a read-only public-page probe, omit `--interactive`; output is
 `test-results/bank-public.json`. Optional `--http1` is a test-only transport comparison,
 writing `bank-public-http1.json`; it is not a recommended browsing workaround.
 
+## Submit path (Claude Code, 2026-10-28, static read of public bundles)
+
+`ao-prospect/bundle.js`: the modal's submit button (`data-analytics-aox="looks good to me"`)
+→ `validateModalForm` → `onNextDigital` → POST validate-address → POST initiate-application.
+Errors are caught, logged to the Console ("Error getting bank and branch location", or an
+`INITIATE_FAILURE` event) and swallowed. A failed request therefore leaves the dialog open
+with no message. The page also runs Akamai Bot Manager and iovation. VOID HORIZON's UA still
+carries `Electron/45.0.0` and an app token; Brave's does not. Hypothesis only: an
+Electron-identified client fails bot management on the protected POSTs. The decisive local
+observation is the owner's Console/Network entry for those two POSTs at click time.
+
 Next: identify the request or JavaScript error at confirmation, reproduce its relevant
 browser behavior with fake data on a local fixture, then make a targeted fix and have
 the owner confirm progression. The current cause remains unknown.

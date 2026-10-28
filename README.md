@@ -3,14 +3,16 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**October 28 — Download image / Copy image (source only, not yet in an installed release).**
+**October 28 — Download image / Copy image; 0.1.4 candidate gated.**
 Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same
 path) now offers **Download
 image** and **Copy image** above Copy / Select all. Download image is an ordinary download from
 that tab: Shield, the download folder, Ask where to save and the Downloads panel apply, and
-the name gets the right extension (an extensionless JPEG URL saves as `photo.jpg`). Units
-297/297, text-editing 15/15, downloads 15/15, shell 30/30. The installed 0.1.3 does not have it
-until the next release (0.1.4).
+the name gets the right extension (an extensionless JPEG URL saves as `photo.jpg`). It ships in
+**0.1.4 candidate `rc-0-1-4-2026-10-28`**: clean install, audit 0, source **875/875**,
+native/package **20/20 groups**, packaged **78/78**, E2E **6/6**, YouTube canary 5 PASS. See
+the [0.1.4 ledger](docs/RC-0-1-4-2026-10-28.md). The installed 0.1.3 gets it after you sign
+and publish the candidate.
 
 **October 27 — 0.1.3 candidate gated: `rc-0-1-3-2026-10-27`** (supersedes 0.1.2 for
 signing). It adds BUG-116: right after an update or rollback, About shows the helper's

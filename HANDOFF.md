@@ -1,6 +1,34 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: Download image / Copy image (current)
+## 2026-10-28 — Claude Code: 0.1.4 candidate rc-0-1-4-2026-10-28 gated (current)
+
+- Owner asked for 0.1.4. Version bump `90e2158` (patch `release_0_1_4_version.py`; lockfile
+  consistent). App change vs 0.1.3: `7f1c170` (Download image / Copy image). Later commits are
+  test/docs only (no packaged file changes): `7572946`, `47cf379`.
+- Gates:
+  - `npm ci` with 0 vulnerabilities, Electron 45.0.0, pins unchanged; typecheck/lint and audit 0.
+  - Source **875/875** (clipboard NOT RUN).
+  - Packages + bootstrap; inspection PASS (image menu and BUG-116 present, no canary code).
+  - Native/package first run 19/20: packaged count stale (**BUG-117**, my miss in `7f1c170`;
+    fixed `7572946`, Verified/Closed). Rerun on the same packages **20/20**, packaged **78/78**.
+  - E2E **6/6**. Canary **5 PASS** (owner browser not running). Its row failed to record on a
+    BOM (**BUG-119**, fixed `47cf379`); the row was recorded from the run's own evidence.
+  - The bootstrap builder refused cleanup with a forward-slash `--out` (**BUG-118**, Open).
+    Workaround: use a backslash path.
+  - Ledger and hashes: [docs/RC-0-1-4-2026-10-28.md](docs/RC-0-1-4-2026-10-28.md); release
+    docs via `rc_0_1_4_2026_10_28_docs.py`.
+- Canary invocation note: the documented `powershell` command is Windows PowerShell 5.1.
+  Earlier sessions evidently started it from PowerShell 7, which writes no BOM.
+- NOT RUN: OS clipboard (incl. Copy image), signing/publication, installed 0.1.3 → 0.1.4, owner
+  checks on real sites, M1–M13.
+- Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-118, BUG-119 (awaiting a full 5.1 canary
+  run). Next free **BUG-120**. This handoff is in the ensuing docs commit.
+- Next: owner runs `npm run release:publish -- --build-label=rc-0-1-4-2026-10-28
+  --share="C:\VoidHorizonUpdates"`, then About → Check now → Restart, and right-clicks a
+  website picture → Download image. After that: BUG-118 fix (`path.resolve` on `--out`), then the
+  BUG-113 first-statement marker.
+
+## 2026-10-28 — Claude Code: Download image / Copy image
 
 - Owner screenshot: right-clicking a website image showed only Copy / Select all, so
   pictures could not be downloaded. Implementation **`7f1c170`** (patch

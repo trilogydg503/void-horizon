@@ -4,6 +4,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-120**
 
+**October 28 — 0.1.4 candidate gated (`rc-0-1-4-2026-10-28`, `90e2158`):** carries Download image
+/ Copy image. Source 875/875, native/package 20/20 groups and packaged 78/78 on a rerun, E2E 6/6,
+canary 5 PASS. Three tooling defects surfaced while gating, none in the app:
+- **BUG-117**: stale packaged count, Verified/Closed.
+- **BUG-118**: bootstrap builder with a forward-slash `--out`, Open.
+- **BUG-119**: canary summary rejects BOM JSON from Windows PowerShell 5.1; fixed, awaiting a full 5.1 run.
+
+[0.1.4 ledger](docs/RC-0-1-4-2026-10-28.md). Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-118,
+BUG-119.
+
 **October 28 — website images could not be downloaded (feature gap, no ID):** right-clicking
 an image offered only Copy / Select all (owner screenshot). Added **Download image** and **Copy
 image** (`7f1c170`): ordinary downloads from the image's tab, so Shield and download rules

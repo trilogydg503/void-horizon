@@ -161,6 +161,23 @@ async function run(): Promise<void> {
     assert.equal(music.contents.isCurrentlyAudible(), true);
     pass('Enter submits the exact saved port/path/query through existing navigation and Shield; background audio continues');
 
+    const historyUrl = `${fixture.origin('cdn')}/basic.html?t=history-complete`;
+    library.history.record(9999, historyUrl, 'History-only page'); library.history.flush();
+    const requestCount = fixture.observed.length;
+    const savedHistory = fs.readFileSync(path.join(directory, 'history.json'));
+    await clear(); await type('cdn.local');
+    await wait(async () => (await field()).value === historyUrl.slice('http://'.length));
+    assert.deepEqual(fs.readFileSync(path.join(directory, 'history.json')), savedHistory);
+    assert.equal(fixture.observed.length, requestCount);
+    assert.equal(music.contents.isCurrentlyAudible(), true);
+    await key('Return');
+    await wait(() => shell.tabs.active!.contents.getURL() === historyUrl && !shell.tabs.active!.contents.isLoading());
+    pass('history-only URL completion makes no request or write until Enter submits the exact address');
+    await command({ action: 'history-clear' });
+    assert.equal(await js(ui, "window.horizon.completeAddress('cdn.local')"), null);
+    assert.ok(await js(ui, "window.horizon.completeAddress('you')"), 'bookmarks survive Clear history');
+    pass('cleared history disappears immediately from completion while bookmark predictions remain');
+
     // A real DOM controller with deferred replies lets races be tested without production delays or IPC seams.
     await js(ui, `window.races = (async () => {
       const {AddressCompleter}=await import('./address-completion.js');

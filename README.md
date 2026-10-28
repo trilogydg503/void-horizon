@@ -12,6 +12,12 @@ remembered. Forms and navigation stacks are not restored; media needs activation
 The owner-installed **0.1.5** matches its gated candidate (latest HANDOFF); these
 new source features need a later release before they reach that installation.
 
+**History suggestions (source feature).** The address bar now completes saved
+history URL prefixes locally, most recent match first, after checking bookmarks.
+It sends no typed text to a server. Removing/clearing history removes its suggestions
+immediately; visits older than 90 days are excluded. Private windows suggest neither
+bookmarks nor history. The existing selected-suffix editing controls still apply.
+
 **October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
 accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
 handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
@@ -1198,7 +1204,8 @@ never read or write these files.
   file fails without importing. Capacity/read-only/save failures are explained; imported
   entries publish to the live list only after a complete atomic save. No partial merge.
   Import uses only bookmark-store availability; read-only history does not disable it.
-- Not yet: folders, editing titles, bookmark export, sync and history/remote address-bar suggestions.
+- History URL suggestions are local and implemented in source; remote suggestions,
+  sync and editing bookmark titles remain unimplemented. Folder/export work follows.
 
 ## Saved preferences
 

@@ -14,6 +14,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { LIBRARY_MAX_BYTES, libraryTitle, libraryUrl } from './bookmarks';
+import { completeBookmark } from './bookmark-completion';
+import type { AddressCompletion } from '../shared/browser';
 import { asideCopies, errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-file';
 
 export const HISTORY_FILE = 'history.json';
@@ -130,6 +132,20 @@ export class HistoryStore {
       if (!needle || entry.title.toLowerCase().includes(needle) || entry.url.toLowerCase().includes(needle)) results.push({ ...entry });
     }
     return results;
+  }
+
+  /** Most recent eligible URL prefix; no writes or refresh of retention while typing. */
+  complete(input: string): AddressCompletion | null {
+    const oldest = this.now() - HISTORY_DAYS * DAY;
+    const seen = new Set<string>();
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const entry = this.entries[i]!;
+      if (entry.visitedAt < oldest || seen.has(entry.url)) continue;
+      seen.add(entry.url);
+      const result = completeBookmark(input, [entry.url]);
+      if (result) return result;
+    }
+    return null;
   }
 
   remove(id: number): void {

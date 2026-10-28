@@ -1,5 +1,17 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: history completion (milestone 2)
+
+- Reopen implementation `76ff7c0`; typecheck/lint/build and native 4/4 PASS.
+- HistoryStore.complete uses most recent unexpired URL prefixes after bookmark
+  matches. No lookup writes/network; private windows have no library. The existing
+  stale reply/selection/edit controller is reused. Clear/remove take effect immediately.
+- Typecheck/lint/build PASS; new retention/deletion unit 1/1; native
+  `npm run test:autocomplete` 11/11 PASS (includes real history submission, zero
+  requests/writes while typing, Clear history, audio and private isolation).
+- No new defect; open BUG-021/113/115, next BUG-122. Installed app untouched.
+  This entry is in the ensuing history feature commit. Next: folders/export.
+
 ## 2026-10-28 — Codex: four requested daily-use features (milestone 1)
 
 - Incoming `main` c0a5cbc, clean. Read Claude's handoff and actual source/lockfile.

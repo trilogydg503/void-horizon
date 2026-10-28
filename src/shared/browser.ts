@@ -214,7 +214,7 @@ export interface BrowserState {
   appUpdate: AppUpdateState | null;
 }
 export interface BrowserBridge {
-  /** Local saved-bookmark lookup; private windows return null. */
+  /** Local bookmark/history URL lookup; private windows return null. */
   completeAddress(input: string): Promise<AddressCompletion | null>;
   command(command: BrowserCommand): Promise<BrowserState>;
   subscribe(listener: (state: BrowserState) => void): () => void;

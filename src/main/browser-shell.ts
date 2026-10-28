@@ -101,7 +101,7 @@ export class BrowserShell {
       allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
     this.bookmarkImporter = library ? new BookmarkImporter(this.window, library.bookmarks, () => this.publish()) : undefined;
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command),
-      (input) => this.library ? completeBookmark(input, this.library.bookmarks.list().map((item) => item.url)) : null);
+      (input) => this.library ? completeBookmark(input, this.library.bookmarks.list().map((item) => item.url)) ?? this.library.history.complete(input) : null);
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
     this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());

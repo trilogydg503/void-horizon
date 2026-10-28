@@ -127,6 +127,8 @@ export interface LibraryState {
   bookmarkCount: number;
   folders: Array<{ id: number; name: string }>;
   bookmarkExport: { busy: boolean; detail: string } | null;
+  /** Why the last folder create/rename in this window was refused; '' otherwise. */
+  folderNotice: string;
   /** Filled only while the history panel is open: newest 200 matching `historyQuery`. */
   history: LibraryEntry[];
   historyQuery: string;

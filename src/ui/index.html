@@ -76,8 +76,9 @@
     <label for="bookmark-folder-filter">Folder</label>
     <select id="bookmark-folder-filter" aria-label="Bookmark folder"></select>
     <label for="bookmark-folder-name">New or renamed folder name</label>
-    <input id="bookmark-folder-name" maxlength="160" autocomplete="off" placeholder="Folder name">
+    <input id="bookmark-folder-name" maxlength="80" autocomplete="off" placeholder="Folder name">
     <div class="panel-row"><button id="bookmark-folder-create" type="button">Create folder</button><button id="bookmark-folder-rename" type="button">Rename folder</button><button id="bookmark-folder-remove" type="button">Delete folder (keeps bookmarks)</button></div>
+    <p id="bookmark-folder-note" role="status" aria-live="polite" class="muted"></p>
     <section id="bookmark-import-preview" aria-label="Bookmark import preview" hidden>
       <h3 id="bookmark-import-filename"></h3><p id="bookmark-import-summary" role="status" aria-live="polite"></p>
       <p id="bookmark-import-detail" class="muted"></p>

@@ -60,6 +60,8 @@ export class BrowserShell {
   private panel: PanelKind | undefined;
   private stateRevision = 0;
   private historyQuery = '';
+  /** Why the last folder create/rename was refused; '' after success or reopening Bookmarks. */
+  private folderNotice = '';
   private readonly closedTabs: ClosedTabs;
   private readonly bookmarkImporter: BookmarkImporter | undefined;
   private readonly bookmarkExporter: BookmarkExporter | undefined;
@@ -345,13 +347,21 @@ export class BrowserShell {
       }
       case 'share-copy': await this.share(command.id, command.variant); break;
       case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
-      case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;
+      case 'bookmarks-panel': this.folderNotice = ''; this.setPanel(command.open, 'bookmarks'); break;
       case 'history-panel': this.setPanel(command.open, 'history'); break;
       case 'bookmark-folder-create': case 'bookmark-folder-rename': case 'bookmark-folder-remove': case 'bookmark-move': case 'bookmark-export': {
         const store = this.requireLibrary().bookmarks;
         if (this.openPanel() !== 'bookmarks' || this.closing || this.window.isDestroyed()) throw new Error('Open Bookmarks first');
-        if (command.action === 'bookmark-folder-create') store.createFolder(command.name);
-        else if (command.action === 'bookmark-folder-rename') store.renameFolder(command.id, command.name);
+        if (command.action === 'bookmark-folder-create' || command.action === 'bookmark-folder-rename') {
+          // BUG-124: a refused name is the owner's typing, not a bad command; explain it in the panel.
+          try {
+            if (command.action === 'bookmark-folder-create') store.createFolder(command.name);
+            else store.renameFolder(command.id, command.name);
+            this.folderNotice = '';
+          } catch (error: unknown) {
+            this.folderNotice = `${error instanceof Error ? error.message : 'The folder name was refused'}. Nothing was changed.`;
+          }
+        }
         else if (command.action === 'bookmark-folder-remove') store.removeFolder(command.id);
         else if (command.action === 'bookmark-move') store.move(command.id, command.folderId);
         else this.bookmarkExporter!.choose();
@@ -683,7 +693,7 @@ export class BrowserShell {
   /** Panel lists are sent only while their panel is open; the star state always. */
   private libraryState(panel: PanelKind | undefined): LibraryState {
     const library = this.library;
-    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, folders: [], bookmarkExport: null, history: [], historyQuery: '', historyTotal: 0, saved: false, bookmarksSaved: false, historySaved: false, notice: '' };
+    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, folders: [], bookmarkExport: null, folderNotice: '', history: [], historyQuery: '', historyTotal: 0, saved: false, bookmarksSaved: false, historySaved: false, notice: '' };
     const url = this.tabs.active ? libraryUrl(this.tabs.active.contents.getURL()) : undefined;
     return {
       available: true, bookmarked: url !== undefined && library.bookmarks.has(url),
@@ -691,6 +701,7 @@ export class BrowserShell {
       bookmarkCount: library.bookmarks.size,
       folders: panel === 'bookmarks' ? library.bookmarks.listFolders() : [],
       bookmarkExport: this.bookmarkExporter?.state() ?? null,
+      folderNotice: this.folderNotice,
       history: panel === 'history' ? library.history.search(this.historyQuery, 200).map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.visitedAt })) : [],
       historyQuery: this.historyQuery, historyTotal: library.history.size,
       saved: library.bookmarks.persistent && library.history.persistent,

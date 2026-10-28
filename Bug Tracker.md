@@ -20,6 +20,11 @@ persistence after restart not shown (NOT RUN). Screenshot not copied into the re
 **October 28 — BUG-123 fixed in source:** history completion is site first. Units
 309/309, native autocomplete 11/11. Fixed — awaiting verification (needs 0.1.8).
 
+**October 28 — BUG-124 fixed in source:** folder name refusals are explained in the
+Bookmarks panel; field limit 80. Folders 6/6, library 9/9, accessibility 90/90.
+Fixed — awaiting verification (needs 0.1.8). Open: BUG-021 (accepted), BUG-113,
+BUG-115; awaiting verification: BUG-123, BUG-124.
+
 ## BUG-123 — History completion fills the most recent deep URL, not the site
 
 - **Severity/status:** Medium / Fixed — awaiting verification.
@@ -69,7 +74,7 @@ persistence after restart not shown (NOT RUN). Screenshot not copied into the re
 
 ## BUG-124 — Bookmark folder name errors give no specific feedback
 
-- **Severity/status:** Low / Open.
+- **Severity/status:** Low / Fixed — awaiting verification.
 - **Discovered:** 2026-10-28, Claude Code source review of `9a943e0` (static;
   NOT RUN in a window).
 - **Reproduction:** Bookmarks → type a name that already exists (any case), or
@@ -86,10 +91,22 @@ persistence after restart not shown (NOT RUN). Screenshot not copied into the re
 - **Affected files/root cause:** `src/ui/browser.ts` (folder button handlers,
   generic `command()` catch), `src/ui/index.html` (`maxlength`),
   `src/main/bookmarks.ts`, `src/shared/browser.ts`.
-- **Fix:** Not started. Surface the store's refusal reason in the Bookmarks panel
-  (for example through the existing library notice), set `maxlength="80"`, and
-  clear the field after a successful create/rename.
-- **Verification/commits:** Pending.
+- **Fix:** Create/rename refusals (duplicate, empty/too long, folder limit, stale
+  folder) now set a per-window `folderNotice` shown in the Bookmarks panel
+  (`#bookmark-folder-note`, `role="status"`): "<reason>. Nothing was changed." The
+  command resolves instead of rejecting; private windows, panel-closed calls and
+  remove/move/export keep their existing refusals. Success or reopening Bookmarks
+  clears the note. The field is `maxlength="80"`, keeps a refused name for
+  correction and clears only when the folder list actually changed. Patch
+  `tools/patches/BUG-124_folder_name_feedback.py` (rerun no-op).
+- **Verification:** RED: updated native suite against the unfixed UI failed at
+  the field limit (actual 160, expected 80). GREEN: typecheck/lint/build PASS,
+  units 309/309, native `npm run test:bookmark-folders` **6/6** (new stage:
+  case-insensitive duplicate create and blank rename explained, name kept, folders
+  unchanged; valid create clears note and field), `npm run test:library` 9/9,
+  `npm run test:accessibility` 90/90. Installed copy: NOT RUN (needs 0.1.8).
+- **Status:** Fixed — awaiting verification.
+- **Fixing commit:** recorded in the next documentation commit.
 
 **October 28 — 0.1.7 published:** BUG-122 included. Source **912/912**, repeated
 native/package **20/20 groups**, package **91/91**, E2E **6/6**, clean install,

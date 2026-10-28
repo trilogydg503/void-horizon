@@ -475,6 +475,7 @@ function renderLibrary(state: BrowserState): void {
   for (const action of ['rename', 'remove']) element<HTMLButtonElement>(`bookmark-folder-${action}`).disabled = bookmarkFolder <= 0;
   element<HTMLButtonElement>('bookmark-export').disabled = !library.bookmarkExport || library.bookmarkExport.busy;
   element('bookmark-export-note').textContent = library.bookmarkExport?.detail ?? '';
+  element('bookmark-folder-note').textContent = library.folderNotice;
   renderEntries('bookmark-list', library.bookmarks.filter(b => bookmarkFolder === -1 || (b.folderId ?? 0) === bookmarkFolder), 'bookmark', library.folders);
   element('bookmarks-empty').hidden = library.bookmarkCount !== 0;
   element('bookmarks-note').textContent = [saving(library.bookmarksSaved), library.notice].filter(Boolean).join(' ');
@@ -522,8 +523,14 @@ function renderBookmarkImport(state: BrowserState): void {
 element('bookmark-folder-filter').addEventListener('change', () => {
   bookmarkFolder = Number(element<HTMLSelectElement>('bookmark-folder-filter').value); if (current) renderLibrary(current);
 });
-element('bookmark-folder-create').addEventListener('click', () => { void command({ action: 'bookmark-folder-create', name: element<HTMLInputElement>('bookmark-folder-name').value }); });
-element('bookmark-folder-rename').addEventListener('click', () => { if (bookmarkFolder > 0) void command({ action: 'bookmark-folder-rename', id: bookmarkFolder, name: element<HTMLInputElement>('bookmark-folder-name').value }); });
+/** A refused name stays for correction; the field clears only when the folders actually changed. */
+async function folderCommand(payload: BrowserCommand): Promise<void> {
+  const before = JSON.stringify(current?.library.folders ?? []);
+  await command(payload);
+  if (current && !current.library.folderNotice && JSON.stringify(current.library.folders) !== before) element<HTMLInputElement>('bookmark-folder-name').value = '';
+}
+element('bookmark-folder-create').addEventListener('click', () => { void folderCommand({ action: 'bookmark-folder-create', name: element<HTMLInputElement>('bookmark-folder-name').value }); });
+element('bookmark-folder-rename').addEventListener('click', () => { if (bookmarkFolder > 0) void folderCommand({ action: 'bookmark-folder-rename', id: bookmarkFolder, name: element<HTMLInputElement>('bookmark-folder-name').value }); });
 element('bookmark-folder-remove').addEventListener('click', () => { if (bookmarkFolder > 0) void command({ action: 'bookmark-folder-remove', id: bookmarkFolder }); });
 element('bookmark-export').addEventListener('click', () => { void command({ action: 'bookmark-export' }); });
 element('bookmark-import-choose').addEventListener('click', () => { void command({ action: 'bookmark-import-choose' }); });

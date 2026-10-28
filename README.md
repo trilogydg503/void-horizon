@@ -54,6 +54,8 @@ bookmarks nor history. The existing selected-suffix editing controls still apply
 named folders and use each bookmark's folder selector to move it. The folder filter
 shows All bookmarks, Unfiled or one folder. Deleting a folder keeps its bookmarks in
 Unfiled. Up to 200 folders, each with an 80-character name; one folder level.
+A refused name (duplicate in any letter case, blank, or the 200-folder limit) is
+explained under the folder buttons and kept in the field to correct (BUG-124).
 **Export bookmark HTML…** saves a standard UTF-8 Netscape HTML file, with folder
 structure, through Windows Save As. Titles, names and links are escaped. Cancel
 writes nothing. Imports still flatten incoming folders into Unfiled.

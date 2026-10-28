@@ -83,6 +83,22 @@ async function run(): Promise<void> {
     await captureArtifact(shell.ui.webContents, path.join(ROOT, 'test-results/bookmark-folders.png'));
     pass('folder filter and rename preserve membership after reopening the store');
 
+    const ui = shell.ui.webContents;
+    const note = (): Promise<string> => js<string>(ui, "document.getElementById('bookmark-folder-note').textContent");
+    const nameField = (): Promise<string> => js<string>(ui, "document.getElementById('bookmark-folder-name').value");
+    assert.equal(await js(ui, "document.getElementById('bookmark-folder-name').maxLength"), 80);
+    await js(ui, "document.getElementById('bookmark-folder-name').value='renamed & SAFE'"); await click('bookmark-folder-create');
+    await wait(async () => (await note()).includes('A folder already has this name'));
+    assert.equal(library.bookmarks.listFolders().length, 1); assert.equal(await nameField(), 'renamed & SAFE', 'a refused name stays for correction');
+    await js(ui, "document.getElementById('bookmark-folder-name').value='   '"); await click('bookmark-folder-rename');
+    await wait(async () => (await note()).includes('1 to 80 characters'));
+    assert.equal(library.bookmarks.listFolders()[0]!.name, 'Renamed & safe');
+    await js(ui, "document.getElementById('bookmark-folder-name').value='Second'"); await click('bookmark-folder-create');
+    await wait(async () => library.bookmarks.listFolders().length === 2 && await note() === '' && await nameField() === '');
+    await command({ action: 'bookmark-folder-remove', id: library.bookmarks.listFolders().find(f => f.name === 'Second')!.id });
+    await wait(() => library.bookmarks.listFolders().length === 1);
+    pass('BUG-124: refused folder names explain why in the panel and stay for correction; success clears both');
+
     const output = path.join(temporary, 'export.html');
     answer = { canceled: false, filePath: output };
     await click('bookmark-export');

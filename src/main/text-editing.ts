@@ -1,13 +1,16 @@
 import { Menu, type BaseWindow, type ContextMenuParams, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
-import { editItems, type EditAction } from './text-edit-policy';
+import { editItems, imageItems, type EditAction } from './text-edit-policy';
 
 /** Main-process-only seams. No IPC command, page bridge, clipboard polling or text logging. */
 export interface TextEditingBackend {
   execute(contents: WebContents, action: EditAction): void;
+  /** Copies the image at a menu point: the only image action that touches the clipboard. */
+  copyImage(contents: WebContents, x: number, y: number): void;
   present(items: MenuItemConstructorOptions[], options: PopupOptions): () => void;
 }
 const nativeBackend: TextEditingBackend = {
   execute: (contents, action) => { contents[action](); },
+  copyImage: (contents, x, y) => { contents.copyImageAt(x, y); },
   present: (items, options) => {
     const menu = Menu.buildFromTemplate(items); menu.popup(options);
     return () => { if (!options.window?.isDestroyed()) menu.closePopup(options.window); };
@@ -62,6 +65,14 @@ export class TextEditing {
     if (!this.valid(ticket)) return;
     const items: MenuItemConstructorOptions[] = [];
     if (this.privateWindow) items.push({ label: 'Private window: clipboard is shared with Windows', enabled: false }, { type: 'separator' });
+    const images = imageItems(params, ticket.top.url);
+    for (const item of images) items.push({ label: item.label, enabled: item.enabled, click: () => {
+      if (this.current !== ticket || !item.enabled || !this.valid(ticket)) return;
+      // The image's own tab downloads it: Shield, folder, Ask where to save and the panel apply.
+      if (item.action === 'downloadImage') contents.downloadURL(params.srcURL);
+      else this.backend.copyImage(contents, params.x, params.y);
+    } });
+    if (images.length) items.push({ type: 'separator' });
     for (const item of editItems(params)) {
       if (item.separator && items.length) items.push({ type: 'separator' });
       items.push({ label: item.label, enabled: item.enabled, click: () => {

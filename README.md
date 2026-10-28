@@ -3,6 +3,15 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 28 — Download image / Copy image (source only, not yet in an installed release).**
+Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same
+path) now offers **Download
+image** and **Copy image** above Copy / Select all. Download image is an ordinary download from
+that tab: Shield, the download folder, Ask where to save and the Downloads panel apply, and
+the name gets the right extension (an extensionless JPEG URL saves as `photo.jpg`). Units
+297/297, text-editing 15/15, downloads 15/15, shell 30/30. The installed 0.1.3 does not have it
+until the next release (0.1.4).
+
 **October 27 — 0.1.3 candidate gated: `rc-0-1-3-2026-10-27`** (supersedes 0.1.2 for
 signing). It adds BUG-116: right after an update or rollback, About shows the helper's
 result and the version actually kept, without a relaunch. Clean install, audit 0, source
@@ -876,7 +885,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+Shift+V | Paste as plain text |
 | Ctrl+A / Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Select all / Undo / Redo |
 | Ctrl+Insert / Shift+Insert / Shift+Delete | Copy / Paste / Cut alternatives |
-| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection |
+| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; on a website image also Download image / Copy image |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -1293,6 +1302,14 @@ in the panel. Filenames are sanitized for Windows:
 path separators, alternate-stream syntax, reserved device names, control/bidi characters
 and invalid filename characters cannot select a destination. Existing files are preserved;
 duplicate downloads get numbered names. Shield still handles network requests and redirects.
+
+**Images:** right-click an image on a website and choose **Download image** (or **Copy image**
+for the Windows clipboard). The image is requested again from its own tab and saved like any
+other download, so a Shield-blocked image is not fetched. Web image URLs up to 8 KiB and
+page-made images (`data:`/`blob:`) are supported; the browser's own pages and the document
+viewer show no image entries. There is no Open image in new tab or Copy image address yet.
+Limitation: no Referer is sent, so a site that refuses image
+requests without one fails visibly in the panel (Retry available).
 
 The panel shows the saved filename, source URL and initiating origin, received bytes,
 total size when supplied by the server, completion/cancellation/error state and controls:

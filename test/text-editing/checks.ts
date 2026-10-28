@@ -1,8 +1,11 @@
 /** Native focus/editability/input flags; clipboard contents/availability and menu actions are simulated. */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
-import { app, type ContextMenuParams, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
+import path from 'node:path';
+import { app, nativeImage, type ContextMenuParams, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
+import type { DownloadState } from '../../src/shared/browser';
 import type { TextEditingBackend } from '../../src/main/text-editing';
 import type { EditAction } from '../../src/main/text-edit-policy';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
@@ -36,13 +39,16 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     });
     for (const action of ['copy','cut','paste','pasteAndMatchStyle'] as const)
       contents[action] = () => { throw new Error('Fixture refused native OS clipboard access'); };
+    contents.copyImageAt = () => { throw new Error('Fixture refused native OS clipboard access'); };
   };
   app.on('web-contents-created', safety);
   let clipboard = ''; let rich = '';
   const pending: Promise<unknown>[] = []; const actions: EditAction[] = [];
+  const imageCopies: { contents: WebContents; x: number; y: number }[] = [];
   type Shown = { items: MenuItemConstructorOptions[]; options: PopupOptions; closed: boolean };
   let shown: Shown | undefined;
   const backend: TextEditingBackend = {
+    copyImage: (contents, x, y) => { imageCopies.push({ contents, x, y }); },
     execute: (contents, action) => {
       actions.push(action);
       const frame = contents.focusedFrame!;
@@ -69,10 +75,32 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   const status = { state: 'active' as const, lists: [], detail: 'Editing fixture' };
   const profile = createNormalProfile(shield, `persist:editing-${process.pid}`);
   const browser = new BrowserShell(root, profile, status, undefined, undefined, undefined, undefined, { editing: backend });
+  // Owner request 2026-10-28: real image bytes for the page-menu Download image check.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const images = new Map([
+    ['/img/cat.gif', { type: 'image/gif', bytes: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') }],
+    ['/img/dot.png', { type: 'image/png', bytes: png }],
+    ['/img/photo', { type: 'image/jpeg', bytes: nativeImage.createFromBuffer(png).toJPEG(90) }],
+  ]);
+  assert.ok(images.get('/img/photo')!.bytes.length > 0, 'fixture JPEG encodes');
+  const imageRequests: string[] = [];
   const media = new FixtureServer(); await media.start();
   let port = 0;
   const origin = (host = 'site'): string => `http://${host}.localhost:${port}`;
   const server = http.createServer((request, response) => {
+    if (request.url?.startsWith('/img/')) {
+      imageRequests.push(`${request.headers.host?.split(':')[0]}${request.url}`);
+      const image = images.get(request.url);
+      if (!image) { response.writeHead(404); response.end(); return; }
+      response.writeHead(200, { 'content-type': image.type, 'cache-control': 'no-store' }); response.end(image.bytes); return;
+    }
+    if (request.url === '/images') {
+      response.setHeader('content-type', 'text/html; charset=utf-8');
+      response.end(`<!doctype html><meta charset="utf-8"><title>Image fixture</title><style>img{display:block;width:120px;height:120px;margin:8px}</style>
+        <img id="gif" src="${origin('cdn')}/img/cat.gif" alt=""><img id="png" src="${origin('cdn')}/img/dot.png" alt="">
+        <img id="jpeg" src="${origin('cdn')}/img/photo" alt=""><img id="ad" src="${origin('ads')}/img/dot.png" alt=""><p id="plain">Plain text</p>`);
+      return;
+    }
     if (request.url === '/owner') { response.setHeader('content-type', 'text/html; charset=utf-8'); response.end(OWNER_PAGE); return; }
     if (request.url === '/doc.md') { response.writeHead(200, { 'content-type': 'text/markdown', 'content-disposition': 'attachment; filename="editing.md"' }); response.end('# Document selection\n\nClipboard fixture text.'); return; }
     response.setHeader('content-type', 'text/html; charset=utf-8');
@@ -252,6 +280,52 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await disposePrivateProfile(privateProfile); privateProfile = undefined;
     assert.equal(privateMenu.closed, true); (retiredCopy.click as () => void)(); assert.equal(actions.length, retiringActions);
     pass('private menus disclose the shared clipboard; native permission checks still deny website reads and no page bridge appears');
+
+    // Owner request 2026-10-28: right-clicked website images download and copy.
+    const gallery = browser.tabs.createTab(profile);
+    await browser.tabs.navigate(gallery, `${origin()}/images`);
+    await wait(() => !gallery.contents.isLoading());
+    await wait(async () => await js<boolean>(gallery.contents, "['gif','png','jpeg'].every((id) => document.getElementById(id).naturalWidth > 0)"));
+    await focus(gallery.contents, gallery.contents.mainFrame, 'document.activeElement.blur()');
+    const imageMenu = async (id: string): Promise<Shown> => {
+      shown = undefined;
+      const [x, y] = await js<[number, number]>(gallery.contents, `(() => { const r = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; })()`);
+      gallery.contents.sendInputEvent({ type: 'mouseDown', x, y, button: 'right', clickCount: 1 });
+      gallery.contents.sendInputEvent({ type: 'mouseUp', x, y, button: 'right', clickCount: 1 });
+      await wait(() => shown !== undefined); return shown!;
+    };
+    const downloads = (): DownloadState[] => browser.state().downloads;
+    const expected: [string, string, RegExp][] = [['gif', '/img/cat.gif', /^cat\.gif$/], ['png', '/img/dot.png', /^dot\.png$/], ['jpeg', '/img/photo', /^photo\.jpe?g$/]];
+    for (const [id, file, name] of expected) {
+      const count = downloads().length; imageRequests.length = 0;
+      const imageShown = await imageMenu(id);
+      assert.deepEqual(imageShown.items.slice(0, 3).map((item) => item.label ?? item.type), ['Download image', 'Copy image', 'separator']);
+      assert.ok(imageShown.items.every((item) => !item.label?.includes('localhost')), 'image URLs never become menu labels');
+      await click('Download image');
+      await wait(() => downloads().length === count + 1 && downloads().at(-1)!.status === 'completed');
+      const saved = downloads().at(-1)!;
+      console.log('CHECK [image download]', id, saved.name, saved.source);
+      assert.match(saved.name, name); assert.equal(path.dirname(saved.path), profile.downloads.folder);
+      assert.deepEqual(fs.readFileSync(saved.path), images.get(file)!.bytes);
+      assert.deepEqual(imageRequests, [`cdn.localhost${file}`]);
+    }
+    pass('Download image saves GIF, PNG and extensionless JPEG website images byte-exact through the normal download path');
+    await imageMenu('png'); await click('Copy image');
+    const copied = imageCopies.at(-1)!;
+    assert.equal(copied.contents, gallery.contents);
+    assert.equal(await js(gallery.contents, `document.elementFromPoint(${copied.x}, ${copied.y})?.id`), 'png');
+    const plainMenu = await imageMenu('plain');
+    assert.equal(plainMenu.items.some((item) => item.label === 'Download image' || item.label === 'Copy image'), false);
+    pass('Copy image targets the right-clicked image through the clipboard seam; text gets no image entries');
+    imageRequests.length = 0; const beforeBlocked = downloads().length;
+    const blockedMenu = await imageMenu('ad');
+    assert.equal(blockedMenu.items.find((item) => item.label === 'Copy image')?.enabled, false);
+    await click('Download image'); await delay(1000);
+    console.log('CHECK [blocked image download]', downloads().slice(beforeBlocked).map((record) => [record.status, record.detail]));
+    assert.ok(downloads().slice(beforeBlocked).every((record) => record.status !== 'completed'));
+    assert.equal(imageRequests.some((request) => request.startsWith('ads.localhost')), false);
+    await browser.tabs.closeTab(gallery.id);
+    pass('Horizon Shield still blocks a Download image request for a blocked image; nothing reaches the server');
 
     const ticks = await js<number>(music.contents, 'window.editTicks'); await delay(350);
     assert.ok(await js<number>(music.contents, 'window.editTicks') > ticks); assert.equal(music.contents.isCurrentlyAudible(), true);

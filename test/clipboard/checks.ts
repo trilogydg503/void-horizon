@@ -47,6 +47,7 @@ export async function clipboardChecks(root: string, pass: (label: string) => voi
   // Production execute (real WebContents edit commands); only the menu popup is a seam.
   const backend: TextEditingBackend = {
     execute: (contents, action) => { contents[action](); },
+    copyImage: (contents, x, y) => { contents.copyImageAt(x, y); },
     present: (items, options) => { shown.push({ items, options }); return () => options.callback?.(); },
   };
   const shield = HorizonShield.fromLists([{ name: 'Clipboard fixture', text: '||ads.localhost^' }]);

@@ -4,6 +4,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-122**
 
+**October 28 — test and release-tooling fixes after 0.1.5:**
+- **BUG-118** Verified/Closed: a forward-slash `--out` now builds the bootstrap cleanly (RED reproduced first).
+- **BUG-121** Verified/Closed: the failing log showed Chromium never raised the menu event, so the test resends the key once in exactly that case.
+- **BUG-113**: the lock helper now prints a first-statement marker and the timeout reports its CPU state (diagnostics only; still Investigating).
+
+No app code changed. Source **880/880** in one run (real clipboard NOT RUN), install 20/20. The share still offered 0.1.4 at 08:57 and the installed copy was 0.1.4 (exe/asar equal `rc-0-1-4-2026-10-28`), so 0.1.5 was not yet published. Open: BUG-021 (accepted), BUG-113, BUG-115.
+
 **October 28 — 0.1.5 candidate gated (`rc-0-1-5-2026-10-28`, `65aa2a3`):** carries BUG-120.
 Source 879/879 in one run, native/package 20/20 groups and packaged 78/78 on the unchanged
 rerun, E2E 6/6, canary 5 PASS. The first remaining-bug run hit **BUG-113** again (see its
@@ -230,13 +237,15 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-121 — Text-editing suite's Shift+F10 menu on a new tab intermittently times out
 
-- **Severity/status:** Low; Open (test reliability; no product behavior implicated).
+- **Severity/status:** Low; **Verified/Closed** 2026-10-28 (automated; test reliability, no product behavior implicated). Why Chromium lost the key stays unproven; a recurrence now shows as a logged resend instead of a failure.
 - **Discovered:** 2026-10-28, during the BUG-120 source gate (`npm test`, clipboard skipped), HEAD `0930ef7`.
 - **Reproduction:** `npm test`; in `test:text-editing`, the closing-tab stage creates a tab, focuses its field, and sends Shift+F10 through `sendInputEvent`.
 - **Expected/actual:** a native context menu is reported. Instead, once, `Error: Editing fixture condition timed out` at `menu()` (`test/text-editing/checks.ts`) after 6 earlier stages passed.
 - **Evidence:** `test-results/gate-bug120-npm-test.log` (git-ignored). Three standalone reruns right after on the same build: 15/15 each (`gate-bug120-text-editing-rerun1..3.log`). The stage path does not read the user agent.
-- **Root cause:** not confirmed. Likely the known pattern of keys sent before a new tab's focus settles being dropped (see the BUG-092 notes).
-- **Fix:** none yet. Candidate: wait for `contents.isFocused()` and `document.hasFocus()` before the key, then measure RED/GREEN over repeats.
+- **Root cause (where, from the log):** every `context-menu` event first logs `CHECK [fixture paste availability]`. After the cross-origin stage a passing run logs three (stale, navigating, closing); the failing run logs only two. So Chromium never raised a context-menu event for the closing tab: the synthetic key was lost before the app's menu code, which never ran. That rules out the app refusing the menu. Why Chromium lost it is unproven; the test's `focus()` had already waited for `isFocused()` and the focused frame. The earlier candidate (also wait for `document.hasFocus()`) would not help: focus emulation makes it true anyway.
+- **Fix:** the fixture counts context-menu events per WebContents. A keyboard `menu()` resends Shift+F10 once, only if **no** event at all arrived within 1.5 s, and logs `CHECK [BUG-121] … resending once` with the focus state. If the app gets the event and doesn't show the menu, the stage still fails; the 10 s bound is unchanged. Test-only (`test/text-editing/checks.ts`, also run by the packaged fixture, whose count is unchanged). Patch `tools/patches/BUG-121_menu_key_resend.py` (rerun 0 hunks).
+- **Verification:** path check: with the very first Shift+F10 dropped in the compiled output only, the suite logged one resend and passed **15/15** (`test-results/bug121-dropped-key.log`); `out/` was rebuilt afterwards. Unmodified: 6 runs **15/15**, no resend needed (`bug121-text-editing-1..5.log` plus one). Typecheck/lint PASS. Full source **880/880** in one run, no resend logged (`bug113-121-118-full-source.log`).
+- **Fixing commit(s):** the ensuing `test: BUG-121` commit.
 
 ## BUG-120 — Bank application confirmation does not advance
 
@@ -257,11 +266,9 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-121 | Low | Open | Text-editing suite's Shift+F10 menu on a new tab intermittently times out |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
-| BUG-118 | Low | Open | Bootstrap builder leaves its staging folder and exits 1 for a forward-slash `--out` |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 
@@ -275,14 +282,15 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 ## BUG-118 — Bootstrap builder leaves its staging folder and exits 1 for a forward-slash `--out`
 
-- **Severity/status:** Low; **Open** (release tooling; the shipped bootstrap is unaffected).
+- **Severity/status:** Low; **Verified/Closed** 2026-10-28 (release tooling; the shipped bootstrap was never affected).
 - **Discovered/environment:** 2026-10-28, building `rc-0-1-4-2026-10-28` from Git Bash, Node 24.19.0, Windows 11.
 - **Reproduction:** `node scripts/release-bootstrap.mjs --build-label=<label> "--out=C:/Void Horizon/release/<label>/install-bootstrap.zip"` (forward slashes).
 - **Expected/actual:** Expected the zip and a clean exit. Actually the zip is written, but the script prints "Unsafe bootstrap staging cleanup path; nothing removed.", exits 1 and leaves `release\<label>\.bootstrap-XXXXXX` with the staged payloads.
 - **Root cause (from code):** `scripts/release-bootstrap.mjs:28-29,47`: `parent = path.dirname(args.out)` keeps the forward slashes, while `fs.mkdtempSync` returns a path whose `path.dirname` uses backslashes. The safety comparison `path.dirname(staging) === parent` fails, so the cleanup correctly refuses.
 - **Workaround:** pass `--out` with backslashes, as the owner-facing PowerShell commands do. The leftover folder and zip from the failed run were inspected and removed; the candidate's bootstrap was rebuilt with a backslash path (exit 0).
-- **Fix:** not yet. Normalize `args.out` with `path.resolve` before use, with a forward-slash regression in the release tests.
-- **Fixing commit(s):** none yet.
+- **Fix:** `args.out = path.resolve(args.out)` right after validation, so the zip, the staging parent and the cleanup check use one spelling. The install suite gains a forward-slash regression: exit 0, only the zip in the output folder, digest printed. Patch `tools/patches/BUG-118_bootstrap_out_resolve.py` (rerun 0 hunks).
+- **Verification:** RED before the fix: the same forward-slash command against `rc-0-1-5-2026-10-28` (output to a scratch folder) exited 1 with "Unsafe bootstrap staging cleanup path" and left `.bootstrap-Livt04`. GREEN after: exit 0, only `install-bootstrap.zip`. `test:install` **20/20** (19 + the new stage, `test-results/bug118-install.log`). Typecheck/lint PASS.
+- **Fixing commit(s):** the ensuing `fix: BUG-118` commit.
 
 ## BUG-117 — Packaged gate expected 55 native checks after the image menu added three
 
@@ -366,6 +374,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **2026-10-27 recurrence (0.1.3 candidate, `e19b89a`, Brave closed):** first remaining-bug run 3/20 at save-recovery (`open-bugs-IrV7nK`), identical signature: `timed out after 10014 ms (pid 27356, process created after 0 ms, stdout 0 chars, stderr: (none))`. The unchanged rerun passed 20/20 (`open-bugs-IPCk7r`). Totals: 4 of the last 8 remaining-bug runs failed here, never inside `npm test`. Lead, not a finding: 3 of the last 4 candidates failed their *first* run after a fresh package build (rc-0-1-1, 0.1.2, 0.1.3; rc2-0-1-1's first run passed). The suspected cause is scanning of freshly written files, which is untested. The first-statement marker is still the next diagnostic step.
 
 - **2026-10-28 recurrence (0.1.5 candidate, `65aa2a3`, Brave closed):** first remaining-bug run 3/20 at save-recovery (`open-bugs-9dQxHA`), identical signature: `timed out after 10008 ms (pid 5192, process created after 0 ms, stdout 0 chars, stderr: (none))`. The unchanged rerun passed 20/20 (`open-bugs-owuB7X`). Totals: 5 of the last 10 remaining-bug runs failed here, never inside `npm test`. The first-run-after-a-fresh-package-build lead holds again (4 of the last 5 candidates). The first-statement marker is still the next diagnostic step.
+- **2026-10-28 first-statement marker (diagnostics only):** the helper's first statement now prints `FIXTURE_LOCK_HOST`. The timeout reports `host marker after N ms` or `never`, plus the helper's status, memory and CPU time from `tasklist`, taken before the kill. Deadline, handshake and assertions unchanged. Patch `tools/patches/BUG-113_lock_host_marker.py` (rerun 0 hunks). Reading the next recurrence: `host marker never` means PowerShell 5.1 never ran the script (host start, or the script scan before it runs); `host marker after …` with no READY means `File.Open` blocked. The evidence path was exercised once with a scratch copy that sleeps after the marker: `timed out after 10209 ms (pid 24860, process created after 0 ms, host marker after 188 ms, status Running, memory 70,360 K, CPU time 0:00:00, stdout 19 chars, …)`. `tasklist` reports CPU time in whole seconds only. Experiment: 15 helpers alone and 15 while a package was being copied: all ready, 185–292 ms, host marker 3–4 ms before READY. The copy took 270 ms, so it loaded the disk little and does not test the fresh-build lead. `test:save-as` 2 runs **22/22**. Status stays Investigating.
 
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 

@@ -1,6 +1,31 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: 0.1.5 candidate rc-0-1-5-2026-10-28 gated (current)
+## 2026-10-28 — Claude Code: BUG-118 and BUG-121 fixed, BUG-113 marker (current)
+
+- Owner said 0.1.5 was published and installed, then asked for the suggested order. A read-only
+  check at 08:57 found otherwise: `\\DESKTOP-HOME\VoidHorizonUpdates\latest.json` still offers
+  0.1.4 (no `releases\0.1.5`), and the installed `current` → app-0.1.4, with exe/asar equal to
+  `rc-0-1-4-2026-10-28`. No VOID HORIZON was running. Reported to the owner; nothing published
+  or installed by the agent.
+- **BUG-113** (still Investigating): `BUG-113_lock_host_marker.py`. First-statement
+  `FIXTURE_LOCK_HOST` and `tasklist` state in the timeout message; evidence path exercised once
+  with a scratch sleep copy. 30 standalone helper starts (15 during a package copy): no stall.
+- **BUG-121** Verified/Closed: `BUG-121_menu_key_resend.py`. The failing log has no
+  context-menu event for the closing tab, so the test resends Shift+F10 once only when no event
+  arrived. Dropped-key path check 15/15 with one logged resend; 6 unmodified runs 15/15.
+- **BUG-118** Verified/Closed: `BUG-118_bootstrap_out_resolve.py`. `path.resolve` on `--out`;
+  RED reproduced against the 0.1.5 package into the scratchpad, GREEN exit 0; install 20/20.
+- Gate (Brave and VOID HORIZON not running): typecheck/lint PASS, units 300/300, full source
+  **880/880** in one run, exit 0 (real clipboard NOT RUN). Every suite count matches the 0.1.5
+  gate except install +1. Logs: `test-results/bug113-121-118-*`, `bug121-*`, `bug118-*`.
+- No `src`, `assets` or package change: the gated 0.1.5 candidate's files are unaffected.
+  NOT RUN: `test:open-bugs`, packaging and E2E (no packaged file changed). The BUG-113 marker
+  only shows on a recurrence.
+- Open: BUG-021 (accepted), BUG-113, BUG-115. Next free **BUG-122**.
+- Next: owner publishes `rc-0-1-5-2026-10-28` (command in the 0.1.5 entry below) and updates.
+  The next `test:open-bugs` first run is where a BUG-113 recurrence would show its marker.
+
+## 2026-10-28 — Claude Code: 0.1.5 candidate rc-0-1-5-2026-10-28 gated
 
 - Owner asked for 0.1.5. Version bump `65aa2a3` (patch `release_0_1_5_version.py`; lockfile
   consistent). App change vs 0.1.4: `0930ef7` (BUG-120 plain Chromium user agent) only.

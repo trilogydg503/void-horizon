@@ -3,6 +3,11 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
+accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
+handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
+**880/880** (real clipboard NOT RUN). The 0.1.5 candidate below is unchanged.
+
 **October 28 — standard Chromium user agent (BUG-120, owner-verified); 0.1.5 candidate gated.**
 Websites now see the same kind of user agent Chrome and Brave send, for example
 `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36`.

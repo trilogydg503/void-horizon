@@ -199,6 +199,7 @@ export class BrowserShell {
       canReopenClosed: this.closedTabs.available,
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.profile.pipeline.protectionStatus ?? this.shieldStatus,
       blockedTotal: this.blockedTotal, panelOpen: panel === 'shield',
+      downloadHistory: this.profile.downloads.historyState(),
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: panel === 'downloads',
       downloadAsk: this.profile.downloads.askWhereToSave,
       downloadFolderState: this.profile.downloads.folderState(this.downloadOwner),
@@ -384,6 +385,11 @@ export class BrowserShell {
         // Same path as the address bar: HTTPS preference, policy and Shield apply unchanged.
         return this.command({ action: 'navigate', input: entry.url });
       }
+      case 'download-pause': this.profile.downloads.pause(this.downloadOwner, command.id); break;
+      case 'download-resume': this.profile.downloads.resume(this.downloadOwner, command.id); break;
+      case 'download-clear-finished':
+        if (this.openPanel() !== 'downloads') throw new Error('Open Downloads first');
+        this.profile.downloads.clearFinished(this.downloadOwner); break;
       case 'download-cancel': this.profile.downloads.cancel(this.downloadOwner, command.id); break;
       case 'download-retry':
         if (!tab) throw new Error('Retry needs a tab');

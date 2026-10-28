@@ -30,6 +30,25 @@ Folder edits migrate `bookmarks.json` to schema 2, keeping the previous file as
 Older versions cannot display schema 2 and leave it untouched. `npm run
 test:bookmark-folders` checks controls, persistence, export and private isolation.
 
+**Download pause/resume + history (source feature).** Downloads (Ctrl+J) offers
+**Pause** and **Resume** for live transfers when Chromium supports the action.
+Progress uses actual received bytes. A server without resumable range support may
+restart from zero on Resume ([Electron API](https://www.electronjs.org/docs/latest/api/download-item)).
+Downloads already in progress keep their destination and Ask choice.
+
+The normal profile saves the last 100 download records, up to 90 days, in
+`downloads.json` (schema 1, atomic writes, no history backup). It stores sanitized
+names, start times, byte counts, redacted source/initiator and completed-file paths;
+it stores no full retry URLs, query strings, credentials or resume capabilities.
+After restart, unfinished transfers appear as Interrupted and must be requested
+again from the page. Completed records offer **Show in folder**; nothing opens or
+downloads automatically. **Clear finished records (keeps files)** removes finished
+metadata without deleting files or stopping active/paused transfers. Records whose
+bytes await Save again remain until handled. Private download records never persist;
+saved files remain. Read/write failures are shown in the panel, and newer schemas
+are left untouched. Corrupt copies are kept aside until Clear finished records.
+`npm run test:download-resume` includes a fresh-process restart check.
+
 **October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
 accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
 handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
@@ -659,8 +678,9 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 Remote address-bar suggestions, automatic permission prompts/device choosers,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison,
 installer/signing and further packaged Windows acceptance.
-Pause/resume and persistent download history remain planned. Phases
-are defined in `AGENTS.md`.
+Reopen, history URL completion, named bookmark folders/export and download
+pause/resume with persistent records are implemented in source. Phases are defined
+in `AGENTS.md`.
 
 Next feature slices (owner-requested 2026-10-15):
 
@@ -766,6 +786,9 @@ lists no patched release.
 | `npm run test:cookies` | Two native launches over one fixture profile: default cookies reach a cross-site embed; the keyboard opt-in saves and says "after restart"; the next launch blocks embedded frame/subresource cookies at the server in normal and private sessions, keeps top-level cookies and truthfully reports opt-out until restart, after a build |
 | `npm run test:permissions` | Native camera/microphone requests with synthetic devices, checks/notification requests, embedded/popup scopes, revocation, normal storage, private cleanup, IPC refusals, Shield/audio and minimum-size keyboard controls; no owner clipboard/location/device access, after a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
+| `npm run test:bookmark-folders` | Native create/rename/move/delete and escaped HTML export, save/cancel/late dialog answers, private refusal and media; dialog answers stubbed |
+| `npm run test:reopen` | Native successful/Stay/Leave close, shortcut/menu reopen, private exclusion, Shield and audio continuity |
+| `npm run test:download-resume` | Native pause/resume, exact bytes/Internet marking, no-range server, owner/private isolation, clear, and fresh-process history restoration |
 | `npm run test:autocomplete` | Inline bookmark matching, native typing/selection/delete/Escape/accept/submit, stale replies, tab drafts, local-only lookup/IPC refusal, private isolation and advancing audio, after a build; no owner profile or clipboard |
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
@@ -920,6 +943,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | --- | --- |
 | Ctrl+L / Alt+D / F6 | Close any panel, focus and select address |
 | Ctrl+T / Ctrl+W | New / close current tab |
+| Ctrl+Shift+T | Reopen the most recently closed normal-window web tab |
 | Middle-click a tab | Close that tab (any tab, not just the current one) |
 | Mouse wheel over the tab strip | Scroll the tabs sideways when more are open than fit |
 | Ctrl+Shift+N / Private + | Open a new private window from either kind of window |
@@ -942,7 +966,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+plus (or Ctrl+=) / Ctrl+minus / Ctrl+0 | Zoom in / out / reset the active page |
 | Escape | Exit page fullscreen first, or native window fullscreen; otherwise close an open panel and return to its toolbar button (Find also clears highlights); in the address bar dismiss a selected completion first, then discard the edit; otherwise stop a loading page |
 
-Enter submits an address/search. Saved bookmarks supply local inline URL completion
+Enter submits an address/search. Saved bookmarks and history supply local inline URL completion
 as described above. Remote search suggestions remain off; no typed text is sent
 to a website/provider before submission. Bare domains use HTTPS; HTTP requires typing
 `http://`. A bare name opens as a website only when it is an IP address, `localhost`,
@@ -1384,9 +1408,10 @@ Up to eight transfers run at once per window. Up to eight initial Save As choice
 can wait unanswered, including transfers whose bytes have already arrived. Further
 downloads show a refusal before staging or opening another dialog; answer an existing
 choice and request the file again. The initial server request can already have occurred.
-Existing files and choices stay intact. The last 100 records are retained in
-memory for that window and forgotten when it closes. Private profiles have separate
-records, but saved files remain on disk. Source labels omit credentials, query strings
+Existing files and choices stay intact. Each window keeps at most 100 rows; the
+normal profile also saves the last 100 records across its windows for up to 90 days.
+Private records are forgotten when the window closes; saved files remain on disk.
+Source labels omit credentials, query strings
 and fragments; Chromium's Windows origin metadata may retain the original download URL.
 The original `Zone.Identifier` is preserved unchanged and verified as `ZoneId=3` for
 completed NTFS fixture downloads in development and the separate packaged native
@@ -1468,7 +1493,9 @@ and its dialog keeps the file out of Windows' recent documents.
   answers are ignored. Changing Ask affects downloads that start afterwards.
 
 Limits: web and page-generated (`blob:`/`data:`) downloads only,
-no automatic executable opening, no pause/resume or download restoration.
+no automatic executable opening or automatic continuation of transfers after restart.
+Live pause/resume and bounded normal-profile download history are implemented in
+source as described above.
 Idle record pruning keeps at most 100 rows; unanswered initial Save As decisions
 have a separate eight-choice admission bound per window (BUG-070).
 Failed/cancelled transfers in the default mode can leave a reserved empty or partial file.

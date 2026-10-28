@@ -12,6 +12,11 @@ BUG-113 and BUG-115 retain their dispositions; features are not bug closures.
 Bookmark folders/export: relevant persistence/import units 21/21, native folder
 controls/export 5/5, library 9/9 and import 15/15 PASS. No new defect allocated.
 
+Download pause/resume + local history: history units 2/2, native resume 6/6 plus
+fresh-process child PASS, downloads 15/15, Save As 22/22, destination 11/11 PASS.
+Whole-source gate is underway; its final result belongs in the final handoff.
+The installed 0.1.5 remains unchanged. No new product defect found.
+
 **October 28 — test and release-tooling fixes after 0.1.5:**
 - **BUG-118** Verified/Closed: a forward-slash `--out` now builds the bootstrap cleanly (RED reproduced first).
 - **BUG-121** Verified/Closed: the failing log showed Chromium never raised the menu event, so the test resends the key once in exactly that case.

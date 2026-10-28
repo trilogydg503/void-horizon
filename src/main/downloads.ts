@@ -6,6 +6,7 @@ import { chosenDestination, destinationKind, downloadKind, downloadSource, pageS
 import { errorCode } from './json-file';
 import { chosenDownloadFolder, isDownloadFolderPath } from './download-folder';
 import { isWebUrl } from './navigation-policy';
+import type { DownloadHistoryStore } from './download-history';
 
 interface Owner {
   owns: (id: number) => boolean; changed: () => void; window: BaseWindow;
@@ -51,6 +52,7 @@ export class DownloadManager {
   private readonly dialogs = new Set<number>();
   private readonly onWillDownload: (event: Electron.Event, item: DownloadItem, contents: WebContents) => void;
   private nextId = 1;
+  private history: DownloadHistoryStore | undefined;
   private ask = false;
   /** Last folder chosen in Save As; this run and profile session only. */
   private lastFolder: string | undefined;
@@ -79,7 +81,7 @@ export class DownloadManager {
       const entry: Entry = { owner: ownerId, folder: this.folder, url: kind === 'web' ? url : '', state: {
         id: this.nextId++, name: safeDownloadName(item.getFilename()), source: pdfSource ?? (kind === 'page' ? pageSource(url) : downloadSource(url)),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),
-        status: 'progressing', path: '', detail: '', retryPending: false, retryable: kind === 'web', choosing: false,
+        status: 'progressing', path: '', detail: '', retryPending: false, retryable: kind === 'web', choosing: false, startedAt: Date.now(), canResume: false,
       } };
       for (const previous of this.entries.values()) {
         if (previous.owner === ownerId && previous.url === url && previous.state.retryPending) {
@@ -117,15 +119,16 @@ export class DownloadManager {
       entry.item = item;
       const updated = (_event: Electron.Event, status: string): void => {
         entry.state.received = item.getReceivedBytes(); entry.state.total = item.getTotalBytes();
-        entry.state.status = status === 'interrupted' ? 'interrupted' : 'progressing';
+        entry.state.canResume = item.canResume();
+        entry.state.status = status === 'interrupted' ? 'interrupted' : item.isPaused() ? 'paused' : 'progressing';
         entry.state.detail = status === 'interrupted'
-          ? entry.state.retryable ? 'Transfer interrupted. Cancel, then Retry to start again.' : 'Transfer interrupted. Cancel, then download it again from the page.'
+          ? item.canResume() ? 'Transfer interrupted. Resume can continue it; the server may restart it from zero.' : entry.state.retryable ? 'Transfer interrupted. Cancel, then Retry to start again.' : 'Transfer interrupted. Cancel, then download it again from the page.'
           : this.pendingDetail(entry);
         handlers.changed();
       };
       const done = (_event: Electron.Event, status: string): void => {
         entry.state.received = item.getReceivedBytes(); entry.state.total = item.getTotalBytes();
-        cleanup();
+        cleanup(); entry.state.canResume = false;
         if (entry.choice) this.transferEnded(entry, status);
         else {
           entry.state.status = status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'interrupted';
@@ -216,18 +219,64 @@ export class DownloadManager {
 
   register(owner: number, handlers: Owner): () => void {
     if (this.owners.has(owner)) throw new Error('Download owner already registered');
-    this.owners.set(owner, handlers);
+    for (const entry of this.entries.values()) if (entry.owner === 0) entry.owner = owner;
+    this.owners.set(owner, { ...handlers, changed: () => { this.saveHistory(); handlers.changed(); } });
     return () => {
       this.owners.delete(owner); this.dialogs.delete(owner);
       if (this.folderChoice?.owner === owner) { this.folderChoice = undefined; this.folderNotice = ''; this.notifyOwners(); }
       for (const [id, entry] of this.entries) if (entry.owner === owner) {
         clearTimeout(entry.retryTimer);
-        if (entry.item) { const item = entry.item; entry.cleanup?.(); item.cancel(); }
+        if (entry.item) { const item = entry.item; entry.cleanup?.(); item.cancel(); entry.state.status = 'interrupted'; }
         // An unanswered or unplaced Save As keeps nothing: the owner never confirmed a destination.
         this.discard(entry);
-        this.entries.delete(id);
+        if (this.history) {
+          entry.owner = 0; entry.url = ''; entry.state.retryable = false; entry.state.retryPending = false;
+          entry.state.canResume = false; entry.state.choosing = false; entry.state.fromHistory = true;
+          if (entry.state.status !== 'completed' && entry.state.status !== 'cancelled') { entry.state.status = 'interrupted'; entry.state.path = ''; entry.state.detail = 'Previous transfer stopped. Download it again from the page; any retained file stays on disk.'; }
+        } else this.entries.delete(id);
       }
+      this.saveHistory(); this.history?.flush();
     };
+  }
+
+  /** Installed by normal-profile startup only, before any window/transfer exists. */
+  setHistory(store: DownloadHistoryStore): void {
+    if (this.kind !== 'normal' || this.history || this.owners.size || this.entries.size) throw new Error('Download history cannot be attached now');
+    this.history = store; store.onStatusChanged(() => this.notifyOwners());
+    for (const record of store.list()) {
+      const state: DownloadState = { ...record, id: this.nextId++, detail: record.status === 'interrupted' ? 'Previous transfer did not finish saving. Download it again from the page; any retained file stays on disk.' : 'Saved download history.',
+        active: false, fromHistory: true, choosing: false, canResume: false, retryPending: false, retryable: false };
+      this.entries.set(state.id, { owner: 0, folder: this.folder, url: '', state });
+    }
+  }
+
+  historyState(): { saved: boolean; notice: string } { return { saved: this.history?.persistent ?? false, notice: this.history?.notice ?? '' }; }
+  flushHistory(): void { this.saveHistory(); this.history?.flush(); }
+  private saveHistory(): void { this.history?.schedule(() => [...this.entries.values()].map(entry => entry.state)); }
+
+  clearFinished(owner: number): void {
+    if (!this.owners.has(owner)) throw new Error('Unknown download window');
+    for (const [id, entry] of this.entries) if (entry.owner === owner && !entry.item && !entry.state.choosing && !entry.staging && entry.retainedId === undefined) {
+      clearTimeout(entry.retryTimer); this.entries.delete(id);
+    }
+    this.history?.clearDamagedCopies(); this.flushHistory(); this.owners.get(owner)?.changed();
+  }
+
+  pause(owner: number, id: number): void {
+    const entry = this.owned(owner, id);
+    if (!entry.item || entry.state.status !== 'progressing' || entry.item.isPaused()) throw new Error('This download cannot be paused');
+    entry.item.pause(); entry.state.status = entry.item.isPaused() ? 'paused' : 'progressing';
+    entry.state.canResume = entry.item.canResume();
+    entry.state.detail = 'Paused. Resume may restart from zero if the server does not support resuming.';
+    this.owners.get(owner)?.changed();
+  }
+
+  resume(owner: number, id: number): void {
+    const entry = this.owned(owner, id);
+    if (!entry.item || !entry.item.canResume() || !entry.item.isPaused() && entry.state.status !== 'interrupted') throw new Error('This download cannot be resumed');
+    entry.item.resume(); entry.state.status = entry.item.isPaused() ? 'paused' : 'progressing';
+    entry.state.detail = this.pendingDetail(entry);
+    entry.state.canResume = entry.item.canResume(); this.owners.get(owner)?.changed();
   }
 
   list(owner: number): DownloadState[] {

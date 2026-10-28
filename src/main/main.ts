@@ -4,6 +4,7 @@ import { app, BaseWindow, dialog, powerMonitor, session } from 'electron';
 import { applyThirdPartyCookiePolicy } from './cookie-policy';
 import { applyAppHardening } from './hardening';
 import { BookmarkStore } from './bookmarks';
+import { DownloadHistoryStore } from './download-history';
 import { BrowserWindows } from './browser-windows';
 import { HistoryStore } from './history';
 import { SessionStore } from './session-restore';
@@ -71,6 +72,8 @@ async function main(): Promise<void> {
   clearViewer();
   app.once('will-quit', () => { clearViewer(); disposeSanitizer(); });
   const profile = createNormalProfile(startup.shield, 'persist:horizon', app.getPath('userData'));
+  profile.downloads.setHistory(DownloadHistoryStore.open(app.getPath('userData')));
+  app.on('before-quit', () => profile.downloads.flushHistory());
   profile.pipeline.configureModes(startup.status, startup.strict);
   applyShieldPreferences(profile, preferences);
   profile.downloads.setAskWhereToSave(preferences.values.askDownloadDestination);

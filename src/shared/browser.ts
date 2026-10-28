@@ -9,7 +9,7 @@ export interface AddressCompletion { text: string; url: string }
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-private-window' | 'new-tab' | 'reopen-closed-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' | 'bookmark-export' }
+  | { action: 'state' | 'new-private-window' | 'new-tab' | 'reopen-closed-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' | 'bookmark-export' | 'download-clear-finished' }
   | { action: 'inspector-open'; open: boolean }
   | { action: 'inspector-pause'; paused: boolean }
   | { action: 'inspector-clear' | 'download-folder-choose' | 'download-folder-reset' }
@@ -20,7 +20,7 @@ export type BrowserCommand =
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel' | 'share-panel'; open: boolean }
   | { action: 'share-copy'; id: number; variant: 'link' | 'clean' | 'title' | 'email' }
-  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images' | 'page-print'; id: number }
+  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'download-pause' | 'download-resume' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images' | 'page-print'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'bookmark-folder-create'; name: string }
   | { action: 'bookmark-folder-rename'; id: number; name: string }
@@ -101,8 +101,9 @@ export interface ShieldStatus {
 }
 export interface DownloadState {
   id: number; name: string; source: string; initiator: string; received: number; total: number;
-  status: 'progressing' | 'completed' | 'cancelled' | 'interrupted' | 'save-failed';
+  status: 'progressing' | 'paused' | 'completed' | 'cancelled' | 'interrupted' | 'save-failed';
   path: string; detail: string; retryPending: boolean; active?: boolean;
+  canResume?: boolean; startedAt?: number; fromHistory?: boolean;
   /** A web source Retry can request again; false for page-generated or refused files. */
   retryable: boolean;
   /** Ask mode: waiting for the owner's Save As answer; `path` stays empty until the file is placed. */
@@ -199,6 +200,7 @@ export interface BrowserState {
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
+  downloadHistory: { saved: boolean; notice: string };
   downloads: DownloadState[]; downloadFolder: string; downloadsPanelOpen: boolean;
   /** "Ask where to save each file" for this window's profile. */
   downloadAsk: boolean;
@@ -231,7 +233,7 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-private-window': case 'new-tab': case 'reopen-closed-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel': case 'bookmark-export':
+    case 'state': case 'new-private-window': case 'new-tab': case 'reopen-closed-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel': case 'bookmark-export': case 'download-clear-finished':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'permission-set':
@@ -286,7 +288,7 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'download-ask': case 'shield-auto-update': case 'block-third-party-cookies':
       if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: record['action'], enabled: record['enabled'] };
       break;
-    case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal':
+    case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal': case 'download-pause': case 'download-resume':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'bookmark-folder-remove': case 'history-open': case 'history-remove':
     case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': case 'page-print':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)

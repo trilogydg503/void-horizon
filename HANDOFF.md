@@ -1,5 +1,32 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: download pause/resume and history (milestone 4)
+
+- Implementation HEAD before this commit: `9a943e0` (bookmark folders/export).
+  New DownloadItem Pause/Resume preserve owner checks, actual byte counts, Ask
+  destinations and existing lifecycle cleanup. No extra request hooks.
+- Production normal startup attaches DownloadHistoryStore before any windows;
+  private managers reject it. Atomic coalesced `downloads.json` (schema 1) keeps
+  100 records / 90 days, with sanitized labels, times/counts and local completed
+  paths. No raw retry URL/auth/resume metadata persists. New processes restore
+  inert rows; unfinished/unplaced transfers are Interrupted, not auto-resumed.
+- UI: Pause/Resume, start time, persistence/error notice and Clear finished records
+  (keeps files and live transfers; pending Save again recovery stays). Cleared
+  metadata has no backup; damaged copies remain until explicit Clear. Status
+  write-error transitions republish. Source remains version 0.1.5; installed copy
+  and owner profiles untouched. No publication, install or live canary.
+- Typecheck/lint/build PASS; history units 2/2; native download-resume 6/6 plus
+  fresh-process child PASS, downloads 15/15, save-as 22/22, folder 11/11 PASS.
+  Range-capable and no-range servers complete byte-exact; ZoneId=3 and audio
+  timeupdate progress survive. A new test's initial currentTime assertion wrapped
+  on looped audio; corrected to count timeupdate events before rerun.
+- Full `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test` is running, log
+  `test-results/features-full-source.log`. Already 308/308 units and native through
+  Strict pass. Do not treat the incomplete whole run as PASS until the next entry.
+  All `tools/patches/feature_*.py` reruns are no-op; `git diff --check` PASS.
+- BUG-021/113/115 unchanged; next BUG-122. This entry ships with the ensuing
+  download feature commit. Next: finish full gate and final documentation commit.
+
 ## 2026-10-28 — Codex: bookmark folders/export (milestone 3)
 
 - History completion implementation `e3e3b2a`. New named one-level bookmark folders,

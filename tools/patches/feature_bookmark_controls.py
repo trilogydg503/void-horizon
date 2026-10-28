@@ -1,4 +1,6 @@
-from patchlib import apply
+from patchlib import apply, already_applied
+
+already_applied('feature_bookmark_controls', [('src/main/browser-shell.ts', 'this.bookmarkExporter ='), ('src/ui/browser.ts', 'function folderOptions('), ('src/shared/browser.ts', 'bookmark-folder-create')])
 
 apply('feature_bookmark_controls', [
     ('src/shared/browser.ts', "'bookmark-import-choose' | 'bookmark-import-cancel' }", "'bookmark-import-choose' | 'bookmark-import-cancel' | 'bookmark-export' }"),

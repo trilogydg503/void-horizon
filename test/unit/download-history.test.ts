@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { DownloadHistoryStore, DOWNLOAD_HISTORY_FILE, MAX_DOWNLOAD_HISTORY } from '../../src/main/download-history';
+import type { DownloadState } from '../../src/shared/browser';
+import { parseCommand } from '../../src/shared/browser';
+
+function state(now: number, status: DownloadState['status'] = 'completed'): DownloadState {
+  return { id: 1, name: 'test.txt', source: 'https://user:secret@example.com/file?token=secret#part', initiator: 'https://example.com/?key=secret', received: 128, total: 512,
+    path: 'C:\\Downloads\\test.txt', status, startedAt: now, detail: 'not persisted', choosing: false, retryable: true, retryPending: false, active: true };
+}
+test('download history stores bounded redacted metadata, never URLs/capabilities; paused restarts as interrupted', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-download-history-'));
+  const now = Date.now();
+  try {
+    const store = DownloadHistoryStore.open(dir, () => now);
+    store.schedule(() => Array.from({ length: 105 }, (_, i) => ({ ...state(now, i === 104 ? 'paused' : 'completed'), id: i })));
+    store.flush();
+    assert.equal(store.persistent, true);
+    const text = fs.readFileSync(path.join(dir, DOWNLOAD_HISTORY_FILE), 'utf8');
+    assert.doesNotMatch(text, /secret|token|part|retry|active|detail/);
+    const reopened = DownloadHistoryStore.open(dir, () => now);
+    assert.equal(reopened.list().length, MAX_DOWNLOAD_HISTORY);
+    assert.equal(reopened.list().at(-1)!.status, 'interrupted');
+    assert.equal(reopened.list().at(-1)!.path, '');
+    store.schedule(() => []); store.flush(); assert.deepEqual(DownloadHistoryStore.open(dir).list(), []);
+    assert.equal(fs.readdirSync(dir).length, 1, 'no backup copy of cleared metadata');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('invalid/expired paths and records are refused; corrupt/future files and failed writes are honest', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-download-recovery-'));
+  const now = Date.now(); const file = path.join(dir, DOWNLOAD_HISTORY_FILE);
+  try {
+    fs.writeFileSync(file, JSON.stringify({ schema: 1, entries: [{ ...state(now), path: '\\\\server\\share\\file.exe' }, { ...state(now), startedAt: 0 }, { ...state(now), received: -1 }] }));
+    let store = DownloadHistoryStore.open(dir, () => now);
+    assert.equal(store.list().length, 1); assert.equal(store.list()[0]!.path, '');
+    fs.writeFileSync(file, 'broken'); store = DownloadHistoryStore.open(dir);
+    assert.match(store.notice, /could not be read/);
+    store.schedule(() => [state(now)]); store.flush();
+    assert.equal(fs.readdirSync(dir).length, 2, 'unreadable copy retained before explicit Clear');
+    store.clearDamagedCopies(); store.schedule(() => []); store.flush();
+    assert.equal(fs.readdirSync(dir).length, 1);
+    const future = '{"schema":2,"entries":[]}'; fs.writeFileSync(file, future);
+    store = DownloadHistoryStore.open(dir); store.schedule(() => [state(now)]); store.flush();
+    assert.equal(store.persistent, false); assert.equal(fs.readFileSync(file, 'utf8'), future);
+    fs.rmSync(file); fs.mkdirSync(file);
+    store = DownloadHistoryStore.open(dir); store.schedule(() => []); store.flush();
+    assert.equal(store.persistent, false); assert.match(store.notice, /could not be read/);
+    for (const command of [{ action: 'download-pause', id: 1 }, { action: 'download-resume', id: 2 }, { action: 'download-clear-finished' }]) assert.ok(parseCommand(command));
+    assert.throws(() => parseCommand({ action: 'download-resume', id: 1, path: 'C:/secret' }));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

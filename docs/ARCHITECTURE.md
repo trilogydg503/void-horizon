@@ -4,6 +4,27 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Download controls and history (2026-10-28)
+
+The session's existing DownloadManager remains the only `will-download` owner.
+Pause/Resume use actual DownloadItem capabilities and preserve owner checks,
+destinations, Ask staging, active admission limits and terminal cleanup. There are
+no new webRequest hooks or transfer implementations. Electron's range/validator
+requirements can cause a resumed download to restart from zero; native tests cover
+both capable and non-range fixture servers with byte-exact completion.
+
+Only normal app startup attaches DownloadHistoryStore, before any window exists.
+Private managers reject attachment. Coalesced atomic `downloads.json` writes retain
+100 records for 90 days, with redacted labels, times/bytes and validated local
+completed-file paths. Full retry URLs, authentication, resume metadata and original
+DownloadItems never persist. Restart imports inert records with new runtime IDs
+and no retry/resume capabilities; unfinished or unplaced bytes are Interrupted.
+Nothing is automatically fetched or opened. Completed Reveal checks a regular file
+again. Clear finished records retains files, active items and pending save recovery;
+no backup preserves cleared records. Corrupt input is copied aside, future schemas
+remain untouched and save-error transitions republish status. A fresh Electron
+process test establishes history restoration and zero restart requests.
+
 ## Local bookmark address completion (2026-10-25)
 
 October 28: normal-profile folders use bookmark schema 2 only after an edit; schema
@@ -1869,7 +1890,9 @@ guards were extended. Keyboard/screen reader/DPI checks of the panel are NOT RUN
 `preferences.ts` was ported onto it with identical messages and behavior; its 14 unit
 tests and 5 Electron checks passed unchanged.
 
-**Bookmarks (`bookmarks.ts`).** `bookmarks.json` schema 1, flat list, at most 5000.
+**Bookmarks (`bookmarks.ts`).** `bookmarks.json` schema 1 remains readable; schema 2
+adds one-level named folders after the first folder edit (see October 28 above).
+At most 5000 bookmarks and 200 folders.
 Entries must be `libraryUrl` (HTTP/HTTPS, no credentials, ≤ 2048 characters) with a
 `libraryTitle` (control/format characters removed, ≤ 300). Invalid entries are dropped,
 the original is copied aside and the cleaned file is written. Writes are immediate,

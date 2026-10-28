@@ -328,6 +328,7 @@ element('viewer-tools').addEventListener('wheel', (event) => {
 }, { passive: false });
 element('download-folder-change').addEventListener('click', () => { void command({ action: 'download-folder-choose' }); });
 element('download-folder-reset').addEventListener('click', () => { void command({ action: 'download-folder-reset' }); });
+element('download-clear-finished').addEventListener('click', () => { void command({ action: 'download-clear-finished' }); });
 element('inspector-toggle').addEventListener('click', () => { void command({ action: 'inspector-open', open: !current?.inspector.open }); });
 element('inspector-pause').addEventListener('click', () => { void command({ action: 'inspector-pause', paused: !current?.inspector.paused }); });
 element('inspector-clear').addEventListener('click', () => { void command({ action: 'inspector-clear' }); });
@@ -354,6 +355,7 @@ function renderDownloads(state: BrowserState): void {
     ? `Windows asks where to save each new download and before replacing a file. The transfer continues meanwhile; cancelling keeps nothing. ${state.preferences.saved ? 'Saved for this profile.' : 'Applies for this run; not saved.'}`
     : 'New downloads go to this folder. An existing name gets a number; nothing is replaced.';
   element('downloads-empty').hidden = state.downloads.length !== 0;
+  element('download-history-note').textContent = state.profile === 'private' ? 'Private download records are never saved. Files you save stay on disk.' : [state.downloadHistory.saved ? 'Download history is saved locally (last 100, up to 90 days). Active transfers do not resume after restart.' : 'Download history is not saved for this run.', state.downloadHistory.notice].filter(Boolean).join(' ');
   const list = element('download-list');
   const wanted = new Set(state.downloads.map((download) => String(download.id)));
   for (const child of [...list.children]) if (!wanted.has((child as HTMLElement).dataset['id'] ?? '')) child.remove();
@@ -361,12 +363,12 @@ function renderDownloads(state: BrowserState): void {
     let row = list.querySelector<HTMLElement>(`[data-id="${download.id}"]`);
     if (!row) {
       row = document.createElement('article'); row.dataset['id'] = String(download.id);
-      for (const name of ['name', 'source', 'initiator', 'progress', 'detail']) {
+      for (const name of ['name', 'source', 'initiator', 'time', 'progress', 'detail']) {
         const label = document.createElement('p'); label.dataset['field'] = name; row.append(label);
       }
       const meter = document.createElement('progress'); meter.setAttribute('aria-label', 'Downloaded bytes'); row.append(meter);
       const actions = document.createElement('div'); actions.className = 'panel-row';
-      for (const [action, label] of [['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-save-again', 'Save again…'], ['download-reveal', 'Show in folder']] as const) {
+      for (const [action, label] of [['download-pause', 'Pause'], ['download-resume', 'Resume'], ['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-save-again', 'Save again…'], ['download-reveal', 'Show in folder']] as const) {
         const button = document.createElement('button'); button.dataset['action'] = action; button.textContent = label;
         button.onclick = () => { void command({ action, id: download.id }); }; actions.append(button);
       }
@@ -375,10 +377,13 @@ function renderDownloads(state: BrowserState): void {
     const label = (name: string, value: string): void => { row.querySelector<HTMLElement>(`[data-field="${name}"]`)!.textContent = value; };
     label('name', download.name); label('source', `Source: ${download.source}`);
     label('initiator', `Started by: ${download.initiator}`);
+    label('time', download.startedAt ? `Started ${new Date(download.startedAt).toLocaleString()}` : '');
     label('progress', `${download.choosing ? `${download.active ? 'progressing' : 'transfer finished'} · destination not chosen` : download.status === 'save-failed' ? 'Save failed' : download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
     label('detail', download.detail);
     const meter = row.querySelector('progress')!;
     if (download.total > 0) { meter.max = download.total; meter.value = download.received; } else meter.removeAttribute('value');
+    row.querySelector<HTMLButtonElement>('[data-action="download-pause"]')!.hidden = !download.active || download.status !== 'progressing';
+    row.querySelector<HTMLButtonElement>('[data-action="download-resume"]')!.hidden = !download.active || !download.canResume || download.status !== 'paused' && download.status !== 'interrupted';
     row.querySelector<HTMLButtonElement>('[data-action="download-cancel"]')!.hidden = !download.active;
     const retry = row.querySelector<HTMLButtonElement>('[data-action="download-retry"]')!;
     retry.hidden = !!download.active || download.status === 'completed' || download.status === 'save-failed' || !download.retryable; retry.disabled = download.retryPending;

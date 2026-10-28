@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-117**
+**Next free ID: BUG-119**
 
 **October 28 — website images could not be downloaded (feature gap, no ID):** right-clicking
 an image offered only Copy / Select all (owner screenshot). Added **Download image** and **Copy
@@ -212,6 +212,28 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
+| BUG-118 | Low | Open | Bootstrap builder leaves its staging folder and exits 1 for a forward-slash `--out` |
+
+## BUG-118 — Bootstrap builder leaves its staging folder and exits 1 for a forward-slash `--out`
+
+- **Severity/status:** Low; **Open** (release tooling; the shipped bootstrap is unaffected).
+- **Discovered/environment:** 2026-10-28, building `rc-0-1-4-2026-10-28` from Git Bash, Node 24.19.0, Windows 11.
+- **Reproduction:** `node scripts/release-bootstrap.mjs --build-label=<label> "--out=C:/Void Horizon/release/<label>/install-bootstrap.zip"` (forward slashes).
+- **Expected/actual:** Expected the zip and a clean exit. Actually the zip is written, but the script prints "Unsafe bootstrap staging cleanup path; nothing removed.", exits 1 and leaves `release\<label>\.bootstrap-XXXXXX` with the staged payloads.
+- **Root cause (from code):** `scripts/release-bootstrap.mjs:28-29,47`: `parent = path.dirname(args.out)` keeps the forward slashes, while `fs.mkdtempSync` returns a path whose `path.dirname` uses backslashes. The safety comparison `path.dirname(staging) === parent` fails, so the cleanup correctly refuses.
+- **Workaround:** pass `--out` with backslashes, as the owner-facing PowerShell commands do. The leftover folder and zip from the failed run were inspected and removed; the candidate's bootstrap was rebuilt with a backslash path (exit 0).
+- **Fix:** not yet. Normalize `args.out` with `path.resolve` before use, with a forward-slash regression in the release tests.
+- **Fixing commit(s):** none yet.
+
+## BUG-117 — Packaged gate expected 55 native checks after the image menu added three
+
+- **Severity/status:** Low; **Fixed — awaiting verification** (test gate; no product defect).
+- **Discovered/environment:** 2026-10-28, `npm run test:open-bugs -- --build-label=rc-0-1-4-2026-10-28 --repeat=10`. The result was 19/20; the `package` group failed (report `test-results/open-bugs-qCBSuI`).
+- **Expected/actual:** Expected the packaged suite to pass. Actually all 58 packaged native checks passed, including the three new image stages, but `test/packaged/run.ts:79` asserted `native.passed === 55` (`58 !== 55`).
+- **Root cause:** the packaged fixture runs `textEditingChecks` (`test/packaged/native.ts:328`). Commit `7f1c170` added three stages there without raising the hard-coded packaged count. My miss: the feature was verified with the source suites only.
+- **Fix:** expect 58 (`test/packaged/run.ts`). Patch `tools/patches/BUG-117_packaged_native_count.py` (rerun 0). The test runner isn't packaged, so the candidate's production files are unchanged.
+- **Verification:** pending the gate rerun on the same packages.
+- **Fixing commit(s):** the ensuing `fix: BUG-117` commit.
 
 ## BUG-116 — Right after an update, About offers a previous version the helper has just removed
 

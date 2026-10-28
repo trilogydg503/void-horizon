@@ -5,6 +5,11 @@ signing or a daily-driver recommendation. The optional signed home-share updater
 and authenticated first-install bootstrap are described in [UPDATES.md](UPDATES.md)
 and [INSTALL-BOOTSTRAP.md](INSTALL-BOOTSTRAP.md). Owner/device acceptance remains separate from tests.
 
+**October 28 — 0.1.5 candidate (supersedes 0.1.4 for signing):**
+`rc-0-1-5-2026-10-28`, carries BUG-120 (plain Chromium user agent). Source 879/879,
+native/package 20/20 groups on the unchanged rerun (first run hit BUG-113), packaged 78/78,
+E2E 6/6, canary 5 PASS. Ledger: [RC-0-1-5-2026-10-28.md](RC-0-1-5-2026-10-28.md).
+
 **October 28 — 0.1.4 candidate (supersedes 0.1.3 for signing):**
 `rc-0-1-4-2026-10-28`, adds Download image / Copy image. Source 875/875, native/package
 20/20 groups, packaged 78/78, E2E 6/6, canary 5 PASS. Ledger:

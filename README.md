@@ -3,7 +3,7 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**October 28 — standard Chromium user agent (BUG-120, owner-verified; source only, not yet released).**
+**October 28 — standard Chromium user agent (BUG-120, owner-verified); 0.1.5 candidate gated.**
 Websites now see the same kind of user agent Chrome and Brave send, for example
 `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36`.
 Electron's default added `VOIDHORIZON/<version>` and `Electron/45.0.0`. This applies to every
@@ -11,7 +11,10 @@ tab, private window and worker (`src/main/user-agent.ts`, set in `hardening.ts`)
 bank signup confirmation that stalled even with Shield off. With it, the owner's retry
 advanced. It is a compatibility change, not fingerprint protection. Source gate **879/879**
 (real clipboard NOT RUN; BUG-121 intermittent text-editing timeout, passed on rerun), and the
-YouTube canary was 5 PASS. Not in the installed 0.1.4 until a release. See
+YouTube canary was 5 PASS. It ships in **0.1.5 candidate `rc-0-1-5-2026-10-28`**: clean
+install, audit 0, source **879/879**, native/package **20/20 groups**, packaged **78/78**, E2E
+**6/6**, canary 5 PASS. See the [0.1.5 ledger](docs/RC-0-1-5-2026-10-28.md). The installed
+0.1.4 gets it after you sign and publish the candidate. See
 [BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
 
 **October 28 — Download image / Copy image; 0.1.4 candidate gated.**

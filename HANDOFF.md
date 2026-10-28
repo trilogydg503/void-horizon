@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Claude Code: 0.1.5 candidate rc-0-1-5-2026-10-28 gated (current)
+
+- Owner asked for 0.1.5. Version bump `65aa2a3` (patch `release_0_1_5_version.py`; lockfile
+  consistent). App change vs 0.1.4: `0930ef7` (BUG-120 plain Chromium user agent) only.
+- Gates (Brave and VOID HORIZON not running):
+  - `npm ci` (189 packages, Electron 45.0.0, pins unchanged), audit 0, typecheck/lint PASS.
+  - Source **879/879** in one run (clipboard NOT RUN). BUG-121 did not recur.
+  - Packages + bootstrap, all exit 0. Read-only inspection PASS (payloads, versions, all 78
+    compiled files, UA fix present, no test/canary code). The inspector script was scratch only;
+    its checks are listed in the ledger.
+  - Remaining-bug runner, first run 3/20: **BUG-113** again (`open-bugs-9dQxHA`). The unchanged
+    rerun was **20/20**, packaged **78/78** (`open-bugs-owuB7X`).
+  - E2E **6/6**. Canary **5 PASS** on a clean `65aa2a3`.
+  - Hashes re-taken after all gates are unchanged. Ledger: [docs/RC-0-1-5-2026-10-28.md](docs/RC-0-1-5-2026-10-28.md).
+- NOT RUN: real clipboard, signing/publication, installed 0.1.4 → 0.1.5, owner bank check on the
+  installed copy, M1–M13.
+- Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-118, BUG-121. Next free **BUG-122**.
+- Next: owner runs `npm run release:publish -- --build-label=rc-0-1-5-2026-10-28
+  --share="C:\VoidHorizonUpdates"`, then About → Check now → Restart. After that: the BUG-113
+  first-statement marker, the BUG-121 focus wait, and BUG-118 (`path.resolve` on `--out`).
+  This handoff is in the ensuing docs commit.
+
 ## 2026-10-28 — Claude Code: BUG-120 owner-verified; source gate and canary (current)
 
 - Implementation HEAD `0930ef7` (BUG-120 fix). The owner's KeyBank retry via `npm start`

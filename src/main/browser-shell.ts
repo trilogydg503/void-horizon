@@ -5,6 +5,7 @@ import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type Lib
 import { cleanShareUrl, mailtoLink, qrPath, shareableUrl, shareTitle } from './page-share';
 import { resolveAddress } from './address';
 import { completeBookmark } from './bookmark-completion';
+import { ClosedTabs } from './closed-tabs';
 import { PageTools } from './page-tools';
 import { BookmarkImporter } from './bookmark-import';
 import { FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
@@ -58,6 +59,7 @@ export class BrowserShell {
   private panel: PanelKind | undefined;
   private stateRevision = 0;
   private historyQuery = '';
+  private readonly closedTabs: ClosedTabs;
   private readonly bookmarkImporter: BookmarkImporter | undefined;
   private readonly pageTools = new PageTools(() => this.publish());
   private readonly unregisterDownloads: () => void;
@@ -75,6 +77,7 @@ export class BrowserShell {
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
     if (savedSession !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved tabs');
+    this.closedTabs = new ClosedTabs(profile.kind === 'normal');
     this.inspector = new RequestInspector(profile.kind === 'private');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
     this.window = new BaseWindow({ title: profile.kind === 'private' ? 'VOID HORIZON — Private window' : 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
@@ -94,6 +97,7 @@ export class BrowserShell {
     this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
       onNavigationError: (tab, error) => this.navigationError(tab.id, error),
+      onClosed: (saved) => { this.closedTabs.remember(saved.url, saved.title); this.publish(); },
       allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
     this.bookmarkImporter = library ? new BookmarkImporter(this.window, library.bookmarks, () => this.publish()) : undefined;
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command),
@@ -189,6 +193,7 @@ export class BrowserShell {
           site, shieldOff: this.profile.pipeline.exceptions.has(site ?? undefined), blocked: this.blocked.get(tab.id) ?? 0,
         };
       }),
+      canReopenClosed: this.closedTabs.available,
       activeId: this.tabs.active?.id ?? null, provider: this.provider, shield: this.profile.pipeline.protectionStatus ?? this.shieldStatus,
       blockedTotal: this.blockedTotal, panelOpen: panel === 'shield',
       downloads: this.profile.downloads.list(this.downloadOwner), downloadFolder: this.profile.downloads.folder, downloadsPanelOpen: panel === 'downloads',
@@ -208,7 +213,7 @@ export class BrowserShell {
     const tab = this.tabs.active;
     if (tab && (command.action === 'back' || command.action === 'forward' || command.action === 'reload')) this.messages.delete(tab.id);
     // Tab changes stack website views above the UI; close the panel first.
-    if (command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
+    if (command.action === 'reopen-closed-tab' || command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
     switch (command.action) {
       case 'state': break;
       case 'new-private-window':
@@ -230,6 +235,12 @@ export class BrowserShell {
         else if (command.action === 'page-find-next') this.pageTools.next(tab, command.forward);
         else this.pageTools.zoom(tab, command.direction);
         break;
+      case 'reopen-closed-tab': {
+        if (this.closing || this.window.isDestroyed()) break;
+        const restore = this.closedTabs.take();
+        if (restore) this.tabs.createTab(this.profile, { restore });
+        break;
+      }
       case 'new-tab': this.tabs.createTab(this.profile); this.focusAddress(); break;
       case 'activate': case 'close': {
         if (!this.tabs.all.some((item) => item.id === command.id)) throw new Error('Tab does not belong to this window');
@@ -734,6 +745,7 @@ export class BrowserShell {
     else if (ctrl && key === 'h') command = { action: 'history-panel', open: this.openPanel() !== 'history' };
     else if (ctrl && input.shift && key === 'o') command = { action: 'bookmarks-panel', open: this.openPanel() !== 'bookmarks' };
     else if (ctrl && key === 'd' && this.library && this.tabs.active) command = { action: 'bookmark-toggle', id: this.tabs.active.id };
+    else if (ctrl && input.shift && key === 't') command = { action: 'reopen-closed-tab' };
     else if (ctrl && key === 't') command = { action: 'new-tab' };
     else if (ctrl && key === 'w' && this.tabs.active) command = { action: 'close', id: this.tabs.active.id };
     else if (key === 'f5' || ctrl && key === 'r') command = { action: 'reload' };

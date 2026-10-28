@@ -97,6 +97,7 @@ export class TabManager {
     topInset?: number; onChange?: () => void; onInput?: (input: Input) => boolean; onContents?: (contents: WebContents) => void;
     onVisit?: (tab: Tab, url: string) => void; onTitle?: (tab: Tab, title: string) => void;
     onNavigationError?: (tab: Tab, error: unknown) => void;
+    onClosed?: (saved: SavedTab) => void;
     /** True only while `tab` shows a document-viewer PDF: its built-in viewer frames may load. */
     allowPdfViewer?: (tab: Tab) => boolean;
   } = {}) {
@@ -200,7 +201,12 @@ export class TabManager {
       lifecycle.off('-before-unload-fired', onBeforeUnload);
       this.pendingCloses.delete(id);
     };
-    const finish = (): void => { detach(); resolveClose(); };
+    const saved = { url: tab.restore?.url ?? tab.contents.getURL(), title: tab.restore?.title ?? tab.contents.getTitle() };
+    const finish = (): void => {
+      detach();
+      if (tab.contents.isDestroyed() && !this.closingAll) this.options.onClosed?.(saved);
+      resolveClose();
+    };
     const onBeforeUnload = (_event: Electron.Event, proceed: boolean): void => {
       // Leave still waits for actual destruction. Stay yields out of Chromium's
       // callback stack before another close can dispatch; no timeout/forced close.

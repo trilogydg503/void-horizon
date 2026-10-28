@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: four requested daily-use features (milestone 1)
+
+- Incoming `main` c0a5cbc, clean. Read Claude's handoff and actual source/lockfile.
+  0.1.5 installation is recorded by Claude; no new owner-profile access or install.
+- Reopen: `closed-tabs.ts`, TabManager native-close callback, BrowserShell,
+  validated IPC, Ctrl+Shift+T and brand-panel entry. Normal-window memory only,
+  last 25 HTTP(S) addresses; private/internal/credential/separate-network excluded.
+  Native Stay does not create an entry; reopen uses restore autoplay restrictions.
+- Baseline typecheck/lint/build PASS; unrestricted units 300/300 PASS. Restricted
+  unit run failed temporary filesystem/junction fixtures (environment); do not
+  classify those sandbox failures as app defects.
+- New units 2/2, native `npm run test:reopen` 4/4 PASS. Test profiles are temporary;
+  real clipboard not accessed. Lint correction and final gates recorded next.
+- Open BUG-021 (accepted), BUG-113 and BUG-115 (recurrence investigations).
+  Next free BUG-122. Next milestones: history completion, folders/export,
+  download pause/resume and persistent history, then combined source gates.
+  This entry ships with the ensuing feature commit; source version stays 0.1.5.
+
 ## 2026-10-28 — Owner installed 0.1.5 (current)
 
 - Read-only check: `current` → app-0.1.5; installed exe `28f5607f…54a4` and app.asar

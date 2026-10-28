@@ -9,7 +9,7 @@ export interface AddressCompletion { text: string; url: string }
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-private-window' | 'new-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
+  | { action: 'state' | 'new-private-window' | 'new-tab' | 'reopen-closed-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
   | { action: 'inspector-open'; open: boolean }
   | { action: 'inspector-pause'; paused: boolean }
   | { action: 'inspector-clear' | 'download-folder-choose' | 'download-folder-reset' }
@@ -189,6 +189,7 @@ export interface BrowserState {
   bookmarkImport: BookmarkImportState | null;
   pageTools: PageToolsState; pageToolsPanelOpen: boolean;
   share: ShareState;
+  canReopenClosed: boolean;
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
@@ -224,7 +225,7 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-private-window': case 'new-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
+    case 'state': case 'new-private-window': case 'new-tab': case 'reopen-closed-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'permission-set':

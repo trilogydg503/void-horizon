@@ -557,6 +557,7 @@ function renderAbout(state: BrowserState): void {
   if (brand.textContent !== label) brand.textContent = label;
   brand.setAttribute('aria-expanded', String(state.aboutPanelOpen));
   element('about-panel').hidden = !state.aboutPanelOpen;
+  element<HTMLButtonElement>('reopen-closed-tab').disabled = !state.canReopenClosed;
   if (!state.aboutPanelOpen) return;
   element('about-version').textContent = update ? `Version ${update.version} · Electron ${update.electron}`
     : state.profile === 'private' ? 'Own your horizon. App updates are managed in the normal window.' : 'Own your horizon. App updates are not available in this window.';
@@ -593,6 +594,7 @@ function renderAbout(state: BrowserState): void {
 }
 element('about').addEventListener('click', () => { void command({ action: 'about-panel', open: !current?.aboutPanelOpen }); });
 element('about-close').addEventListener('click', () => { void command({ action: 'about-panel', open: false }); });
+element('reopen-closed-tab').addEventListener('click', () => { void command({ action: 'reopen-closed-tab' }); });
 element('about-check').addEventListener('click', () => { void command({ action: 'app-update-check' }); });
 element('about-restart').addEventListener('click', () => { void command({ action: 'app-update-restart' }); });
 element('about-rollback').addEventListener('click', () => { void command({ action: 'app-update-rollback' }); });

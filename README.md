@@ -3,6 +3,15 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**October 28 — Reopen closed tab (source feature).** Press **Ctrl+Shift+T** or click
+**VOID HORIZON → Reopen closed tab**. The last 25 explicitly closed web tabs in a
+normal window can be reopened at their address during that run. Private tabs,
+new tabs and local/generated documents are excluded. A cancelled close is not
+remembered. Forms and navigation stacks are not restored; media needs activation.
+`npm run test:reopen` exercises native close/reopen with isolated profiles.
+The owner-installed **0.1.5** matches its gated candidate (latest HANDOFF); these
+new source features need a later release before they reach that installation.
+
 **October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
 accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
 handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
@@ -19,7 +28,7 @@ advanced. It is a compatibility change, not fingerprint protection. Source gate 
 YouTube canary was 5 PASS. It ships in **0.1.5 candidate `rc-0-1-5-2026-10-28`**: clean
 install, audit 0, source **879/879**, native/package **20/20 groups**, packaged **78/78**, E2E
 **6/6**, canary 5 PASS. See the [0.1.5 ledger](docs/RC-0-1-5-2026-10-28.md). The installed
-0.1.4 gets it after you sign and publish the candidate. See
+0.1.5 already contains it (owner installation verified October 28). See
 [BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
 
 **October 28 — Download image / Copy image; 0.1.4 candidate gated.**

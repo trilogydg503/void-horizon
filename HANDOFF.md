@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: bookmark folders/export (milestone 3)
+
+- History completion implementation `e3e3b2a`. New named one-level bookmark folders,
+  create/rename/delete, per-bookmark move selector and folder filter. Delete unfiles
+  bookmarks rather than removing them. Up to 200 folders with bounded hostile text.
+- Schema 1 reads without writes; first folder edit writes schema 2 and backs up the
+  prior file. Future schemas stay read-only. Existing import remains flat/Unfiled.
+- Owner-bound HTML export uses Windows Save As and the existing safe placement
+  helpers; escaped UTF-8 Netscape links/folders, ZoneId=3, no renderer path input.
+  Cancel/late answers after close write nothing. Private windows have no exporter.
+- Typecheck/lint/build PASS. Relevant units 21/21; native bookmark-folders 5/5,
+  library 9/9, import 15/15 PASS. Dialog answers stubbed; physical Windows dialog and
+  importing the export in other browsers NOT RUN. Screenshot inspected locally.
+- No product defect found; BUG-021/113/115 unchanged, next BUG-122. Installed
+  owner profile untouched. This entry is included in the ensuing folder commit.
+  Next: download pause/resume and local persistent history; final combined gates.
+
 ## 2026-10-28 — Codex: history completion (milestone 2)
 
 - Reopen implementation `76ff7c0`; typecheck/lint/build and native 4/4 PASS.

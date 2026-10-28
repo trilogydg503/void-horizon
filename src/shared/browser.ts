@@ -9,7 +9,7 @@ export interface AddressCompletion { text: string; url: string }
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
 export type BrowserCommand =
-  | { action: 'state' | 'new-private-window' | 'new-tab' | 'reopen-closed-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' }
+  | { action: 'state' | 'new-private-window' | 'new-tab' | 'reopen-closed-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' | 'bookmark-export' }
   | { action: 'inspector-open'; open: boolean }
   | { action: 'inspector-pause'; paused: boolean }
   | { action: 'inspector-clear' | 'download-folder-choose' | 'download-folder-reset' }
@@ -22,6 +22,10 @@ export type BrowserCommand =
   | { action: 'share-copy'; id: number; variant: 'link' | 'clean' | 'title' | 'email' }
   | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images' | 'page-print'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
+  | { action: 'bookmark-folder-create'; name: string }
+  | { action: 'bookmark-folder-rename'; id: number; name: string }
+  | { action: 'bookmark-folder-remove'; id: number }
+  | { action: 'bookmark-move'; id: number; folderId: number }
   | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies'; enabled: boolean }
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
@@ -111,7 +115,7 @@ export interface PreferencesState {
   notice: string;
 }
 /** One bookmark or history row; `time` is when it was added or visited (ms since epoch). */
-export interface LibraryEntry { id: number; url: string; title: string; time: number }
+export interface LibraryEntry { id: number; url: string; title: string; time: number; folderId?: number }
 export interface LibraryState {
   /** False in windows without saved bookmarks/history (private windows). */
   available: boolean;
@@ -120,6 +124,8 @@ export interface LibraryState {
   /** Filled only while the bookmarks panel is open (newest first). */
   bookmarks: LibraryEntry[];
   bookmarkCount: number;
+  folders: Array<{ id: number; name: string }>;
+  bookmarkExport: { busy: boolean; detail: string } | null;
   /** Filled only while the history panel is open: newest 200 matching `historyQuery`. */
   history: LibraryEntry[];
   historyQuery: string;
@@ -225,7 +231,7 @@ export function parseCommand(value: unknown): BrowserCommand {
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort().join(',');
   switch (record['action']) {
-    case 'state': case 'new-private-window': case 'new-tab': case 'reopen-closed-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel':
+    case 'state': case 'new-private-window': case 'new-tab': case 'reopen-closed-tab': case 'back': case 'forward': case 'reload': case 'stop': case 'shield-lists-check': case 'shield-lists-revert': case 'history-clear': case 'fullscreen-toggle': case 'fullscreen-exit': case 'bookmark-import-choose': case 'bookmark-import-cancel': case 'bookmark-export':
       if (keys === 'action') return { action: record['action'] };
       break;
     case 'permission-set':
@@ -261,6 +267,18 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'inspector-pause':
       if (keys === 'action,paused' && typeof record['paused'] === 'boolean') return { action: 'inspector-pause', paused: record['paused'] };
       break;
+    case 'bookmark-folder-create':
+      if (keys === 'action,name' && typeof record['name'] === 'string' && record['name'].length <= 160)
+        return { action: 'bookmark-folder-create', name: record['name'] };
+      break;
+    case 'bookmark-folder-rename':
+      if (keys === 'action,id,name' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && typeof record['name'] === 'string' && record['name'].length <= 160)
+        return { action: 'bookmark-folder-rename', id: record['id'] as number, name: record['name'] };
+      break;
+    case 'bookmark-move':
+      if (keys === 'action,folderId,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0 && Number.isSafeInteger(record['folderId']) && (record['folderId'] as number) >= 0)
+        return { action: 'bookmark-move', id: record['id'] as number, folderId: record['folderId'] as number };
+      break;
     case 'bookmark-import-confirm':
       if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))
         return { action: 'bookmark-import-confirm', token: record['token'] };
@@ -269,7 +287,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: record['action'], enabled: record['enabled'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal':
-    case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'history-open': case 'history-remove':
+    case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'bookmark-folder-remove': case 'history-open': case 'history-remove':
     case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': case 'page-print':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };

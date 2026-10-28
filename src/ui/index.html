@@ -69,7 +69,13 @@
   </section>
   <section id="bookmarks-panel" role="dialog" aria-labelledby="bookmarks-title" tabindex="-1" hidden>
     <div class="panel-row"><h2 id="bookmarks-title">Bookmarks</h2><button id="bookmarks-close" type="button" aria-label="Close bookmarks">×</button></div>
-    <div class="panel-row"><button id="bookmark-import-choose" type="button">Import bookmark HTML…</button></div>
+    <div class="panel-row"><button id="bookmark-import-choose" type="button">Import bookmark HTML…</button><button id="bookmark-export" type="button">Export bookmark HTML…</button></div>
+    <p id="bookmark-export-note" role="status" class="muted"></p>
+    <label for="bookmark-folder-filter">Folder</label>
+    <select id="bookmark-folder-filter" aria-label="Bookmark folder"></select>
+    <label for="bookmark-folder-name">New or renamed folder name</label>
+    <input id="bookmark-folder-name" maxlength="160" autocomplete="off" placeholder="Folder name">
+    <div class="panel-row"><button id="bookmark-folder-create" type="button">Create folder</button><button id="bookmark-folder-rename" type="button">Rename folder</button><button id="bookmark-folder-remove" type="button">Delete folder (keeps bookmarks)</button></div>
     <section id="bookmark-import-preview" aria-label="Bookmark import preview" hidden>
       <h3 id="bookmark-import-filename"></h3><p id="bookmark-import-summary" role="status" aria-live="polite"></p>
       <p id="bookmark-import-detail" class="muted"></p>

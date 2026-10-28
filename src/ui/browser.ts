@@ -393,10 +393,19 @@ function renderDownloads(state: BrowserState): void {
 
 type LibraryEntryView = BrowserState['library']['bookmarks'][number];
 let confirmingClear = false;
+let bookmarkFolder = -1;
 let searchTimer: number | undefined;
 
 /** Bookmark and history rows: titles and URLs are hostile text, rendered with textContent only. */
-function renderEntries(listId: string, entries: readonly LibraryEntryView[], kind: 'bookmark' | 'history'): void {
+function folderOptions(select: HTMLSelectElement, folders: BrowserState['library']['folders'], all = false): void {
+  const signature = JSON.stringify(folders);
+  if (select.dataset['folders'] === signature) return;
+  select.dataset['folders'] = signature; select.replaceChildren();
+  for (const folder of [...(all ? [{ id: -1, name: 'All bookmarks' }] : []), { id: 0, name: 'Unfiled' }, ...folders]) {
+    const option = document.createElement('option'); option.value = String(folder.id); option.textContent = folder.name; select.append(option);
+  }
+}
+function renderEntries(listId: string, entries: readonly LibraryEntryView[], kind: 'bookmark' | 'history', folders: BrowserState['library']['folders'] = []): void {
   const list = element(listId);
   const wanted = new Set(entries.map((entry) => String(entry.id)));
   for (const child of [...list.children]) if (!wanted.has((child as HTMLElement).dataset['id'] ?? '')) child.remove();
@@ -414,6 +423,16 @@ function renderEntries(listId: string, entries: readonly LibraryEntryView[], kin
         actions.append(button);
       }
       row.append(actions);
+    }
+    if (kind === 'bookmark') {
+      let select = row.querySelector<HTMLSelectElement>('[data-folder]');
+      if (!select) {
+        select = document.createElement('select'); select.dataset['folder'] = '';
+        select.onchange = () => { void command({ action: 'bookmark-move', id: entry.id, folderId: Number(select!.value) }); };
+        row.append(select);
+      }
+      folderOptions(select, folders); select.value = String(entry.folderId ?? 0);
+      select.setAttribute('aria-label', `Folder for ${entry.title}`);
     }
     // Keep server order (newest first) without rebuilding rows.
     if (row.previousElementSibling !== previous || row.parentElement !== list) {
@@ -445,7 +464,13 @@ function renderLibrary(state: BrowserState): void {
 
   const bookmarks = element('bookmarks-panel');
   bookmarks.hidden = !state.bookmarksPanelOpen;
-  renderEntries('bookmark-list', library.bookmarks, 'bookmark');
+  if (bookmarkFolder > 0 && !library.folders.some(f => f.id === bookmarkFolder)) bookmarkFolder = -1;
+  const folderSelect = element<HTMLSelectElement>('bookmark-folder-filter');
+  folderOptions(folderSelect, library.folders, true); folderSelect.value = String(bookmarkFolder);
+  for (const action of ['rename', 'remove']) element<HTMLButtonElement>(`bookmark-folder-${action}`).disabled = bookmarkFolder <= 0;
+  element<HTMLButtonElement>('bookmark-export').disabled = !library.bookmarkExport || library.bookmarkExport.busy;
+  element('bookmark-export-note').textContent = library.bookmarkExport?.detail ?? '';
+  renderEntries('bookmark-list', library.bookmarks.filter(b => bookmarkFolder === -1 || (b.folderId ?? 0) === bookmarkFolder), 'bookmark', library.folders);
   element('bookmarks-empty').hidden = library.bookmarkCount !== 0;
   element('bookmarks-note').textContent = [saving(library.bookmarksSaved), library.notice].filter(Boolean).join(' ');
   renderBookmarkImport(state);
@@ -489,6 +514,13 @@ function renderBookmarkImport(state: BrowserState): void {
     row.append(title, url); sample.append(row);
   }
 }
+element('bookmark-folder-filter').addEventListener('change', () => {
+  bookmarkFolder = Number(element<HTMLSelectElement>('bookmark-folder-filter').value); if (current) renderLibrary(current);
+});
+element('bookmark-folder-create').addEventListener('click', () => { void command({ action: 'bookmark-folder-create', name: element<HTMLInputElement>('bookmark-folder-name').value }); });
+element('bookmark-folder-rename').addEventListener('click', () => { if (bookmarkFolder > 0) void command({ action: 'bookmark-folder-rename', id: bookmarkFolder, name: element<HTMLInputElement>('bookmark-folder-name').value }); });
+element('bookmark-folder-remove').addEventListener('click', () => { if (bookmarkFolder > 0) void command({ action: 'bookmark-folder-remove', id: bookmarkFolder }); });
+element('bookmark-export').addEventListener('click', () => { void command({ action: 'bookmark-export' }); });
 element('bookmark-import-choose').addEventListener('click', () => { void command({ action: 'bookmark-import-choose' }); });
 element('bookmark-import-cancel').addEventListener('click', () => { void command({ action: 'bookmark-import-cancel' }); });
 element('bookmark-import-confirm').addEventListener('click', () => {

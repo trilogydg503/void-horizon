@@ -9,6 +9,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 1/1, autocomplete 11/11 PASS). No new product defect found. Existing BUG-021,
 BUG-113 and BUG-115 retain their dispositions; features are not bug closures.
 
+Bookmark folders/export: relevant persistence/import units 21/21, native folder
+controls/export 5/5, library 9/9 and import 15/15 PASS. No new defect allocated.
+
 **October 28 — test and release-tooling fixes after 0.1.5:**
 - **BUG-118** Verified/Closed: a forward-slash `--out` now builds the bootstrap cleanly (RED reproduced first).
 - **BUG-121** Verified/Closed: the failing log showed Chromium never raised the menu event, so the test resends the key once in exactly that case.

@@ -18,6 +18,18 @@ It sends no typed text to a server. Removing/clearing history removes its sugges
 immediately; visits older than 90 days are excluded. Private windows suggest neither
 bookmarks nor history. The existing selected-suffix editing controls still apply.
 
+**Bookmark folders + export (source feature).** In Bookmarks, create or rename
+named folders and use each bookmark's folder selector to move it. The folder filter
+shows All bookmarks, Unfiled or one folder. Deleting a folder keeps its bookmarks in
+Unfiled. Up to 200 folders, each with an 80-character name; one folder level.
+**Export bookmark HTML…** saves a standard UTF-8 Netscape HTML file, with folder
+structure, through Windows Save As. Titles, names and links are escaped. Cancel
+writes nothing. Imports still flatten incoming folders into Unfiled.
+Folder edits migrate `bookmarks.json` to schema 2, keeping the previous file as
+`bookmarks.backup.json`; merely opening the browser leaves schema 1 unchanged.
+Older versions cannot display schema 2 and leave it untouched. `npm run
+test:bookmark-folders` checks controls, persistence, export and private isolation.
+
 **October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
 accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
 handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
@@ -644,7 +656,7 @@ Details, evidence and gaps: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned (not implemented)
 
-Bookmark folders and export, address-bar history/remote suggestions, automatic permission prompts/device choosers,
+Remote address-bar suggestions, automatic permission prompts/device choosers,
 further media/DRM/suspend verification, manual screen-reader/DPI checks, a documented Brave comparison,
 installer/signing and further packaged Windows acceptance.
 Pause/resume and persistent download history remain planned. Phases
@@ -1205,7 +1217,8 @@ never read or write these files.
   entries publish to the live list only after a complete atomic save. No partial merge.
   Import uses only bookmark-store availability; read-only history does not disable it.
 - History URL suggestions are local and implemented in source; remote suggestions,
-  sync and editing bookmark titles remain unimplemented. Folder/export work follows.
+  sync and editing bookmark titles remain unimplemented. Named folders and HTML
+  export are available in source as described above; imports flatten to Unfiled.
 
 ## Saved preferences
 

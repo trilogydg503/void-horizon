@@ -6,6 +6,15 @@
 
 ## Local bookmark address completion (2026-10-25)
 
+October 28: normal-profile folders use bookmark schema 2 only after an edit; schema
+1 loads without migration writes. The replaced valid file is backed up before the
+first migration. Folder IDs survive restart; deleting a folder moves members to
+Unfiled. Folder names/IDs and every new IPC payload are bounded/validated. Private
+windows have neither library nor export. HTML export escapes all stored text and
+uses an owner-bound native Save As, with local-path/regular-file checks and late
+owner-destruction refusal. Import remains flat. Native folder/export coverage 5/5;
+standard parser round-trip passes; other-browser import is not inferred from it.
+
 The trusted renderer requests one inline URL prediction through
 `horizon:complete-address`. `ui-ipc.ts` uses the same registered owner, exact main
 frame and `void://browser/index.html` checks as browser commands, validates the

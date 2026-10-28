@@ -73,7 +73,7 @@ test('unreadable bookmarks restore the backup, else start empty; a newer schema 
   fs.writeFileSync(path.join(empty, BOOKMARKS_FILE), 'garbage');
   assert.match(BookmarkStore.open(empty).notice, /no usable backup exists\. The bookmark list is empty\./);
   const newer = folder();
-  const future = JSON.stringify({ schema: 2, folders: [] });
+  const future = JSON.stringify({ schema: 3, folders: [] });
   fs.writeFileSync(path.join(newer, BOOKMARKS_FILE), future);
   const read = BookmarkStore.open(newer);
   assert.equal(read.persistent, false);

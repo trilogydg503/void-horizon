@@ -8,6 +8,7 @@ import { completeBookmark } from './bookmark-completion';
 import { ClosedTabs } from './closed-tabs';
 import { PageTools } from './page-tools';
 import { BookmarkImporter } from './bookmark-import';
+import { BookmarkExporter } from './bookmark-export';
 import { FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 import { type BookmarkStore, libraryUrl } from './bookmarks';
 import type { HistoryStore } from './history';
@@ -61,6 +62,7 @@ export class BrowserShell {
   private historyQuery = '';
   private readonly closedTabs: ClosedTabs;
   private readonly bookmarkImporter: BookmarkImporter | undefined;
+  private readonly bookmarkExporter: BookmarkExporter | undefined;
   private readonly pageTools = new PageTools(() => this.publish());
   private readonly unregisterDownloads: () => void;
   private readonly stopPermissionObserving: () => void;
@@ -100,6 +102,7 @@ export class BrowserShell {
       onClosed: (saved) => { this.closedTabs.remember(saved.url, saved.title); this.publish(); },
       allowPdfViewer: (tab) => this.viewerDocument(tab)?.choice.kind === 'pdf' && viewerToken(tab.contents.getURL()) !== undefined });
     this.bookmarkImporter = library ? new BookmarkImporter(this.window, library.bookmarks, () => this.publish()) : undefined;
+    this.bookmarkExporter = library ? new BookmarkExporter(this.window, library.bookmarks, () => this.publish()) : undefined;
     this.unregister = registerUiOwner(this.ui.webContents, (command) => this.command(command),
       (input) => this.library ? completeBookmark(input, this.library.bookmarks.list().map((item) => item.url)) ?? this.library.history.complete(input) : null);
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
@@ -343,6 +346,16 @@ export class BrowserShell {
       case 'downloads-panel': this.setPanel(command.open, 'downloads'); break;
       case 'bookmarks-panel': this.setPanel(command.open, 'bookmarks'); break;
       case 'history-panel': this.setPanel(command.open, 'history'); break;
+      case 'bookmark-folder-create': case 'bookmark-folder-rename': case 'bookmark-folder-remove': case 'bookmark-move': case 'bookmark-export': {
+        const store = this.requireLibrary().bookmarks;
+        if (this.openPanel() !== 'bookmarks' || this.closing || this.window.isDestroyed()) throw new Error('Open Bookmarks first');
+        if (command.action === 'bookmark-folder-create') store.createFolder(command.name);
+        else if (command.action === 'bookmark-folder-rename') store.renameFolder(command.id, command.name);
+        else if (command.action === 'bookmark-folder-remove') store.removeFolder(command.id);
+        else if (command.action === 'bookmark-move') store.move(command.id, command.folderId);
+        else this.bookmarkExporter!.choose();
+        break;
+      }
       case 'bookmark-import-choose':
         this.requireLibrary(); this.setPanel(true, 'bookmarks'); this.bookmarkImporter!.choose(); break;
       case 'bookmark-import-cancel': this.requireLibrary(); this.bookmarkImporter!.cancel(); break;
@@ -663,12 +676,14 @@ export class BrowserShell {
   /** Panel lists are sent only while their panel is open; the star state always. */
   private libraryState(panel: PanelKind | undefined): LibraryState {
     const library = this.library;
-    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, history: [], historyQuery: '', historyTotal: 0, saved: false, bookmarksSaved: false, historySaved: false, notice: '' };
+    if (!library) return { available: false, bookmarked: false, bookmarks: [], bookmarkCount: 0, folders: [], bookmarkExport: null, history: [], historyQuery: '', historyTotal: 0, saved: false, bookmarksSaved: false, historySaved: false, notice: '' };
     const url = this.tabs.active ? libraryUrl(this.tabs.active.contents.getURL()) : undefined;
     return {
       available: true, bookmarked: url !== undefined && library.bookmarks.has(url),
-      bookmarks: panel === 'bookmarks' ? library.bookmarks.list().map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.addedAt })) : [],
+      bookmarks: panel === 'bookmarks' ? library.bookmarks.list().map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.addedAt, ...(item.folderId !== undefined ? { folderId: item.folderId } : {}) })) : [],
       bookmarkCount: library.bookmarks.size,
+      folders: panel === 'bookmarks' ? library.bookmarks.listFolders() : [],
+      bookmarkExport: this.bookmarkExporter?.state() ?? null,
       history: panel === 'history' ? library.history.search(this.historyQuery, 200).map((item) => ({ id: item.id, url: item.url, title: item.title, time: item.visitedAt })) : [],
       historyQuery: this.historyQuery, historyTotal: library.history.size,
       saved: library.bookmarks.persistent && library.history.persistent,

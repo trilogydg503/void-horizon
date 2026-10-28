@@ -12,6 +12,8 @@ repeats a one-time request or POST. Normal records persist; private records stay
 in their window. Cancelled/failed saves add no Completed entry. Previewing alone
 is not a saved download. Installed/published builds are unchanged; a new release
 above 0.1.6 is needed to deliver the fix there.
+Verification: units 308/308; focused viewer/save-history/PDF/download/private
+checks PASS; Windows preview **91/91 PASS**. [BUG-122 ledger](docs/VERIFY-BUG-122-2026-10-28.md).
 
 **October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
 features below. Clean install/audit 0, typecheck/lint/build, source **905/905**,

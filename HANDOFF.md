@@ -1,5 +1,46 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: BUG-122 verified, ready for next release (current)
+
+- Branch `main`; implementation HEAD **`9c5ee48`**. Final verification/tracker/
+  handoff are in the ensuing docs commit. Incoming 95cbbed was clean; no unrelated
+  edits. Source app version remains 0.1.6; runtime/dependencies unchanged.
+- Cached viewer saves now register Completed rows in the owning DownloadManager
+  after successful file placement. Filename/path/size are taken from the saved
+  file; original redacted source/initiator retained in ViewerDocument. The existing
+  normal history writer/private memory list handles them. No new request, IPC,
+  hook, file-content scan or automatic app opening. Built-in cached PDF Save also
+  creates exactly one row. Merely previewing stays cache-only; cancelled/failed/
+  late closed-tab saves add no Completed record. Original-byte PDF exports keep
+  their existing one-record manager path.
+- RED: local PDF save returned 0 rows, expected 1. GREEN: new shared regression
+  **7/7**, viewer **26/26**, PDF popup/export **22/22**, downloads **15/15**, Save As
+  **22/22**, private **12/12**, download-resume **6/6 + fresh-process child**, units
+  **308/308**, typecheck/lint/build PASS. Each native fixture uses temporary files/
+  profiles; native dialogs, Explorer and external apps are stubbed. Audio advances.
+- Separate Windows preview label **bug122-document-history-2026-10-28** and its
+  `-fixture`: **91/91 PASS**, including seven new ASAR document-history checks;
+  all **82 modules + 13 assets** byte-match source, runtime/fuses/licenses pass.
+  No test code in production. Native expected count now 71 (was 64), total 91.
+- BUG-122 Verified/Closed for automated source/preview evidence. Owner installed
+  acceptance NOT RUN. Next free **BUG-123**; BUG-021/113/115 unchanged.
+- Read-only share latest.json now offers **0.1.6**. Original immutable 0.1.6 RC
+  EXE/ASAR hashes remain a64a9a0d…bdcf0 / 13535b9b…50dd. No owner install/profile,
+  media, documents, bank page, account, release key, share or shortcut changed.
+  Do not copy personal screenshots/documents into the repo.
+- NOT RUN for this bounded fix: full `npm test`, open-bug repeat runner, real OS
+  clipboard, E2E update/rollback, live canary, real dialog/app acceptance or owner
+  installed verification. Earlier 0.1.6 release results retain their scope. The
+  current change is not a freshly gated signed release.
+- Ledger: [VERIFY-BUG-122-2026-10-28.md](docs/VERIFY-BUG-122-2026-10-28.md). Logs
+  ignored under `test-results/bug122-*`; all BUG-122 patch reruns no-op, diff check
+  PASS. Before final docs commit only this ledger/README/tracker/handoff are dirty.
+- Next concrete task: if delivering the fix to the installed browser, cut **0.1.7**
+  (or another version above 0.1.6), clean install + full source/release/package/
+  E2E/canary gates, new immutable label, then owner signing/publication/update.
+  Never republish 0.1.6 or overwrite its RC. After delivery, owner saves a synthetic
+  PDF/DOCX, verifies one Completed row/path/bytes and persistence after restart.
+
 ## 2026-10-28 — Codex: BUG-122 document save history fix, native verified
 
 - Incoming `main` 95cbbed, clean. Owner reported cached documents saving without

@@ -4,12 +4,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-123**
 
-**Current product fix: BUG-122 (Low, Fixed — awaiting verification)** — saved document-viewer
-copies are missing from Downloads/history. Existing BUG-021/113/115 remain unchanged.
+**Latest product fix: BUG-122 (Low, Verified/Closed — automated source/preview)** —
+saved document-viewer copies now appear in Downloads/history. Installed acceptance
+is NOT RUN and delivery needs a version above published 0.1.6. Existing
+BUG-021/113/115 remain unchanged.
 
 ## BUG-122 — Saved document copies missing from download history
 
-- **Severity/status:** Low / Fixed — awaiting verification (packaged check pending).
+- **Severity/status:** Low / Verified/Closed (automated source + Windows preview;
+  owner installed acceptance remains NOT RUN).
 - **Discovered:** 2026-10-28, owner screenshots/report; Windows 11, 0.1.6 feature build.
 - **Reproduction:** Open a PDF, DOC/DOCX or other document in the built-in viewer;
   choose Download/Save, finish Save As, then inspect Downloads. Ordinary image/video
@@ -31,7 +34,10 @@ copies are missing from Downloads/history. Existing BUG-021/113/115 remain uncha
   GREEN: shared save-history regression 7/7, viewer 26/26 (PDF's own Save adds one
   row), PDF popup/export 22/22, downloads 15/15, Save As 22/22, private 12/12,
   download-resume 6/6 plus fresh-process child, units 308/308, typecheck/lint/build
-  PASS. Packaged verification next. Fixing hash recorded in the next docs commit.
+  PASS. Windows preview package **91/91 PASS**, including all seven new ASAR checks;
+  all 82 app modules + 13 curated assets match source. Original 0.1.6 RC hashes
+  unchanged. Full `npm test`, real clipboard and live canary NOT RUN for this fix.
+- **Fixing commit:** `9c5ee48`. [Verification and delivery limits](docs/VERIFY-BUG-122-2026-10-28.md).
 
 **October 28 — 0.1.6 candidate gated (`9cb231a`):** version bump and six packaged
 feature checks. Source **905/905**, repeated native/package **20/20 groups** on the

@@ -2,7 +2,72 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-123**
+**Next free ID: BUG-125**
+
+**October 28 — Claude Code review of Codex's 0.1.6/0.1.7 work:** source diffs for the
+four features and BUG-122 reviewed; typecheck/lint/build PASS, units **308/308**
+(native suites NOT RUN in this review). Two new defects, both Open:
+**BUG-123** (Medium) history completion fills the last deep URL instead of the site;
+**BUG-124** (Low) folder name errors show only "Browser command failed."
+Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-123, BUG-124.
+
+## BUG-123 — History completion fills the most recent deep URL, not the site
+
+- **Severity/status:** Medium / Open.
+- **Discovered:** 2026-10-28, Claude Code source review of `e3e3b2a`; reproduced
+  with a temporary-directory `HistoryStore` probe against the `15eddc7` build
+  (no owner profile used). Present in published 0.1.6 and 0.1.7.
+- **Reproduction:** Visit `https://www.youtube.com/`, then a video such as
+  `https://www.youtube.com/watch?v=<id>&t=42`. In the address bar type `you` (or
+  the full `youtube.com`) and press Enter. Likewise search once on DuckDuckGo, then
+  type `duck`.
+- **Expected:** Inline completion offers the site (`youtube.com`) and only extends
+  into a path once the typed text reaches into that path. A typed host that exactly
+  matches a visited site is not silently extended. Earlier search queries are not
+  filled into the address bar from a bare hostname prefix.
+- **Actual/evidence:** Probe output: `"you"` and `"youtube.com"` both complete to
+  `youtube.com/watch?v=…&t=42`; `"duck"` completes to `duckduckgo.com/?q=…`;
+  `"example.com/"` completes to `example.com/account/settings`. Enter accepts the
+  selected suffix (`AddressCompleter.navigationInput()`), so typing a site name and
+  pressing Enter reopens the last deep page at its saved timestamp/query. Past
+  search terms appear in the address bar while typing (visible on screen share).
+- **Affected files/root cause:** `src/main/history.ts` `complete()` returns the
+  first (newest) entry that `completeBookmark()` accepts. `completeBookmark()`
+  skips candidates no longer than the input, so an exact host visit never wins, and
+  recency outranks the shorter site-level URL. The native expectation in
+  `test/autocomplete/run.ts` ("history-only URL completion…") asserts that typing a
+  host completes a full `?t=` query URL, and the unit test only covers recency, so
+  the existing suites encode this behavior.
+- **Fix:** Not started. Rank history candidates as host/origin first, then paths
+  only when the input already extends past the authority; treat an exact host
+  match as complete. Update the native expectation and add unit cases for
+  exact-host, query-bearing and `www.` inputs. Bookmark-first precedence, no-request
+  /no-write while typing, Clear history and private isolation must stay unchanged.
+- **Verification/commits:** Pending.
+
+## BUG-124 — Bookmark folder name errors give no specific feedback
+
+- **Severity/status:** Low / Open.
+- **Discovered:** 2026-10-28, Claude Code source review of `9a943e0` (static;
+  NOT RUN in a window).
+- **Reproduction:** Bookmarks → type a name that already exists (any case), or
+  leave it empty, or type 81–160 characters → Create folder (or Rename folder).
+- **Expected:** The panel says why nothing changed (duplicate, empty, too long),
+  and the name field's limit matches the 80-character rule.
+- **Actual/evidence:** `BookmarkStore.validFolderName()`/`folderName()` throw
+  specific messages, but the UI `command()` catch replaces every refusal with the
+  status-bar text "Browser command failed.", which the next state publish
+  overwrites. `#bookmark-folder-name` has `maxlength="160"` and `parseCommand`
+  accepts 160 characters while `folderName()` rejects more than 80. The name field
+  is also not cleared after a successful create, so a second click fails the same
+  generic way.
+- **Affected files/root cause:** `src/ui/browser.ts` (folder button handlers,
+  generic `command()` catch), `src/ui/index.html` (`maxlength`),
+  `src/main/bookmarks.ts`, `src/shared/browser.ts`.
+- **Fix:** Not started. Surface the store's refusal reason in the Bookmarks panel
+  (for example through the existing library notice), set `maxlength="80"`, and
+  clear the field after a successful create/rename.
+- **Verification/commits:** Pending.
 
 **October 28 — 0.1.7 published:** BUG-122 included. Source **912/912**, repeated
 native/package **20/20 groups**, package **91/91**, E2E **6/6**, clean install,

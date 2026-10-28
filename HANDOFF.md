@@ -1,5 +1,39 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Claude Code: review of Codex's 0.1.6/0.1.7 work (current)
+
+- Branch `main`; incoming HEAD **`15eddc7`**, clean; local identity verified.
+  Toolchain: Node 24.19.0, npm 11.17.0, Git 2.55.0, Python 3.15.1. No source edits.
+- Reviewed implementation diffs `76ff7c0` (reopen), `e3e3b2a` (history completion),
+  `9a943e0` (folders/export), `fcbc3a9` (pause/resume + download history),
+  `9c5ee48` (BUG-122) and the 0.1.6/0.1.7 release commits.
+- Automated PASS, exit 0: `npm run typecheck`, `npm run lint`, `npm run build`,
+  `npm run test:unit` **308/308**. Native suites, packaged, E2E and canary NOT RUN in
+  this review (no windows opened). Codex's recorded 912/912 and package 91/91 not
+  re-derived here.
+- New **BUG-123** (Medium, Open): history completion fills the newest deep URL
+  (`you` → `youtube.com/watch?v=…&t=42`, `duck` → past `?q=` search), and Enter
+  accepts it. Reproduced with a temporary-directory `HistoryStore` probe. The native
+  autocomplete expectation encodes this; a fix must change it. New **BUG-124** (Low,
+  Open): folder create/rename refusals show only "Browser command failed."; name
+  field `maxlength` 160 vs 80-character rule. Next free **BUG-125**.
+- Checked without finding a defect: closed-tab capture/Stay/private exclusion and
+  Ctrl+Shift+T precedence; bookmark schema-2 load/repair/backup and escaped export;
+  download history redaction, single-normal-window owner adoption, interrupted
+  restore and BUG-122 `startedAt`/provenance persistence.
+- Observations, not logged as defects: `downloads.json` is rewritten about once per
+  second while any transfer reports progress; restored completed rows whose file was
+  deleted still offer Show in folder (click fails generically); history paths on UNC
+  folders drop to empty after restart. Rolling back to ≤0.1.5 after a folder edit
+  hides all bookmarks (documented; current rollback target 0.1.6 reads schema 2).
+- Still NOT RUN overall (from Codex's ledger): owner hands-on acceptance of 0.1.7
+  (BUG-122 synthetic PDF/DOCX save, four features after restart), real OS clipboard,
+  M1–M13 manual checks, physical dialogs/Narrator/DPI, other-browser import of the
+  exported HTML, actual owner update/rollback with 0.1.7.
+- Next: fix BUG-123 (source + native expectation + units), then BUG-124; both need
+  a new versioned release (0.1.8) to reach the installed copy. This entry ships in
+  the ensuing docs commit.
+
 ## 2026-10-28 — Codex: 0.1.7 published and verified (current)
 
 - Branch `main`; incoming/implementation HEAD **`befc973`**, clean at startup.

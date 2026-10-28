@@ -44,6 +44,9 @@ history URL prefixes locally, most recent match first, after checking bookmarks.
 It sends no typed text to a server. Removing/clearing history removes its suggestions
 immediately; visits older than 90 days are excluded. Private windows suggest neither
 bookmarks nor history. The existing selected-suffix editing controls still apply.
+Known limitation (**BUG-123**, Open): the newest matching full URL wins, so typing
+a site name can fill a deep page or an earlier search (`you` → last video). Press
+Delete before Enter to drop the suggested suffix.
 
 **Bookmark folders + export (source feature).** In Bookmarks, create or rename
 named folders and use each bookmark's folder selector to move it. The folder filter

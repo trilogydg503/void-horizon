@@ -4,6 +4,16 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-125**
 
+**October 28, evening — 0.1.8 published, installed and owner-verified:** signed
+share verified through `C:\VoidHorizonUpdates` and `\\DESKTOP-HOME\VoidHorizonUpdates`
+(78 files match `rc2-0-1-8-2026-10-28`); installed `current` → app-0.1.8 with
+matching EXE/ASAR. Owner screenshots 16:33–16:36: `you` → `youtube.com`,
+`youtube.com/w` → last watched page (**BUG-123 Verified/Closed**); duplicate folder
+name → "A folder already has this name. Nothing was changed." with the text kept
+(**BUG-124 Verified/Closed**); saved DOCX row still in Downloads after restart,
+"Saved download history." (BUG-122 restart persistence, owner manual PASS).
+Open: BUG-021 (accepted upstream), BUG-113, BUG-115 (recurrence investigations).
+
 **October 28 — 0.1.8 candidate gated (`rc2-0-1-8-2026-10-28`, `86f1083`):** carries
 BUG-123 and BUG-124. Clean install/audit 0, source **914/914**, repeated groups
 **20/20**, package **91/91**, E2E **6/6**, canary **5 PASS**. The first label
@@ -34,7 +44,7 @@ BUG-115; awaiting verification: BUG-123, BUG-124.
 
 ## BUG-123 — History completion fills the most recent deep URL, not the site
 
-- **Severity/status:** Medium / Fixed — awaiting verification.
+- **Severity/status:** Medium / Verified/Closed (owner manual PASS on installed 0.1.8).
 - **Discovered:** 2026-10-28, Claude Code source review of `e3e3b2a`; reproduced
   with a temporary-directory `HistoryStore` probe against the `15eddc7` build
   (no owner profile used). Present in published 0.1.6 and 0.1.7.
@@ -80,12 +90,14 @@ BUG-115; awaiting verification: BUG-123, BUG-124.
   also encoded the old behavior and was missed; it timed out in the
   `rc-0-1-8-2026-10-28` package gate (19/20). Test-only correction `86f1083`;
   `rc2-0-1-8-2026-10-28` package 91/91, groups 20/20.
-- **Status:** Fixed — awaiting verification (owner check on installed 0.1.8).
+- **Status:** Verified/Closed. Owner screenshots on installed 0.1.8 (EXE/ASAR equal
+  `rc2-0-1-8-2026-10-28`): `you` → selected suffix `tube.com`; `youtube.com/w` →
+  the last watched `watch?v=` page.
 - **Fixing commits:** `25c8d6a` (fix), `86f1083` (packaged expectation).
 
 ## BUG-124 — Bookmark folder name errors give no specific feedback
 
-- **Severity/status:** Low / Fixed — awaiting verification.
+- **Severity/status:** Low / Verified/Closed (owner manual PASS on installed 0.1.8).
 - **Discovered:** 2026-10-28, Claude Code source review of `9a943e0` (static;
   NOT RUN in a window).
 - **Reproduction:** Bookmarks → type a name that already exists (any case), or
@@ -116,7 +128,9 @@ BUG-115; awaiting verification: BUG-123, BUG-124.
   case-insensitive duplicate create and blank rename explained, name kept, folders
   unchanged; valid create clears note and field), `npm run test:library` 9/9,
   `npm run test:accessibility` 90/90. Installed copy: NOT RUN (needs 0.1.8).
-- **Status:** Fixed — awaiting verification.
+- **Status:** Verified/Closed. Owner screenshot on installed 0.1.8: Create folder
+  with an existing name showed "A folder already has this name. Nothing was
+  changed." under the buttons, name kept in the field.
 - **Fixing commit:** `fede709`.
 
 **October 28 — 0.1.7 published:** BUG-122 included. Source **912/912**, repeated

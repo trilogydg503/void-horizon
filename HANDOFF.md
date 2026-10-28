@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: 0.1.8 candidate rc2-0-1-8-2026-10-28 gated (current)
+## 2026-10-28 — Claude Code: 0.1.8 published, installed, owner-verified (current)
+
+- Branch `main`; implementation/candidate HEAD **`86f1083`**, docs through `de9a050`;
+  this entry ships in the ensuing docs commit. No source changes since.
+- Owner published `rc2-0-1-8-2026-10-28` (publishedAt 2026-10-28T23:32:57.799Z).
+  Read-only verification PASS through local and UNC share: signature, version,
+  78 files / 399,828,778 bytes equal the candidate. Installed `current` →
+  app-0.1.8; EXE/ASAR equal the candidate. Report `test-results/rc2-0-1-8-publication.json`.
+- Owner screenshots on installed 0.1.8: BUG-123 and BUG-124 **Verified/Closed**;
+  BUG-122 row persists after restart (owner manual PASS). Screenshots not copied.
+- Open: BUG-021 (accepted upstream), BUG-113, BUG-115. Next free **BUG-125**.
+- Still NOT RUN: real OS clipboard, hands-on M1–M13, physical dialogs/Narrator/DPI,
+  other-browser import of exported bookmark HTML, a deliberate owner rollback with
+  0.1.8. Earlier review observations (download-history write churn, Show in folder
+  for deleted files, UNC history paths) remain unlogged candidates.
+- Next: owner chooses the next work; no release task remains for 0.1.8.
+
+## 2026-10-28 — Claude Code: 0.1.8 candidate rc2-0-1-8-2026-10-28 gated
 
 - Branch `main`; candidate HEAD **`86f1083`** (version bump `138027c`, fixes
   `25c8d6a` BUG-123, `fede709` BUG-124). This entry, the ledger, tracker/README and

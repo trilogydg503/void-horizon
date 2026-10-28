@@ -1,5 +1,22 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-28 — Codex: version bumped to 0.1.7 (current)
+
+- Branch `main`; incoming 23cc8e3, clean. User requested a version bump only.
+  `package.json` and both root version fields in `package-lock.json` now 0.1.7;
+  dependencies/runtime and BUG-122 implementation `9c5ee48` unchanged.
+- `tools/patches/release_0_1_7_version.py`: 3 hunks; rerun no-op. Parsed manifest/
+  lock agreement PASS; `npm run typecheck`, `npm run lint`, `npm run build` PASS,
+  exit 0; `git diff --check` PASS. No new native tests needed for metadata only.
+- This handoff is included in the ensuing version-bump commit. Intended dirty
+  files before it: package/lock, patch script, README/tracker/HANDOFF; no unrelated
+  edits. Owner install/share/profiles untouched. Nothing packaged or published.
+- BUG-122 retains its source/preview verification scope; BUG-021/113/115 unchanged,
+  next BUG-123. Full 0.1.7 source/package/E2E/canary release gates NOT RUN.
+- Next release task: clean install, full source gate, new labeled 0.1.7 production/
+  companion/bootstrap, native/package/E2E/canary verification and final hashes;
+  owner signing/publication/install follows. Preserve published 0.1.6 artifacts.
+
 ## 2026-10-28 — Codex: BUG-122 verified, ready for next release (current)
 
 - Branch `main`; implementation HEAD **`9c5ee48`**. Final verification/tracker/

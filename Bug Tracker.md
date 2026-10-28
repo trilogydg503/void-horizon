@@ -4,6 +4,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-123**
 
+**October 28 — source bumped to 0.1.7:** package/lock metadata only; BUG-122 included.
+Version agreement, idempotent patch replay and typecheck/lint/build PASS. No new
+defect or status change. Packaging/publication/installation not performed.
+
 **Latest product fix: BUG-122 (Low, Verified/Closed — automated source/preview)** —
 saved document-viewer copies now appear in Downloads/history. Installed acceptance
 is NOT RUN and delivery needs a version above published 0.1.6. Existing

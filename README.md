@@ -3,6 +3,10 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**Source version: 0.1.7** (October 28). Includes the BUG-122 document-history fix.
+Package and lockfile agree; typecheck/lint/build PASS. The version bump does not
+rebuild, publish or install release packages. Fresh 0.1.7 release gates remain.
+
 **October 28 — document-save history fix (BUG-122, source):** saving a document
 from the viewer now adds one Completed entry to Downloads, with its actual saved
 name, path and byte count. This covers PDF (including the built-in Save button),

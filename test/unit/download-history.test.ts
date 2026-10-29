@@ -34,7 +34,7 @@ test('invalid/expired paths and records are refused; corrupt/future files and fa
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-download-recovery-'));
   const now = Date.now(); const file = path.join(dir, DOWNLOAD_HISTORY_FILE);
   try {
-    fs.writeFileSync(file, JSON.stringify({ schema: 1, entries: [{ ...state(now), path: '\\\\server\\share\\file.exe' }, { ...state(now), startedAt: 0 }, { ...state(now), received: -1 }] }));
+    fs.writeFileSync(file, JSON.stringify({ schema: 1, entries: [{ ...state(now), path: '\\\\?\\C:\\file.exe' }, { ...state(now), startedAt: 0 }, { ...state(now), received: -1 }] }));
     let store = DownloadHistoryStore.open(dir, () => now);
     assert.equal(store.list().length, 1); assert.equal(store.list()[0]!.path, '');
     fs.writeFileSync(file, 'broken'); store = DownloadHistoryStore.open(dir);
@@ -69,5 +69,20 @@ test('BUG-125: progress ticks and pause never rewrite the file; real record chan
     const saved = (JSON.parse(fs.readFileSync(file, 'utf8')) as { entries: DownloadState[] }).entries[1]!;
     assert.equal(saved.status, 'completed'); assert.equal(saved.received, 512);
     assert.equal(DownloadHistoryStore.open(dir, () => now).list()[1]!.status, 'completed');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('BUG-127: network-share paths survive a restart; device namespaces, dot segments and folders never do', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-download-share-'));
+  const now = Date.now(); const file = path.join(dir, DOWNLOAD_HISTORY_FILE);
+  const kept = ['\\\\server\\share\\dir\\report.pdf', '\\\\DESKTOP-01\\Shared Files\\a b.txt', '\\\\server\\c$\\a.txt', 'C:\\Downloads\\a.txt'];
+  const refused = ['\\\\?\\C:\\a.txt', '\\\\.\\pipe\\a.txt', '\\\\..\\share\\a.txt', '\\\\server\\..\\a.txt', '\\\\server\\.\\a.txt',
+    '\\\\server\\share\\..\\a.txt', '\\\\server\\share\\', '\\\\server\\share', '//server/share/a.txt', '\\\\server\\share/a.txt', '\\\\server\\share\\a.txt:stream', 'C:\\Downloads\\'];
+  try {
+    fs.writeFileSync(file, JSON.stringify({ schema: 1, entries: [...kept, ...refused].map((saved, id) => ({ ...state(now), id, path: saved })) }));
+    const store = DownloadHistoryStore.open(dir, () => now);
+    assert.deepEqual(store.list().map(row => row.path), [...kept, ...refused.map(() => '')]);
+    store.schedule(() => store.list().map((row, id) => ({ ...state(now), ...row, id }))); store.flush();
+    assert.deepEqual(DownloadHistoryStore.open(dir, () => now).list().map(row => row.path).slice(0, kept.length), kept);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

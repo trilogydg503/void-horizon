@@ -2,7 +2,72 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-125**
+**Next free ID: BUG-128**
+
+**October 28, night — three download-history defects logged for 0.1.9:** the
+observations from the review of `fcbc3a9` are now **BUG-125** (history file
+rewritten about once a second during transfers), **BUG-126** (Show in folder
+offered for a moved/deleted file, fails generically) and **BUG-127** (network-share
+paths dropped from history on restart). All Low, Open; owner asked to fix them for
+0.1.9. Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-125, BUG-126, BUG-127.
+
+## BUG-125 — Download history file is rewritten about once a second during transfers
+
+- **Severity/status:** Low / Open.
+- **Discovered:** 2026-10-28, Claude Code source review of `fcbc3a9` (static).
+  Present in published 0.1.6–0.1.8.
+- **Reproduction:** Normal window → start a large download → watch the profile's
+  `downloads.json` (its modification time) while the transfer runs.
+- **Expected:** The history file is written when a saved record actually changes
+  (a transfer starts, finishes, is cancelled/cleared), not on every progress tick.
+- **Actual/evidence:** Every `updated` event calls the owner's `changed()`, which
+  schedules a history save; `DownloadHistoryStore.flush()` rewrites the whole file
+  (temp file + rename) whenever its 1-second timer fires, even when nothing but the
+  live byte count changed. A long transfer causes one atomic rewrite per second for
+  its whole duration (disk wear, needless I/O, and a racing write if the profile
+  folder is synced).
+- **Affected files/root cause:** `src/main/download-history.ts` `flush()` (no
+  comparison with what was last written); `src/main/downloads.ts` `register()`
+  (every change schedules a save).
+
+## BUG-126 — Show in folder is offered for a moved or deleted file and fails generically
+
+- **Severity/status:** Low / Open.
+- **Discovered:** 2026-10-28, Claude Code source review of `fcbc3a9` (static).
+  Present in published 0.1.6–0.1.8.
+- **Reproduction:** Download a file (or reopen the browser with a saved Completed
+  row), delete or move the file in Explorer, then Downloads → Show in folder.
+- **Expected:** The row explains that the file is no longer at its saved location
+  and stops offering Show in folder; a drive or share that is merely offline is
+  reported as unavailable without forgetting the location.
+- **Actual/evidence:** `DownloadManager.reveal()` calls `fs.lstatSync()` on the
+  saved path; for a missing file it throws `ENOENT`, which the UI's generic
+  `command()` catch shows only as the transient "Browser command failed." The row
+  keeps its path, so the button stays and fails the same way after every restart.
+  The check is also synchronous on the main thread.
+- **Affected files/root cause:** `src/main/downloads.ts` `reveal()`,
+  `src/main/browser-shell.ts` (`download-reveal` dispatch).
+
+## BUG-127 — Download history drops paths on network shares after restart
+
+- **Severity/status:** Low / Open.
+- **Discovered:** 2026-10-28, Claude Code source review of `fcbc3a9` (static).
+  Present in published 0.1.6–0.1.8.
+- **Reproduction:** Windows Downloads folder located on a network share (Downloads
+  → Properties → Location, or folder redirection), so new downloads and saved
+  document copies land under `\\server\share\…`. Download a file, restart the
+  browser, open Downloads.
+- **Expected:** The restored Completed row keeps its `\\server\share\…` location
+  and offers Show in folder, as for drive-letter paths. Device namespaces
+  (`\\?\`, `\\.\`) stay refused.
+- **Actual/evidence:** `localPath()` in `download-history.ts` accepts only
+  `^[A-Za-z]:\\` paths, so a share path is stored but read back as `''`; the row
+  loses Show in folder. The unit test asserts this drop
+  (`\\server\share\file.exe` → `''`). Choosing a custom folder or a Save As
+  destination on a share is refused by design; this affects only the Windows
+  Downloads location itself.
+- **Affected files/root cause:** `src/main/download-history.ts` `localPath()`;
+  `test/unit/download-history.test.ts`.
 
 **October 28, evening — 0.1.8 published, installed and owner-verified:** signed
 share verified through `C:\VoidHorizonUpdates` and `\\DESKTOP-HOME\VoidHorizonUpdates`
@@ -463,6 +528,9 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
+| BUG-125 | Low | Open | Download history file is rewritten about once a second during transfers |
+| BUG-126 | Low | Open | Show in folder is offered for a moved or deleted file and fails generically |
+| BUG-127 | Low | Open | Download history drops paths on network shares after restart |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

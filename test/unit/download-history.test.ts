@@ -53,3 +53,21 @@ test('invalid/expired paths and records are refused; corrupt/future files and fa
     assert.throws(() => parseCommand({ action: 'download-resume', id: 1, path: 'C:/secret' }));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('BUG-125: progress ticks and pause never rewrite the file; real record changes still do', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-download-churn-'));
+  const now = Date.now(); const file = path.join(dir, DOWNLOAD_HISTORY_FILE);
+  const rows = (received: number, status: DownloadState['status']): DownloadState[] => [state(now), { ...state(now, status), id: 2, name: 'live.bin', received, path: '' }];
+  try {
+    const store = DownloadHistoryStore.open(dir, () => now);
+    store.schedule(() => rows(10, 'progressing')); store.flush();
+    assert.equal((JSON.parse(fs.readFileSync(file, 'utf8')) as { entries: DownloadState[] }).entries[1]!.received, 0, 'a running transfer saves no live byte count');
+    fs.writeFileSync(file, 'untouched');
+    for (const [received, status] of [[5000, 'progressing'], [9000, 'paused'], [12000, 'progressing']] as const) { store.schedule(() => rows(received, status)); store.flush(); }
+    assert.equal(fs.readFileSync(file, 'utf8'), 'untouched', 'progress, pause and resume alone write nothing');
+    store.schedule(() => rows(512, 'completed')); store.flush();
+    const saved = (JSON.parse(fs.readFileSync(file, 'utf8')) as { entries: DownloadState[] }).entries[1]!;
+    assert.equal(saved.status, 'completed'); assert.equal(saved.received, 512);
+    assert.equal(DownloadHistoryStore.open(dir, () => now).list()[1]!.status, 'completed');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

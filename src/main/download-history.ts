@@ -46,6 +46,8 @@ export class DownloadHistoryStore {
   private pending: (() => readonly DownloadState[]) | undefined;
   private clearPending = false;
   private changed: (() => void) | undefined;
+  /** Rows this run last wrote; the first flush of a run always writes. */
+  private written: string | undefined;
   private constructor(private readonly directory: string, private readonly now: () => number) {}
   static open(directory: string, now: () => number = Date.now): DownloadHistoryStore {
     const store = new DownloadHistoryStore(directory, now);
@@ -79,12 +81,16 @@ export class DownloadHistoryStore {
     clearTimeout(this.timer); this.timer = undefined;
     if (!this.pending || this.readOnly) return;
     const before = this.notice;
-    const rows = this.pending().map(row => normalize(row, this.now())).filter((row): row is DownloadRecord => !!row).slice(-MAX_DOWNLOAD_HISTORY);
+    // A live byte count is not history: a running transfer is saved as it starts and ends (BUG-125).
+    const rows = this.pending().map(row => row.status === 'progressing' || row.status === 'paused' ? { ...row, received: 0 } : row)
+      .map(row => normalize(row, this.now())).filter((row): row is DownloadRecord => !!row).slice(-MAX_DOWNLOAD_HISTORY);
+    const text = JSON.stringify(rows);
+    if (text === this.written && !this.clearPending) { this.records = rows; this.pending = undefined; return; }
     try {
       // No backup: clearing a download record must not leave a second saved history.
       if (this.clearPending) for (const name of asideCopies(this.directory, 'downloads')) fs.rmSync(path.join(this.directory, name), { force: true });
       writeJsonAtomic(path.join(this.directory, DOWNLOAD_HISTORY_FILE), { schema: 1, entries: rows }, undefined, MAX_BYTES);
-      this.records = rows; this.pending = undefined; this.writeError = ''; this.clearPending = false;
+      this.records = rows; this.pending = undefined; this.writeError = ''; this.clearPending = false; this.written = text;
     } catch (error: unknown) { this.writeError = `Download history could not be saved (${errorCode(error)}). Changes last for this run only.`; }
     if (before !== this.notice) this.changed?.();
   }

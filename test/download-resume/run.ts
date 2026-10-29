@@ -112,11 +112,17 @@ async function run(): Promise<void> {
     stage = 'first download'; tab.contents.downloadURL(origin + '/range?token=never-persist');
     await wait(() => latest()?.received > 65536);
     const id = latest().id;
+    // The new row is saved once (1-second timer); the rest of the 2 MB transfer must not rewrite it.
+    const historyFile = path.join(directory, DOWNLOAD_HISTORY_FILE);
+    const saved = (): string => { const stat = fs.statSync(historyFile, { bigint: true }); return `${stat.ino}:${stat.mtimeNs}`; };
+    await wait(() => { try { return fs.readFileSync(historyFile, 'utf8').includes('range.bin'); } catch { return false; } }); const startSaved = saved();
     await wait(async () => await js<boolean>(shell.ui.webContents, `!!document.querySelector('[data-id="${id}"] [data-action="download-pause"]')`));
     await js(shell.ui.webContents, `document.querySelector('[data-id="${id}"] [data-action="download-pause"]').click()`);
     await wait(() => latest().status === 'paused'); await delay(150);
     const pausedAt = latest().received; await delay(250); assert.equal(latest().received, pausedAt);
     assert.equal(latest().canResume, true);
+    // Past the save timer armed by the last progress tick: the old code rewrote here.
+    await delay(1100); assert.equal(saved(), startSaved, 'progress and pause did not rewrite saved history (BUG-125)');
     await assert.rejects(other.command({ action: 'download-resume', id }));
     await assert.rejects(other.command({ action: 'download-pause', id }));
     await captureArtifact(shell.ui.webContents, path.join(ROOT, 'test-results/download-paused.png'));

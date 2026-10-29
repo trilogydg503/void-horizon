@@ -41,6 +41,17 @@ no backup preserves cleared records. Corrupt input is copied aside, future schem
 remain untouched and save-error transitions republish status. A fresh Electron
 process test establishes history restoration and zero restart requests.
 
+Since 0.1.9 (source): `flush()` skips the write when the normalized rows equal what
+this run last wrote, and progressing/paused rows persist `received: 0`, so progress
+ticks never rewrite the file; the first flush of a run always writes (BUG-125).
+Recorded paths may be drive-letter or `\\server\share\` files; device namespaces,
+dot segments, streams and folder-shaped paths are dropped on load (BUG-127). Reveal
+is asynchronous: a missing file whose root still answers clears the row's path
+(persisted) with an explanation; an unreachable root keeps the path and reports it
+unavailable; a retained save-failed file follows `retainedAvailable()`; a row that
+changed owner or path during the check is refused (BUG-126). No path is checked
+until the owner clicks.
+
 ## Local bookmark address completion (2026-10-25)
 
 October 28: normal-profile folders use bookmark schema 2 only after an edit; schema

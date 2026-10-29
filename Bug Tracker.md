@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-128**
 
+**October 28, night — BUG-125/126/127 fixed in source for 0.1.9:** `3c62542`,
+`3985eff`, `1a21fb5`; each new check was RED on the old code. Full source gate
+**916/916** (311 units + 605 native), exit 0. Fixed — awaiting verification (needs
+a 0.1.9 build). Open: BUG-021 (accepted), BUG-113, BUG-115.
+
 **October 28, night — three download-history defects logged for 0.1.9:** the
 observations from the review of `fcbc3a9` are now **BUG-125** (history file
 rewritten about once a second during transfers), **BUG-126** (Show in folder
@@ -29,6 +34,22 @@ paths dropped from history on restart). All Low, Open; owner asked to fix them f
 - **Affected files/root cause:** `src/main/download-history.ts` `flush()` (no
   comparison with what was last written); `src/main/downloads.ts` `register()`
   (every change schedules a save).
+- **Fix:** progressing/paused rows persist `received: 0` (a live byte count is not
+  history), and `flush()` skips the write when the normalized rows equal what this
+  run last wrote. The first flush of a run still writes (expired rows pruned on
+  disk); a failed write is retried; Clear finished still forces a write. Trade-off:
+  after a crash mid-transfer the Interrupted row shows 0 bytes. Patch
+  `tools/patches/BUG-125_history_write_on_change.py` (rerun no-op).
+- **Verification:** RED against the unfixed store: new unit failed (`actual: 10,
+  expected: 0`); native `test:download-resume` failed "progress and pause did not
+  rewrite saved history". GREEN: typecheck/lint/build PASS, units 311/311, native
+  download-resume 6/6 (file identity `ino:mtimeNs` unchanged from the first save
+  through the rest of a 2 MB transfer, pause and 1.1 s past the save timer),
+  downloads 15/15, save-as 22/22, viewer-save-history 7/7; full
+  `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test` **916/916** (311 + 605), exit 0.
+  Installed copy: NOT RUN (needs 0.1.9).
+- **Status:** Fixed — awaiting verification (0.1.9).
+- **Fixing commit:** `3c62542`.
 
 ## BUG-126 — Show in folder is offered for a moved or deleted file and fails generically
 
@@ -47,6 +68,26 @@ paths dropped from history on restart). All Low, Open; owner asked to fix them f
   The check is also synchronous on the main thread.
 - **Affected files/root cause:** `src/main/downloads.ts` `reveal()`,
   `src/main/browser-shell.ts` (`download-reveal` dispatch).
+- **Fix:** `reveal()` is asynchronous (`fs.promises`). File present → Explorer as
+  before. Missing (`ENOENT`/`ENOTDIR` or not a regular file) while the path's root
+  (drive or `\\server\share\`) still answers → path cleared and saved to history,
+  detail "The file is no longer at its saved location; it was moved, renamed or
+  deleted." Root not answering (or any other error) → path kept, detail "The drive or
+  network share holding this file is not available right now…". A retained
+  save-failed file uses the existing `retainedAvailable()` rule. A row that changed
+  path or owner during the check is refused. Ineligible rows (still choosing, no
+  path) keep their existing refusal. Nothing is checked until the owner clicks.
+  Patch `tools/patches/BUG-126_reveal_missing_file.py` (rerun no-op).
+- **Verification:** RED against the unfixed `reveal()`: the restart child failed
+  with a raw `ENOENT … lstat …\gone.txt`. GREEN: download-resume 6/6. Its fresh
+  process restores a deleted record and one on an unused drive letter. Reveal on
+  each opens nothing. The deleted row loses its path and button, and the UI shows
+  the explanation. The offline row keeps both. Reopened history keeps that split.
+  Also downloads 15/15, save-as 22/22 (choosing row still refused),
+  viewer-save-history 7/7, full `npm test` 916/916. Real Explorer and a real offline
+  share: NOT RUN.
+- **Status:** Fixed — awaiting verification (0.1.9).
+- **Fixing commit:** `3985eff`.
 
 ## BUG-127 — Download history drops paths on network shares after restart
 
@@ -68,6 +109,19 @@ paths dropped from history on restart). All Low, Open; owner asked to fix them f
   Downloads location itself.
 - **Affected files/root cause:** `src/main/download-history.ts` `localPath()`;
   `test/unit/download-history.test.ts`.
+- **Fix:** `localPath()` accepts drive-letter or `\\server\share\` file paths
+  (`RECORDED_FILE`), still requiring `path.win32.normalize()` identity and a safe
+  basename. `\\?\`, `\\.\`, `.`/`..` server or share, dot segments, `/`, streams and
+  trailing-separator paths are dropped. Share locations are contacted only when the
+  owner clicks Show in folder (see BUG-126). Patch
+  `tools/patches/BUG-127_share_paths_in_history.py` (rerun no-op).
+- **Verification:** RED: the new unit failed against the unfixed `localPath()`
+  (share paths read back as `''`). GREEN: units 311/311 (four kept and twelve
+  refused shapes, kept paths survive a write/reopen; the old drop assertion now
+  uses a `\\?\` path), full `npm test` 916/916. A real network-share Downloads
+  folder: NOT RUN.
+- **Status:** Fixed — awaiting verification (0.1.9).
+- **Fixing commit:** `1a21fb5`.
 
 **October 28, evening — 0.1.8 published, installed and owner-verified:** signed
 share verified through `C:\VoidHorizonUpdates` and `\\DESKTOP-HOME\VoidHorizonUpdates`
@@ -528,9 +582,9 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |
-| BUG-125 | Low | Open | Download history file is rewritten about once a second during transfers |
-| BUG-126 | Low | Open | Show in folder is offered for a moved or deleted file and fails generically |
-| BUG-127 | Low | Open | Download history drops paths on network shares after restart |
+| BUG-125 | Low | Fixed — awaiting verification (0.1.9) | Download history file is rewritten about once a second during transfers |
+| BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
+| BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

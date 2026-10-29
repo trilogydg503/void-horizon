@@ -1,6 +1,33 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-28 — Claude Code: 0.1.8 published, installed, owner-verified (current)
+## 2026-10-28 — Claude Code: BUG-125/126/127 fixed in source for 0.1.9 (current)
+
+- Branch `main`; implementation HEAD **`3985eff`**, nothing pushed. Logged in
+  `cb9c1b5` (the three review observations, owner asked to fix them for 0.1.9).
+  This entry, tracker, README and ARCHITECTURE ship in the ensuing docs commit.
+- **BUG-125** `3c62542`: `DownloadHistoryStore.flush()` writes only when the
+  normalized rows change; live rows persist `received: 0`.
+- **BUG-127** `1a21fb5`: history keeps `\\server\share\` file paths; device
+  namespaces, dot segments, streams and folder shapes still dropped.
+- **BUG-126** `3985eff`: async `reveal()`. A missing file with a reachable root
+  clears the path, with an explanation (persisted). An unreachable root keeps the
+  path and says it is unavailable. `download-reveal` is now awaited in `BrowserShell`.
+- Verification (automated): each new check RED on old code, then GREEN;
+  typecheck/lint/build PASS; `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`
+  **916/916** (311 units + 605 native; PASS-line count unchanged from 0.1.8 since
+  native checks extend existing stages), exit 0. Log
+  `test-results/bug125-127-npm-test.log` (ignored). Patch replays all no-op.
+- `test/packaged/` has no expectation touched by these fixes (checked: no reveal,
+  no share path, no live-byte persistence assertion).
+- NOT RUN: packaged/installed 0.1.9, real Explorer, a real network-share Downloads
+  folder or offline share, real clipboard, M1–M13, Narrator/DPI.
+- Open: BUG-021 (accepted), BUG-113, BUG-115; BUG-125/126/127 Fixed — awaiting
+  verification. Next free **BUG-128**.
+- Next: when the owner asks, bump to 0.1.9 and run the release gates as for 0.1.8.
+  Installed checks for the owner then: a deleted file's Show in folder explains
+  itself; a long download leaves `downloads.json` untouched until it finishes.
+
+## 2026-10-28 — Claude Code: 0.1.8 published, installed, owner-verified
 
 - Branch `main`; implementation/candidate HEAD **`86f1083`**, docs through `de9a050`;
   this entry ships in the ensuing docs commit. No source changes since.

@@ -92,6 +92,19 @@ saved files remain. Read/write failures are shown in the panel, and newer schema
 are left untouched. Corrupt copies are kept aside until Clear finished records.
 `npm run test:download-resume` includes a fresh-process restart check.
 
+Fixed in source for 0.1.9 (installed 0.1.8 still behaves the old way):
+- `downloads.json` is written when a record changes (a transfer starts, finishes,
+  is cancelled or cleared), not on every progress tick. A running transfer's live
+  byte count is not saved; if the browser stops unexpectedly, that row comes back
+  as Interrupted with 0 bytes (BUG-125).
+- If a completed file was moved, renamed or deleted, **Show in folder** says so and
+  is no longer offered, also after restart. If its drive or network share is
+  offline, the row says it is unavailable and keeps the location (BUG-126).
+- Files saved on a network share (`\\server\share\…`, when the Windows Downloads
+  folder itself lives there) keep their path after restart, like drive-letter
+  paths. Custom download folders and Save As still accept drive letters only
+  (BUG-127).
+
 Behavior, storage limits, implementation commits and verification:
 [Four-feature ledger](docs/FEATURES-2026-10-28.md).
 Final source verification: **905/905 PASS**, exit 0 (308 units + 597 native;

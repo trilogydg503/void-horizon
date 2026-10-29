@@ -39,6 +39,17 @@ function fileId(file: string): bigint | undefined {
   try { const stat = fs.lstatSync(file, { bigint: true }); return stat.isFile() ? stat.ino : undefined; } catch { return undefined; }
 }
 
+const MOVED = 'The file is no longer at its saved location; it was moved, renamed or deleted.';
+const UNREACHABLE = 'The drive or network share holding this file is not available right now. Try Show in folder again once it is connected.';
+/** A recorded file is there, gone (its drive or share answers without it), or unreachable right now. */
+async function recordedFile(file: string): Promise<'file' | 'missing' | 'unavailable'> {
+  try { return (await fs.promises.lstat(file)).isFile() ? 'file' : 'missing'; } catch (error: unknown) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== 'ENOENT' && code !== 'ENOTDIR') return 'unavailable';
+  }
+  try { await fs.promises.stat(path.win32.parse(file).root); return 'missing'; } catch { return 'unavailable'; }
+}
+
 /** One handler per website session. No webRequest hooks; Chromium performs the transfer. */
 export class DownloadManager {
   readonly defaultFolder = path.join(app.getPath('downloads'), 'VOID HORIZON');
@@ -325,10 +336,18 @@ export class DownloadManager {
     this.pump(owner); handlers.changed();
   }
 
-  reveal(owner: number, id: number): void {
-    const entry = this.owned(owner, id);
-    if (entry.state.status !== 'completed' && entry.state.status !== 'save-failed' || entry.state.choosing || !entry.state.path || !fs.lstatSync(entry.state.path).isFile()) throw new Error('The completed file is no longer available');
-    shell.showItemInFolder(entry.state.path);
+  /** A moved or deleted file is explained and no longer offered; an offline drive keeps its location (BUG-126). */
+  async reveal(owner: number, id: number): Promise<void> {
+    const entry = this.owned(owner, id); const file = entry.state.path;
+    if (entry.state.status !== 'completed' && entry.state.status !== 'save-failed' || entry.state.choosing || !file) throw new Error('The completed file is no longer available');
+    const found = await recordedFile(file);
+    // The row can change, be cleared, or lose its window while Windows answers.
+    if (this.entries.get(id) !== entry || entry.owner !== owner || entry.state.path !== file) throw new Error('The completed file is no longer available');
+    if (found === 'file') { shell.showItemInFolder(file); return; }
+    if (found === 'unavailable') entry.state.detail = UNREACHABLE;
+    else if (entry.state.status === 'save-failed') this.retainedAvailable(entry);
+    else { entry.state.path = ''; entry.state.detail = MOVED; }
+    this.owners.get(owner)?.changed();
   }
 
   /** Opens the next Save As dialog for a window; dialogs never stack. */

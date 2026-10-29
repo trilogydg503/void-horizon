@@ -53,19 +53,32 @@ async function restartCheck(directory: string): Promise<void> {
   try {
     await shell.open(); await shell.command({ action: 'downloads-panel', open: true });
     const rows = shell.state().downloads;
-    assert.equal(rows.length, 3); assert.ok(rows.every(r => r.fromHistory && !r.active && !r.retryable && !r.canResume));
+    assert.equal(rows.length, 5); assert.ok(rows.every(r => r.fromHistory && !r.active && !r.retryable && !r.canResume));
     const completed = rows.find(r => r.status === 'completed')!; assert.ok(completed);
     const bytes = fs.readFileSync(completed.path);
     assert.ok(rows.some(r => r.status === 'interrupted'));
     await shell.command({ action: 'download-reveal', id: completed.id }); assert.equal(revealed, completed.path);
+    // BUG-126: a deleted file is explained and forgotten; an offline drive keeps its location.
+    const gone = rows.find(r => r.name === 'gone.txt')!; const offline = rows.find(r => r.name === 'offline.txt')!;
+    revealed = '';
+    await shell.command({ action: 'download-reveal', id: gone.id }); await shell.command({ action: 'download-reveal', id: offline.id });
+    const row = (id: number): DownloadState => shell.state().downloads.find(r => r.id === id)!;
+    assert.equal(revealed, ''); assert.equal(row(gone.id).path, ''); assert.match(row(gone.id).detail, /no longer at its saved location/);
+    assert.equal(row(offline.id).path, offline.path); assert.match(row(offline.id).detail, /not available right now/);
+    const button = (id: number): string => `document.querySelector('[data-id="${id}"] [data-action=download-reveal]').hidden`;
+    await wait(async () => await js<boolean>(shell.ui.webContents, button(gone.id)) && !await js<boolean>(shell.ui.webContents, button(offline.id)));
+    assert.match(await js<string>(shell.ui.webContents, `document.querySelector('[data-id="${gone.id}"] [data-field=detail]').textContent`), /moved, renamed or deleted/);
+    profile.downloads.flushHistory();
+    const reopened = DownloadHistoryStore.open(directory).list();
+    assert.equal(reopened.find(r => r.name === 'gone.txt')!.path, ''); assert.equal(reopened.find(r => r.name === 'offline.txt')!.path, offline.path);
     await assert.rejects(shell.command({ action: 'download-resume', id: completed.id }));
-    await wait(async () => await js<number>(shell.ui.webContents, "document.querySelectorAll('#download-list article').length") === 3);
+    await wait(async () => await js<number>(shell.ui.webContents, "document.querySelectorAll('#download-list article').length") === 5);
     assert.equal(await js(shell.ui.webContents, "[...document.querySelectorAll('[data-action=download-resume]')].every(b=>b.hidden)"), true);
     await js(shell.ui.webContents, "document.getElementById('download-clear-finished').click()");
     await wait(() => shell.state().downloads.length === 0);
     assert.deepEqual(fs.readFileSync(completed.path), bytes);
     assert.deepEqual(DownloadHistoryStore.open(directory).list(), []);
-    console.log('PASS [download-resume-child] new process loads history without transfers; reveal is explicit; clear keeps files');
+    console.log('PASS [download-resume-child] new process loads history without transfers; reveal is explicit; a deleted file is explained and forgotten, an offline drive kept; clear keeps files');
   } finally { electronShell.showItemInFolder = reveal; await close(shell); }
 }
 
@@ -170,6 +183,14 @@ async function run(): Promise<void> {
     pass('private downloads pause/resume but cannot attach or enter persistent normal history');
     await close(privateShell); await disposePrivateProfile(privateProfile);
     await close(other); await close(shell); profile.downloads.flushHistory();
+    // BUG-126: two more completed records, one deleted, one on a drive letter that does not exist.
+    const savedHistory = JSON.parse(fs.readFileSync(historyFile, 'utf8')) as { schema: number; entries: Array<Record<string, unknown>> };
+    const keptRecord = savedHistory.entries.find(entry => entry.status === 'completed')!;
+    const offlineDrive = [...'ZYXWVUTSRQPONMLKJIHGFED'].find(letter => !fs.existsSync(`${letter}:\\`));
+    assert.ok(keptRecord && offlineDrive, 'a completed record and an unused drive letter');
+    savedHistory.entries.push({ ...keptRecord, name: 'gone.txt', path: path.join(temporary, 'downloads', 'gone.txt') },
+      { ...keptRecord, name: 'offline.txt', path: `${offlineDrive}:\\VOID HORIZON\\offline.txt` });
+    fs.writeFileSync(historyFile, JSON.stringify(savedHistory));
     const beforeRestart = requests.length;
     await new Promise<void>((resolve, reject) => {
       const child = spawn(process.execPath, [__filename, `--check-history=${directory}`], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });

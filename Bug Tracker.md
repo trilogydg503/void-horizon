@@ -5,7 +5,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 **Next free ID: BUG-130**
 
 **October 31 — BUG-128 Fixed in source, awaiting owner acceptance (Medium):** owner
-checks point to player pruning as the leading cause; the matched on-control is pending.
+checks initially pointed to pruning, but the October 31 12:02 forced-on control
+also played without ads observed; the refusal is not consistently reproduced.
 Pruning is now its own Shield setting, "Remove YouTube video ads (experimental)",
 off by default; EasyList stays on. Open: BUG-021 (accepted), BUG-113, BUG-115,
 BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
@@ -73,7 +74,7 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   - **Signed-in matrix (owner decision):** throwaway TEMP profile with the owner signing in by hand. Blocked: Google refused the fresh sign-in (**BUG-129**). The script deleted the profile and no variant ran.
   - **Fallback (owner decision):** check on the owner's real profile with a developer-only switch, `npm start -- --bug128-pruning=off`. `diagnosticPruningOverride` ignores it in packaged/installed builds (unit-tested). Patch `tools/patches/BUG-128_dev_pruning_switch.py`. Units **318/318**, typecheck/lint/build PASS.
   - **Owner checks (owner-confirmed, screenshots in chat):** (1) installed 0.1.8 with EasyList on still refuses. (2) Source run with `--bug128-pruning=off` and EasyList on plays, and video ads return (a Bluehost pre-roll, "1 of 2"). **Control pending:** a source run with pruning forced on (`npm start -- --bug128-pruning=on`), expected to refuse.
-- **Leading cause (owner evidence, matched control pending):** the owner could play with EasyList on when player pruning was forced off. This points to authored player-data pruning (`youtube-preload.ts`), but installed/source builds were compared and the source forced-on control remains pending. EasyList network blocks were compatible with the recorded signed-out pilot and owner forced-off attempt; that does not exclude all list interactions. The YouTube-side detection logic is not observable.
+- **Initial hypothesis (before the 12:02 control below):** the owner could play with EasyList on when player pruning was forced off. This pointed to authored player-data pruning (`youtube-preload.ts`), but installed/source builds were compared and the source forced-on control was still pending then. That control later also played, so pruning alone is not a confirmed sufficient cause. EasyList network blocks were compatible with the recorded signed-out pilot and owner attempts; that does not exclude all list interactions. The YouTube-side detection logic is not observable.
 - **Fix (owner decision "own switch, default off"):** "Remove YouTube video ads (experimental)" is a Shield panel setting, off by default.
   - The gate (`playerPruningEnabled`) is the setting, a player origin, no site exception, and a Shield that is not unprotected. EasyList no longer decides it.
   - Per profile (`PolicyPipeline.removeYouTubeVideoAds`). Live changes reach open pages through the mode observers, with no reload and no audio interruption. Private windows copy it at open.
@@ -89,6 +90,19 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   - `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`: exit 0, 323 units + 607 native PASS lines, 0 FAIL (clipboard NOT RUN).
   - NOT RUN: live canary with the setting, owner signed-in acceptance.
 - **Owner acceptance needed:** (a) the control above; (b) a source build with no switch: setting off by default, EasyList on, YouTube plays (ads may appear); (c) turning the setting on reproduces the refusal or not, and turning it off again restores playback after a reload.
+- **Owner report, October 31 12:02 local:** owner confirms content plays with
+  EasyList on, experimental video-ad removal off, and no ads observed. Screenshot
+  `Screenshot 2026-10-31 120254.png` shows content, an audio indicator and EasyList
+  checked; the experimental checkbox is outside the visible panel area, so its
+  state is owner-reported. Owner confirmed the launch was
+  `npm start -- --bug128-pruning=on`, so pruning was effectively **on**, regardless
+  of the unchecked checkbox. The forced-on control therefore played successfully
+  without ads observed in this attempt. This supersedes the pending-control notes
+  above; it does not establish that pruning alone causes every refusal. A subsequent
+  read-only process query found no running main VOID HORIZON/Electron process to
+  verify that launch independently. The no-override setting-off check and checkbox
+  on/off acceptance remain pending. No universal
+  ad-blocking claim, causal conclusion or bug closure follows from this play.
 - **Don't:** hide the warning, broadly allow ad endpoints, spoof the client, or silently disable protection.
 - **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
   Verify any narrow rule/hook repair with deterministic regressions and owner

@@ -1841,8 +1841,10 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
 **YouTube compatibility — BUG-128 (fixed in source, awaiting owner acceptance):**
 with EasyList on, YouTube refused playback for the owner's signed-in account. The
-owner's checks point at our YouTube player-data filtering; a matched forced-on
-source control is still pending, so list interactions are not fully ruled out.
+owner's earlier checks pointed at our YouTube player-data filtering. However, an
+October 31 12:02 source control with pruning forced on also played without ads
+observed. The refusal is intermittent or depends on additional conditions; its
+precise cause is still unresolved.
 With that filtering forced off (developer switch), YouTube played with EasyList on,
 and video ads came back.
 

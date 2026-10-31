@@ -56,13 +56,26 @@ BUG-053 stays closed for its original owner acceptance, not as a current guarant
 | Historical canary variant A, commit `992f289`, 5 videos, Strict | automated, signed out | on | on | 5/5 played, 0 refused, 0 ads; predates the setting fix |
 | Installed 0.1.8, owner's profile | owner, signed in | on | on | refused |
 | Source build, `--bug128-pruning=off` | owner, signed in | on | off (forced) | plays; video ads return (Bluehost pre-roll, "1 of 2") |
-| Source build, `--bug128-pruning=on` (control) | owner, signed in | on | on (forced) | **pending** |
+| Source build, `--bug128-pruning=on` (control), October 31 12:02 | owner, signed in | on | on (forced; checkbox reported off) | content plays; no ads observed in this attempt |
+
+October 31 12:02 owner follow-up: playback succeeds, EasyList on, experimental
+setting reported off, no ads observed. The screenshot shows playing content and
+EasyList checked; the experimental checkbox is outside the visible area. The launch
+command was explicitly confirmed as `npm start -- --bug128-pruning=on`. The override
+therefore enabled pruning regardless of the unchecked box. This completes the
+forced-on control as a successful owner playback attempt; it does not reproduce
+the earlier refusal or establish that pruning alone causes it. The no-override/off
+check and actual checkbox on/off acceptance remain pending. A later process query
+found no running main browser process to independently inspect. Screenshot remains
+outside the repo.
 
 EasyList's network rules (`g.doubleclick.net`, `static.doubleclick.net`,
 `youtube.com/pagead/`) blocked requests in every played video, so they alone did not
 trigger a refusal in that run. The owner could play on a source run with pruning
 forced off, whereas installed 0.1.8 refused. This points to pruning, but the matched
-source forced-on control remains pending. A signed-in matrix in a throwaway profile was not possible,
+source forced-on control subsequently played as well. The leading hypothesis is
+therefore unconfirmed; the refusal may depend on further conditions. A signed-in
+matrix in a throwaway profile was not possible,
 because Google refuses a fresh sign-in there (BUG-129).
 
 **Fix (owner decision): "Remove YouTube video ads (experimental)", its own Shield
@@ -92,7 +105,8 @@ Close the installed browser yourself before starting a source run so the existin
 single-instance process cannot consume the launch instead. Keep EasyList on for
 all three checks, and record the actual result rather than the expected result.
 
-1. Matched forced-on source control, from PowerShell:
+1. Matched forced-on source control (owner completed October 31 12:02: plays, no
+   ads observed), from PowerShell:
 
    ```powershell
    Set-Location 'C:\Void Horizon'

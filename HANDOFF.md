@@ -1,5 +1,30 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: forced-on control plays; normal-launch acceptance next (current)
+
+- Branch `main`, incoming HEAD `1c95fb5`, clean. Docs-only update in the ensuing
+  commit; no code, settings, profile or installed-file changes.
+- Owner 12:02 screenshot/report: EasyList on, experimental video-ad removal off,
+  playback works and no ads observed. Screenshot visibly confirms content/audio
+  indicator and EasyList checked; experimental checkbox state is owner-reported.
+- Owner explicitly confirmed `npm start -- --bug128-pruning=on` launched this test.
+  The override wins over the checkbox, so effective pruning was on. Forced-on
+  control completed: playback/no ads observed, not refusal. Earlier deterministic
+  causal claims are unsupported; README/tracker/YOUTUBE-ADS now reflect that.
+  No-override/off and checkbox on/off checks remain pending.
+  Read-only filtered process query (normal access after sandbox CIM
+  refusal) returned no running main VOID HORIZON/Electron process. No command-line
+  browsing URLs or account data captured. Screenshot not copied into repository.
+- Tracker and YOUTUBE-ADS preserve the successful owner play without concluding
+  universal ad prevention, a causal proof or closure. BUG-128 remains Fixed —
+  awaiting verification; next free BUG-130, other bug statuses unchanged.
+- Next: owner closes the forced-on window, runs `npm start` without arguments,
+  confirms the experimental choice off and EasyList on, then tests playback. Then
+  finish the no-override setting on/off
+  checks with explicit reloads. Continue current live canary and 0.1.9 release gates
+  afterward. Existing review checks: typecheck/lint/build PASS, focused units 12/12;
+  no tests rerun for this docs-only observation. Diff check performed before commit.
+
 ## 2026-10-31 — Codex: review corrections complete; signed-in control next (current)
 
 - Owner authorized proceeding in review order. Branch `main`, incoming HEAD

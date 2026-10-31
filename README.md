@@ -1845,6 +1845,8 @@ owner's earlier checks pointed at our YouTube player-data filtering. However, an
 October 31 12:02 source control with pruning forced on also played without ads
 observed. The refusal is intermittent or depends on additional conditions; its
 precise cause is still unresolved.
+The owner's normal-start follow-up at 12:06 showed an immediate video ad with
+the experimental-off configuration requested, consistent with the trade-off below.
 With that filtering forced off (developer switch), YouTube played with EasyList on,
 and video ads came back.
 

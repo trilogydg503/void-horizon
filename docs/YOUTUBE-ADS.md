@@ -57,6 +57,7 @@ BUG-053 stays closed for its original owner acceptance, not as a current guarant
 | Installed 0.1.8, owner's profile | owner, signed in | on | on | refused |
 | Source build, `--bug128-pruning=off` | owner, signed in | on | off (forced) | plays; video ads return (Bluehost pre-roll, "1 of 2") |
 | Source build, `--bug128-pruning=on` (control), October 31 12:02 | owner, signed in | on | on (forced; checkbox reported off) | content plays; no ads observed in this attempt |
+| Normal `npm start`, October 31 12:06 | owner, signed in | on requested; panel closed | off requested; panel closed | startup ad reported; screenshot shows 0:00 / 0:10 paused pre-roll; content playback not yet established |
 
 October 31 12:02 owner follow-up: playback succeeds, EasyList on, experimental
 setting reported off, no ads observed. The screenshot shows playing content and
@@ -65,9 +66,17 @@ command was explicitly confirmed as `npm start -- --bug128-pruning=on`. The over
 therefore enabled pruning regardless of the unchecked box. This completes the
 forced-on control as a successful owner playback attempt; it does not reproduce
 the earlier refusal or establish that pruning alone causes it. The no-override/off
-check and actual checkbox on/off acceptance remain pending. A later process query
+check was subsequently attempted at 12:06 (startup ad reported, as detailed below);
+actual checkbox on/off acceptance remains pending. A later process query
 found no running main browser process to independently inspect. Screenshot remains
 outside the repo.
+
+October 31 12:06: owner confirms a normal startup and an ad immediately. The image
+shows the reported short pre-roll paused at 0:00, not subsequent content playback.
+This matches the setting-off trade-off. The preceding requested configuration was
+EasyList on and experimental removal off; neither checkbox is visible in this image.
+Next test the actual checkbox on, reload, and record content/ads/refusal; then off
+and reload again. Do not treat ad presentation alone as completed playback acceptance.
 
 EasyList's network rules (`g.doubleclick.net`, `static.doubleclick.net`,
 `youtube.com/pagead/`) blocked requests in every played video, so they alone did not

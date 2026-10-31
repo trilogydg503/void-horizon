@@ -104,6 +104,17 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   on/off acceptance remain pending. No universal
   ad-blocking claim, causal conclusion or bug closure follows from this play.
 - **Don't:** hide the warning, broadly allow ad endpoints, spoof the client, or silently disable protection.
+- **Owner report, October 31 12:06 local:** after the requested normal `npm start`
+  without override, owner reports an ad immediately at startup. Screenshot
+  `Screenshot 2026-10-31 120606.png` shows the reported pre-roll loaded at
+  0:00 / 0:10 and paused; it does not establish content playback after the ad.
+  EasyList on / experimental setting off are the configuration requested for
+  this check; the panel is closed in the image and these states are not independently
+  visible. This is consistent with the documented default-off trade-off, not a
+  new defect or a universal claim that EasyList never blocks video ads. Forced-on
+  control succeeded at 12:02, while normal launch offered an ad at 12:06. Next:
+  verify the actual checkbox on with an explicit reload, then off/reload in this
+  no-override run. Signed-in checkbox acceptance and BUG-128 closure remain pending.
 - **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
   Verify any narrow rule/hook repair with deterministic regressions and owner
   playback acceptance. Keep historical BUG-053 acceptance scoped to its old run.

@@ -1,5 +1,25 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: normal-start pre-roll observed; checkbox test next (current)
+
+- Branch `main`, incoming HEAD `4d66868`, clean at startup. Docs-only owner-evidence
+  update in ensuing commit; no source, settings, profile or installed-file changes.
+- Owner 12:06 follow-up says normal startup, ad immediately. Screenshot
+  `Screenshot 2026-10-31 120606.png` shows reported pre-roll paused 0:00 / 0:10.
+  Requested setup was normal `npm start`, EasyList on, experimental removal off.
+  The panel is closed, so checkboxes are not independently visible. Content
+  playback after the ad is NOT established by this screenshot. Image stays outside repo.
+- Combined evidence: forced-on at 12:02 played with no ads observed; normal launch
+  at 12:06 offered an ad. This is consistent with default-off behavior, not proof
+  of a deterministic refusal cause or complete owner acceptance. BUG-128 remains
+  Fixed — awaiting verification. Next free BUG-130; other statuses unchanged.
+- Next: in this normal no-override run, owner confirms EasyList remains on, enables
+  experimental removal, explicitly reloads, and reports content/ad/refusal. Then
+  off/reload comparison. Follow with current canary/0.1.9 gates after acceptance.
+- README, tracker and YOUTUBE-ADS updated. No tests rerun for docs-only evidence;
+  prior typecheck/lint/build and focused units 12/12 remain the code baseline.
+  Diff check performed before commit. Nothing pushed.
+
 ## 2026-10-31 — Codex: forced-on control plays; normal-launch acceptance next (current)
 
 - Branch `main`, incoming HEAD `1c95fb5`, clean. Docs-only update in the ensuing

@@ -2,7 +2,7 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-129**
+**Next free ID: BUG-130**
 
 **October 31 — BUG-128 Investigating (Medium):** owner screenshots show YouTube's
 ad-blocker playback refusal with EasyList on and content playback with EasyList off.
@@ -10,6 +10,21 @@ Owner reports video ads remain absent in the off case; a sponsored sidebar card 
 visible. The checkbox is profile-wide, not a YouTube-only exception. No verified fix
 yet. Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-128. BUG-125/126/127 remain
 Fixed — awaiting verification for 0.1.9.
+
+## BUG-129 — Google refuses a fresh sign-in ("This browser or app may not be secure")
+
+- **Severity/status:** Medium / Open. Upstream vs app cause not established.
+- **Discovered:** 2026-10-31 09:20 local, while preparing BUG-128's signed-in matrix (owner screenshot).
+- **Environment/build:** Windows 11; source `d797a58`, Electron 45.0.0 via the canary harness. It uses the production `BrowserShell`/profile code and `applyAppHardening()`, so the BUG-120 standard user agent applies. Fresh empty TEMP profile, Balanced, EasyList + EasyPrivacy.
+- **Reproduction:**
+  1. Open `https://www.youtube.com/` in a fresh profile and click Sign in.
+  2. Enter the account at accounts.google.com.
+- **Expected/actual:** sign-in should complete. Google instead shows "Couldn't sign you in — This browser or app may not be secure" (`/v3/signin/rejected`).
+- **Evidence:** owner screenshot only; the agent never typed credentials. The owner's installed 0.1.8 profile is already signed in. When or how that sign-in happened is unknown, so this does not show that sign-in ever worked fresh.
+- **Root cause:** unknown. Google blocks sign-in from browsers it classes as embedded or automated, using signals beyond the user agent. This may be Google policy rather than a defect we can fix safely. No UA or client-hint spoofing, and no cookie transplant, without a reviewed design.
+- **Owner advice:** do not sign out of Google in VOID HORIZON; signing back in may be refused. Use Brave for a new Google sign-in until this is resolved.
+- **Next:** confirm on a packaged build with a fresh profile. Research how other Chromium-based browsers are accepted (for example, through Google's supported-browser requirements). Decide with the owner whether to pursue it.
+- **Fixing commit(s):** none.
 
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 
@@ -54,6 +69,11 @@ Fixed — awaiting verification for 0.1.9.
   - F: pruning only.
 
   Pruning gets a test-only override (`playerPruningEnabled` in `youtube-policy.ts`). Production passes none, so behavior is unchanged. The driver is `tools\canary\Invoke-Bug128Matrix.ps1`. It snapshots the downloaded lists read-only, checks their SHA-256, and runs each variant in its own throwaway profile, in random order. It lists rules that blocked requests only in refused videos. Results: typecheck/lint/build PASS; units **317/317**; YouTube fixtures 12/12 and player fixtures 12/12 PASS. Patches: `tools/patches/BUG-128_{pruning_seam,canary_refusal,canary_variants}.py`.
+- **2026-10-31 Step 2:**
+  - **Signed-out pilot:** variant A (production), Strict, lists snapshotted read-only (EasyList 202610310225 `7da0f50b…`). Result: **5/5 played ~21 s each, 0 refused, 0 ads**. EasyList still blocked `||g.doubleclick.net^`, `||static.doubleclick.net^` and `||youtube.com/pagead/` in every video, so those blocks alone do not trigger a refusal while signed out. Report: `test-results/bug128/2026-10-31_160933/`.
+  - **Signed-in matrix (owner decision):** throwaway TEMP profile with the owner signing in by hand. Blocked: Google refused the fresh sign-in (**BUG-129**). The script deleted the profile and no variant ran.
+  - **Fallback (owner decision):** check on the owner's real profile with a developer-only switch, `npm start -- --bug128-pruning=off`. `diagnosticPruningOverride` ignores it in packaged/installed builds (unit-tested). Patch `tools/patches/BUG-128_dev_pruning_switch.py`. Units **318/318**, typecheck/lint/build PASS.
+  - **Owner checks pending:** (1) installed 0.1.8 with EasyList on: does YouTube still refuse today? (2) source run with pruning off and EasyList on.
 - **Fix/next investigation:** no verified fix. Reproduce in a disposable profile
   with exact list hashes; compare EasyList on/off and player pruning independently,
   then separate network and cosmetic effects. Signed-out success alone cannot
@@ -655,6 +675,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-125 | Low | Fixed — awaiting verification (0.1.9) | Download history file is rewritten about once a second during transfers |
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
+| BUG-128 | Medium | Investigating | YouTube refuses playback with EasyList enabled |
+| BUG-129 | Medium | Open | Google refuses a fresh sign-in ("This browser or app may not be secure") |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

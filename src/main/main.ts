@@ -20,6 +20,7 @@ import { FilterUpdater } from './shield/filter-updates';
 import { initializeShield } from './shield/startup';
 import { electronTransport } from './shield/update-transport';
 import { forwardedLaunch, launchTarget, parseForwardedLaunch } from './launch';
+import { diagnosticPruningOverride } from './shield/youtube-policy';
 import { isWebsiteTab } from './tabs';
 import { registerUiScheme } from './ui-protocol';
 import { createAppUpdater } from './update/setup';
@@ -61,7 +62,10 @@ async function main(): Promise<void> {
     buttons: ['Quit', 'Browse without protection'], defaultId: 0, cancelId: 0, noLink: true,
   }) === 1, { cacheDir, disabled: preferences.values.disabledLists });
   if (!startup) { app.quit(); return; }
-  installCosmeticIpc(isWebsiteTab);
+  // BUG-128: a source run may turn player pruning off/on for diagnosis; packaged builds never can.
+  const pruningOverride = diagnosticPruningOverride(process.argv, app.isPackaged);
+  if (pruningOverride !== undefined) console.log(`[BUG-128 diagnostic] YouTube player pruning forced ${pruningOverride ? 'on' : 'off'}`);
+  installCosmeticIpc(isWebsiteTab, [], pruningOverride);
   if (startup.selectionNotice) preferences.addNote(startup.selectionNotice);
   // Bookmarks and history belong to the normal profile only.
   const library = { bookmarks: BookmarkStore.open(app.getPath('userData')), history: HistoryStore.open(app.getPath('userData')) };

@@ -9,6 +9,16 @@ export function playerPruningEnabled(input: { readonly playerOrigin: boolean; re
   return input.playerOrigin && !input.excepted && (input.override ?? input.lists.includes('EasyList'));
 }
 
+/**
+ * BUG-128 developer-only diagnostic: `--bug128-pruning=off|on` on an unpackaged source run
+ * (`npm start -- --bug128-pruning=off`). Packaged and installed builds ignore it entirely.
+ */
+export function diagnosticPruningOverride(argv: readonly string[], packaged: boolean): boolean | undefined {
+  if (packaged) return undefined;
+  if (argv.includes('--bug128-pruning=off')) return false;
+  return argv.includes('--bug128-pruning=on') ? true : undefined;
+}
+
 export function isPlayerOrigin(url: string, fixtureOrigins: readonly string[] = []): boolean {
   try {
     const parsed = new URL(url);

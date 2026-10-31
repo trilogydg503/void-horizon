@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import type { ListRecord } from '../../src/main/shield/filter-cache';
 import { initializeShield } from '../../src/main/shield/startup';
-import { playerPruningEnabled } from '../../src/main/shield/youtube-policy';
+import { diagnosticPruningOverride, playerPruningEnabled } from '../../src/main/shield/youtube-policy';
 import { COSMETIC_CASES, NETWORK_CASES } from '../youtube-coverage/cases';
 import { evaluateCoverage, type CaseOutcome } from '../youtube-coverage/coverage';
 import { BUG128_VARIANTS, bug128Variant, easyListPart, isCosmeticRule, variantRecords } from '../youtube/bug128-variants';
@@ -92,6 +92,15 @@ test('BUG-128: pruning follows EasyList unless a diagnostic override is given; t
     assert.equal(playerPruningEnabled({ playerOrigin: true, lists, excepted: true, ...extra }), false);
     assert.equal(playerPruningEnabled({ playerOrigin: false, lists, excepted: false, ...extra }), false);
   }
+});
+
+test('BUG-128: the developer pruning switch works only on an unpackaged source run', () => {
+  const exe = ['electron.exe', '.'];
+  assert.equal(diagnosticPruningOverride([...exe, '--bug128-pruning=off'], false), false);
+  assert.equal(diagnosticPruningOverride([...exe, '--bug128-pruning=on'], false), true);
+  assert.equal(diagnosticPruningOverride(exe, false), undefined);
+  assert.equal(diagnosticPruningOverride([...exe, '--bug128-pruning=maybe', '--bug128-pruning'], false), undefined);
+  for (const flag of ['--bug128-pruning=off', '--bug128-pruning=on']) assert.equal(diagnosticPruningOverride(['VOID HORIZON.exe', flag], true), undefined);
 });
 
 function samples(count: number, overrides: Partial<Sample> = {}): Sample[] {

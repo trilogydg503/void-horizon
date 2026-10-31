@@ -64,7 +64,21 @@ export interface Sample {
   readonly playerState: number | null;
   readonly contentTime: number | null;
   readonly paused: boolean | null;
+  /** BUG-128: names of refusal signals seen in this sample (see REFUSAL_SIGNALS); never page text. */
+  readonly refusal?: readonly string[];
 }
+
+/**
+ * BUG-128: how the page shows YouTube's ad-blocker refusal. The page reports only these names:
+ * a visible enforcement element, an enforcement key in the player's error screen, or visible
+ * player error/dialog text mentioning ad blockers.
+ */
+export const REFUSAL_SIGNALS = ['enforcement-element', 'error-screen-enforcement', 'ad-blocker-text'] as const;
+export const ENFORCEMENT_SELECTORS = ['ytd-enforcement-message-view-model', 'yt-enforcement-message-view-model'] as const;
+export const REFUSAL_TEXT_CONTAINERS = ['.ytp-error', 'yt-playability-error-supported-renderers', '#error-screen',
+  'ytd-enforcement-message-view-model', 'tp-yt-paper-dialog', 'ytd-popup-container', '#movie_player'] as const;
+/** The refusal's own wording (owner screenshot 2026-10-31, and the older dialog), not any mention of ad blockers. */
+export const REFUSAL_TEXT = /ad ?blockers? (?:violate|are not allowed)|allow youtube ads/i;
 
 export interface Observation {
   readonly navigationError?: string;
@@ -77,14 +91,16 @@ export interface Observation {
   readonly pageAdSelectors: readonly string[];
   readonly playingSamples: number;
   readonly playedSeconds: number;
+  readonly refusalSignals: readonly string[];
 }
 
 /** Content seconds actually advanced while no ad showed; seeks/jumps are not counted. */
 export function observe(samples: readonly Sample[], navigationError?: string): Observation {
   let played = 0;
   let previous: Sample | undefined;
-  const playerAds = new Set<string>(), pageAds = new Set<string>();
+  const playerAds = new Set<string>(), pageAds = new Set<string>(), refusal = new Set<string>();
   for (const sample of samples) {
+    (sample.refusal ?? []).forEach((item) => { if ((REFUSAL_SIGNALS as readonly string[]).includes(item)) refusal.add(item); });
     sample.playerAdSelectors.forEach((item) => playerAds.add(item));
     sample.pageAdSelectors.forEach((item) => pageAds.add(item));
     if (previous && !sample.adShowing && !previous.adShowing && sample.contentTime !== null && previous.contentTime !== null) {
@@ -106,15 +122,18 @@ export function observe(samples: readonly Sample[], navigationError?: string): O
     pageAdSelectors: [...pageAds].sort(),
     playingSamples: samples.filter((sample) => sample.playerState === 1 && !sample.adShowing).length,
     playedSeconds: Math.round(played * 10) / 10,
+    refusalSignals: [...refusal].sort(),
   };
 }
 
-/** FAIL whenever an ad was observed; PASS only with real playback; everything else INCONCLUSIVE. */
+/** FAIL whenever an ad or YouTube's ad-blocker refusal was observed; PASS only with real playback; everything else INCONCLUSIVE. */
 export function videoVerdict(observation: Observation): { verdict: Verdict; reasons: string[] } {
   const ads: string[] = [];
   if (observation.adShowingSamples > 0) ads.push(`player "ad-showing" marker in ${observation.adShowingSamples} sample(s)`);
   if (observation.playerAdSelectors.length) ads.push(`visible player ad UI: ${observation.playerAdSelectors.join(', ')}`);
   if (observation.pageAdSelectors.length) ads.push(`visible page ad slot: ${observation.pageAdSelectors.join(', ')}`);
+  // BUG-128: (observation.refusalSignals ?? []) accepts reports written before the field existed.
+  if ((observation.refusalSignals ?? []).length) ads.push(`REFUSED: YouTube ad-blocker refusal (${observation.refusalSignals.join(', ')})`);
   if (ads.length) return { verdict: 'FAIL', reasons: ads };
   if (observation.navigationError !== undefined) return { verdict: 'INCONCLUSIVE', reasons: [`network/navigation error: ${observation.navigationError}`] };
   if (observation.consentPage) return { verdict: 'INCONCLUSIVE', reasons: ['consent page shown (never clicked)'] };

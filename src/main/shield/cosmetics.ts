@@ -1,5 +1,5 @@
 import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron';
-import { isPlayerOrigin } from './youtube-policy';
+import { isPlayerOrigin, playerPruningEnabled } from './youtube-policy';
 import { isWebUrl } from '../navigation-policy';
 import { COSMETIC_CHANNELS } from './ghostery';
 import { PolicyPipeline } from './pipeline';
@@ -21,8 +21,12 @@ let installed = false;
  * - validates and bounds the DOM feature payload;
  * - injects CSS only for cosmetics; never executes downloaded scriptlets;
  * - returns only boolean/null player policy after actual origin/ownership checks.
+ *
+ * `playerPruningOverride` is for BUG-128 diagnostics only (test harness variants); the production
+ * entry never passes it, so pruning follows EasyList and the site exception.
  */
-export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => boolean, fixturePlayerOrigins: readonly string[] = []): void {
+export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => boolean, fixturePlayerOrigins: readonly string[] = [],
+  playerPruningOverride?: boolean): void {
   if (installed) {
     throw new Error('Cosmetic IPC is already installed');
   }
@@ -30,8 +34,9 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
   const subscribed = new WeakSet<WebContents>();
   const playerEnabled = (contents: WebContents, url: string): boolean => {
     const pipeline = PolicyPipeline.forSession(contents.session);
-    return pipeline !== undefined && isPlayerOrigin(url, fixturePlayerOrigins) &&
-      pipeline.shieldEngine.lists.includes('EasyList') && !pipeline.exceptions.has(siteOf(url));
+    return pipeline !== undefined && playerPruningEnabled({ playerOrigin: isPlayerOrigin(url, fixturePlayerOrigins),
+      lists: pipeline.shieldEngine.lists, excepted: pipeline.exceptions.has(siteOf(url)),
+      ...(playerPruningOverride === undefined ? {} : { override: playerPruningOverride }) });
   };
   ipcMain.on('horizon:youtube-player-policy', (event: IpcMainEvent) => {
     let reply: boolean | null = null;

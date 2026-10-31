@@ -17,7 +17,7 @@ import { applyAppHardening } from '../../src/main/hardening';
 import { createNormalProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { FilterCache, type ListRecord } from '../../src/main/shield/filter-cache';
-import { FilterUpdater } from '../../src/main/shield/filter-updates';
+import { enginesFromRecords, FilterUpdater } from '../../src/main/shield/filter-updates';
 import type { RequestDecisionEvent } from '../../src/main/shield/pipeline';
 import { initializeShield } from '../../src/main/shield/startup';
 import { electronTransport } from '../../src/main/shield/update-transport';
@@ -26,8 +26,9 @@ import { registerUiScheme } from '../../src/main/ui-protocol';
 import { disableNativeOcclusionForTests } from '../harness';
 import { adEndpointCategory } from '../youtube-coverage/cases';
 import { describeFailures, evaluateCoverage, ownerFilterCacheDir } from '../youtube-coverage/coverage';
-import { countVerdicts, observe, overallVerdict, PAGE_AD_SELECTORS, parseVideoList, PLAYER_AD_SELECTORS, redactUrl,
-  type Sample, type Verdict, videoVerdict } from './canary-verdict';
+import { bug128Variant, variantRecords } from './bug128-variants';
+import { countVerdicts, ENFORCEMENT_SELECTORS, observe, overallVerdict, PAGE_AD_SELECTORS, parseVideoList, PLAYER_AD_SELECTORS, redactUrl,
+  REFUSAL_TEXT, REFUSAL_TEXT_CONTAINERS, type Sample, type Verdict, videoVerdict } from './canary-verdict';
 
 const ROOT = path.join(__dirname, '../../..');
 const arg = (name: string): string | undefined => process.argv.find((item) => item.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -38,6 +39,11 @@ const mode = arg('mode') === 'strict' ? 'strict' : 'balanced';
 const listSource = arg('lists') === 'bundled' ? 'bundled' : 'owner-cache';
 const updateLists = process.argv.includes('--update-lists');
 const playSeconds = Math.min(Math.max(Number(arg('play-seconds') ?? 60), 20), 120);
+// BUG-128 diagnostics: one variant of EasyList network/cosmetic rules and player pruning.
+const variantArg = arg('variant');
+const variant = bug128Variant(variantArg);
+if (variantArg !== undefined && variant === undefined) { console.error('Refusing to run: --variant must be one of A–F.'); process.exit(2); }
+if (variant && updateLists) { console.error('Refusing to run: a BUG-128 variant uses fixed list bytes; --update-lists is not allowed.'); process.exit(2); }
 const SAMPLE_MS = 1000;
 const START_TIMEOUT_MS = 45_000;
 const GAP_MS = 5000;
@@ -71,13 +77,23 @@ const SAMPLE_SCRIPT = `(() => {
   try { const value = player?.getPlayerState?.(); if (typeof value === 'number') state = value; } catch {}
   try { const value = player?.getCurrentTime?.(); if (typeof value === 'number' && Number.isFinite(value)) time = value; } catch {}
   if (time === null && video && Number.isFinite(video.currentTime)) time = video.currentTime;
+  // BUG-128: refusal signal names only; no page text leaves the page.
+  const refusal = [];
+  if (found(${JSON.stringify(ENFORCEMENT_SELECTORS)}).length) refusal.push('enforcement-element');
+  try { const screen = player?.getPlayerResponse?.()?.playabilityStatus?.errorScreen;
+    if (screen && typeof screen === 'object' && Object.keys(screen).some((key) => /enforcement/i.test(key))) refusal.push('error-screen-enforcement'); } catch {}
+  const wording = new RegExp(${JSON.stringify(REFUSAL_TEXT.source)}, 'i');
+  if ([...document.querySelectorAll(${JSON.stringify(REFUSAL_TEXT_CONTAINERS.join(', '))})].slice(0, 20)
+    .some((element) => visible(element) && wording.test(element.innerText || ''))) refusal.push('ad-blocker-text');
   return { host: location.hostname, playerPresent: !!player,
     adShowing: !!player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting')),
     playerAdSelectors: found(${JSON.stringify(PLAYER_AD_SELECTORS)}), pageAdSelectors: found(${JSON.stringify(PAGE_AD_SELECTORS)}),
-    playability, playerState: state, contentTime: time, paused: video ? video.paused : null };
+    playability, playerState: state, contentTime: time, paused: video ? video.paused : null, refusal };
 })()`;
 
-interface RequestTally { total: number; blocked: number; adEndpoints: Record<string, { blocked: number; allowed: number }>; examples: string[] }
+interface RequestTally { total: number; blocked: number; adEndpoints: Record<string, { blocked: number; allowed: number }>; examples: string[];
+  /** BUG-128: blocked requests per rule as the engine printed it (list content only). */
+  rules: Record<string, number> }
 
 async function sample(contents: WebContents): Promise<Sample | undefined> {
   try { return { at: Date.now(), ...(await contents.executeJavaScript(SAMPLE_SCRIPT) as Omit<Sample, 'at'>) }; } catch { return undefined; }
@@ -90,7 +106,8 @@ async function signedInCookies(): Promise<number> {
 }
 
 async function run(): Promise<void> {
-  await app.whenReady(); installCosmeticIpc(isWebsiteTab);
+  // A variant sets pruning explicitly (test-only override); otherwise it follows EasyList as in production.
+  await app.whenReady(); installCosmeticIpc(isWebsiteTab, [], variant?.pruning);
   // Read-only: the owner's verified downloaded lists (or bundled ones). Nothing is written there.
   const cacheDir = listSource === 'owner-cache' ? ownerFilterCacheDir() : undefined;
   const startup = await initializeShield(ROOT, () => false, cacheDir === undefined ? {} : { cacheDir });
@@ -100,6 +117,13 @@ async function run(): Promise<void> {
   if (mode === 'strict') profile.pipeline.setMode('strict');
   let records: readonly ListRecord[] = startup.records;
   let updatedAt = startup.updatedAt;
+  if (variant) {
+    // Same validated bytes, EasyList reduced as the variant names; EasyPrivacy/annoyances unchanged.
+    records = variantRecords(startup.records, variant);
+    const set = enginesFromRecords(records);
+    profile.pipeline.replaceEngines(set.balanced, set.strict);
+    console.log(`[canary] BUG-128 variant ${variant.id}: ${variant.label}`);
+  }
   let listUpdate: { status: string; detail: string } | null = null;
   if (updateLists) {
     // Production updater, but its cache is this throwaway profile's: the owner's cache is never written.
@@ -117,12 +141,16 @@ async function run(): Promise<void> {
   await shell.open();
   shell.window.setTitle('VOID HORIZON — YouTube canary (test window, muted)');
   let current: number | undefined;
-  let tally: RequestTally = { total: 0, blocked: 0, adEndpoints: {}, examples: [] };
+  let tally: RequestTally = { total: 0, blocked: 0, adEndpoints: {}, examples: [], rules: {} };
   const observer = (event: RequestDecisionEvent): void => {
     if (event.webContentsId !== current) return;
     tally.total++;
     const blocked = event.decision.action === 'block' || event.decision.action === 'error-blocked';
     if (blocked) tally.blocked++;
+    if (event.decision.action === 'block' && event.decision.rule !== undefined) {
+      const rule = event.decision.rule.slice(0, 200);
+      tally.rules[rule] = (tally.rules[rule] ?? 0) + 1;
+    }
     const category = adEndpointCategory(event.url);
     if (category === undefined) return;
     const entry = tally.adEndpoints[category] ??= { blocked: 0, allowed: 0 };
@@ -136,7 +164,7 @@ async function run(): Promise<void> {
   try {
     for (const [index, videoId] of videos.ids.entries()) {
       if (index > 0) await delay(GAP_MS);
-      tally = { total: 0, blocked: 0, adEndpoints: {}, examples: [] };
+      tally = { total: 0, blocked: 0, adEndpoints: {}, examples: [], rules: {} };
       const tab = shell.tabs.createTab(profile);
       tab.contents.setAudioMuted(true);
       current = tab.contents.id;
@@ -158,7 +186,8 @@ async function run(): Promise<void> {
         const item = await sample(tab.contents);
         if (item) {
           samples.push(item);
-          const adSeen = item.adShowing || item.playerAdSelectors.length > 0 || item.pageAdSelectors.length > 0;
+          const refused = (item.refusal ?? []).length > 0;
+          const adSeen = item.adShowing || item.playerAdSelectors.length > 0 || item.pageAdSelectors.length > 0 || refused;
           if (adSeen && screenshot === undefined) {
             screenshot = `${outFile.replace(/\.json$/i, '')}-video${index + 1}.png`;
             try { fs.writeFileSync(screenshot, (await tab.contents.capturePage()).toPNG()); } catch { screenshot = undefined; }
@@ -170,6 +199,8 @@ async function run(): Promise<void> {
             try { await tab.contents.executeJavaScript("document.getElementById('movie_player')?.playVideo?.()", true); } catch { /* recorded by samples */ }
           }
           if (item.host.startsWith('consent.') || (item.playability !== null && item.playability !== 'OK' && now - began > 10_000)) break;
+          // A refusal that has persisted for 10 s will not turn into playback without a reload.
+          if (refused && now - began > 10_000) break;
         }
         if (playingSince !== undefined && now - playingSince >= playSeconds * 1000) break;
         if (playingSince === undefined && now - began > START_TIMEOUT_MS) break;
@@ -191,6 +222,7 @@ async function run(): Promise<void> {
     schema: 1, kind: 'youtube-canary', label: arg('label') ?? 'automated', finishedAt: new Date().toISOString(),
     commit: arg('commit') ?? 'unknown', app: pkg.version, electron: process.versions.electron, chrome: process.versions.chrome,
     engine: `@ghostery/adblocker ${engine.version}`, mode, listSource, listUpdate, listsUpdatedAt: updatedAt || 'bundled',
+    bug128Variant: variant ?? null,
     lists: records.map((record) => ({ title: record.title, version: record.version, origin: record.origin })),
     coverage: { failures: describeFailures(coverage), droppedScripts: coverage.modes.map((item) => item.droppedScripts) },
     videoListApprovedOn: videos.approvedOn, playSeconds,

@@ -45,6 +45,15 @@ Fixed — awaiting verification for 0.1.9.
   broader alternative that disables Shield there, not an equivalent workaround.
   Re-enable EasyList after viewing to restore wider coverage; check for list updates
   after re-enabling if desired. Neither action proves this symptom fixed.
+- **2026-10-31 Step 1, diagnostics (Claude Code):** The live canary now records YouTube's refusal as **FAIL** (`REFUSED: …`). It used to be INCONCLUSIVE, which hid this bug. It can run diagnostic variants A–F on the same list bytes:
+  - A: production.
+  - B: pruning off.
+  - C: EasyList network rules only.
+  - D: EasyList cosmetic rules only.
+  - E: the owner's workaround.
+  - F: pruning only.
+
+  Pruning gets a test-only override (`playerPruningEnabled` in `youtube-policy.ts`). Production passes none, so behavior is unchanged. The driver is `tools\canary\Invoke-Bug128Matrix.ps1`. It snapshots the downloaded lists read-only, checks their SHA-256, and runs each variant in its own throwaway profile, in random order. It lists rules that blocked requests only in refused videos. Results: typecheck/lint/build PASS; units **317/317**; YouTube fixtures 12/12 and player fixtures 12/12 PASS. Patches: `tools/patches/BUG-128_{pruning_seam,canary_refusal,canary_variants}.py`.
 - **Fix/next investigation:** no verified fix. Reproduce in a disposable profile
   with exact list hashes; compare EasyList on/off and player pruning independently,
   then separate network and cosmetic effects. Signed-out success alone cannot

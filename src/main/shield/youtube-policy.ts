@@ -1,6 +1,14 @@
 /** Fixed locally authored policy; no script text or parameters are accepted from lists/pages. */
 export const YOUTUBE_PLAYER_ORIGINS = ['https://www.youtube.com', 'https://m.youtube.com'] as const;
 
+/**
+ * Player pruning runs only for a player origin, while EasyList is active and the site has no
+ * "Off for this site" exception. `override` is test-only (BUG-128 diagnostics); production passes none.
+ */
+export function playerPruningEnabled(input: { readonly playerOrigin: boolean; readonly lists: readonly string[]; readonly excepted: boolean; readonly override?: boolean }): boolean {
+  return input.playerOrigin && !input.excepted && (input.override ?? input.lists.includes('EasyList'));
+}
+
 export function isPlayerOrigin(url: string, fixtureOrigins: readonly string[] = []): boolean {
   try {
     const parsed = new URL(url);

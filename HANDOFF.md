@@ -1,5 +1,30 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: BUG-130 audit remediation; 0.1.9 gates running
+
+- Branch `main`, prep HEAD `413c532`, app 0.1.9. Owner closed source browser on
+  request after first `npm ci` hit locked Electron DLL; retry succeeded. No process
+  terminated by agent. An initial process inventory failed to reveal the lock;
+  clean installation alone established it. Dependencies now fully restored.
+- New BUG-130: 15 moderate audit findings via two newly published glob/minimatch
+  advisories, production audit 0. Exact overrides glob 14.0.3/minimatch 11.0.3;
+  lock also changes dev-only path-scurry and adds @isaacs/nonrecursive-glob-match.
+  Direct/runtime pins and production dependency entries unchanged. Next ID BUG-131.
+- Verification: clean install 190 packages, setup/ls PASS, fixed full audit 0,
+  typecheck/lint/build PASS, units 323/323 PASS. Patch replay no-op. Logs ignored
+  `test-results/bug130-*`. Fix ships in ensuing coherent commit; record hash later.
+- Fresh candidate label `rc-0-1-9-2026-10-31` production/companion/bootstrap builders
+  PASS. Inspection PASS: 82 modules/13 assets byte-match, version/key correct,
+  bootstrap 7 entries/6 payload byte-matches. Initial hashes in ignored inspection
+  JSON. Full source/native, repeated groups/package, E2E and live canary must
+  still finish; do not infer complete release from builder success.
+- Owner source acceptance: 12:08 normal startup checkbox On content/no startup ad,
+  12:11 same window Off/reload returns ad. Earlier forced-on also played; refusal
+  intermittent/unresolved, not a proven sufficient consequence of pruning alone.
+- No signing/publishing/install performed. BUG-125–128 source fixes awaiting
+  package/delivery evidence, BUG-130 awaiting packaging validation. BUG-129 Open,
+  BUG-021 accepted, BUG-113/115 recurrence investigations. No owner data copied.
+
 ## 2026-10-31 — Codex: source checkbox owner acceptance complete; preparing 0.1.9
 
 - Branch `main`, incoming HEAD `3bb8f06`, clean. Owner 12:11 confirms same normal

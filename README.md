@@ -3,6 +3,15 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**0.1.9 candidate preparation (October 31):** includes download-history fixes
+BUG-125/126/127 and the independent, default-off YouTube video-ad setting (BUG-128).
+The owner source checkbox on/off comparison passed. Release gates are in progress;
+published version remains 0.1.8. BUG-130 updates build/lint transitives through exact
+overrides (`glob` 14.0.3, `minimatch` 11.0.3): clean install 190 packages, audit 0,
+typecheck/lint/build and units 323/323 PASS. Direct dependencies and Electron 45.0.0
+are unchanged. These overrides cross dependency major versions; package validation
+is part of this candidate's gates.
+
 **Published version: 0.1.7** (October 28). Includes the BUG-122 document-history
 fix. Clean install/audit 0, typecheck/lint/build, source **912/912**, repeated
 native/package **20/20 groups**, package **91/91**, E2E **6/6**, live canary **5 PASS**.

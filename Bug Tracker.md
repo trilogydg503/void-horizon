@@ -2,7 +2,39 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-130**
+**Next free ID: BUG-131**
+
+**October 31 release preflight — BUG-130 (Medium, Fixed — awaiting verification):**
+15 moderate build/lint findings traced to two glob/minimatch advisories. Exact
+patched tooling overrides now give audit 0; units 323/323, lint/typecheck/build PASS.
+Packaging/release verification continues. Production-only audit was already 0.
+
+## BUG-130 — Release tooling resolves vulnerable glob/minimatch dependencies
+
+- **Severity/status:** Medium / Fixed — awaiting verification (packaging/release gates).
+- **Discovered:** 2026-10-31, 0.1.9 clean-install preflight on `413c532`, Windows 11,
+  Node 24.19.0/npm 11.17.0; lockfile resolves glob 13.0.6/minimatch 10.2.6.
+- **Reproduction:** `npm ci`, then `npm audit --json`: exit 1, 15 moderate affected
+  packages via transitive paths. `npm audit --omit=dev --json`: exit 0, no findings.
+- **Expected/actual:** release build/lint dependency audit should be reviewed and
+  clean; current tooling retains known denial-of-service/cancellation defects.
+- **Root cause/affected files:** `package-lock.json`; @electron/asar's glob and
+  minimatch dependencies plus ESLint/typescript-eslint minimatch paths.
+  [glob advisory](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) affects
+  9.0.0–14.0.1 (fixed 14.0.2); [minimatch advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+  affects <11.0.1. Advisory metadata changed after prior release evidence.
+- **Fix:** exact overrides glob 14.0.3/minimatch 11.0.3 (registry verified;
+  both support Node 24), regenerate lockfile and validate lint/build/package behavior
+  because the fixes cross dependency major versions. Keep direct/runtime pins.
+  No `npm audit fix --force` or toolchain downgrades. Production-only tree stays unchanged.
+- **Verification:** initial audit reports ignored `test-results/rc-0-1-9-audit.json`
+  and `rc-0-1-9-production-audit.json`. Clean install 190 packages, fixed full audit
+  0 (`bug130-audit-fixed.json`), typecheck/lint/build PASS, units 323/323 PASS
+  (`bug130-units.log`). Reviewed lock diff: only dev-only glob/minimatch/path-scurry
+  changes and new @isaacs/nonrecursive-glob-match; production tree unchanged.
+  Patch `tools/patches/BUG-130_tooling_overrides.py` replay no-op. Native/package
+  release gates pending; no exploit test run against owner files.
+- **Fixing commit:** recorded in next docs milestone.
 
 **October 31 — BUG-128 Fixed in source, awaiting owner acceptance (Medium):** owner
 checks initially pointed to pruning, but the October 31 12:02 forced-on control

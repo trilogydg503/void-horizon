@@ -1,5 +1,25 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: actual checkbox-on owner playback PASS; off comparison next
+
+- Branch `main`, incoming HEAD `37a15ed`, clean. Docs-only owner-evidence update
+  in ensuing commit. No application, settings, profile or installed-file changes.
+- Owner 12:08 says normal startup with experimental YouTube removal checked on,
+  startup ads blocked. Screenshot `Screenshot 2026-10-31 120855.png` visibly shows
+  checkbox on, Shield On for youtube.com, Strict, content and an audio indicator.
+  EasyList on remains the requested configuration, outside the visible capture.
+- Actual-checkbox on step is owner manual PASS for this playback attempt, without
+  a reported diagnostic override. This joins the 12:02 forced-on success and 12:06
+  normal-start ad observation. No universal blocking or deterministic refusal
+  cause inferred. Screenshots remain outside repository.
+- Next: in the same normal no-override run, owner turns experimental removal off,
+  leaves EasyList on, reloads and reports content/ad/refusal. Then proceed to current
+  live canary and 0.1.9 release gates. BUG-128 stays Fixed — awaiting verification
+  through final comparison/delivery; BUG-129 remains Open, next free BUG-130.
+- README, tracker and YOUTUBE-ADS updated; docs diff check before commit. No tests
+  rerun for this docs-only observation; code baseline remains review build/lint/
+  typecheck PASS and 12/12 focused units (full review units 323/323). Nothing pushed.
+
 ## 2026-10-31 — Codex: normal-start pre-roll observed; checkbox test next (current)
 
 - Branch `main`, incoming HEAD `4d66868`, clean at startup. Docs-only owner-evidence

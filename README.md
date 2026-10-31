@@ -1847,6 +1847,9 @@ observed. The refusal is intermittent or depends on additional conditions; its
 precise cause is still unresolved.
 The owner's normal-start follow-up at 12:06 showed an immediate video ad with
 the experimental-off configuration requested, consistent with the trade-off below.
+At 12:08 the owner confirmed normal startup with the experimental checkbox on:
+content played and no startup ad was observed. This is a scoped manual PASS;
+later ads or YouTube's earlier refusal remain possible.
 With that filtering forced off (developer switch), YouTube played with EasyList on,
 and video ads came back.
 

@@ -58,6 +58,7 @@ BUG-053 stays closed for its original owner acceptance, not as a current guarant
 | Source build, `--bug128-pruning=off` | owner, signed in | on | off (forced) | plays; video ads return (Bluehost pre-roll, "1 of 2") |
 | Source build, `--bug128-pruning=on` (control), October 31 12:02 | owner, signed in | on | on (forced; checkbox reported off) | content plays; no ads observed in this attempt |
 | Normal `npm start`, October 31 12:06 | owner, signed in | on requested; panel closed | off requested; panel closed | startup ad reported; screenshot shows 0:00 / 0:10 paused pre-roll; content playback not yet established |
+| Normal startup, experimental checkbox on, October 31 12:08 | owner, signed in | on requested; outside capture | on, visibly checked | content/audio indicator; owner reports startup ads blocked, no refusal in this attempt |
 
 October 31 12:02 owner follow-up: playback succeeds, EasyList on, experimental
 setting reported off, no ads observed. The screenshot shows playing content and
@@ -77,6 +78,14 @@ This matches the setting-off trade-off. The preceding requested configuration wa
 EasyList on and experimental removal off; neither checkbox is visible in this image.
 Next test the actual checkbox on, reload, and record content/ads/refusal; then off
 and reload again. Do not treat ad presentation alone as completed playback acceptance.
+
+October 31 12:08: the owner confirms normal startup with the experimental setting
+on and startup ads blocked. The screenshot visibly shows the checked setting,
+Shield On for youtube.com, Strict, ordinary content and an audio indicator.
+**Owner manual PASS for the checkbox-on playback attempt.** The on step requested
+above is now complete. The earlier refusal is not reproduced in this play, but is
+not ruled out for later plays. Final off/reload comparison and release acceptance
+remain pending. Screenshots stay outside the repo.
 
 EasyList's network rules (`g.doubleclick.net`, `static.doubleclick.net`,
 `youtube.com/pagead/`) blocked requests in every played video, so they alone did not

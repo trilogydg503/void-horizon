@@ -116,6 +116,16 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   verify the actual checkbox on with an explicit reload, then off/reload in this
   no-override run. Signed-in checkbox acceptance and BUG-128 closure remain pending.
 - **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
+- **Owner report, October 31 12:08 local — checkbox-on playback PASS:** owner
+  confirms normal startup with experimental video-ad removal checked on and ads
+  blocked at startup. Screenshot `Screenshot 2026-10-31 120855.png` visibly shows
+  the checked setting, Shield On for youtube.com, Strict, ordinary content and an
+  audio indicator. No startup ad or refusal observed in this attempt. EasyList
+  remains the requested on configuration; its checkbox is outside this capture.
+  This verifies owner use of the actual checkbox without a reported diagnostic
+  override. It does not establish universal/mid-roll blocking or eliminate the
+  earlier refusal risk. The final off/reload comparison, current live canary and
+  0.1.9 delivery acceptance remain pending; keep Fixed — awaiting verification.
   Verify any narrow rule/hook repair with deterministic regressions and owner
   playback acceptance. Keep historical BUG-053 acceptance scoped to its old run.
 - **Historical pre-fix verification (`d58f6fc`):** typecheck/lint/build PASS; normal-access units

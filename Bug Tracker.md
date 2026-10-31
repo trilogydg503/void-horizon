@@ -2,7 +2,68 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-128**
+**Next free ID: BUG-129**
+
+**October 31 — BUG-128 Investigating (Medium):** owner screenshots show YouTube's
+ad-blocker playback refusal with EasyList on and content playback with EasyList off.
+Owner reports video ads remain absent in the off case; a sponsored sidebar card is
+visible. The checkbox is profile-wide, not a YouTube-only exception. No verified fix
+yet. Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-128. BUG-125/126/127 remain
+Fixed — awaiting verification for 0.1.9.
+
+## BUG-128 — YouTube refuses playback with EasyList enabled
+
+- **Severity/status:** Medium / Investigating.
+- **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
+- **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
+  EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded
+  version displayed as 2026-10-31 02:25 UTC. Installed `current` read-only observation
+  on October 31 targets app-0.1.8; EXE ProductVersion/FileVersion 0.1.8. Screenshot
+  binary hashes and active list hashes were not captured.
+- **Reproduction (owner evidence):** with EasyList enabled, load/play a YouTube
+  watch page; YouTube displays its ad-blocker terms-of-service warning instead of
+  content. Turn EasyList off and retry: content plays. Exact reload sequence and
+  repeated opportunities were not recorded; no agent signed-in reproduction.
+- **Expected/actual:** ordinary content should play with protection enabled;
+  the enabled case instead refuses playback. Owner reports no video ads in the off
+  case. A sponsored sidebar card remains visible there: not all advertising is gone.
+- **Evidence:** supplied `Screenshot 2026-10-31 081114.png` (off/content) and
+  `Screenshot 2026-10-31 081136.png` (on/warning). Images remain outside the repo;
+  no account details, watch URL/query, cookies or page payload are copied here.
+- **Affected code/root cause:** unknown. `filter-updates.ts` and `list-selection.ts`
+  apply list choices across the normal profile; private windows snapshot choices
+  when opened. `cosmetics.ts` also gates the authored `youtube-preload.ts` player
+  pruning on enabled EasyList. The toggle changes network rules, CSS and pruning
+  together, so the screenshots do not identify a single offending rule/hook or
+  prove upstream responsibility. Server/account state is another uncontrolled factor.
+- **Workaround/trade-off:** explicitly turn off **EasyList · Ads**, keep the other
+  lists on, and manually reload YouTube if needed (reload interrupts playback).
+  This is global for the normal profile, reduces ad filtering on other sites,
+  disables future YouTube player pruning, and skips EasyList downloads while off.
+  Remaining rules can still block some ads/trackers; future video-ad absence is not
+  guaranteed. There is no per-site per-list switch. **Off for youtube.com** is a
+  broader alternative that disables Shield there, not an equivalent workaround.
+  Re-enable EasyList after viewing to restore wider coverage; check for list updates
+  after re-enabling if desired. Neither action proves this symptom fixed.
+- **Fix/next investigation:** no verified fix. Reproduce in a disposable profile
+  with exact list hashes; compare EasyList on/off and player pruning independently,
+  then separate network and cosmetic effects. Signed-out success alone cannot
+  settle a signed-in refusal. Retain legitimate playback/error data; do not merely
+  hide the warning, broadly allow ad endpoints, or silently disable protection.
+  Verify any narrow rule/hook repair with deterministic regressions and owner
+  playback acceptance. Keep historical BUG-053 acceptance scoped to its old run.
+- **Verification/fixing commit:** typecheck/lint/build PASS; normal-access units
+  **311/311 PASS**, exit 0. Read-only cached-list coverage passes with EasyList
+  202610310225 (SHA-256
+  `7da0f50bd9bc8359706dafd074a1aef9e927cca46c329538ed70583a063bb341`),
+  EasyPrivacy 202610310221 and Fanboy 202610310217. These are offline cases, not
+  anti-block-refusal reproduction. Initial sandbox unit run had 66 failures involving
+  temp-file rename/certificate restrictions; identical normal-access rerun passes.
+  Logs: ignored `test-results/bug128-units.log`, `bug128-units-normal.log` and
+  `youtube-coverage.json`. Source inspection and owner screenshots only for the
+  live symptom; full context recorded in the current handoff.
+  Agent live playback, repaired package and owner fix acceptance NOT RUN. No fixing
+  commit; this entry documents an open compatibility defect.
 
 **October 28, night — BUG-125/126/127 fixed in source for 0.1.9:** `3c62542`,
 `3985eff`, `1a21fb5`; each new check was RED on the old code. Full source gate

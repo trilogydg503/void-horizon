@@ -1,5 +1,45 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: YouTube/EasyList playback refusal documented (current)
+
+- Branch `main`; startup/implementation HEAD `fbb0fa6`, working tree clean at
+  startup. This entry, README, tracker and YOUTUBE-ADS changes ship in the ensuing
+  docs commit. No application code, dependency, installed file or preference edits.
+- Caught up: 0.1.8 published and owner-verified; BUG-125/126/127 are source fixes
+  awaiting a 0.1.9 release. The earlier partial 0.1.8 chat state is superseded.
+  Read-only installed `current` targets app-0.1.8; EXE product/file metadata 0.1.8.
+- Owner October 31 08:11 screenshots: EasyList off + Strict/other two lists on
+  shows YouTube content; EasyList on shows YouTube's ad-blocker playback refusal.
+  Owner reports no video ads when off. Sponsored sidebar card remains visible.
+  Logged **BUG-128 (Medium, Investigating)**; next ID **BUG-129**. Screenshots and
+  account/watch data were not copied into the repo.
+- Main finding: EasyList toggle is profile-wide, private windows snapshot list
+  choices when opened, and off skips list downloads. `cosmetics.ts` also disables
+  authored player pruning when EasyList is absent. Thus the toggle changes network,
+  CSS and player behavior together; no individual rule/hook is proven responsible.
+  There is no per-site per-list control; site Shield Off is broader. Workaround
+  documented with global cost, explicit-reload/audio warning and restoration steps.
+- Verified: Node 24.19.0, npm 11.17.0, Git 2.55.0; local Git identity correct.
+  WindowsApps `python` alias could not execute in this sandbox; no Python needed
+  for the small docs edits. Package/lockfile remain 0.1.8/Electron 45.0.0.
+  `npm run typecheck`, `npm run lint`, `npm run build` PASS. First sandbox unit run
+  245 pass/66 fail (temporary-file rename/certificate restrictions). Identical suite
+  with normal filesystem access PASS **311/311**, exit 0, using explicit read-only
+  `VOID_HORIZON_FILTER_CACHE=C:\Users\Owner\AppData\Roaming\VOID HORIZON\filters`.
+  Cached coverage passes EasyList 202610310225, EasyPrivacy 202610310221, Fanboy
+  202610310217; exact verified hashes in ignored `test-results/youtube-coverage.json`.
+  Logs `test-results/bug128-units*.log`. Offline PASS does not establish live fix.
+- No native/live canary/package/release gates run; no owner-window navigation,
+  closure, sign-in, profile mutation or settings changes. No repair claimed.
+  EasyList upstream overview/reporting guidance checked; no upstream issue posted.
+- Next concrete task: investigate BUG-128 with identical validated list bytes in
+  a disposable profile, independently varying EasyList rules and player pruning,
+  then network versus CSS if needed. Reproduce actual refusal before choosing a
+  narrow fix; signed-out canary alone cannot close this signed-in report. Do not
+  hide the warning or silently weaken protection. Follow with deterministic tests
+  and affected owner playback acceptance. Open BUG-021 (accepted), BUG-113,
+  BUG-115, BUG-128; BUG-125/126/127 remain awaiting release verification.
+
 ## 2026-10-28 — Claude Code: BUG-125/126/127 fixed in source for 0.1.9 (current)
 
 - Branch `main`; implementation HEAD **`3985eff`**, nothing pushed. Logged in

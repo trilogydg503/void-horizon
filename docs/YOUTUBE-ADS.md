@@ -13,6 +13,40 @@ indicators. **BUG-053 Verified/Closed:** owner acceptance of the original sympto
 Exact running hashes/list versions and individual ad opportunities were not captured;
 this does not establish universal blocking or unsupported embedded/stitched coverage.
 
+## October 31: playback refusal with EasyList enabled (BUG-128)
+
+The owner's two October 31 screenshots show a new compatibility problem after the
+historical acceptance above: normal signed-in Strict playback with EasyList off,
+versus YouTube's ad-blocker refusal with EasyList on. EasyPrivacy and Fanboy remain
+on in both images. The owner reports no video ads with EasyList off; a sponsored
+sidebar card is visible. This is a scoped owner observation, not proof of universal
+ad prevention. Exact reload order, list hashes and server decisions are unrecorded.
+Read-only installed observation: current targets app-0.1.8, EXE metadata 0.1.8.
+
+The downside of enabling EasyList in this reported case is **loss of content
+playback to YouTube's anti-block warning**. Turning it off is a temporary owner-tested
+workaround, with a separate cost: the checkbox disables EasyList across sites and
+stops its updates while off. It also disables our authored player-data pruning for
+future data (`cosmetics.ts` checks `shieldEngine.lists.includes('EasyList')`).
+EasyPrivacy and Strict's selected annoyance filters can remain active. Some ads may
+still be blocked; a working play is not evidence that subsequent ads cannot appear.
+Re-enable EasyList after viewing to restore wider filtering. Manually reload only
+when ready to interrupt playback; existing CSS/consumed player decisions can persist
+until reload. Do not treat the current control as a YouTube-only list exception.
+
+No repair is verified yet. The switch changes three components at once: EasyList
+network blocking, EasyList cosmetics, and the local player-pruning policy. Isolate
+those components with identical validated list bytes in a disposable profile before
+attributing the warning to a specific rule or hook. A signed-out canary cannot
+establish that a signed-in refusal is fixed. If isolated to a list rule, check a
+current approved list and identify the exact matching rule before a narrow repair
+or an upstream report ([EasyList reporting guidance](https://easylist.to/)). If
+isolated to the local hook, preserve native player/error semantics and test the
+repair against both deterministic fixtures and the affected owner playback.
+Hiding the warning alone does not restore playback. Broad exceptions or silently
+turning protection off are not fixes. See **BUG-128** in the tracker; historical
+BUG-053 stays closed for its original owner acceptance, not as a current guarantee.
+
 ## Early player-data continuation
 
 `shield/youtube-preload.ts` installs one authored, self-contained page-world function

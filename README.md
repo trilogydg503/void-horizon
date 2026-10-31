@@ -1836,6 +1836,24 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
 ### Filter lists
 
+**YouTube compatibility — October 31, BUG-128 (Investigating):** the owner reports
+YouTube refuses playback with **EasyList · Ads** enabled, while turning it off
+allows content playback without a video ad in their test. The off screenshot still
+shows a sponsored sidebar card; this does not mean all ads are blocked.
+
+Temporary workaround: turn **EasyList · Ads** off, leave EasyPrivacy and the other
+chosen lists on, and explicitly reload YouTube if needed. **This checkbox applies
+across sites, not just YouTube:** ad filtering is reduced elsewhere, our YouTube
+player-data filtering is disabled, and EasyList is not updated while off. Re-enable
+it after viewing to restore wider coverage; check for list updates after re-enabling
+if desired. Reloading interrupts current playback. Remaining protection may explain
+some blocked ads, but future video-ad absence is not guaranteed.
+
+There is no EasyList-only exception for YouTube yet. **Turn off for youtube.com**
+turns off Shield's network/cosmetic/player protection for that site, so it is broader
+than the reported workaround. No narrow fix is verified: EasyList on/off changes
+both list rules and our player-data handling. [Diagnosis and investigation](docs/YOUTUBE-ADS.md#october-31-playback-refusal-with-easylist-enabled-bug-128).
+
 In a normal window, open **Horizon Shield → Filter lists** (a collapsed section). Each
 approved list has a keyboard-operable checkbox and a plain-text line with its purpose,
 version time (UTC), **bundled** or **downloaded**, approved source URL, license and

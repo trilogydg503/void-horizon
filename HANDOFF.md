@@ -1,6 +1,56 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-10-31 — Codex: YouTube/EasyList playback refusal documented (current)
+## 2026-10-31 — Claude Code: BUG-128 fixed in source (opt-in YouTube video-ad removal) (current)
+
+- Branch `main`, nothing pushed. Diagnostics commits `992f289`, `d797a58`, `37d566f`
+  (canary refusal = FAIL, variants A–F, signed-in matrix driver, developer-only
+  `--bug128-pruning=off|on` switch ignored when packaged). Fix commit: **`087fb28`**.
+  This entry, tracker, README, YOUTUBE-ADS and YOUTUBE-CANARY ship in the docs commit.
+- Evidence:
+  - Signed-out canary, production variant: 5/5 played, 0 refused, 0 ads.
+  - Signed-in owner checks: installed 0.1.8 refused; source run with pruning forced
+    off and EasyList on played, and video ads returned.
+  - The signed-in throwaway matrix was blocked: Google refused the fresh sign-in
+    (**BUG-129**, Open).
+  - **Control pending:** `npm start -- --bug128-pruning=on`, expected to refuse.
+- Fix (owner decision, "own switch, default off"): Shield panel **Remove YouTube
+  video ads (experimental)**.
+  - Off by default; EasyList no longer gates pruning.
+  - Per profile; live via mode observers, no reload, audio continues.
+  - Private windows copy it at open.
+  - Preferences **schema 7** (`removeYouTubeVideoAds`); older files read it as off.
+  - Validated `youtube-video-ads` command and `youtubeAds` state.
+  - The Layer 2 canary and the packaged check opt in explicitly.
+  - Patches: `tools/patches/BUG-128_youtube_ads_setting.py` and
+    `BUG-128_youtube_ads_setting_tests.py`; both replay as no-ops.
+- Verification (automated):
+  - typecheck/lint/build PASS; units **323/323**.
+  - Native suites listed in the tracker PASS.
+  - Packaged `bug128-ytads-2026-10-31` **91/91**; production EXE SHA-256
+    `DF42B71973315232B8C0AF375685AA6E80BD5971252095D9090399A99B955C17`.
+  - `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`: exit 0, **323/323 units +
+    607 native PASS lines, 0 FAIL** (clipboard NOT RUN). Log
+    `test-results/bug128-ytads-npm-test.log` (ignored). The first full run failed on
+    `test:scheduled`, which hardcoded schema 6. It and save-as now use
+    `PREFERENCES_SCHEMA`.
+  - NOT RUN: live canary with the setting on, owner signed-in acceptance,
+    installed 0.1.9.
+- Correction: an earlier 318/318 unit count this session came from a stale `out/`
+  (typecheck only, no build). The rebuilt run exposed 6 stale test expectations,
+  which were fixed before the commit.
+- Caution for the owner: a source build that *changes* a setting saves
+  `preferences.json` as schema 7 (shared profile folder). Installed 0.1.8 then
+  treats the file as newer: it leaves the file untouched but runs with default
+  settings (Balanced, no site exceptions, default search/download folder), and
+  doesn't save changes, until 0.1.9 is installed. Nothing is lost. Looking without
+  changing anything writes nothing.
+- Next:
+  - Owner acceptance: the control, then a source run with no switch (setting off,
+    EasyList on, plays), then the setting on and off.
+  - Then a 0.1.9 release with BUG-125/126/127/128.
+  - BUG-129 needs an owner decision.
+
+## 2026-10-31 — Codex: YouTube/EasyList playback refusal documented
 
 - Branch `main`; startup/implementation HEAD `fbb0fa6`, working tree clean at
   startup. This entry, README, tracker and YOUTUBE-ADS changes ship in the ensuing

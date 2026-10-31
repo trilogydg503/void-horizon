@@ -43,9 +43,11 @@ rules, and Horizon Shield never runs engine scriptlets (the check records how ma
 engine produced for a watch page: currently 0). Removing ad data from the player
 response is VOID HORIZON's own fixed behavior in `src/main/shield/youtube-preload.ts`:
 the `adPlacements`, `playerAds` and `adSlots` arrays, on the initial data, `JSON.parse`,
-and the exact `/youtubei/v1/player` and `/youtubei/v1/next` responses. It is on only
-while EasyList is active. The check confirms that EasyList, the gate, is active in
-every evaluated engine. It then runs the real pruning function offline against
+and the exact `/youtubei/v1/player` and `/youtubei/v1/next` responses. Since BUG-128
+it is its own opt-in Shield setting, **Remove YouTube video ads (experimental)**,
+off by default and independent of EasyList. The live canary (Layer 2) turns it on,
+because a no-ad verdict only means something with it on, and records
+`removeYouTubeVideoAds` in its report. The check runs the real pruning function offline against
 `test/fixtures/youtube-player-response.json`, a sanitized, invented response shaped like
 YouTube's. The ad fields are removed. Streaming data, captions, video details,
 playability and tracking stay byte-for-byte equal. With pruning off, or on a

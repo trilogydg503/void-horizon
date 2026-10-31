@@ -4,12 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-130**
 
-**October 31 — BUG-128 Investigating (Medium):** owner screenshots show YouTube's
-ad-blocker playback refusal with EasyList on and content playback with EasyList off.
-Owner reports video ads remain absent in the off case; a sponsored sidebar card is
-visible. The checkbox is profile-wide, not a YouTube-only exception. No verified fix
-yet. Open: BUG-021 (accepted), BUG-113, BUG-115, BUG-128. BUG-125/126/127 remain
-Fixed — awaiting verification for 0.1.9.
+**October 31 — BUG-128 Fixed in source, awaiting owner acceptance (Medium):** owner
+checks tie YouTube's signed-in refusal to our player pruning, not EasyList's rules.
+Pruning is now its own Shield setting, "Remove YouTube video ads (experimental)",
+off by default; EasyList stays on. Open: BUG-021 (accepted), BUG-113, BUG-115,
+BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
 
 ## BUG-129 — Google refuses a fresh sign-in ("This browser or app may not be secure")
 
@@ -28,7 +27,7 @@ Fixed — awaiting verification for 0.1.9.
 
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 
-- **Severity/status:** Medium / Investigating.
+- **Severity/status:** Medium / Fixed — awaiting verification (owner acceptance on a source/preview build, then 0.1.9).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded
@@ -73,12 +72,25 @@ Fixed — awaiting verification for 0.1.9.
   - **Signed-out pilot:** variant A (production), Strict, lists snapshotted read-only (EasyList 202610310225 `7da0f50b…`). Result: **5/5 played ~21 s each, 0 refused, 0 ads**. EasyList still blocked `||g.doubleclick.net^`, `||static.doubleclick.net^` and `||youtube.com/pagead/` in every video, so those blocks alone do not trigger a refusal while signed out. Report: `test-results/bug128/2026-10-31_160933/`.
   - **Signed-in matrix (owner decision):** throwaway TEMP profile with the owner signing in by hand. Blocked: Google refused the fresh sign-in (**BUG-129**). The script deleted the profile and no variant ran.
   - **Fallback (owner decision):** check on the owner's real profile with a developer-only switch, `npm start -- --bug128-pruning=off`. `diagnosticPruningOverride` ignores it in packaged/installed builds (unit-tested). Patch `tools/patches/BUG-128_dev_pruning_switch.py`. Units **318/318**, typecheck/lint/build PASS.
-  - **Owner checks pending:** (1) installed 0.1.8 with EasyList on: does YouTube still refuse today? (2) source run with pruning off and EasyList on.
-- **Fix/next investigation:** no verified fix. Reproduce in a disposable profile
-  with exact list hashes; compare EasyList on/off and player pruning independently,
-  then separate network and cosmetic effects. Signed-out success alone cannot
-  settle a signed-in refusal. Retain legitimate playback/error data; do not merely
-  hide the warning, broadly allow ad endpoints, or silently disable protection.
+  - **Owner checks (owner-confirmed, screenshots in chat):** (1) installed 0.1.8 with EasyList on still refuses. (2) Source run with `--bug128-pruning=off` and EasyList on plays, and video ads return (a Bluehost pre-roll, "1 of 2"). **Control pending:** a source run with pruning forced on (`npm start -- --bug128-pruning=on`), expected to refuse.
+- **Root cause (owner evidence, control pending):** YouTube refuses playback for the signed-in account when our authored player-data pruning (`youtube-preload.ts`) removes ad entries. EasyList's network blocks (`g.doubleclick.net`, `static.doubleclick.net`, `youtube.com/pagead/`) did not cause a refusal in the signed-out pilot or in check (2). The YouTube-side detection logic is not observable.
+- **Fix (owner decision "own switch, default off"):** "Remove YouTube video ads (experimental)" is a Shield panel setting, off by default.
+  - The gate (`playerPruningEnabled`) is the setting, a player origin, no site exception, and a Shield that is not unprotected. EasyList no longer decides it.
+  - Per profile (`PolicyPipeline.removeYouTubeVideoAds`). Live changes reach open pages through the mode observers, with no reload and no audio interruption. Private windows copy it at open.
+  - Saved as preferences schema 7 (`removeYouTubeVideoAds`); older files read it as off.
+  - Validated `youtube-video-ads` command; the status text warns about the signed-in refusal when on and says ads may play when off.
+  - The Layer 2 canary and the packaged check opt in explicitly.
+  - Patches: `tools/patches/BUG-128_youtube_ads_setting.py` (source) and `BUG-128_youtube_ads_setting_tests.py`.
+  - Cost: with the default, YouTube video ads can play. EasyList/EasyPrivacy still block the ad requests and sponsored slots they cover.
+- **Verification (automated):**
+  - Typecheck, lint and build PASS. Units **323/323**, including the new `youtube-ads-preference.test.ts` and the gate truth table.
+  - Native suites PASS: youtube-player (new stages: default off keeps player ad data; the keyboard-operated panel checkbox saves On and applies without reload; EasyList off keeps pruning; setting off/on during audio changes future decisions with no reload and audio continuing), youtube, preferences, save-as, shell, cookies, accessibility (18/18 at 5 scales), private, strict, lists, media, restore, spike 87/87.
+  - Packaged `bug128-ytads-2026-10-31` **91/91**.
+  - `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`: exit 0, 323 units + 607 native PASS lines, 0 FAIL (clipboard NOT RUN).
+  - NOT RUN: live canary with the setting, owner signed-in acceptance.
+- **Owner acceptance needed:** (a) the control above; (b) a source build with no switch: setting off by default, EasyList on, YouTube plays (ads may appear); (c) turning the setting on reproduces the refusal or not, and turning it off again restores playback after a reload.
+- **Don't:** hide the warning, broadly allow ad endpoints, spoof the client, or silently disable protection.
+- **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
   Verify any narrow rule/hook repair with deterministic regressions and owner
   playback acceptance. Keep historical BUG-053 acceptance scoped to its old run.
 - **Verification/fixing commit:** typecheck/lint/build PASS; normal-access units
@@ -675,7 +687,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-125 | Low | Fixed — awaiting verification (0.1.9) | Download history file is rewritten about once a second during transfers |
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
-| BUG-128 | Medium | Investigating | YouTube refuses playback with EasyList enabled |
+| BUG-128 | Medium | Fixed — awaiting verification (0.1.9) | YouTube refuses playback with EasyList enabled (pruning now an opt-in setting, off by default) |
 | BUG-129 | Medium | Open | Google refuses a fresh sign-in ("This browser or app may not be secure") |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row

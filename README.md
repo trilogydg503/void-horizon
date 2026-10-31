@@ -718,8 +718,9 @@ Release acceptance also requires the remaining manual gates. Evidence is in
   requesting document's origin, not the page-controlled referrer.
 - Cosmetic element hiding: top-frame CSS plus hostname CSS in owned HTTP(S) frames;
   general downloaded scriptlets remain disabled. A fixed, locally authored early
-  YouTube player-data behavior removes supported ad arrays while EasyList/site
-  protection is on. Owner watch-page acceptance is recorded; unsupported paths remain.
+  YouTube player-data behavior removes supported ad arrays when the owner turns on
+  **Remove YouTube video ads** (off by default since BUG-128) and site protection is
+  on. Owner watch-page acceptance is recorded; unsupported paths remain.
   See [details](docs/YOUTUBE-ADS.md).
 - A single policy pipeline owning all `webRequest` hooks, so diagnostics cannot replace
   blocking
@@ -1769,12 +1770,14 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   **BUG-053 Verified/Closed** follows owner-confirmed long normal/private playback.
   No universal YouTube pre-roll/mid-roll claim is made.
   [Diagnosis, implementation and manual test](docs/YOUTUBE-ADS.md).
-- **YouTube player data:** when EasyList is enabled and Shield is on for the site,
-  exact HTTPS www/m.youtube.com top frames get a fixed early behavior that removes
+- **YouTube player data:** when **Remove YouTube video ads (experimental)** is on
+  (off by default since BUG-128; independent of EasyList) and Shield is on for the
+  site, exact HTTPS www/m.youtube.com top frames get a fixed early behavior that removes
   supported ad arrays from recognized initial/parsed player data and exact same-origin
   player/next JSON responses, including native JSON-mode XHR. This works in
   normal/private/restored/popup tabs and
-  follows site Off and list changes for future data without reloading playing pages.
+  follows site Off and the setting for future data without reloading playing pages.
+  Private windows copy the setting when they open.
   Data pruning does not increment the network-block count. Embedded players,
   unsupported shapes and server-inserted/creator-integrated advertising
   remain gaps. No Skip clicking, speed/seek trick or media endpoint blanket block.
@@ -1836,23 +1839,20 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
 ### Filter lists
 
-**YouTube compatibility — October 31, BUG-128 (Investigating):** the owner reports
-YouTube refuses playback with **EasyList · Ads** enabled, while turning it off
-allows content playback without a video ad in their test. The off screenshot still
-shows a sponsored sidebar card; this does not mean all ads are blocked.
+**YouTube compatibility — BUG-128 (fixed in source, awaiting owner acceptance):**
+with EasyList on, YouTube refused playback for the owner's signed-in account. The
+owner's checks point at our own YouTube player-data filtering, not EasyList's rules.
+With that filtering forced off (developer switch), YouTube played with EasyList on,
+and video ads came back.
 
-Temporary workaround: turn **EasyList · Ads** off, leave EasyPrivacy and the other
-chosen lists on, and explicitly reload YouTube if needed. **This checkbox applies
-across sites, not just YouTube:** ad filtering is reduced elsewhere, our YouTube
-player-data filtering is disabled, and EasyList is not updated while off. Re-enable
-it after viewing to restore wider coverage; check for list updates after re-enabling
-if desired. Reloading interrupts current playback. Remaining protection may explain
-some blocked ads, but future video-ad absence is not guaranteed.
-
-There is no EasyList-only exception for YouTube yet. **Turn off for youtube.com**
-turns off Shield's network/cosmetic/player protection for that site, so it is broader
-than the reported workaround. No narrow fix is verified: EasyList on/off changes
-both list rules and our player-data handling. [Diagnosis and investigation](docs/YOUTUBE-ADS.md#october-31-playback-refusal-with-easylist-enabled-bug-128).
+So the filtering is now its own setting: **Horizon Shield → Remove YouTube video ads
+(experimental)**, **off by default**. Keep **EasyList · Ads** on everywhere; it no
+longer controls this. With the setting off, YouTube video ads may play, while your
+lists still block the ad requests and hide the sponsored slots they cover. With it
+on, ad entries are removed from YouTube's player data for videos loaded from then on.
+While you are signed in, YouTube may then refuse playback with its ad-blocker
+warning. Turn it off if that happens. Open pages are never reloaded, and playing
+audio is not interrupted. [Diagnosis and fix](docs/YOUTUBE-ADS.md#october-31-playback-refusal-with-easylist-enabled-bug-128).
 
 In a normal window, open **Horizon Shield → Filter lists** (a collapsed section). Each
 approved list has a keyboard-operable checkbox and a plain-text line with its purpose,

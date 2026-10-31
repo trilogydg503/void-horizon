@@ -47,6 +47,41 @@ Hiding the warning alone does not restore playback. Broad exceptions or silently
 turning protection off are not fixes. See **BUG-128** in the tracker; historical
 BUG-053 stays closed for its original owner acceptance, not as a current guarantee.
 
+### Isolation result and fix (Claude Code, October 31)
+
+| Check | Who | EasyList | Player pruning | Result |
+|---|---|---|---|---|
+| Canary variant A, 5 videos, Strict | automated, signed out | on | on | 5/5 played, 0 refused, 0 ads |
+| Installed 0.1.8, owner's profile | owner, signed in | on | on | refused |
+| Source build, `--bug128-pruning=off` | owner, signed in | on | off (forced) | plays; video ads return (Bluehost pre-roll, "1 of 2") |
+| Source build, `--bug128-pruning=on` (control) | owner, signed in | on | on (forced) | **pending** |
+
+EasyList's network rules (`g.doubleclick.net`, `static.doubleclick.net`,
+`youtube.com/pagead/`) blocked requests in every played video, so they alone did not
+trigger a refusal. On the signed-in account the refusal disappears when only our
+player pruning is off. A signed-in matrix in a throwaway profile was not possible,
+because Google refuses a fresh sign-in there (BUG-129).
+
+**Fix (owner decision): "Remove YouTube video ads (experimental)", its own Shield
+setting, off by default.**
+
+- The gate is `playerPruningEnabled` in `shield/youtube-policy.ts`. It needs the
+  setting on, a player origin, no "Off for this site" exception, and a Shield that is
+  not explicitly unprotected. EasyList no longer decides it.
+- The setting is per profile (`PolicyPipeline.removeYouTubeVideoAds`) and saved as
+  preferences schema 7 (`removeYouTubeVideoAds`). Older files read it as off. The
+  Shield panel checkbox sends the validated `youtube-video-ads` command, and private
+  windows copy the choice when they open.
+- A change notifies the existing mode observers. Open YouTube pages switch future
+  player data, nothing reloads, and audio continues (native player suite).
+- The Layer 2 canary turns the setting on, because that is the configuration it
+  measures. Its report records `removeYouTubeVideoAds`.
+
+Cost: with the default (off), YouTube video ads may play. EasyList and EasyPrivacy
+still block the ad requests and sponsored slots they cover. With it on, a signed-in
+account may see YouTube's refusal. This is an informed trade-off, not a claim that
+signed-in pruning is safe.
+
 ## Early player-data continuation
 
 `shield/youtube-preload.ts` installs one authored, self-contained page-world function
@@ -92,7 +127,8 @@ scope, policy, getter semantics, reuse, native errors and preserved video/captio
 
 The returned state function is held by the isolated preload, with no persistent
 window control or privileged closure in the page. Main sends booleans on mode/list
-and site-exception changes. Site Off/EasyList off disables future pruning immediately;
+and site-exception changes. Site Off, or turning off "Remove YouTube video ads"
+(since BUG-128; EasyList no longer gates it), disables future pruning immediately;
 re-enabling/rollback enables it again. Existing deleted data cannot be reconstructed;
 use an explicit reload for already-consumed decisions. No browser-induced reload,
 seek, speed change, Skip click, play/pause or polling is introduced. One subscription

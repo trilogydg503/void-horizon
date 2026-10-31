@@ -44,18 +44,27 @@ const variantArg = arg('variant');
 const variant = bug128Variant(variantArg);
 if (variantArg !== undefined && variant === undefined) { console.error('Refusing to run: --variant must be one of A–F.'); process.exit(2); }
 if (variant && updateLists) { console.error('Refusing to run: a BUG-128 variant uses fixed list bytes; --update-lists is not allowed.'); process.exit(2); }
+if (process.argv.includes('--sign-in') && variantArg !== undefined) { console.error('Refusing to run: --sign-in runs no variant.'); process.exit(2); }
 const SAMPLE_MS = 1000;
 const START_TIMEOUT_MS = 45_000;
 const GAP_MS = 5000;
 
 // Refuse anything but a fresh, empty, script-created TEMP directory: never the owner's profile.
+// BUG-128: a signed-in diagnostic profile (`--signed-in-profile`) is a script-created TEMP directory with
+// its marker; it is reused across variant runs. The owner signs in there themselves (`--sign-in`).
+const signedInProfile = process.argv.includes('--signed-in-profile');
+const signIn = process.argv.includes('--sign-in');
+const SIGNED_IN_MARKER = 'bug128-signed-in-profile.json';
+const prefix = signedInProfile ? 'void-horizon-bug128-signin-' : 'void-horizon-youtube-canary-';
 const real = (target: string): string => { try { return fs.realpathSync.native(target).toLowerCase(); } catch { return ''; } };
 const temp = real(os.tmpdir());
-if (!path.basename(profileDir).startsWith('void-horizon-youtube-canary-') || !temp || real(path.dirname(profileDir)) !== temp
-  || !fs.existsSync(profileDir) || fs.readdirSync(profileDir).length > 0) {
-  console.error(`Refusing to run: --canary-profile must be a new empty ${temp}\\void-horizon-youtube-canary-* directory.`);
+const reusable = signedInProfile && fs.existsSync(path.join(profileDir, SIGNED_IN_MARKER));
+if (!path.basename(profileDir).startsWith(prefix) || !temp || real(path.dirname(profileDir)) !== temp
+  || !fs.existsSync(profileDir) || (!reusable && fs.readdirSync(profileDir).length > 0)) {
+  console.error(`Refusing to run: --canary-profile must be a new empty ${temp}\\${prefix}* directory${signedInProfile ? ' with its marker' : ''}.`);
   process.exit(2);
 }
+if (signIn && !signedInProfile) { console.error('Refusing to run: --sign-in needs --signed-in-profile.'); process.exit(2); }
 if (!outFile) { console.error('Refusing to run: --out=<report.json> is required.'); process.exit(2); }
 const videos = parseVideoList(fs.readFileSync(videoFile, 'utf8'));
 
@@ -140,6 +149,20 @@ async function run(): Promise<void> {
   const shell = new BrowserShell(ROOT, profile, startup.status);
   await shell.open();
   shell.window.setTitle('VOID HORIZON — YouTube canary (test window, muted)');
+  if (signIn) {
+    // The owner signs in by hand; only cookie names are checked, never values.
+    shell.window.setTitle('VOID HORIZON — BUG-128 sign-in (test profile, deleted after the tests)');
+    await shell.command({ action: 'navigate', input: 'https://www.youtube.com/' });
+    console.log('[canary] Sign in to YouTube in the test window. Waiting up to 10 minutes...');
+    const end = Date.now() + 10 * 60_000;
+    let count = await signedInCookies();
+    while (count === 0 && Date.now() < end && !shell.window.isDestroyed()) { await delay(2000); count = await signedInCookies(); }
+    if (count > 0) await delay(5000); // let the sign-in redirect finish
+    console.log(`[canary] Sign-in ${count > 0 ? 'detected' : 'NOT detected'} (${count} session cookie name(s)).`);
+    if (!shell.window.isDestroyed()) shell.window.destroy();
+    app.exit(count > 0 ? 0 : 4);
+    return;
+  }
   let current: number | undefined;
   let tally: RequestTally = { total: 0, blocked: 0, adEndpoints: {}, examples: [], rules: {} };
   const observer = (event: RequestDecisionEvent): void => {
@@ -161,6 +184,7 @@ async function run(): Promise<void> {
   const unsubscribe = profile.pipeline.addObserver(observer);
   const results = [];
   const cookiesBefore = await signedInCookies();
+  if (signedInProfile && cookiesBefore === 0) throw new Error('The BUG-128 diagnostic profile is not signed in; refusing a signed-out run');
   try {
     for (const [index, videoId] of videos.ids.entries()) {
       if (index > 0) await delay(GAP_MS);
@@ -226,7 +250,7 @@ async function run(): Promise<void> {
     lists: records.map((record) => ({ title: record.title, version: record.version, origin: record.origin })),
     coverage: { failures: describeFailures(coverage), droppedScripts: coverage.modes.map((item) => item.droppedScripts) },
     videoListApprovedOn: videos.approvedOn, playSeconds,
-    isolation: { profileDir, singleInstanceLockRequested: false, audioMuted: 'mute-audio switch + muted webContents',
+    isolation: { profileDir, signedInDiagnosticProfile: signedInProfile, singleInstanceLockRequested: false, audioMuted: 'mute-audio switch + muted webContents',
       signedInCookiesBefore: cookiesBefore, signedInCookiesAfter: cookiesAfter, ownerPreferencesRead: false },
     videos: results, counts: countVerdicts(verdicts), overall: overallVerdict(verdicts),
   };

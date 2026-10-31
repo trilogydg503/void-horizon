@@ -14,6 +14,11 @@
   Nothing is written to the owner's profile, settings or list cache, and no summary row is
   added to docs\YOUTUBE-CANARY.md (this is diagnosis, not a canary verdict).
 
+  -SignedIn (owner decision 2026-10-31): one throwaway TEMP profile is created first and a test
+  window opens on youtube.com; the owner signs in there by hand (only cookie names are checked).
+  Every run then reuses that profile, and it is deleted at the end, whatever happens. The owner's
+  own profile is never used. Videos watched there join the account's YouTube history.
+
   Results: test-results\bug128\<date>_<time>\NN_<variant>.json, refusal/ad screenshots, and
   summary.json from out\test\youtube\bug128-summary.js.
 
@@ -29,6 +34,7 @@ param(
   [ValidateRange(1, 5)][int]$Repeat = 2,
   [ValidateRange(20, 120)][int]$PlaySeconds = 20,
   [ValidateSet('Balanced', 'Strict')][string]$Mode = 'Strict',
+  [switch]$SignedIn,
   [switch]$SkipBuild
 )
 
@@ -101,23 +107,39 @@ Write-Host '[bug128] A muted VOID HORIZON test window opens for each run. Please
 
 $env:VOID_HORIZON_FILTER_CACHE = $Snapshot
 $problems = 0
+$signedInDir = $null
 try {
+  if ($SignedIn) {
+    $signedInDir = Join-Path ([IO.Path]::GetTempPath()) ('void-horizon-bug128-signin-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+    New-Item -ItemType Directory -Path $signedInDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $signedInDir 'bug128-signed-in-profile.json') -Value '{"purpose":"BUG-128 signed-in diagnostic profile; deleted by Invoke-Bug128Matrix.ps1"}' -Encoding ASCII
+    Write-Host '[bug128] SIGN IN NOW: a test window opens on YouTube. Sign in there yourself (up to 10 minutes).'
+    Write-Host '[bug128] This is a throwaway test profile, not your own; it is deleted when the matrix ends.'
+    & $Electron $CanaryJs "--canary-profile=$signedInDir" '--signed-in-profile' '--sign-in' "--videos=$VideoList" "--out=$(Join-Path $runDir 'sign-in.json')" | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Sign-in was not completed (exit $LASTEXITCODE); nothing was run." }
+  }
   for ($n = 0; $n -lt $plan.Count; $n++) {
     $variant = $plan[$n]
     if ($n -gt 0) { Start-Sleep -Seconds 20 }
     $report = Join-Path $runDir ('{0:D2}_{1}.json' -f ($n + 1), $variant)
-    $profileDir = Join-Path ([IO.Path]::GetTempPath()) ('void-horizon-youtube-canary-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
-    New-Item -ItemType Directory -Path $profileDir | Out-Null
+    if ($SignedIn) { $profileDir = $signedInDir; $profileArgs = @('--signed-in-profile') }
+    else {
+      $profileDir = Join-Path ([IO.Path]::GetTempPath()) ('void-horizon-youtube-canary-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+      New-Item -ItemType Directory -Path $profileDir | Out-Null
+      $profileArgs = @()
+    }
     $before = @(Get-OwnerBrowser)
     Write-Host "[bug128] Run $($n + 1)/$($plan.Count): variant $variant"
     $code = 3
     try {
       & $Electron $CanaryJs "--canary-profile=$profileDir" "--videos=$VideoList" "--out=$report" "--mode=$($Mode.ToLower())" `
-        '--lists=owner-cache' "--play-seconds=$PlaySeconds" '--label=automated' "--commit=$commit" "--variant=$variant" | Out-Host
+        '--lists=owner-cache' "--play-seconds=$PlaySeconds" '--label=automated' "--commit=$commit" "--variant=$variant" @profileArgs | Out-Host
       $code = $LASTEXITCODE
     } finally {
-      $deleted = Remove-CanaryProfile $profileDir
-      if (-not $deleted) { Write-Warning "[bug128] Delete the leftover throwaway profile manually: $profileDir"; $problems++ }
+      if (-not $SignedIn) {
+        $deleted = Remove-CanaryProfile $profileDir
+        if (-not $deleted) { Write-Warning "[bug128] Delete the leftover throwaway profile manually: $profileDir"; $problems++ }
+      }
     }
     $after = @(Get-OwnerBrowser)
     foreach ($process in $before) {
@@ -129,6 +151,11 @@ try {
   }
 } finally {
   Remove-Item Env:\VOID_HORIZON_FILTER_CACHE -ErrorAction SilentlyContinue
+  if ($signedInDir) {
+    $deleted = Remove-CanaryProfile $signedInDir
+    Write-Host "[bug128] Signed-in test profile deleted: $deleted"
+    if (-not $deleted) { Write-Warning "[bug128] Delete the signed-in test profile manually: $signedInDir"; $problems++ }
+  }
 }
 
 & node $SummaryJs "--dir=$runDir" | Out-Host

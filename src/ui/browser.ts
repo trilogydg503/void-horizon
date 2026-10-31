@@ -137,6 +137,17 @@ const dated = (version: string): string => /^\d{8}/.test(version) ? `${version.s
 const stamped = (version: string): string => /^\d{12}$/.test(version) ? `${dated(version)} ${version.slice(8, 10)}:${version.slice(10, 12)} UTC` : dated(version);
 
 /** The saved choice and what this launch actually does are shown separately; nothing is implied. */
+function renderYouTubeAds(youtube: BrowserState['youtubeAds']): void {
+  const box = element<HTMLInputElement>('youtube-ads');
+  box.checked = youtube.enabled;
+  box.disabled = !youtube.available;
+  const caution = 'While you are signed in to YouTube, YouTube may refuse playback with an ad-blocker warning when this is on.';
+  element('youtube-ads-status').textContent = !youtube.available
+    ? `${youtube.enabled ? 'On' : 'Off'} in this private window, as chosen in the normal window when it opened.`
+    : youtube.enabled ? `On. Removes ad entries from YouTube's player data for videos loaded from now on; open pages are not reloaded. ${caution} Turn it off if that happens.`
+    : 'Off. YouTube video ads may play. Your filter lists still block the ad requests and hide the sponsored slots they cover.';
+}
+
 function renderCookies(cookies: BrowserState['cookies']): void {
   const box = element<HTMLInputElement>('cookie-block');
   box.checked = cookies.available ? cookies.saved : cookies.active;
@@ -224,6 +235,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
     ? `Balanced blocks ads and trackers. Strict adds social widgets, popups and cookie-banner hiding. Hiding is not consent rejection; no consent buttons are clicked. ${saving}`
     : `Strict unavailable: ${shield.strictError || 'annoyance filters are not loaded'}.`;
   renderCookies(state.cookies);
+  renderYouTubeAds(state.youtubeAds);
   const toggle = element<HTMLButtonElement>('panel-toggle');
   toggle.hidden = !protecting || site === null;
   toggle.textContent = siteOff ? `Turn back on for ${site}` : `Turn off for ${site ?? ''}`;
@@ -272,6 +284,9 @@ document.addEventListener('keydown', (event) => {
     editing = false; drafts.delete(id); if (current) render(current); address.blur();
   } else if (current?.tabs.some((tab) => tab.id === id && tab.loading)) void command({ action: 'stop' });
 }, true);
+element('youtube-ads').addEventListener('change', (event) => {
+  void command({ action: 'youtube-video-ads', enabled: (event.target as HTMLInputElement).checked });
+});
 element('cookie-block').addEventListener('change', (event) => {
   void command({ action: 'block-third-party-cookies', enabled: (event.target as HTMLInputElement).checked });
 });

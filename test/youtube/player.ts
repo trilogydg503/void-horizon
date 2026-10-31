@@ -6,6 +6,7 @@ import path from 'node:path';
 import { app, WebContentsView, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
+import { PreferenceStore } from '../../src/main/preferences';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { initializeShield } from '../../src/main/shield/startup';
@@ -45,13 +46,45 @@ async function run(): Promise<void> {
   const normal = createNormalProfile(balanced, 'persist:player-fixture');
   normal.pipeline.configureModes(startup.status, { shield: strict, status: startup.strict.status });
   const privateProfile = createPrivateProfile(balanced); normal.pipeline.copyProtectionTo(privateProfile.pipeline);
-  const shell = new BrowserShell(ROOT, normal, startup.status), privateShell = new BrowserShell(ROOT, privateProfile, startup.status);
+  const preferences = PreferenceStore.open(app.getPath('userData'));
+  const shell = new BrowserShell(ROOT, normal, startup.status, preferences), privateShell = new BrowserShell(ROOT, privateProfile, startup.status);
+  const ui = shell.ui.webContents;
+  const command = (c: unknown): Promise<unknown> => js(ui, `window.horizon.command(${JSON.stringify(c)})`);
+  const status = (): Promise<string> => js<string>(ui, "document.getElementById('youtube-ads-status').textContent");
   const load = async (owner: BrowserShell, token: string, tab = owner.tabs.active!): Promise<Tab> => {
     await owner.tabs.navigate(tab, `${fixture.origin()}/watch?t=${token}`);
     await wait(async () => !tab.contents.isLoading() && await js<boolean>(tab.contents, 'window.done===true')); await delay(200); return tab;
   };
   try {
     await shell.open(); await privateShell.open();
+    // BUG-128: off by default. Ads stay in player data; network and cosmetic protection are unchanged.
+    assert.equal(normal.pipeline.removeYouTubeVideoAds, false); assert.equal(preferences.values.removeYouTubeVideoAds, false);
+    const defaultTab = await load(shell, 'default-off');
+    assert.equal(await js(defaultTab.contents, 'window.firstHasAd'), true);
+    for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.ok(fixture.seen(`default-off-${phase}`), phase);
+    assert.equal(await js(defaultTab.contents, "getComputedStyle(document.getElementById('sponsor')).display"), 'none');
+    // The Shield panel checkbox (keyboard) turns it on, saves it and applies without a reload.
+    const defaultMarker = await js<number>(defaultTab.contents, 'window.pageMarker');
+    await command({ action: 'shield-panel', open: true });
+    await wait(async () => /^Off\./.test(await status()));
+    assert.equal(await js(ui, "document.getElementById('youtube-ads').disabled"), false);
+    ui.focus(); await js(ui, "document.getElementById('youtube-ads').focus()");
+    ui.sendInputEvent({ type: 'keyDown', keyCode: 'Space' }); ui.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+    await wait(() => preferences.values.removeYouTubeVideoAds && normal.pipeline.removeYouTubeVideoAds);
+    await wait(async () => /^On\..*signed in to YouTube/.test(await status()));
+    assert.equal((JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'preferences.json'), 'utf8')) as { removeYouTubeVideoAds: boolean }).removeYouTubeVideoAds, true);
+    await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(defaultTab.contents, "window.decide('/youtubei/v1/player','default-on-live')")).hasAd, false);
+    assert.equal(fixture.seen('default-on-live'), false); assert.equal(await js(defaultTab.contents, 'window.pageMarker'), defaultMarker);
+    await command({ action: 'shield-panel', open: false });
+    // A private window copies the choice when it opens (browser-windows.ts calls copyProtectionTo then);
+    // one already open keeps its own copy. The open one is then set as a newly opened window would be.
+    assert.equal(privateProfile.pipeline.removeYouTubeVideoAds, false);
+    const laterPrivate = createPrivateProfile(balanced);
+    try { normal.pipeline.copyProtectionTo(laterPrivate.pipeline); assert.equal(laterPrivate.pipeline.removeYouTubeVideoAds, true); }
+    finally { await disposePrivateProfile(laterPrivate); }
+    privateProfile.pipeline.setRemoveYouTubeVideoAds(true);
+    pass('default off keeps player ad data (network/CSS unchanged); the panel checkbox saves On and applies live without reload; private windows copy it at open');
     for (const [owner, mode, token] of [[shell, 'balanced', 'normal'], [shell, 'strict', 'strict'], [privateShell, 'balanced', 'private'], [privateShell, 'strict', 'private-strict']] as const) {
       owner.tabs.active!.profile.pipeline.setMode(mode);
       const tab = await load(owner, token);
@@ -106,8 +139,13 @@ async function run(): Promise<void> {
     normal.pipeline.exceptions.set('youtube.localhost', false); await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','on-live')")).hasAd, false); assert.equal(fixture.seen('on-live'), false);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.jsonXhr('/youtubei/v1/player','json-on-live')")).hasAd, false); assert.equal(fixture.seen('json-on-live'), false);
+    // BUG-128: pruning no longer follows EasyList; only the setting (or Off for this site) stops it.
     normal.pipeline.replaceEngines({ shield: disabled, status: startup.status }); await delay(100);
-    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','list-off')")).hasAd, true);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','list-off')")).hasAd, false);
+    await command({ action: 'shield-panel', open: true }); await command({ action: 'youtube-video-ads', enabled: false });
+    assert.equal(preferences.values.removeYouTubeVideoAds, false); await delay(100);
+    assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','setting-off')")).hasAd, true); assert.ok(fixture.seen('setting-off'));
+    await command({ action: 'youtube-video-ads', enabled: true }); await command({ action: 'shield-panel', open: false });
     normal.pipeline.replaceEngines({ shield: balanced, status: startup.status }, { shield: strict, status: startup.strict.status }); await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','rollback')")).hasAd, false);
     normal.pipeline.setMode('strict'); normal.pipeline.setMode('balanced'); await delay(100);
@@ -115,7 +153,7 @@ async function run(): Promise<void> {
     assert.equal(await js(tab.contents, "Object.hasOwn(window.ytInitialPlayerResponse,'adPlacements')"), false);
     assert.equal(await js(tab.contents, 'window.pageMarker'), marker); assert.equal(tab.contents.isCurrentlyAudible(), true);
     assert.ok(await js<number>(tab.contents, "document.getElementById('tone').currentTime") > before);
-    pass('live Off/on, EasyList disable/rollback, modes and SPA player assignments change future decisions without interrupting audio or reloading');
+    pass('live Off/on, EasyList disable (pruning kept), setting off/on, rollback, modes and SPA player assignments change future decisions without interrupting audio or reloading');
     shell.window.focus(); tab.contents.focus();
     const point = await js<{ x: number; y: number }>(tab.contents, "(()=>{const r=document.getElementById('pop').getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()");
     await wait(async () => tab.view.getVisible() && await js<boolean>(tab.contents, `document.elementFromPoint(${point.x},${point.y})?.id==='pop'`));

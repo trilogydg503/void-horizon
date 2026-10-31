@@ -142,7 +142,7 @@ test('preferences schema 4 saves list choices; older files keep every list on an
   const store = PreferenceStore.open(directory);
   assert.deepEqual(store.values.disabledLists, []); assert.equal(store.notice, ''); assert.deepEqual(fs.readFileSync(file), bytes);
   assert.equal(store.update({ disabledLists: ['fanboy-annoyance', 'easyprivacy', 'easyprivacy'] }), true);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...v3, schema: 6, disabledLists: ['easyprivacy', 'fanboy-annoyance'], blockThirdPartyCookies: false, downloadFolder: null });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...v3, schema: 7, disabledLists: ['easyprivacy', 'fanboy-annoyance'], blockThirdPartyCookies: false, downloadFolder: null, removeYouTubeVideoAds: false });
   assert.deepEqual(fs.readFileSync(path.join(directory, 'preferences.backup.json')), bytes);
   assert.deepEqual(PreferenceStore.open(directory).values.disabledLists, ['easyprivacy', 'fanboy-annoyance']);
   for (const bad of [['../evil'], ['Easy List'], ['a'.repeat(65)], Array.from({ length: 9 }, (_, i) => `list-${i}`)]) assert.throws(() => store.update({ disabledLists: bad }));

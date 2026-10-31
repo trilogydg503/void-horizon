@@ -10,6 +10,8 @@ export async function verifyPackagedPlayer(root: string, startup: ShieldStartup,
   const shield = HorizonShield.fromLists(startup.records.map((record) => ({ name: record.title,
     text: record.text.replaceAll('||youtube.com/', '||youtube.localhost^*/').replaceAll('youtube.com', 'youtube.localhost') })));
   const profile = createPrivateProfile(shield), shell = new BrowserShell(root, profile, startup.status);
+  // BUG-128: video-ad removal is opt-in; this check verifies the opted-in packaged path.
+  profile.pipeline.setRemoveYouTubeVideoAds(true);
   const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
   async function wait(check: () => boolean | Promise<boolean>): Promise<void> {
     const end = Date.now() + 10_000;

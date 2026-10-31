@@ -22,8 +22,8 @@ let installed = false;
  * - injects CSS only for cosmetics; never executes downloaded scriptlets;
  * - returns only boolean/null player policy after actual origin/ownership checks.
  *
- * `playerPruningOverride` is for BUG-128 diagnostics only (test harness variants); the production
- * entry never passes it, so pruning follows EasyList and the site exception.
+ * `playerPruningOverride` is for BUG-128 diagnostics only (test harness variants, developer source
+ * runs); otherwise pruning follows the profile's "Remove YouTube video ads" choice and site exception.
  */
 export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => boolean, fixturePlayerOrigins: readonly string[] = [],
   playerPruningOverride?: boolean): void {
@@ -35,7 +35,8 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
   const playerEnabled = (contents: WebContents, url: string): boolean => {
     const pipeline = PolicyPipeline.forSession(contents.session);
     return pipeline !== undefined && playerPruningEnabled({ playerOrigin: isPlayerOrigin(url, fixturePlayerOrigins),
-      lists: pipeline.shieldEngine.lists, excepted: pipeline.exceptions.has(siteOf(url)),
+      enabled: pipeline.removeYouTubeVideoAds, unprotected: pipeline.protectionStatus?.state === 'unprotected',
+      excepted: pipeline.exceptions.has(siteOf(url)),
       ...(playerPruningOverride === undefined ? {} : { override: playerPruningOverride }) });
   };
   ipcMain.on('horizon:youtube-player-policy', (event: IpcMainEvent) => {

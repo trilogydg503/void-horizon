@@ -96,11 +96,11 @@ export const COSMETIC_CASES: readonly CosmeticCase[] = [
 /**
  * Player-response pruning is VOID HORIZON's own fixed behavior (`shield/youtube-preload.ts`),
  * not a list scriptlet: the approved lists carry no YouTube `+js` rules and the engine's
- * scriptlets are never run. It is enabled only while EasyList is active (`shield/cosmetics.ts`).
+ * scriptlets are never run. Since BUG-128 it is its own opt-in Shield setting ("Remove YouTube
+ * video ads", off by default), independent of EasyList (`shield/youtube-policy.ts`).
  */
 export const PRUNED_PLAYER_FIELDS = ['adPlacements', 'playerAds', 'adSlots'] as const;
 export const PRUNED_ENDPOINTS = ['/youtubei/v1/player', '/youtubei/v1/next'] as const;
-export const PRUNING_GATE_LIST = 'EasyList';
 
 /** Known ad/ad-measurement endpoints, for classifying Shield's request log (no query value is read). */
 export function adEndpointCategory(raw: string): string | undefined {

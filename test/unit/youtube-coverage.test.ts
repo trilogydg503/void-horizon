@@ -25,7 +25,6 @@ async function bundledRecords(): Promise<readonly ListRecord[]> {
 
 function assertCovered(coverage: SetCoverage): void {
   assert.ok(coverage.modes.length === 2, `${coverage.label}: Balanced and Strict engines expected`);
-  for (const mode of coverage.modes) assert.equal(mode.pruningEnabled, true, `${coverage.label} ${mode.mode}: EasyList (pruning gate) is not active`);
   const lost = describeFailures(coverage);
   assert.deepEqual(lost, [], `YouTube coverage lost:\n${lost.join('\n')}`);
 }

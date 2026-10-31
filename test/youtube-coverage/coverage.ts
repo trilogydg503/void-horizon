@@ -9,7 +9,7 @@ import { NetworkFilter } from '@ghostery/adblocker';
 import type { ListRecord } from '../../src/main/shield/filter-cache';
 import { enginesFromRecords } from '../../src/main/shield/filter-updates';
 import type { HorizonShield } from '../../src/main/shield/shield';
-import { COSMETIC_CASES, NETWORK_CASES, PRUNING_GATE_LIST, WATCH_URL, YOUTUBE_ORIGIN, type NetworkCase } from './cases';
+import { COSMETIC_CASES, NETWORK_CASES, WATCH_URL, YOUTUBE_ORIGIN, type NetworkCase } from './cases';
 
 export type Mode = 'balanced' | 'strict';
 
@@ -42,8 +42,6 @@ export interface ModeCoverage {
   readonly failures: readonly CaseOutcome[];
   /** Scriptlets the engine produced for a watch page; Horizon Shield never runs them. */
   readonly droppedScripts: number;
-  /** The authored player-response pruning is enabled for this engine (EasyList active). */
-  readonly pruningEnabled: boolean;
 }
 
 export interface SetCoverage {
@@ -96,9 +94,7 @@ function checkMode(mode: Mode, shield: HorizonShield, records: readonly ListReco
     outcomes.push({ id: item.id, kind: 'cosmetic', expected: 'hidden', actual: present ? 'hidden' : 'missing', ok: present,
       ...(present ? { rule: item.rule, list: item.list } : {}) });
   }
-  return { mode, lists: shield.lists, outcomes, failures: outcomes.filter((outcome) => !outcome.ok), droppedScripts,
-    // Mirrors the gate in shield/cosmetics.ts (`lists.includes('EasyList')`).
-    pruningEnabled: shield.lists.includes(PRUNING_GATE_LIST) };
+  return { mode, lists: shield.lists, outcomes, failures: outcomes.filter((outcome) => !outcome.ok), droppedScripts };
 }
 
 /** Evaluate every case in Balanced and (when available) Strict for one list set. */

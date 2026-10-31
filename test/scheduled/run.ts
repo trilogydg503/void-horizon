@@ -6,7 +6,7 @@ import path from 'node:path';
 import { app, powerMonitor, session, type WebContents } from 'electron';
 import { BrowserWindows } from '../../src/main/browser-windows';
 import { applyAppHardening } from '../../src/main/hardening';
-import { PreferenceStore } from '../../src/main/preferences';
+import { PREFERENCES_SCHEMA, PreferenceStore } from '../../src/main/preferences';
 import { createNormalProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { FilterCache } from '../../src/main/shield/filter-cache';
@@ -66,7 +66,7 @@ async function run(): Promise<void> {
     await evaluate(normal.ui.webContents, "document.getElementById('auto-update').focus()");
     normal.ui.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' }); normal.ui.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
     await wait(() => schedule.state.enabled); assert.equal(PreferenceStore.open(DATA).values.autoUpdateLists, true);
-    assert.equal((JSON.parse(fs.readFileSync(path.join(DATA, 'preferences.json'), 'utf8')) as { schema: number }).schema, 6);
+    assert.equal((JSON.parse(fs.readFileSync(path.join(DATA, 'preferences.json'), 'utf8')) as { schema: number }).schema, PREFERENCES_SCHEMA);
     lists.serve('/easylist/easylist.txt', newerList(bundledText(ROOT, 'easylist'), '209912312359', ['||cdn.localhost^*/ordinary.js']));
     clock.advance(STARTUP_GRACE_MS - 1); assert.equal(lists.requests.length, 0); clock.advance(1); assert.equal(updater.state.status, 'checking');
     await settle(); assert.equal(updater.state.status, 'updated', updater.state.detail); assert.equal(lists.requests.length, 3);

@@ -81,16 +81,16 @@ test('BUG-128: each variant switches exactly the EasyList part it names', async 
   }
 });
 
-test('BUG-128: pruning follows EasyList unless a diagnostic override is given; the site exception always wins', () => {
-  const lists = ['EasyList', 'EasyPrivacy'];
-  assert.equal(playerPruningEnabled({ playerOrigin: true, lists, excepted: false }), true);
-  assert.equal(playerPruningEnabled({ playerOrigin: true, lists: ['EasyPrivacy'], excepted: false }), false);
-  assert.equal(playerPruningEnabled({ playerOrigin: true, lists, excepted: false, override: false }), false);
-  assert.equal(playerPruningEnabled({ playerOrigin: true, lists: ['EasyPrivacy'], excepted: false, override: true }), true);
+test('BUG-128: pruning follows the YouTube setting, not EasyList; site exception, unprotected Shield and origin always win', () => {
+  const base = { playerOrigin: true, excepted: false, unprotected: false };
+  assert.equal(playerPruningEnabled({ ...base, enabled: true }), true);
+  assert.equal(playerPruningEnabled({ ...base, enabled: false }), false);
+  assert.equal(playerPruningEnabled({ ...base, enabled: true, override: false }), false);
+  assert.equal(playerPruningEnabled({ ...base, enabled: false, override: true }), true);
   for (const override of [undefined, true, false]) {
     const extra = override === undefined ? {} : { override };
-    assert.equal(playerPruningEnabled({ playerOrigin: true, lists, excepted: true, ...extra }), false);
-    assert.equal(playerPruningEnabled({ playerOrigin: false, lists, excepted: false, ...extra }), false);
+    for (const blocked of [{ excepted: true }, { unprotected: true }, { playerOrigin: false }])
+      assert.equal(playerPruningEnabled({ ...base, enabled: true, ...blocked, ...extra }), false, JSON.stringify({ blocked, override }));
   }
 });
 

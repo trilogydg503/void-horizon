@@ -209,6 +209,7 @@ export class BrowserShell {
       preferences: { saved: this.preferences?.persistent ?? false, notice: this.preferences?.notice ?? '' },
       lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null, listCatalog: this.updater?.catalog ?? null,
       cookies: { available: this.profile.kind === 'normal' && this.preferences !== undefined, saved: this.preferences?.values.blockThirdPartyCookies ?? false, active: thirdPartyCookiesBlocked() },
+      youtubeAds: { available: this.profile.kind === 'normal' && this.preferences !== undefined, enabled: this.profile.pipeline.removeYouTubeVideoAds },
       aboutPanelOpen: panel === 'about', appUpdate: this.windows.appUpdater?.state ?? null,
       restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
       message: [this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE, this.savedSession?.notice].filter(Boolean).join(' '),
@@ -317,6 +318,11 @@ export class BrowserShell {
         if (!this.preferences || this.profile.kind !== 'normal' || this.openPanel() !== 'shield') throw new Error('Cookie choices are not available');
         // A process-wide Chromium switch: saved now, applied at the next launch. Nothing reloads.
         this.preferences.update({ blockThirdPartyCookies: command.enabled }); break;
+      case 'youtube-video-ads':
+        if (!this.preferences || this.profile.kind !== 'normal' || this.openPanel() !== 'shield') throw new Error('YouTube video ad choices are not available');
+        // BUG-128: open YouTube pages switch future player data; nothing reloads (Audio is King).
+        this.profile.pipeline.setRemoveYouTubeVideoAds(command.enabled);
+        this.preferences.update({ removeYouTubeVideoAds: command.enabled }); break;
       case 'shield-list-enabled':
         if (!this.updater || this.profile.kind !== 'normal' || this.openPanel() !== 'shield') throw new Error('Filter list choices are not available');
         // Refusals throw here; the off-thread rebuild publishes its own progress.

@@ -37,6 +37,7 @@ export class PolicyPipeline {
   private catalog: { balanced: { shield: HorizonShield; status: ShieldStatus };
     strict?: { shield: HorizonShield; status: ShieldStatus } } | undefined;
   private currentStatus: ShieldStatus | undefined;
+  private youtubeVideoAds = false;
   /** User-approved "Off for this site" exceptions for this session's profile. */
   readonly exceptions = new SiteExceptions();
 
@@ -81,15 +82,27 @@ export class PolicyPipeline {
   }
 
   /** Seed independent Balanced/Strict choices from the current validated list set.
-   * Never copy mode, exceptions, counters, observers or personal preferences.
+   * Never copy mode, exceptions, counters, observers or personal preferences. The
+   * "Remove YouTube video ads" choice is copied at open, like the list set (BUG-128).
    */
   copyProtectionTo(target: PolicyPipeline): void {
+    target.youtubeVideoAds = this.youtubeVideoAds;
     if (this.catalog === undefined) return; // Fixture-only profiles have no catalog.
     target.shield = this.catalog.balanced.shield;
     target.configureModes(this.catalog.balanced.status, this.catalog.strict);
   }
 
   get protectionStatus(): ShieldStatus | undefined { return this.currentStatus; }
+
+  /** "Remove YouTube video ads" (BUG-128): separate from EasyList, off unless the owner turns it on. */
+  get removeYouTubeVideoAds(): boolean { return this.youtubeVideoAds; }
+
+  /** Open YouTube pages switch future player data through the mode observers; nothing reloads. */
+  setRemoveYouTubeVideoAds(enabled: boolean): void {
+    if (this.youtubeVideoAds === enabled) return;
+    this.youtubeVideoAds = enabled;
+    for (const observer of this.modeObservers) { try { observer(); } catch { /* UI cannot affect protection. */ } }
+  }
 
   setMode(mode: ShieldMode): void {
     if (this.currentStatus?.state !== 'active' || this.catalog === undefined) throw new Error('Horizon Shield is not active');

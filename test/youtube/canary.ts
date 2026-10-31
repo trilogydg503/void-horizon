@@ -115,7 +115,8 @@ async function signedInCookies(): Promise<number> {
 }
 
 async function run(): Promise<void> {
-  // A variant sets pruning explicitly (test-only override); otherwise it follows EasyList as in production.
+  // A variant sets pruning explicitly (test-only override); otherwise the canary opts in to
+  // "Remove YouTube video ads" (off by default since BUG-128), the setting it measures.
   await app.whenReady(); installCosmeticIpc(isWebsiteTab, [], variant?.pruning);
   // Read-only: the owner's verified downloaded lists (or bundled ones). Nothing is written there.
   const cacheDir = listSource === 'owner-cache' ? ownerFilterCacheDir() : undefined;
@@ -124,6 +125,7 @@ async function run(): Promise<void> {
   const profile = createNormalProfile(startup.shield, 'persist:youtube-canary');
   profile.pipeline.configureModes(startup.status, startup.strict);
   if (mode === 'strict') profile.pipeline.setMode('strict');
+  profile.pipeline.setRemoveYouTubeVideoAds(true);
   let records: readonly ListRecord[] = startup.records;
   let updatedAt = startup.updatedAt;
   if (variant) {
@@ -246,7 +248,7 @@ async function run(): Promise<void> {
     schema: 1, kind: 'youtube-canary', label: arg('label') ?? 'automated', finishedAt: new Date().toISOString(),
     commit: arg('commit') ?? 'unknown', app: pkg.version, electron: process.versions.electron, chrome: process.versions.chrome,
     engine: `@ghostery/adblocker ${engine.version}`, mode, listSource, listUpdate, listsUpdatedAt: updatedAt || 'bundled',
-    bug128Variant: variant ?? null,
+    bug128Variant: variant ?? null, removeYouTubeVideoAds: variant?.pruning ?? profile.pipeline.removeYouTubeVideoAds,
     lists: records.map((record) => ({ title: record.title, version: record.version, origin: record.origin })),
     coverage: { failures: describeFailures(coverage), droppedScripts: coverage.modes.map((item) => item.droppedScripts) },
     videoListApprovedOn: videos.approvedOn, playSeconds,

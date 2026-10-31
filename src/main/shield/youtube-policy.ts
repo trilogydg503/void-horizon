@@ -2,11 +2,14 @@
 export const YOUTUBE_PLAYER_ORIGINS = ['https://www.youtube.com', 'https://m.youtube.com'] as const;
 
 /**
- * Player pruning runs only for a player origin, while EasyList is active and the site has no
- * "Off for this site" exception. `override` is test-only (BUG-128 diagnostics); production passes none.
+ * Player pruning runs only for a player origin, when the owner turned on "Remove YouTube video ads",
+ * the site has no "Off for this site" exception and Shield is not explicitly unprotected. It is no
+ * longer tied to EasyList (BUG-128: YouTube refused playback for a signed-in account while pruning).
+ * `override` is test-only (BUG-128 diagnostics); production passes none.
  */
-export function playerPruningEnabled(input: { readonly playerOrigin: boolean; readonly lists: readonly string[]; readonly excepted: boolean; readonly override?: boolean }): boolean {
-  return input.playerOrigin && !input.excepted && (input.override ?? input.lists.includes('EasyList'));
+export function playerPruningEnabled(input: { readonly playerOrigin: boolean; readonly enabled: boolean; readonly excepted: boolean;
+  readonly unprotected: boolean; readonly override?: boolean }): boolean {
+  return input.playerOrigin && !input.excepted && !input.unprotected && (input.override ?? input.enabled);
 }
 
 /**

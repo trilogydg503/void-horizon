@@ -1841,7 +1841,8 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
 **YouTube compatibility — BUG-128 (fixed in source, awaiting owner acceptance):**
 with EasyList on, YouTube refused playback for the owner's signed-in account. The
-owner's checks point at our own YouTube player-data filtering, not EasyList's rules.
+owner's checks point at our YouTube player-data filtering; a matched forced-on
+source control is still pending, so list interactions are not fully ruled out.
 With that filtering forced off (developer switch), YouTube played with EasyList on,
 and video ads came back.
 
@@ -1851,7 +1852,9 @@ longer controls this. With the setting off, YouTube video ads may play, while yo
 lists still block the ad requests and hide the sponsored slots they cover. With it
 on, ad entries are removed from YouTube's player data for videos loaded from then on.
 While you are signed in, YouTube may then refuse playback with its ad-blocker
-warning. Turn it off if that happens. Open pages are never reloaded, and playing
+warning. Turn it off if that happens, then explicitly reload the affected page
+when ready to interrupt playback; already-consumed player data cannot be restored
+by the toggle. The toggle itself never reloads pages, and playing
 audio is not interrupted. [Diagnosis and fix](docs/YOUTUBE-ADS.md#october-31-playback-refusal-with-easylist-enabled-bug-128).
 
 In a normal window, open **Horizon Shield → Filter lists** (a collapsed section). Each

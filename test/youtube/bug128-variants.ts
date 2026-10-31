@@ -16,7 +16,7 @@ export interface Bug128Variant {
 }
 
 export const BUG128_VARIANTS: readonly Bug128Variant[] = [
-  { id: 'A', easylist: 'full', pruning: true, label: 'production: EasyList on, pruning on' },
+  { id: 'A', easylist: 'full', pruning: true, label: 'opt-in diagnostic: EasyList on, pruning forced on' },
   { id: 'B', easylist: 'full', pruning: false, label: 'EasyList on, pruning off' },
   { id: 'C', easylist: 'network', pruning: false, label: 'EasyList network rules only, pruning off' },
   { id: 'D', easylist: 'cosmetic', pruning: false, label: 'EasyList cosmetic rules only, pruning off' },

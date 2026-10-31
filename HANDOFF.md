@@ -1,5 +1,35 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: review corrections complete; signed-in control next (current)
+
+- Owner authorized proceeding in review order. Branch `main`, incoming HEAD
+  `a13d808`, clean at startup. App implementation remains `087fb28`, version 0.1.8.
+  This entry and corrections ship in the ensuing milestone commit.
+- Updated README, BUG-128 tracker entry and YOUTUBE-ADS to distinguish historical
+  0.1.8 workaround/311-unit evidence from the implemented opt-in setting. Removed
+  the obsolete "No fixing commit" claim; source forced-on control remains pending,
+  so pruning is the leading cause rather than a completed causal isolation.
+- Variant A now says "opt-in diagnostic: EasyList on, pruning forced on", not
+  "production". Matrix help matches. Historical report bytes remain unchanged.
+  Patch `tools/patches/BUG-128_review_variant_labels.py` applied then replayed no-op
+  with explicit Python 3.15 path (WindowsApps alias unavailable in sandbox).
+- Verification: typecheck/lint/build PASS, focused diagnostics/preferences units
+  **12/12 PASS**, exit 0. The preceding inspection independently passed full units
+  **323/323** on Claude's code. No app behavior changed in this corrections milestone.
+  `git diff --check` PASS. No GUI, canary, owner-profile or release actions performed.
+- Added an ordered owner acceptance checklist to docs/YOUTUBE-ADS.md. Next is an
+  owner-operated source run `npm start -- --bug128-pruning=on` with EasyList on;
+  report plays / ads / refusal. Then close it and run `npm start` without override
+  to check the normal off choice, followed by on/off with explicit reloads.
+  A forced-on run cannot validate checkbox behavior because it overrides the choice.
+  No sign-out/new sign-in required. Saving preferences writes schema 7; installed
+  0.1.8 then preserves the file but uses defaults until upgraded, as already disclosed.
+- Do not infer owner acceptance from unit or signed-out pilot results. After the
+  owner results, run current live canary and 0.1.9 release gates for BUG-125–128.
+  Signing/publication and owner installation remain pending. BUG-129 Google fresh
+  sign-in remains Open; BUG-021 accepted, BUG-113/115 recurrence investigations.
+  Next free BUG-130. Nothing pushed.
+
 ## 2026-10-31 — Claude Code: BUG-128 fixed in source (opt-in YouTube video-ad removal) (current)
 
 - Branch `main`, nothing pushed. Diagnostics commits `992f289`, `d797a58`, `37d566f`

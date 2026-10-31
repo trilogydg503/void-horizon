@@ -6,7 +6,7 @@
   Runs the Layer 2 canary once per variant and repetition, in random order, each in its own
   throwaway TEMP profile (signed out, muted, deleted afterwards). Variants (see
   test\youtube\bug128-variants.ts):
-    A  production: EasyList on, pruning on        D  EasyList cosmetic rules only, pruning off
+    A  EasyList on, pruning forced on            D  EasyList cosmetic rules only, pruning off
     B  EasyList on, pruning off                    E  owner's workaround: EasyList off, pruning off
     C  EasyList network rules only, pruning off    F  EasyList off, pruning forced on
   Every run uses the same list bytes: on first use the owner's downloaded lists are copied

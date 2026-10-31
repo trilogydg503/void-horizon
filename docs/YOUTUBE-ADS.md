@@ -23,7 +23,8 @@ sidebar card is visible. This is a scoped owner observation, not proof of univer
 ad prevention. Exact reload order, list hashes and server decisions are unrecorded.
 Read-only installed observation: current targets app-0.1.8, EXE metadata 0.1.8.
 
-The downside of enabling EasyList in this reported case is **loss of content
+**Historical installed 0.1.8 behavior, before fix `087fb28`:** the downside of
+enabling EasyList in this reported case is **loss of content
 playback to YouTube's anti-block warning**. Turning it off is a temporary owner-tested
 workaround, with a separate cost: the checkbox disables EasyList across sites and
 stops its updates while off. It also disables our authored player-data pruning for
@@ -34,7 +35,8 @@ Re-enable EasyList after viewing to restore wider filtering. Manually reload onl
 when ready to interrupt playback; existing CSS/consumed player decisions can persist
 until reload. Do not treat the current control as a YouTube-only list exception.
 
-No repair is verified yet. The switch changes three components at once: EasyList
+At the initial investigation no repair was verified. In 0.1.8 the switch changes
+three components at once: EasyList
 network blocking, EasyList cosmetics, and the local player-pruning policy. Isolate
 those components with identical validated list bytes in a disposable profile before
 attributing the warning to a specific rule or hook. A signed-out canary cannot
@@ -51,15 +53,16 @@ BUG-053 stays closed for its original owner acceptance, not as a current guarant
 
 | Check | Who | EasyList | Player pruning | Result |
 |---|---|---|---|---|
-| Canary variant A, 5 videos, Strict | automated, signed out | on | on | 5/5 played, 0 refused, 0 ads |
+| Historical canary variant A, commit `992f289`, 5 videos, Strict | automated, signed out | on | on | 5/5 played, 0 refused, 0 ads; predates the setting fix |
 | Installed 0.1.8, owner's profile | owner, signed in | on | on | refused |
 | Source build, `--bug128-pruning=off` | owner, signed in | on | off (forced) | plays; video ads return (Bluehost pre-roll, "1 of 2") |
 | Source build, `--bug128-pruning=on` (control) | owner, signed in | on | on (forced) | **pending** |
 
 EasyList's network rules (`g.doubleclick.net`, `static.doubleclick.net`,
 `youtube.com/pagead/`) blocked requests in every played video, so they alone did not
-trigger a refusal. On the signed-in account the refusal disappears when only our
-player pruning is off. A signed-in matrix in a throwaway profile was not possible,
+trigger a refusal in that run. The owner could play on a source run with pruning
+forced off, whereas installed 0.1.8 refused. This points to pruning, but the matched
+source forced-on control remains pending. A signed-in matrix in a throwaway profile was not possible,
 because Google refuses a fresh sign-in there (BUG-129).
 
 **Fix (owner decision): "Remove YouTube video ads (experimental)", its own Shield
@@ -81,6 +84,38 @@ Cost: with the default (off), YouTube video ads may play. EasyList and EasyPriva
 still block the ad requests and sponsored slots they cover. With it on, a signed-in
 account may see YouTube's refusal. This is an informed trade-off, not a claim that
 signed-in pruning is safe.
+
+### Pending owner acceptance, in order
+
+Use the existing signed-in profile; do not sign out to set up a new one (BUG-129).
+Close the installed browser yourself before starting a source run so the existing
+single-instance process cannot consume the launch instead. Keep EasyList on for
+all three checks, and record the actual result rather than the expected result.
+
+1. Matched forced-on source control, from PowerShell:
+
+   ```powershell
+   Set-Location 'C:\Void Horizon'
+   npm start -- --bug128-pruning=on
+   ```
+
+   Open a YouTube video by hand. Report whether content plays, an ad plays, or
+   YouTube refuses playback. This override forces pruning on regardless of the
+   checkbox, so do not test the checkbox in this run.
+2. Close that source window yourself, then run `npm start` with no diagnostic
+   argument. Confirm the experimental setting is off and test playback. Ads may
+   appear. If the saved setting was already on, record that rather than claiming
+   a fresh default-off result.
+3. In the no-override run, test the experimental setting on, then off again. Use
+   an explicit reload for each comparison when ready to interrupt playback.
+   Record playback/refusal and any observed ads for each state. Leave the final
+   setting off and EasyList on.
+
+Changing a preference in this source build writes schema 7 into the shared profile.
+Installed 0.1.8 cannot read schema 7; it preserves the file but uses default
+preferences until upgraded. The diagnostic command alone does not save this setting.
+The checks affect normal browsing/account history; they are owner-operated, not
+isolated automated evidence. Release validation follows these results.
 
 ## Early player-data continuation
 

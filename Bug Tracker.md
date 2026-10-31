@@ -5,7 +5,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 **Next free ID: BUG-130**
 
 **October 31 — BUG-128 Fixed in source, awaiting owner acceptance (Medium):** owner
-checks tie YouTube's signed-in refusal to our player pruning, not EasyList's rules.
+checks point to player pruning as the leading cause; the matched on-control is pending.
 Pruning is now its own Shield setting, "Remove YouTube video ads (experimental)",
 off by default; EasyList stays on. Open: BUG-021 (accepted), BUG-113, BUG-115,
 BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
@@ -44,13 +44,13 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
 - **Evidence:** supplied `Screenshot 2026-10-31 081114.png` (off/content) and
   `Screenshot 2026-10-31 081136.png` (on/warning). Images remain outside the repo;
   no account details, watch URL/query, cookies or page payload are copied here.
-- **Affected code/root cause:** unknown. `filter-updates.ts` and `list-selection.ts`
+- **Initial diagnosis (historical, before `087fb28`):** unknown. `filter-updates.ts` and `list-selection.ts`
   apply list choices across the normal profile; private windows snapshot choices
   when opened. `cosmetics.ts` also gates the authored `youtube-preload.ts` player
   pruning on enabled EasyList. The toggle changes network rules, CSS and pruning
   together, so the screenshots do not identify a single offending rule/hook or
   prove upstream responsibility. Server/account state is another uncontrolled factor.
-- **Workaround/trade-off:** explicitly turn off **EasyList · Ads**, keep the other
+- **Installed 0.1.8 workaround (historical behavior):** explicitly turn off **EasyList · Ads**, keep the other
   lists on, and manually reload YouTube if needed (reload interrupts playback).
   This is global for the normal profile, reduces ad filtering on other sites,
   disables future YouTube player pruning, and skips EasyList downloads while off.
@@ -60,7 +60,7 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   Re-enable EasyList after viewing to restore wider coverage; check for list updates
   after re-enabling if desired. Neither action proves this symptom fixed.
 - **2026-10-31 Step 1, diagnostics (Claude Code):** The live canary now records YouTube's refusal as **FAIL** (`REFUSED: …`). It used to be INCONCLUSIVE, which hid this bug. It can run diagnostic variants A–F on the same list bytes:
-  - A: production.
+  - A: EasyList on, pruning forced on (the old production behavior; now opt-in).
   - B: pruning off.
   - C: EasyList network rules only.
   - D: EasyList cosmetic rules only.
@@ -73,7 +73,7 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   - **Signed-in matrix (owner decision):** throwaway TEMP profile with the owner signing in by hand. Blocked: Google refused the fresh sign-in (**BUG-129**). The script deleted the profile and no variant ran.
   - **Fallback (owner decision):** check on the owner's real profile with a developer-only switch, `npm start -- --bug128-pruning=off`. `diagnosticPruningOverride` ignores it in packaged/installed builds (unit-tested). Patch `tools/patches/BUG-128_dev_pruning_switch.py`. Units **318/318**, typecheck/lint/build PASS.
   - **Owner checks (owner-confirmed, screenshots in chat):** (1) installed 0.1.8 with EasyList on still refuses. (2) Source run with `--bug128-pruning=off` and EasyList on plays, and video ads return (a Bluehost pre-roll, "1 of 2"). **Control pending:** a source run with pruning forced on (`npm start -- --bug128-pruning=on`), expected to refuse.
-- **Root cause (owner evidence, control pending):** YouTube refuses playback for the signed-in account when our authored player-data pruning (`youtube-preload.ts`) removes ad entries. EasyList's network blocks (`g.doubleclick.net`, `static.doubleclick.net`, `youtube.com/pagead/`) did not cause a refusal in the signed-out pilot or in check (2). The YouTube-side detection logic is not observable.
+- **Leading cause (owner evidence, matched control pending):** the owner could play with EasyList on when player pruning was forced off. This points to authored player-data pruning (`youtube-preload.ts`), but installed/source builds were compared and the source forced-on control remains pending. EasyList network blocks were compatible with the recorded signed-out pilot and owner forced-off attempt; that does not exclude all list interactions. The YouTube-side detection logic is not observable.
 - **Fix (owner decision "own switch, default off"):** "Remove YouTube video ads (experimental)" is a Shield panel setting, off by default.
   - The gate (`playerPruningEnabled`) is the setting, a player origin, no site exception, and a Shield that is not unprotected. EasyList no longer decides it.
   - Per profile (`PolicyPipeline.removeYouTubeVideoAds`). Live changes reach open pages through the mode observers, with no reload and no audio interruption. Private windows copy it at open.
@@ -93,7 +93,7 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
 - **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
   Verify any narrow rule/hook repair with deterministic regressions and owner
   playback acceptance. Keep historical BUG-053 acceptance scoped to its old run.
-- **Verification/fixing commit:** typecheck/lint/build PASS; normal-access units
+- **Historical pre-fix verification (`d58f6fc`):** typecheck/lint/build PASS; normal-access units
   **311/311 PASS**, exit 0. Read-only cached-list coverage passes with EasyList
   202610310225 (SHA-256
   `7da0f50bd9bc8359706dafd074a1aef9e927cca46c329538ed70583a063bb341`),
@@ -103,8 +103,9 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   Logs: ignored `test-results/bug128-units.log`, `bug128-units-normal.log` and
   `youtube-coverage.json`. Source inspection and owner screenshots only for the
   live symptom; full context recorded in the current handoff.
-  Agent live playback, repaired package and owner fix acceptance NOT RUN. No fixing
-  commit; this entry documents an open compatibility defect.
+  At that point agent live playback, repaired package and owner fix acceptance were
+  NOT RUN. Superseded by fix `087fb28` and its automated verification above;
+  owner acceptance still remains pending.
 
 **October 28, night — BUG-125/126/127 fixed in source for 0.1.9:** `3c62542`,
 `3985eff`, `1a21fb5`; each new check was RED on the old code. Full source gate

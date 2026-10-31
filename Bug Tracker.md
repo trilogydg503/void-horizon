@@ -34,7 +34,8 @@ Packaging/release verification continues. Production-only audit was already 0.
   changes and new @isaacs/nonrecursive-glob-match; production tree unchanged.
   Patch `tools/patches/BUG-130_tooling_overrides.py` replay no-op. Native/package
   release gates pending; no exploit test run against owner files.
-- **Fixing commit:** recorded in next docs milestone.
+- **Fixing commit:** `661d5f1`. Full 0.1.9 source/native gate also PASS, exit 0;
+  final repeated package/E2E/canary gates continue in the candidate ledger.
 
 **October 31 — BUG-128 Fixed in source, awaiting owner acceptance (Medium):** owner
 checks initially pointed to pruning, but the October 31 12:02 forced-on control
@@ -121,7 +122,9 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   - Packaged `bug128-ytads-2026-10-31` **91/91**.
   - `$env:VOID_HORIZON_SKIP_CLIPBOARD='1'; npm test`: exit 0, 323 units + 607 native PASS lines, 0 FAIL (clipboard NOT RUN).
   - NOT RUN: live canary with the setting, owner signed-in acceptance.
-- **Owner acceptance needed:** (a) the control above; (b) a source build with no switch: setting off by default, EasyList on, YouTube plays (ads may appear); (c) turning the setting on reproduces the refusal or not, and turning it off again restores playback after a reload.
+- **Owner source acceptance:** completed by the 12:02 control and 12:06/12:08/12:11
+  normal-start checks recorded below. On played content without a startup ad
+  observed; off/reload offered an ad. Installed 0.1.9 delivery acceptance remains.
 - **Owner report, October 31 12:02 local:** owner confirms content plays with
   EasyList on, experimental video-ad removal off, and no ads observed. Screenshot
   `Screenshot 2026-10-31 120254.png` shows content, an audio indicator and EasyList

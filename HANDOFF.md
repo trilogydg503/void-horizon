@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: 0.1.9 full source PASS; repeat/package/E2E/canary next
+
+- Branch `main`, implementation HEAD `661d5f1`, app 0.1.9/Electron 45.0.0. Full
+  `VOID_HORIZON_SKIP_CLIPBOARD=1 npm test` PASS exit 0: units 323/323 and 607
+  native PASS lines (includes a fresh-process child repeated by its parent stage).
+  Real clipboard NOT RUN. Log ignored `test-results/rc-0-1-9-source.log`.
+- Candidate production/companion/bootstrap already built and inspected with this
+  code/toolchain: all 82 modules/13 assets match, bootstrap 7 entries/6 payloads
+  match. Initial hashes in draft `docs/RC-0-1-9-2026-10-31.md`; final hashes pending.
+  Candidate was built before this full gate, against the same compiled source;
+  package gate/final inspection must re-establish freshness after the rebuild.
+- BUG-130 fixing hash now recorded (`661d5f1`); audit 0, clean install 190.
+  Source owner on/off acceptance complete (12:08/12:11), details in ledger.
+- Next: open-bug repeat=10 with label `rc-0-1-9-2026-10-31`, update E2E, current
+  live canary, final hashes/bootstrap. No publication/install. All remaining gates
+  honestly PENDING in the ledger. This entry and draft evidence ship in ensuing
+  docs commit. Next free BUG-131; bug statuses otherwise unchanged.
+
 ## 2026-10-31 — Codex: BUG-130 audit remediation; 0.1.9 gates running
 
 - Branch `main`, prep HEAD `413c532`, app 0.1.9. Owner closed source browser on

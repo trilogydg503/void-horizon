@@ -124,7 +124,12 @@ still block the ad requests and sponsored slots they cover. With it on, a signed
 account may see YouTube's refusal. This is an informed trade-off, not a claim that
 signed-in pruning is safe.
 
-### Pending owner acceptance, in order
+### Owner source acceptance sequence (completed October 31 12:11)
+
+The owner completed the sequence below on the existing signed-in source profile;
+the 12:08 On/12:11 Off results above are the scoped acceptance evidence. The
+commands remain for reproduction; no further source acceptance repeat is required
+before the release gates. Installed 0.1.9 acceptance remains separate.
 
 Use the existing signed-in profile; do not sign out to set up a new one (BUG-129).
 Close the installed browser yourself before starting a source run so the existing

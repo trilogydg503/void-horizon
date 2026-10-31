@@ -59,6 +59,7 @@ BUG-053 stays closed for its original owner acceptance, not as a current guarant
 | Source build, `--bug128-pruning=on` (control), October 31 12:02 | owner, signed in | on | on (forced; checkbox reported off) | content plays; no ads observed in this attempt |
 | Normal `npm start`, October 31 12:06 | owner, signed in | on requested; panel closed | off requested; panel closed | startup ad reported; screenshot shows 0:00 / 0:10 paused pre-roll; content playback not yet established |
 | Normal startup, experimental checkbox on, October 31 12:08 | owner, signed in | on requested; outside capture | on, visibly checked | content/audio indicator; owner reports startup ads blocked, no refusal in this attempt |
+| Same normal-start window, off then reload, October 31 12:11 | owner, signed in | active list named in panel | off, visibly unchecked | owner reports startup ad returns; short pre-roll visible |
 
 October 31 12:02 owner follow-up: playback succeeds, EasyList on, experimental
 setting reported off, no ads observed. The screenshot shows playing content and
@@ -86,6 +87,13 @@ Shield On for youtube.com, Strict, ordinary content and an audio indicator.
 above is now complete. The earlier refusal is not reproduced in this play, but is
 not ruled out for later plays. Final off/reload comparison and release acceptance
 remain pending. Screenshots stay outside the repo.
+
+October 31 12:11: owner turns the setting off in the same normal-start window,
+reloads, and reports the ad starts again. The unchecked box and active EasyList
+list name are visible alongside the short pre-roll. **Owner manual PASS for the
+source on/off comparison**, completed with the 12:08 on attempt. Ad advancement is
+owner-reported (the supplied instant is paused). Source acceptance is complete;
+current canary, 0.1.9 package and installed acceptance still need their own evidence.
 
 EasyList's network rules (`g.doubleclick.net`, `static.doubleclick.net`,
 `youtube.com/pagead/`) blocked requests in every played video, so they alone did not

@@ -116,6 +116,17 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   verify the actual checkbox on with an explicit reload, then off/reload in this
   no-override run. Signed-in checkbox acceptance and BUG-128 closure remain pending.
 - **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
+- **Owner report, October 31 12:11 local — final off/reload comparison PASS:**
+  same normal-start window, experimental removal turned off and page reloaded;
+  owner reports it starts with an ad. Screenshot `Screenshot 2026-10-31 121150.png`
+  visibly shows removal unchecked, Strict, active EasyList/EasyPrivacy/Fanboy list
+  names, and the reported short pre-roll at 0:00 / 0:10. The image is a paused
+  instant, so ad advancement is owner-reported. Together with the 12:08 on case,
+  this completes scoped owner acceptance of the source checkbox comparison:
+  on = content/no startup ad observed, off = pre-roll returns after reload.
+  This does not guarantee all ads blocked or rule out intermittent refusal.
+  Source acceptance is complete; status stays Fixed — awaiting verification for
+  the new 0.1.9 package/installed delivery. Screenshot not copied to repository.
 - **Owner report, October 31 12:08 local — checkbox-on playback PASS:** owner
   confirms normal startup with experimental video-ad removal checked on and ads
   blocked at startup. Screenshot `Screenshot 2026-10-31 120855.png` visibly shows

@@ -1,5 +1,27 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: source checkbox owner acceptance complete; preparing 0.1.9
+
+- Branch `main`, incoming HEAD `3bb8f06`, clean. Owner 12:11 confirms same normal
+  window, experimental removal off then reload: startup ad returns. Screenshot
+  shows unchecked choice, Strict, active list names and short pre-roll. Combined
+  with 12:08 on/content success this completes scoped source checkbox acceptance.
+  Refusal recurrence/all-ad blocking are not established. Screenshot stays outside repo.
+- Preparing version 0.1.9 for BUG-125/126/127/128 with unchanged dependency/runtime
+  pins, fresh label `rc-0-1-9-2026-10-31`. Version patch uses exact anchors and must
+  replay no-op. The ensuing prep commit includes this evidence and version bump.
+- Source implementation `087fb28`, three download fixes `3c62542`/`1a21fb5`/`3985eff`.
+  BUG-128 remains Fixed — awaiting package/installed verification; source owner
+  on/off checks PASS. BUG-129 Open, BUG-021 accepted, BUG-113/115 recurrence work;
+  next free BUG-130.
+- Next: clean install/setup/audit/typecheck/lint/full source gate (real clipboard
+  excluded), build fresh production/companion/bootstrap, inspect actual inventories
+  and hashes, repeat open-bug/package gate, E2E update and current live canary.
+  Native windows warned to owner; disposable profiles only. Read-only main-process
+  inventory before dependency installation returned empty. No owner process closed,
+  no settings/profile edits. No signing/publication/install authorization inferred.
+  Record actual gate outcomes in the final candidate ledger/handoff before delivery.
+
 ## 2026-10-31 — Codex: actual checkbox-on owner playback PASS; off comparison next
 
 - Branch `main`, incoming HEAD `37a15ed`, clean. Docs-only owner-evidence update

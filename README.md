@@ -1850,6 +1850,8 @@ the experimental-off configuration requested, consistent with the trade-off belo
 At 12:08 the owner confirmed normal startup with the experimental checkbox on:
 content played and no startup ad was observed. This is a scoped manual PASS;
 later ads or YouTube's earlier refusal remain possible.
+At 12:11, turning it off in the same window and reloading brought the startup ad
+back. The source on/off comparison is owner-confirmed; 0.1.9 delivery gates follow.
 With that filtering forced off (developer switch), YouTube played with EasyList on,
 and video ads came back.
 

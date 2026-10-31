@@ -1,5 +1,50 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-10-31 — Codex: 0.1.9 candidate fully gated; owner publication next (current)
+
+- Branch `main`, implementation HEAD `661d5f1`, previous docs HEAD `1913e4a`.
+  App 0.1.9/Electron 45.0.0. This entry, final ledger/tracker/README and automatic
+  canary summary row ship in the ensuing docs commit. Nothing pushed.
+- Owner source checkbox comparison complete: 12:08 normal-start On/content/no
+  startup ad observed; 12:11 same-window Off/reload returns pre-roll. Prior forced-on
+  control also played; earlier refusal is not consistently reproduced. Source
+  acceptance does not establish installed 0.1.9 acceptance or universal blocking.
+- Fresh immutable label `rc-0-1-9-2026-10-31`, companion `-fixture`, bootstrap.
+  Includes BUG-125/126/127/128 and BUG-130 dev-tool overrides (glob 14.0.3,
+  minimatch 11.0.3). Direct/runtime pins and production dependency entries unchanged.
+- PASS exit 0: clean install 190 packages, setup, dependency inventory, fixed audit
+  0; typecheck/lint/build; full clipboard-skipped npm test, 323 units + 607 native
+  PASS lines (includes repeated fresh-process child). Repeat=10 open-bug gate
+  20/20 groups first run; packaged 91/91 (71 native). Report
+  `test-results/open-bugs-1zIFkR/report.json`. E2E 6/6 uses current-source TEMP
+  version labels 0.1.0/0.1.1 with throwaway key/share/profile. BUG-113/115 not seen.
+- Live canary on clean `1913e4a`: Strict, experimental removal opted in, signed out,
+  owner-cache rules read-only; 5 PASS/0 FAIL/0 INCONCLUSIVE, 61.0–61.7 content
+  seconds per play, no ad/refusal observed during run. Report
+  `test-results/youtube-canary/2026-10-31_193452.json` and `.isolation.json`:
+  signed-in cookie counts 0, owner process lists empty/unchanged, profile deleted.
+  Approved video list unchanged. Real clipboard NOT RUN throughout.
+- Final ASAR/bootstrap inspections PASS: 82 modules/13 assets byte-match, expected
+  public key/version/main, no test/canary in production; both PE metadata 0.1.9;
+  bootstrap 7 entries/6 payload byte-matches. All 5 hashes match initial inspection.
+  Ledger `docs/RC-0-1-9-2026-10-31.md`; ignored scripts/logs `test-results/rc-0-1-9-*`
+  and `inspect-rc-0-1-9*`. Version/BUG-130/diagnostic-label patches replay no-op.
+- BUG-130 Verified/Closed for automated tooling evidence, fix `661d5f1`.
+  BUG-125–128 remain Fixed — awaiting owner installed verification. BUG-129 fresh
+  Google sign-in Open, BUG-021 accepted upstream, BUG-113/115 recurrence work.
+  Next free BUG-131. No new product defect in the gates.
+- Real installed `current` still app-0.1.8 and real update share still offers
+  0.1.8 (read-only observation). No agent install/restart/publish/signing, no
+  owner profile edits or process termination. Initial clean-install DLL lock was
+  resolved after owner closed source window; clean install completed afterward.
+- Next: owner signs/publishes the concrete candidate using command in ledger;
+  passphrase only in local prompt. Then independently verify Ed25519 signature,
+  exact inventory/all payloads via local and UNC share against tested candidate,
+  followed by owner About/update/restart/version and BUG-125–128 installed checks.
+  Do not silently install or infer those checks from fixture/ASAR evidence. Real
+  clipboard, physical dialogs/Explorer, real UNC/offline share, Narrator/DPI and
+  manual M1–M13 remain NOT RUN. Preferences schema 7 caveat documented in ledger.
+
 ## 2026-10-31 — Codex: 0.1.9 full source PASS; repeat/package/E2E/canary next
 
 - Branch `main`, implementation HEAD `661d5f1`, app 0.1.9/Electron 45.0.0. Full

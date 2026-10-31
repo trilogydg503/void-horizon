@@ -4,14 +4,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-131**
 
-**October 31 release preflight — BUG-130 (Medium, Fixed — awaiting verification):**
+**October 31 release preflight — BUG-130 (Medium, Verified/Closed — automated):**
 15 moderate build/lint findings traced to two glob/minimatch advisories. Exact
 patched tooling overrides now give audit 0; units 323/323, lint/typecheck/build PASS.
-Packaging/release verification continues. Production-only audit was already 0.
+Full source, package/repeat, E2E and canary gates PASS for 0.1.9. Production-only
+audit was already 0. Candidate ready; publication/installed acceptance pending.
 
 ## BUG-130 — Release tooling resolves vulnerable glob/minimatch dependencies
 
-- **Severity/status:** Medium / Fixed — awaiting verification (packaging/release gates).
+- **Severity/status:** Medium / Verified/Closed (automated tooling verification).
 - **Discovered:** 2026-10-31, 0.1.9 clean-install preflight on `413c532`, Windows 11,
   Node 24.19.0/npm 11.17.0; lockfile resolves glob 13.0.6/minimatch 10.2.6.
 - **Reproduction:** `npm ci`, then `npm audit --json`: exit 1, 15 moderate affected
@@ -32,12 +33,13 @@ Packaging/release verification continues. Production-only audit was already 0.
   0 (`bug130-audit-fixed.json`), typecheck/lint/build PASS, units 323/323 PASS
   (`bug130-units.log`). Reviewed lock diff: only dev-only glob/minimatch/path-scurry
   changes and new @isaacs/nonrecursive-glob-match; production tree unchanged.
-  Patch `tools/patches/BUG-130_tooling_overrides.py` replay no-op. Native/package
-  release gates pending; no exploit test run against owner files.
+  Patch `tools/patches/BUG-130_tooling_overrides.py` replay no-op. Full source gate
+  PASS, repeat/package 20/20 groups and 91/91 checks, E2E 6/6, canary 5 PASS;
+  final byte-match/bootstrap/hash checks PASS. No exploit test against owner files.
 - **Fixing commit:** `661d5f1`. Full 0.1.9 source/native gate also PASS, exit 0;
-  final repeated package/E2E/canary gates continue in the candidate ledger.
+  complete evidence in [0.1.9 ledger](docs/RC-0-1-9-2026-10-31.md).
 
-**October 31 — BUG-128 Fixed in source, awaiting owner acceptance (Medium):** owner
+**October 31 — BUG-128 source owner acceptance PASS; installed acceptance pending (Medium):** owner
 checks initially pointed to pruning, but the October 31 12:02 forced-on control
 also played without ads observed; the refusal is not consistently reproduced.
 Pruning is now its own Shield setting, "Remove YouTube video ads (experimental)",
@@ -202,7 +204,7 @@ paths dropped from history on restart). All Low, Open; owner asked to fix them f
 
 ## BUG-125 — Download history file is rewritten about once a second during transfers
 
-- **Severity/status:** Low / Open.
+- **Severity/status:** Low / Fixed — awaiting verification (owner installed 0.1.9).
 - **Discovered:** 2026-10-28, Claude Code source review of `fcbc3a9` (static).
   Present in published 0.1.6–0.1.8.
 - **Reproduction:** Normal window → start a large download → watch the profile's
@@ -237,7 +239,7 @@ paths dropped from history on restart). All Low, Open; owner asked to fix them f
 
 ## BUG-126 — Show in folder is offered for a moved or deleted file and fails generically
 
-- **Severity/status:** Low / Open.
+- **Severity/status:** Low / Fixed — awaiting verification (owner installed 0.1.9).
 - **Discovered:** 2026-10-28, Claude Code source review of `fcbc3a9` (static).
   Present in published 0.1.6–0.1.8.
 - **Reproduction:** Download a file (or reopen the browser with a saved Completed
@@ -275,7 +277,7 @@ paths dropped from history on restart). All Low, Open; owner asked to fix them f
 
 ## BUG-127 — Download history drops paths on network shares after restart
 
-- **Severity/status:** Low / Open.
+- **Severity/status:** Low / Fixed — awaiting verification (owner installed 0.1.9).
 - **Discovered:** 2026-10-28, Claude Code source review of `fcbc3a9` (static).
   Present in published 0.1.6–0.1.8.
 - **Reproduction:** Windows Downloads folder located on a network share (Downloads

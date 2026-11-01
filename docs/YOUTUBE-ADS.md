@@ -13,6 +13,30 @@ indicators. **BUG-053 Verified/Closed:** owner acceptance of the original sympto
 Exact running hashes/list versions and individual ad opportunities were not captured;
 this does not establish universal blocking or unsupported embedded/stitched coverage.
 
+## November 1: refusal recurs with experimental removal On
+
+Owner supplies `Screenshot 2026-11-01 105133.png` (10:51, Off: sponsored pre-roll
+at 0:02 / 0:15) and `Screenshot 2026-11-01 105219.png` (10:52, On: YouTube
+ad-blocker refusal). EasyList is reported on; both show Strict, Shield On for
+youtube.com and third-party cookie blocking checked/active since launch. The
+comparison uses the same visible watch address, which is not retained here.
+The requested context is normal signed-in browsing. Images stay outside the repo;
+no account, URL/query, title or response data is copied.
+
+This is renewed owner evidence for **BUG-128 — Investigating**, not a new bug or
+proof that any one pruning field/hook is sufficient to trigger enforcement.
+Actual build/hash, source-vs-installed launch, diagnostic override, list bytes
+and exact reload sequence are not independently established by the screenshots.
+The default-off mitigation is implemented and its status text describes this risk;
+it is not a repair for signed-in video-ad removal. The October 31 On successes
+remain historical. Today's signed-out canary PASS does not contradict this result.
+
+Next prioritize bounded refusal isolation before response-text/additional-route
+expansion. Keep third-party-cookie policy constant in the first comparison and
+record it, without declaring it causal. Do not hide enforcement, silently relax
+Shield, reload started media automatically or execute downloaded scriptlets.
+See [the revised next slice](PLAN-YOUTUBE-PARITY.md#slice-sequence-and-acceptance).
+
 ## October 31: playback refusal with EasyList enabled (BUG-128)
 
 The owner's two October 31 screenshots show a new compatibility problem after the
@@ -128,8 +152,9 @@ signed-in pruning is safe.
 
 The owner completed the sequence below on the existing signed-in source profile;
 the 12:08 On/12:11 Off results above are the scoped acceptance evidence. The
-commands remain for reproduction; no further source acceptance repeat is required
-before the release gates. Installed 0.1.9 acceptance remains separate.
+commands remain for historical reproduction. The November 1 recurrence above
+requires new diagnosis; those successful attempts do not establish current
+signed-in compatibility. Installed 0.1.9 acceptance remains separate.
 
 Use the existing signed-in profile; do not sign out to set up a new one (BUG-129).
 Close the installed browser yourself before starting a source run so the existing

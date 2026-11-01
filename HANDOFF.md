@@ -1,5 +1,41 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-11-01 — Codex: owner Off/ad versus On/refusal; BUG-128 Investigating (current)
+
+- Branch `main`, incoming HEAD `8cd29ac`, implementation/tooling HEAD `c1ec84a`.
+  Clean at startup. This is a docs/evidence milestone in the ensuing commit; no
+  source, dependency, profile, settings, release artifact, install, publication,
+  signing or push action. No unrelated edits or screenshot copies.
+- Owner supplied `Screenshot 2026-11-01 105133.png` (10:51 local) and `105219.png`
+  (10:52): experimental removal Off shows a sponsored pre-roll at 0:02 / 0:15;
+  On shows YouTube's ad-blocker refusal. EasyList on is owner-reported, outside the
+  visible panel. Both show Strict, Shield On for youtube.com, third-party cookie
+  blocking checked/active since launch, and the same watch address. No URL, title,
+  account identity, payload or screenshot body retained. Signed-in normal browsing
+  is the requested task context, not an agent-authenticated session.
+- Actual binary/hash, source-vs-installed launch, diagnostic override, exact list
+  bytes and reload sequence are not independently captured; confirmation requested.
+  Brave and VOID screenshots do not establish the same cross-browser video. Do
+  not declare one field/hook sufficient to cause refusal or cookie policy causal.
+- BUG-128 is now **Investigating** for signed-in compatibility. The independent
+  default-off mitigation (`087fb28`) remains implemented; the October 31 On
+  successes and candidate automated gates remain historical, not revoked or proof
+  of current signed-in ad prevention. Added the recurrence to the tracker,
+  README, YOUTUBE-ADS, parity plan and 0.1.9 ledger. No new ID; next BUG-131.
+- Next slice changes to **YT-2a refusal isolation** before YT-2b response-text/
+  endpoint expansion. Implement a developer-only fixed field/surface matrix with
+  full Off/current On controls, exact scope/policy, no arbitrary scripts or raw
+  payload export. Prove native response semantics/isolation/audio with fixtures,
+  then repeated owner comparisons in the existing signed-in source session.
+  Hold cookie/list settings constant initially. No fresh sign-in (BUG-129),
+  hidden-warning workaround, automatic reload of started media or generic scriptlets.
+- Verification this milestone: documentation diff/consistency checks only; no
+  tests rerun because behavior is unchanged. Prior YT-1 code evidence remains
+  build/typecheck/lint PASS, units 331/331, native player 14/14, signed-out canary
+  5 PASS with zero observed ads/refusals and successful profile deletion. That
+  signed-out result does not contradict owner signed-in refusal. BUG-129 Open,
+  BUG-021 accepted, BUG-113/115 Investigating; BUG-125–127 delivery checks pending.
+
 ## 2026-11-01 — Codex: YT-1 Brave comparison tooling; signed-in gate pending (current)
 
 - Branch `main`, current tooling implementation HEAD `c1ec84a` (initial tooling

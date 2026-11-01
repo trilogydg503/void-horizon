@@ -4,6 +4,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-131**
 
+**November 1 10:51–10:52 — BUG-128 Investigating:** owner comparison with EasyList
+reported on: experimental removal Off shows a playing sponsored pre-roll; On
+shows YouTube's ad-blocker refusal. Strict and third-party cookie blocking are
+visibly enabled in both. This is a recurrence of the existing compatibility bug,
+not a new ID. The default-off mitigation remains implemented; signed-in ad removal
+is not verified fixed. Exact binary, list hashes, launch override and reload
+sequence are not independently established by the captures. See the entry below.
+
 **November 1 — YT-1 research/tooling:** pinned upstream inventory and synthetic
 boundary probes confirm documented text/additional-endpoint coverage limits,
 without reproducing a new product defect. BUG-128's intermittent signed-in refusal
@@ -69,7 +77,27 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
 
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 
-- **Severity/status:** Medium / Fixed — awaiting verification (owner acceptance on a source/preview build, then 0.1.9).
+- **Severity/status:** Medium / Investigating (November 1 signed-in refusal recurrence). The default-off checkbox mitigation is implemented; reliable signed-in ad removal remains unresolved, separately from 0.1.9 delivery verification.
+- **Current owner evidence, 2026-11-01 10:51–10:52 local:**
+  `Screenshot 2026-11-01 105133.png` shows experimental removal unchecked and a
+  sponsored pre-roll advancing at 0:02 / 0:15. `Screenshot 2026-11-01 105219.png`
+  shows the checkbox checked and the YouTube ad-blocker refusal in place of
+  content. The owner reports EasyList on for both; its checkbox is outside the
+  captures. Strict, Shield On for youtube.com and third-party cookie blocking
+  checked/active since launch are visible in both. Same watch address is visible,
+  but is not retained here. The task context is the requested signed-in normal
+  comparison; no account identity or screenshot body copied into the repository.
+  Actual running version/hash, source-vs-installed launch, diagnostic override,
+  exact list bytes and reload sequence are not independently captured. Do not
+  infer universal determinism or a particular hook/field as the sufficient cause.
+  October 31 successful On attempts remain valid historical observations.
+- **Current next step:** investigate refusal before expanding response coverage.
+  Keep existing network/CSS protection and default-off choice. Isolate locally
+  authored pruning fields/surfaces with bounded developer-only variants and
+  repeated owner comparisons before considering request-context compatibility.
+  Hold third-party-cookie policy constant first; it is an additional recorded
+  variable, not an established cause. Do not sign out (BUG-129), transplant
+  cookies, hide the refusal, disable Shield silently or import arbitrary scripts.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded
@@ -777,7 +805,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-125 | Low | Fixed — awaiting verification (0.1.9) | Download history file is rewritten about once a second during transfers |
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
-| BUG-128 | Medium | Fixed — awaiting verification (0.1.9) | YouTube refuses playback with EasyList enabled (pruning now an opt-in setting, off by default) |
+| BUG-128 | Medium | Investigating | Signed-in refusal recurs with experimental removal On; default-off mitigation remains implemented |
 | BUG-129 | Medium | Open | Google refuses a fresh sign-in ("This browser or app may not be secure") |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row

@@ -99,7 +99,7 @@ YouTube category and verifies the observer sees actual player requests while an
 existing ad-break rule still prevents server receipt. No localhost mapping exists
 in the live classifier or production application.
 
-## Owner comparison — pending
+## Owner comparison — results and remaining limits
 
 Owner screenshots `Screenshot 2026-11-01 095901.png` and
 `Screenshot 2026-11-01 100019.png` establish this partial baseline (images remain
@@ -127,6 +127,38 @@ outside the repository):
 - Actual component versions, lower-list/custom entries, other extensions,
   repeated/mid-roll results and the paired current-source VOID HORIZON comparison
   remain unknown. Do not infer which rule caused the no-ad outcome from one attempt.
+
+November 1 10:51–10:52 VOID HORIZON follow-up:
+
+| Choice | Owner evidence | Outcome |
+| --- | --- | --- |
+| EasyList reported On; experimental removal Off | `Screenshot 2026-11-01 105133.png`; unchecked choice, Strict, Shield On, third-party cookie blocking checked/active since launch | Sponsored pre-roll visibly playing at 0:02 / 0:15 |
+| EasyList reported On; experimental removal On | `Screenshot 2026-11-01 105219.png`; checked choice and same visible mode/cookie settings | YouTube ad-blocker refusal replaces content |
+
+This is a recurrence of BUG-128, now **Investigating**. The screenshots show the
+same watch address within the VOID comparison; neither its identifier nor title
+is retained here. The task context is the requested signed-in normal comparison.
+Actual build/hash, source-vs-installed launch, forced pruning override, exact list
+bytes and reload sequence are not independently shown. The Brave and VOID captures
+do not establish a matched same-video cross-browser experiment. October 31 On
+successes remain historical; today's signed-out canary does not reproduce this
+signed-in refusal. No screenshot/account/payload data is copied into the repo.
+
+**Priority change:** perform refusal isolation (YT-2a) before response-text or
+additional-route expansion. This evidence links the refusal to the enabled
+configuration in this attempt; it does not identify a sufficient field/hook cause.
+Third-party-cookie blocking is a recorded variable, not an established cause.
+
+YT-2a's bounded implementation target is a developer-only matrix of fixed pruning
+field groups and initial/global versus response surfaces. It must retain the
+current origin/ownership/site-Off checks and expose no arbitrary script or path
+input. Keep full Off and current full On as controls, hold lists/cookie policy
+constant, and preserve native response semantics and started audio. Only enum
+choices and aggregate mutation counts may leave the page, never player payloads,
+tokens or account data. Verify with synthetic/native fixtures before any owner
+run. Use repeated explicit owner reload comparisons on the existing signed-in
+source session; do not retry fresh Google sign-in (BUG-129). An upstream
+request-context workaround needs a separate reviewed candidate and acceptance.
 
 Brave Standard/Aggressive and VOID HORIZON Balanced/Strict are different policies,
 not equivalent mode names. Record actual lists and settings for each comparison.
@@ -171,13 +203,15 @@ Do not count this manual checklist as run merely because the audit or fixture pa
 
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
-| YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, paired comparison | Tooling implemented; automated verification recorded below. Live signed-in Brave/VH comparison NOT RUN |
-| YT-2 | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
+| YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad attempt and VOID Off/ad versus On/refusal received; matched cross-browser video, build/override/reload details incomplete |
+| YT-2a — next | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio; repeated owner comparisons distinguish variants without raw payloads or new sign-in |
+| YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |
 | YT-5 | Delivery gates | Source/native/package tests plus signed-out canary and owner signed-in repeated/long playback; distinguish ads, refusal, stalls and audio continuity |
 
-YT-2 is a candidate, not an automatic migration of all uAssets rules. No engine
+YT-2a diagnoses before changing production behavior; YT-2b is a candidate, not an
+automatic migration of all uAssets rules. No engine
 swap, generic script execution, speculative SABR modification or default change
 is justified by YT-1 alone. Record any newly reproduced defect in Bug Tracker
 before fixing it; retain BUG-128's evidence limits.
@@ -207,6 +241,8 @@ before fixing it; retain BUG-128's evidence limits.
   as a completed PASS and no crash cause assigned. Its exact generated profile was
   safely removed before this full retry. Logs: `test-results/yt1-live-canary.log`
   (partial) and `yt1-live-canary-retry.log` (completed).
-- Owner signed-in Brave startup has one no-ad report; paired current-source VOID
-  comparison and packaged delivery NOT RUN for YT-1. Historical October 31 VOID
-  acceptance remains historical.
+- Owner signed-in Brave startup has one no-ad report. VOID Off/On evidence now
+  shows a sponsored ad versus refusal, with EasyList reported on. This is owner
+  manual refusal evidence, not an agent live reproduction or a fully controlled
+  causal test. Exact current-source build/reload/override confirmation and packaged
+  delivery remain unverified. Historical October 31 VOID acceptance remains historical.

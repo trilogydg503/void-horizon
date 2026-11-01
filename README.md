@@ -7,14 +7,18 @@ tracker blocking (**Horizon Shield**).
 audit, synthetic tests of our current player-hook boundaries, and aggregate player
 endpoint counts in the test-only canary. Playback behavior and the experimental
 default-off choice are unchanged. This does not establish signed-in Brave parity;
-the paired owner comparison is pending. Checks PASS: 331 units, 14 native player
+the owner comparison now shows an ad with removal Off and refusal with it On
+(EasyList reported on; Strict and third-party cookie blocking visibly on).
+BUG-128 is Investigating; reliable signed-in removal remains unresolved.
+Checks PASS: 331 units, 14 native player
 checks, and five signed-out canary plays with no ad/refusal observed. Commands,
 evidence and the next slices:
 [YouTube compatibility plan](docs/PLAN-YOUTUBE-PARITY.md).
 
 **0.1.9 candidate gated (October 31):** includes download-history fixes
 BUG-125/126/127 and the independent, default-off YouTube video-ad setting (BUG-128).
-The owner source checkbox on/off comparison passed. Automated release gates PASS;
+The October 31 owner source comparison passed; November 1 refusal recurred with
+the experimental choice On. Automated release gates PASS for their recorded scope;
 published version remains 0.1.8. BUG-130 updates build/lint transitives through exact
 overrides (`glob` 14.0.3, `minimatch` 11.0.3): clean install 190 packages, audit 0,
 typecheck/lint/build and units 323/323 PASS. Direct dependencies and Electron 45.0.0
@@ -1861,7 +1865,13 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
 ### Filter lists
 
-**YouTube compatibility — BUG-128 (fixed in source, awaiting owner acceptance):**
+**YouTube compatibility — BUG-128 (Investigating; default-off mitigation implemented):**
+November 1 owner comparison: with EasyList reported on, experimental removal Off
+shows a playing sponsored pre-roll; On shows YouTube's ad-blocker refusal. Strict
+and third-party cookie blocking are visibly on in both captures. Exact build,
+override and reload sequence are not independently captured. The October 31
+successful attempts below remain historical; signed-in ad removal is unresolved.
+
 with EasyList on, YouTube refused playback for the owner's signed-in account. The
 owner's earlier checks pointed at our YouTube player-data filtering. However, an
 October 31 12:02 source control with pruning forced on also played without ads

@@ -3,6 +3,12 @@
 Goal: learn that YouTube ads are getting through **before** the owner sees one.
 Two layers. Neither one claims that all YouTube ads are blocked.
 
+November 1 (YT-1): reports also include per-video `requests.playerPaths`, fixed
+endpoint/surface/resource/action counts from the existing policy observer. No URLs,
+queries, body data or account information are retained by this new field. These
+are request decisions, not proof of response consumption or signed-in compatibility.
+The default canary remains signed out. [Scope, audit and paired comparison](PLAN-YOUTUBE-PARITY.md).
+
 ## Layer 1 — offline rule check (default test suite)
 
 `test/unit/youtube-coverage.test.ts`, run by `npm run test:unit` and so by `npm test`.

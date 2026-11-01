@@ -16,6 +16,7 @@ import { registerUiScheme } from '../../src/main/ui-protocol';
 import { disableNativeOcclusionForTests } from '../harness';
 import { FixtureServer } from '../fixtures/server';
 import { PlayerFixture } from '../fixtures/youtube-player';
+import { PlayerPathTally } from './player-paths';
 
 const ROOT = path.join(__dirname, '../../..');
 applyAppHardening(); disableNativeOcclusionForTests(); registerUiScheme();
@@ -46,6 +47,12 @@ async function run(): Promise<void> {
   const normal = createNormalProfile(balanced, 'persist:player-fixture');
   normal.pipeline.configureModes(startup.status, { shield: strict, status: startup.strict.status });
   const privateProfile = createPrivateProfile(balanced); normal.pipeline.copyProtectionTo(privateProfile.pipeline);
+  const paths = new PlayerPathTally();
+  const stopPaths = normal.pipeline.addObserver((event) => {
+    const url = new URL(event.url);
+    // Test-only origin mapping after an exact fixture origin check.
+    if (url.origin === fixture.origin()) paths.observe(`https://www.youtube.com${url.pathname}`, event.resourceType, event.decision.action);
+  });
   const preferences = PreferenceStore.open(app.getPath('userData'));
   const shell = new BrowserShell(ROOT, normal, startup.status, preferences), privateShell = new BrowserShell(ROOT, privateProfile, startup.status);
   const ui = shell.ui.webContents;
@@ -63,6 +70,9 @@ async function run(): Promise<void> {
     assert.equal(await js(defaultTab.contents, 'window.firstHasAd'), true);
     for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.ok(fixture.seen(`default-off-${phase}`), phase);
     assert.equal(await js(defaultTab.contents, "getComputedStyle(document.getElementById('sponsor')).display"), 'none');
+    assert.ok(paths.snapshot().some((row) => row.route === 'player' && row.action === 'allow' && row.count >= 3));
+    assert.equal(fixture.seen('default-off', '/youtubei/v1/player/ad_break'), false);
+    pass('YT-1 aggregate path observer sees real player requests while the existing ad-break rule still prevents server receipt');
     // The Shield panel checkbox (keyboard) turns it on, saves it and applies without a reload.
     const defaultMarker = await js<number>(defaultTab.contents, 'window.pageMarker');
     await command({ action: 'shield-panel', open: true });
@@ -194,6 +204,7 @@ async function run(): Promise<void> {
     await shell.tabs.closeTab(tab.id); assert.equal(tab.contents.isDestroyed(), true);
     pass('Stop/pause/play/close retain media control and destroy playback with the document');
   } catch (error: unknown) { console.error('Player fixture failure:', error); throw error; } finally {
+    stopPaths();
     for (const owner of [shell, privateShell]) {
       const contents = owner.tabs.all.map((tab) => tab.contents), ui = owner.ui.webContents;
       owner.window.destroy(); await wait(() => ui.isDestroyed() && contents.every((item) => item.isDestroyed()));

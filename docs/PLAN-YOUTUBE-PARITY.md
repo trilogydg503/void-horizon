@@ -1,0 +1,161 @@
+# YouTube compatibility slices — Brave comparison
+
+Date: 2026-11-01. Starting HEAD: `25d83aa`, app 0.1.9, Electron 45.0.0,
+Ghostery 2.20.1. This work follows BUG-128; it does not close the intermittent
+signed-in refusal or change the default-off experimental setting. The gated
+October 31 candidate remains immutable and unpublished by this work.
+
+## Decision
+
+Retain Ghostery and the existing single-owner policy pipeline. Investigate a
+small, fixed, locally authored YouTube compatibility layer before considering
+an engine replacement. Ghostery can represent scriptlet resources, but Horizon
+Shield deliberately loads none and drops engine script output. Adding a list or
+replacing the rule matcher alone would not provide the missing page behaviors.
+
+No downloaded source in this investigation is executed, bundled or installed as
+a filter subscription. No production source, preferences schema, dependency,
+profile, playback control or browser security flag changes in YT-1.
+
+## Reproducible YT-1 evidence
+
+```powershell
+cd "C:\Void Horizon"
+npm run build
+node out/test/youtube/parity-audit.js
+node out/test/youtube/parity-audit.js --verify-upstream
+node --test out/test/unit/youtube-parity.test.js
+```
+
+The first audit is offline. The second fetches seven fixed commit URLs from
+`raw.githubusercontent.com`, without credentials or redirects, with a 20-second
+timeout per source and a 2 MiB streaming limit. It verifies SHA-256 before strict
+UTF-8 decoding. It never evaluates source text. There are no retries, automatic
+updates, owner-cache writes or arbitrary URL arguments. A failed fetch/hash check
+exits nonzero and writes no new report; an older report's date remains historical.
+Reports are ignored `test-results/youtube-parity-offline.json` and
+`youtube-parity-upstream.json`. Source bodies are not retained in these reports.
+
+Pins and byte hashes live in `test/youtube/parity-upstream.ts`:
+
+| Repository | Revision | Inspected inputs |
+| --- | --- | --- |
+| brave/adblock-resources | `6da9b247c3368baa8b4f24cd02046e18702a6527` | Default list catalog, SABR resource |
+| uBlockOrigin/uAssets | `c98eed42249992fa339ade8952b6d24e52af46a6` | Main filters, quick fixes |
+| brave/adblock-lists | `544b8275c5947b3f4a819007216cd776ef98724e` | Unbreak and Brave-specific rules |
+| brave/brave-core | `5281b2736873bb16f0aee09778e5019c3faa4db9` | Renderer document-start integration |
+
+The source inventory counts **textually active and commented scriptlet names
+separately**. It reports preprocessor directives without evaluating them. It does
+not resolve aliases, dependencies, exception precedence, capability guards or
+Brave's built component contents. These are reproducible research inputs, not
+proof of the effective rules in the owner's installed Brave.
+
+Repository license labels describe these research inputs, not permission to copy
+every dependency. uAssets declares GPL-3.0; the inspected Brave repositories
+declare MPL-2.0. Before reusing any body, review the individual file, dependencies,
+notices and distribution obligations. No upstream scriptlet bodies are copied
+into this slice.
+
+## Capability comparison
+
+| Behavior | VOID HORIZON today | Upstream research and next decision |
+| --- | --- | --- |
+| Cancel matched requests and hide sponsored elements | Existing network/CSS protection | Retain; no broad media/API blocks |
+| Initial player data | Recognized `ytInitialPlayerResponse` and parsed objects | Existing early hook is the foundation |
+| `/youtubei/v1/player` and `/next` JSON | Response.json and native JSON-XHR; text parsed with the hooked JSON.parse can also qualify | Preserve native semantics and policy gating |
+| Response text consumed without the hooked JSON.parse | Text remains intact | Text-response rules exist upstream; candidate YT-2 boundary |
+| `get_watch`, navigation `resolve_url`, playlist response reads | No endpoint-specific Response.json coverage; nested prefetch shapes also need investigation | Upstream targets additional routes; observe which actually occur |
+| Enforcement and player-context workarounds | No matching compatibility layer | Candidate YT-3 only after isolation evidence |
+| SABR backoff/resource workaround | Not implemented | Resource exists, but its invocation is commented in the inspected Brave lists; do not treat as deployed proof |
+| Arbitrary downloaded scriptlets | Deliberately disabled | Keep disabled; review fixed behavior names and bounded data only |
+
+The synthetic audit invokes the real production pruning function. It establishes
+supported JSON pruning and unchanged response text/additional endpoint boundaries.
+It does **not** establish that every text response bypasses the global JSON.parse
+hook, that these routes caused BUG-128, that a signed-in account received these
+shapes, or that all ads were prevented. The additional shapes are already documented
+coverage limits, not newly reproduced product defects.
+
+## Aggregate endpoint diagnostics
+
+The existing test-only canary now includes `videos[].requests.playerPaths`.
+Its existing policy-pipeline observer supplies requests; no additional webRequest
+listener, debugger connection, preload, response rewrite or page hook is installed.
+Rows contain fixed surface/route/resource-type/action categories and counts capped
+at 100,000. They contain no full URLs, query values, video/playlist identifiers,
+headers, cookies, body text or account information. Unknown hosts/routes/actions
+are excluded; unknown resource types become `other`. Counts reset per video.
+
+This observes **request decisions**, not response consumption: an allowed player
+request does not prove fetch versus XHR, `.text()` versus `.json()`, cache use,
+successful response delivery or which JSON shape was returned. `xhr` is Electron's
+request category and is not a reliable distinction between JavaScript transports.
+No per-path ad-prevention claim is inferred. All new modules are under `test/`;
+the production package allowlist excludes them.
+
+Native fixture coverage maps only the exact test fixture origin into a synthetic
+YouTube category and verifies the observer sees actual player requests while an
+existing ad-break rule still prevents server receipt. No localhost mapping exists
+in the live classifier or production application.
+
+## Owner comparison — pending
+
+Use the existing signed-in normal source profile. Do not sign out, copy cookies or
+profiles, import Brave data, or retry fresh Google authentication to satisfy this
+check (BUG-129). The normal browser saves ordinary browsing state as usual; this
+is an owner manual comparison, not the isolated canary. The source browser must
+be started normally without `--bug128-pruning` overrides. The current canary still
+cannot attach to that normal owner session, so its aggregate counts are separate
+signed-out evidence unless an owner-created diagnostic session actually signs in.
+
+1. Record Brave version, effective component versions, Shields ads/tracker mode,
+   enabled/custom lists and other blockers. Record Premium as yes/no/unknown; a
+   Premium no-ad result is not a blocking control. Do not record account identity.
+2. In Brave, play the existing owner-approved videos from
+   `tools/canary/youtube-videos.txt`. Record ads, refusals, startup delay and content
+   playback separately. Do not change the approved list without the owner.
+3. In normal source VOID HORIZON (`npm start`), confirm the same account is signed
+   in, EasyList stays on, and the intended Balanced/Strict mode. Compare experimental
+   removal Off and On with explicit owner reloads; record order and results. Do not
+   change this setting while relying on consumed data to reconstruct itself.
+4. Repeat comparisons on the fixed list bytes; note time/order because account
+   experiments and ad scheduling can vary. No ad in one play is not causal proof.
+5. If a specific route/consumer remains ambiguous, design a separately reviewed
+   bounded probe for that question. Do not export a HAR, cookies, tokens or player
+   response bodies as a shortcut. A signed-out probe cannot close the signed-in gate.
+
+For separate signed-out endpoint evidence (opens a visible, muted temporary window):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1" -Mode Strict -NoRerun
+```
+
+Do not count this manual checklist as run merely because the audit or fixture passed.
+
+## Slice sequence and acceptance
+
+| Slice | Deliverable | Exit criteria / status |
+| --- | --- | --- |
+| YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, paired comparison | Tooling implemented; automated verification recorded below. Live signed-in Brave/VH comparison NOT RUN |
+| YT-2 | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
+| YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
+| YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |
+| YT-5 | Delivery gates | Source/native/package tests plus signed-out canary and owner signed-in repeated/long playback; distinguish ads, refusal, stalls and audio continuity |
+
+YT-2 is a candidate, not an automatic migration of all uAssets rules. No engine
+swap, generic script execution, speculative SABR modification or default change
+is justified by YT-1 alone. Record any newly reproduced defect in Bug Tracker
+before fixing it; retain BUG-128's evidence limits.
+
+## Verification
+
+- Build PASS; new focused units 8/8 PASS; offline audit PASS; seven pinned HTTPS
+  inputs verified byte-for-byte PASS (2026-11-01).
+- Typecheck/lint PASS; full units 331/331 PASS under normal user permissions;
+  native player fixture 14/14 PASS through Electron's Node CLI, including real
+  endpoint observation, existing ad-break server absence, isolation and audio
+  continuity. Logs: `test-results/yt1-units.log`, `yt1-native-player-cli.log`.
+- Live Strict signed-out canary: running, final evidence pending. Live
+  Brave/current-owner signed-in comparison and packaged delivery NOT RUN for YT-1.
+  Historical October 31 acceptance remains historical.

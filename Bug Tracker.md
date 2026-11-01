@@ -4,6 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-131**
 
+**November 1 — YT-1 research/tooling:** pinned upstream inventory and synthetic
+boundary probes confirm documented text/additional-endpoint coverage limits,
+without reproducing a new product defect. BUG-128's intermittent signed-in refusal
+remains unresolved; its source acceptance and installed-verification status are
+unchanged. No ID allocated. [Plan and evidence](docs/PLAN-YOUTUBE-PARITY.md).
+
 **October 31 release preflight — BUG-130 (Medium, Verified/Closed — automated):**
 15 moderate build/lint findings traced to two glob/minimatch advisories. Exact
 patched tooling overrides now give audit 0; units 323/323, lint/typecheck/build PASS.

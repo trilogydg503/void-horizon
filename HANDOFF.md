@@ -1,5 +1,52 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-11-01 — Codex: YT-1 Brave comparison tooling; signed-in gate pending (current)
+
+- Branch `main`, incoming implementation/docs HEAD `25d83aa`, app 0.1.9/Electron
+  45.0.0/Ghostery 2.20.1. No incoming edits. YT-1 is test/research-only; no `src/`,
+  dependency, schema, default setting, production-package or release-share changes.
+  Work ships in the ensuing milestone commit; this entry is not its own hash.
+- Added `docs/PLAN-YOUTUBE-PARITY.md`: five slices, paired owner comparison,
+  licensing/source/deployment distinctions, no generic downloaded scripts or
+  speculative engine swap. The October 31 0.1.9 candidate remains untouched.
+- `test/youtube/parity-upstream.ts`: seven HTTPS source pins with commit and byte
+  SHA-256; optional fetch rejects redirects, omits credentials, bounds time/size,
+  verifies before UTF-8 parsing, never executes or retains source bodies. Counts
+  active/commented scriptlet names but does not resolve conditionals/aliases,
+  exceptions or installed Brave components. Both Brave SABR calls are commented.
+- Actual-hook synthetic probes establish unchanged response text and additional
+  `get_watch`/resolve-url/playlist JSON boundaries, alongside supported player/next
+  JSON pruning. Text followed by the hooked global JSON.parse may still be pruned.
+  These are known scope limits, not proof of BUG-128's signed-in refusal cause.
+- `test/youtube/player-paths.ts` adds fixed aggregate endpoint categories to the
+  test-only canary's existing pipeline observer. No URL/query/body/account data in
+  the new field; counts capped, detached snapshots, per-video reset. No response
+  consumption inference and no new webRequest listener/preload/debugger/page hook.
+- PASS: `npm run build`, `npm run typecheck`, `npm run lint`; new units 8/8;
+  `node --test --test-reporter=dot "out/test/unit/**/*.test.js"` 331/331, exit 0
+  under normal user permissions (`test-results/yt1-units.log`). Native
+  `node node_modules/electron/cli.js out/test/youtube/player.js` 14/14, exit 0:
+  real endpoint observation, ad-break server absence, normal/private/restore/popup,
+  native response semantics, site Off and audio continuity. Log
+  `test-results/yt1-native-player-cli.log`. A direct GUI invocation gave exit 0
+  without output/fresh results and is NOT evidence; supported CLI run establishes PASS.
+- Offline and `--verify-upstream` audits PASS, seven pinned files byte-match;
+  ignored `test-results/youtube-parity-{offline,upstream}.json`. Patch
+  `tools/patches/youtube_parity_observation.py` applies nine hunks then replays no-op.
+  Repo-local identity set/verified; sandbox restriction required normal-user .git access.
+- Live Strict, approved-five-video, signed-out canary currently running with
+  `-NoRerun -SkipBuild` and unchanged list bytes. Pending final evidence, not PASS.
+  Paired Brave/current-owner signed-in comparison and packaged delivery NOT RUN.
+  Owner input requested for Brave version/mode/Premium/other blockers/results.
+- No new product defect reproduced; BUG-128 and BUG-129 statuses unchanged.
+  Next free BUG-131; BUG-021 accepted, BUG-113/115 recurrence work, BUG-125–128
+  installed checks pending as before. No owner profile copied/modified by tests,
+  sign-in attempts, process termination, signing, publication, installation or push.
+- Next: finish/record live canary and isolation report, commit verified tooling,
+  then perform owner paired comparison. YT-2 is a bounded text/additional-route
+  candidate; choose observed paths before changing playback. Keep signed-out
+  automation distinct from signed-in acceptance and preserve existing account state.
+
 ## 2026-10-31 — Codex: 0.1.9 candidate fully gated; owner publication next (current)
 
 - Branch `main`, implementation HEAD `661d5f1`, previous docs HEAD `1913e4a`.

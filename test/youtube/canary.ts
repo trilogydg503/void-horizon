@@ -27,6 +27,7 @@ import { disableNativeOcclusionForTests } from '../harness';
 import { adEndpointCategory } from '../youtube-coverage/cases';
 import { describeFailures, evaluateCoverage, ownerFilterCacheDir } from '../youtube-coverage/coverage';
 import { bug128Variant, variantRecords } from './bug128-variants';
+import { PlayerPathTally } from './player-paths';
 import { countVerdicts, ENFORCEMENT_SELECTORS, observe, overallVerdict, PAGE_AD_SELECTORS, parseVideoList, PLAYER_AD_SELECTORS, redactUrl,
   REFUSAL_TEXT, REFUSAL_TEXT_CONTAINERS, type Sample, type Verdict, videoVerdict } from './canary-verdict';
 
@@ -166,9 +167,11 @@ async function run(): Promise<void> {
     return;
   }
   let current: number | undefined;
+  let playerPaths = new PlayerPathTally();
   let tally: RequestTally = { total: 0, blocked: 0, adEndpoints: {}, examples: [], rules: {} };
   const observer = (event: RequestDecisionEvent): void => {
     if (event.webContentsId !== current) return;
+    playerPaths.observe(event.url, event.resourceType, event.decision.action);
     tally.total++;
     const blocked = event.decision.action === 'block' || event.decision.action === 'error-blocked';
     if (blocked) tally.blocked++;
@@ -191,6 +194,7 @@ async function run(): Promise<void> {
     for (const [index, videoId] of videos.ids.entries()) {
       if (index > 0) await delay(GAP_MS);
       tally = { total: 0, blocked: 0, adEndpoints: {}, examples: [], rules: {} };
+      playerPaths = new PlayerPathTally();
       const tab = shell.tabs.createTab(profile);
       tab.contents.setAudioMuted(true);
       current = tab.contents.id;
@@ -234,7 +238,7 @@ async function run(): Promise<void> {
       }
       const observation = observe(samples, navigationError);
       const { verdict, reasons } = videoVerdict(observation);
-      results.push({ index: index + 1, videoId, verdict, reasons, startedBy, observation, requests: tally, ...(screenshot ? { screenshot: path.basename(screenshot) } : {}) });
+      results.push({ index: index + 1, videoId, verdict, reasons, startedBy, observation, requests: { ...tally, playerPaths: playerPaths.snapshot() }, ...(screenshot ? { screenshot: path.basename(screenshot) } : {}) });
       console.log(`[canary] video ${index + 1}/${videos.ids.length} ${videoId}: ${verdict} — ${reasons.join('; ')}`);
       current = undefined;
       await shell.tabs.closeTab(tab.id);

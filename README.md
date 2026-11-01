@@ -3,6 +3,13 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 1 — YouTube parity investigation (YT-1):** a pinned Brave/uBlock source
+audit, synthetic tests of our current player-hook boundaries, and aggregate player
+endpoint counts in the test-only canary. Playback behavior and the experimental
+default-off choice are unchanged. This does not establish signed-in Brave parity;
+the paired owner comparison is pending. Commands, evidence and the next slices:
+[YouTube compatibility plan](docs/PLAN-YOUTUBE-PARITY.md).
+
 **0.1.9 candidate gated (October 31):** includes download-history fixes
 BUG-125/126/127 and the independent, default-off YouTube video-ad setting (BUG-128).
 The owner source checkbox on/off comparison passed. Automated release gates PASS;

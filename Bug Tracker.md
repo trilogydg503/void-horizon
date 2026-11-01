@@ -171,7 +171,9 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   differences, effective mode/list bytes and terminal counts were not supplied.
   This does not identify the refusal cause or establish a fix. Defaults unchanged.
   Recovered offline regression tooling adds synthetic reload/SPA/audio coverage;
-  its results are separate from these owner observations.
+  its results are separate from these owner observations. Tooling commit `75b8481`
+  is not a fixing commit. `npm run test:youtube-regression` PASS: 7/7 stages,
+  51 focused units and 47 native checks; full units/typecheck/lint/build PASS.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

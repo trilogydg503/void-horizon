@@ -1,6 +1,61 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: first `full` run corrected; long-play comparison running (current)
+## 2026-11-01 — Codex: recover YouTube regression gate; both long-play runs clean (current)
+
+- Branch `main`, incoming HEAD `a1ee9cd`, latest test/tooling implementation
+  **`75b8481`**. This handoff is included in the ensuing docs commit, not in that
+  implementation hash. Tree was clean after `75b8481` before this handoff/tracker
+  update; next agent rechecks Git. Nothing pushed, published, signed or installed.
+- Incoming unfinished work was three untracked files: `scripts/test-youtube-regression.mjs`,
+  `test/youtube/lifecycle.ts`, `tools/patches/youtube_regression_command.py`.
+  Recovered all three; no unrelated incoming edits. Initial typecheck passed;
+  initial lint caught missing `URL` import in the runner. Extended the recovered
+  Python patch to fix the import and add `test:youtube-regression` to package.json;
+  apply then no-op replay verified. No production source/default/dependency changes.
+- Owner confirms the commands used for the 20-minute sessions were
+  `npm start -- --bug128-variant=field-ad-slots` and
+  `npm start -- --bug128-variant=full`. Checkbox stayed on. For **each** session the
+  owner explicitly reports no ads, no refusal warning and smooth playback. Exact
+  times/video differences, terminal counts and effective mode/list bytes were not
+  supplied; Strict was the requested prior procedure, not freshly confirmed.
+  README, tracker and parity plan record this scoped owner evidence. It does not
+  explain the 10:52 refusal or establish which arm avoids it.
+- New command: `npm run test:youtube-regression`. Builds and runs 51 focused units,
+  rules 12/12, player 14/14, variants 6/6, and lifecycle 5/5 each for default/no arm,
+  `full`, `field-ad-slots`. Lifecycle covers cold On, nine On/Off/On reloads, six
+  same-document transitions with initial/parse/fetch/JSON-XHR, real server-observed
+  synthetic slot/control requests, site Off, advancing started audio, isolation
+  and owned contents destruction. Slot consumers model fixtures, not live YouTube.
+  Runner rejects nonzero/timeouts, absent completion markers or missing/invalid
+  fresh reports, and retains timestamped logs. Separate from `npm test`.
+- Automated PASS: `npm run typecheck`; `npm run lint` after import fix;
+  `npm run test:youtube-regression` (includes build/setup), **7/7 stages**,
+  **51 focused units + 47 native checks**;
+  `node --test --test-reporter=dot "out/test/unit/**/*.test.js"` exits 0
+  (339 existing tests); patch replay zero changes; `git diff --check`.
+  Evidence: ignored `test-results/youtube-regression/2026-11-01T23-23-29-612Z/`.
+  Full `npm test`, packaged gate and live canary NOT RUN this milestone.
+- Windows/Node 24.19.0/npm 11.17.0/Git 2.55.0/Python 3.15.1;
+  Electron lock remains 45.0.0. Local Git identity verified as required.
+  Sandbox process creation failed with Windows access denied; checks ran after
+  escalation. No TLS/sandbox/runtime weakening. Tests used loopback servers and
+  fresh temporary profiles (`void-horizon-yt-lifecycle-*`, retained for inspection);
+  no live YouTube, owner-profile access or setting/list/account changes by the agent.
+  October 31 candidate unchanged.
+- BUG-128 **Investigating**, BUG-129/131 Open; BUG-021 accepted upstream,
+  BUG-113/115 recurrence work and BUG-125–127 delivery checks remain as recorded.
+  No new product defect/ID; next free **BUG-132**. Tooling is not a BUG-128 fix.
+- Next: continue alternating `field-ad-slots`/`full` during ordinary long playback
+  across different videos, keeping existing account/list/cookie policy constant.
+  Record duration and ads/refusals/stalls separately without video/account IDs.
+  On a refusal retain only bounded diagnostic lines, owner reload once on the same
+  arm, then compare the other arm on that video. Accept a narrower production
+  candidate only with repeated evidence and explicit documented limits. Do not
+  sign out (BUG-129), change defaults, expand response hooks speculatively or
+  count synthetic PASS as a live refusal fix. Reproduce offline coverage with
+  `npm run test:youtube-regression`.
+
+## 2026-11-01 — Claude Code: first `full` run corrected; long-play comparison running
 
 - Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
   no source change and no tests rerun. Nothing pushed. Next free BUG-132.

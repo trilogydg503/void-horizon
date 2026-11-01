@@ -1916,6 +1916,12 @@ ads or refusal warning, and smooth playback. Effective mode/list bytes were not
 reconfirmed. This is bounded owner evidence; BUG-128 remains Investigating and
 defaults are unchanged.
 
+At 15:30 the owner clarified that the startup spinner/"Experiencing interruptions?"
+notice clears and content plays, with similar behavior reported in Brave and no
+ads reported since the morning's YT slices. The capture shows Strict; it does not
+show the checkbox or diagnostic arm. This is a temporary startup wait with
+successful playback; the cause of the delay is unverified.
+
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio
 continuity for default, `full` and `field-ad-slots`. It uses loopback servers and

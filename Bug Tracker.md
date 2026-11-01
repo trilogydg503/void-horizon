@@ -174,6 +174,13 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   its results are separate from these owner observations. Tooling commit `75b8481`
   is not a fixing commit. `npm run test:youtube-regression` PASS: 7/7 stages,
   51 focused units and 47 native checks; full units/typecheck/lint/build PASS.
+- **15:30 clarification, 2026-11-01 (owner report/screenshot):** startup spinner
+  at 0:00 and "Experiencing interruptions?" notice clear, then the video plays.
+  Strict is visible; the checkbox/launch arm are outside the capture. Owner reports
+  similar behavior in Brave and no ads since the morning's YT slices. No new
+  per-load counts or delay duration. This is not evidence of a new refusal or
+  persistent stall. Prior Off-control ads and 10:52 refusal remain historical
+  evidence; the delay's cause is unknown. No new defect ID or behavior change.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

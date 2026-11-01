@@ -386,6 +386,17 @@ or screenshots are retained. These are two owner manual observations, separate
 from synthetic fixtures. Neither arm reproduced the earlier refusal, so this
 does not establish a refusal fix or justify changing defaults or shipped fields.
 
+**15:30 follow-up (owner report and screenshot).** The player shows a spinner at
+0:00 and an "Experiencing interruptions?" notice; the owner confirms this clears
+and the video plays. Strict is visible in this capture. The checkbox and launch
+arm are not visible, so neither is inferred. The owner reports comparable behavior
+in Brave and no ads since this morning's YT slices. No new per-load counts or
+delay duration were supplied. Record this as a transient startup wait followed by
+successful playback, not a new refusal or persistent stall. Earlier explicit Off
+control ads and the 10:52 refusal remain recorded. A deliberate YouTube ad-related
+delay is the owner's interpretation; its cause is unverified. No video/account
+identifiers or screenshot copies are retained.
+
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,

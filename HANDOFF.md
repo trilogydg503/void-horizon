@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: recover YouTube regression gate; both long-play runs clean (current)
+## 2026-11-01 — Codex: startup spinner clears; owner reports continued ad-free playback (current)
+
+- Branch `main`, incoming HEAD `7993962`, implementation/tooling HEAD `75b8481`.
+  Clean at startup. This clarification ships in the ensuing docs commit; no
+  source changes, new bug ID, tests rerun, profile access or publication.
+- Owner screenshot `Screenshot 2026-11-01 153054.png`: spinner at 0:00 and
+  "Experiencing interruptions?" notice. Owner confirms this clears and content
+  plays; reports the same behavior in Brave and no ads since this morning's YT
+  slices. Strict is visible **in this capture**. Checkbox and launch arm are not
+  visible; do not infer them or retroactively assign Strict to earlier sessions.
+  No delay duration, new per-load counts or agent live reproduction. Screenshot
+  and video/account identifiers are not copied into the repository.
+- Classify as a transient startup wait followed by successful playback. Do not
+  record a new refusal/persistent stall or assert that YouTube deliberately
+  causes this delay. Earlier Off-control ads and the 10:52 refusal remain intact.
+  BUG-128 stays Investigating, next BUG-132. README/tracker/parity plan updated;
+  docs diff checks only. Prior automated PASS remains scoped to `75b8481`.
+- Next task remains broader ordinary-use comparison of the two arms, with ads,
+  refusals, waits and sustained playback recorded separately. No default change,
+  speculative hook expansion or Google sign-out.
+
+## 2026-11-01 — Codex: recover YouTube regression gate; both long-play runs clean
 
 - Branch `main`, incoming HEAD `a1ee9cd`, latest test/tooling implementation
   **`75b8481`**. This handoff is included in the ensuing docs commit, not in that

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, WebContentsView, type WebContents } from 'electron';
+import { app, ipcMain, WebContentsView, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
 import { PreferenceStore } from '../../src/main/preferences';
@@ -66,6 +66,7 @@ async function run(): Promise<void> {
     await shell.open(); await privateShell.open();
     // BUG-128: off by default. Ads stay in player data; network and cosmetic protection are unchanged.
     assert.equal(normal.pipeline.removeYouTubeVideoAds, false); assert.equal(preferences.values.removeYouTubeVideoAds, false);
+    assert.equal(ipcMain.listenerCount('horizon:youtube-player-counts'), 0, 'production wiring accepts no diagnostic counts');
     const defaultTab = await load(shell, 'default-off');
     assert.equal(await js(defaultTab.contents, 'window.firstHasAd'), true);
     for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.ok(fixture.seen(`default-off-${phase}`), phase);

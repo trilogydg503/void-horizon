@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-131**
 
+**November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
+arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
+The owner comparison is NOT RUN, so status and cause are unchanged. No ID allocated.
+[Procedure](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+
 **November 1 10:51–10:52 — BUG-128 Investigating:** owner comparison with EasyList
 reported on: experimental removal Off shows a playing sponsored pre-roll; On
 shows YouTube's ad-blocker refusal. Strict and third-party cookie blocking are
@@ -100,6 +105,13 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   Hold third-party-cookie policy constant first; it is an additional recorded
   variable, not an established cause. Do not sign out (BUG-129), transplant
   cookies, hide the refusal, disable Shield silently or import arbitrary scripts.
+- **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
+  source-only arms (`full`, three single-field, three single-surface), each with the
+  same page hooks and gates; the checkbox stays the Off control. Terminal lines hold
+  fixed labels and integers only. Units 339/339, `test/youtube/variants.ts` 6/6,
+  player 14/14, YouTube/spike/private PASS. Patch
+  `tools/patches/BUG-128_yt2a_pruning_variants.py`. Fixtures do not reproduce the
+  refusal. Full `npm test`, packaged gate, live canary and the owner comparison NOT RUN.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

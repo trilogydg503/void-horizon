@@ -38,6 +38,11 @@ record it, without declaring it causal. Do not hide enforcement, silently relax
 Shield, reload started media automatically or execute downloaded scriptlets.
 See [the revised next slice](PLAN-YOUTUBE-PARITY.md#slice-sequence-and-acceptance).
 
+The isolation tooling now exists for source runs:
+[`--bug128-variant=<arm>`](PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation). Packaged
+builds ignore it. Its owner comparison has not been run, so the refusal's cause
+remains unknown.
+
 ## October 31: playback refusal with EasyList enabled (BUG-128)
 
 The owner's two October 31 screenshots show a new compatibility problem after the

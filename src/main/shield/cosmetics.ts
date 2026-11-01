@@ -1,5 +1,5 @@
 import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron';
-import { isPlayerOrigin, playerPruningEnabled } from './youtube-policy';
+import { formatPruningCounts, isPlayerOrigin, playerPruningEnabled, type PruningVariant } from './youtube-policy';
 import { isWebUrl } from '../navigation-policy';
 import { COSMETIC_CHANNELS } from './ghostery';
 import { PolicyPipeline } from './pipeline';
@@ -24,9 +24,11 @@ let installed = false;
  *
  * `playerPruningOverride` is for BUG-128 diagnostics only (test harness variants, developer source
  * runs); otherwise pruning follows the profile's "Remove YouTube video ads" choice and site exception.
+ * `diagnosticVariant` is for BUG-128 YT-2a source runs only: it narrows what is removed and reports
+ * aggregate counts to stdout. Production passes none, so no arm applies and no count is accepted.
  */
 export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => boolean, fixturePlayerOrigins: readonly string[] = [],
-  playerPruningOverride?: boolean): void {
+  playerPruningOverride?: boolean, diagnosticVariant?: () => PruningVariant | undefined): void {
   if (installed) {
     throw new Error('Cosmetic IPC is already installed');
   }
@@ -39,6 +41,28 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
       excepted: pipeline.exceptions.has(siteOf(url)),
       ...(playerPruningOverride === undefined ? {} : { override: playerPruningOverride }) });
   };
+  const ownedPlayerUrl = (event: IpcMainEvent): string | undefined => {
+    const url = trustedTopFrameUrl(event, isWebsiteTab);
+    return url !== undefined && isPlayerOrigin(url, fixturePlayerOrigins) && event.senderFrame?.origin === new URL(url).origin ? url : undefined;
+  };
+  ipcMain.on('horizon:youtube-player-variant', (event: IpcMainEvent) => {
+    let reply: PruningVariant | null = null;
+    try {
+      const variant = diagnosticVariant?.(), url = ownedPlayerUrl(event);
+      if (variant !== undefined && url !== undefined) {
+        reply = variant;
+        console.log(`[BUG-128 diagnostic] page load variant=${variant} removal=${playerEnabled(event.sender, url) ? 'on' : 'off'}`);
+      }
+    } catch { /* A frame can disappear during validation. */ } finally { event.returnValue = reply; }
+  });
+  if (diagnosticVariant) ipcMain.on('horizon:youtube-player-counts', (event: IpcMainEvent, counts: unknown) => {
+    try {
+      const variant = diagnosticVariant(), url = ownedPlayerUrl(event);
+      if (variant === undefined || url === undefined) return;
+      const line = formatPruningCounts(variant, playerEnabled(event.sender, url), counts);
+      if (line !== undefined) console.log(line);
+    } catch { /* A frame can disappear during validation. */ }
+  });
   ipcMain.on('horizon:youtube-player-policy', (event: IpcMainEvent) => {
     let reply: boolean | null = null;
     try {

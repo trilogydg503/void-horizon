@@ -2,7 +2,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 /** Must be self-contained: Electron serializes this function into the page world. */
-export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: string): (enabled: boolean) => void {
+export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: string, variant = 'full'): (next: boolean | 'counts') => unknown {
   if (location.origin !== expectedOrigin || window !== window.top) return () => undefined;
   let enabled = initiallyEnabled;
   const descriptor = Object.getOwnPropertyDescriptor;
@@ -15,25 +15,36 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
     const property = descriptor(value, key);
     return property && 'value' in property ? property.value as unknown : undefined;
   };
-  const player = (value: unknown): void => {
+  // BUG-128 YT-2a arms (youtube-policy.ts). Surfaces: 0 initial global, 1 JSON.parse, 2 Response.json/JSON-XHR.
+  const fields = ['adPlacements', 'playerAds', 'adSlots'];
+  const onlyField = ['field-placements', 'field-player-ads', 'field-ad-slots'].indexOf(variant);
+  const onlySurface = ['surface-initial', 'surface-parse', 'surface-response'].indexOf(variant);
+  const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const player = (value: unknown, surface: number): void => {
+    if (onlySurface !== -1 && onlySurface !== surface) return;
     if (typeof value !== 'object' || value === null || isArray(value)) return;
     const id = ownValue(ownValue(value, 'videoDetails'), 'videoId');
     const status = ownValue(ownValue(value, 'playabilityStatus'), 'status');
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(id) || typeof status !== 'string') return;
-    for (const field of ['adPlacements', 'playerAds', 'adSlots']) {
+    for (let index = 0; index < fields.length; index++) {
+      if (onlyField !== -1 && onlyField !== index) continue;
+      const field = fields[index]!;
       const property = descriptor(value, field);
       // No accessor invocation, deep walk, wildcard path or unrelated property edit.
-      if (property?.configurable && 'value' in property && isArray(property.value)) remove(value, field);
+      if (property?.configurable && 'value' in property && isArray(property.value) && remove(value, field)) {
+        const slot = surface * fields.length + index;
+        counts[slot] = counts[slot]! + 1;
+      }
     }
   };
-  const prune = (value: unknown): unknown => {
+  const prune = (value: unknown, surface: number): unknown => {
     if (!enabled) return value;
     try {
-      player(value); player(ownValue(value, 'playerResponse'));
+      player(value, surface); player(ownValue(value, 'playerResponse'), surface);
       if (isArray(value) && value.length <= 32) {
         for (let i = 0; i < value.length; i++) {
           const item = ownValue(value, String(i));
-          player(item); player(ownValue(item, 'playerResponse'));
+          player(item, surface); player(ownValue(item, 'playerResponse'), surface);
         }
       }
     } catch { /* Preserve native results for hostile/frozen/reviver-created objects. */ }
@@ -51,7 +62,7 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
   if (parseDescriptor && typeof parseDescriptor.value === 'function') {
     const parse = JSON.parse;
     define(JSON, 'parse', { ...parseDescriptor, value: new Proxy(parse, {
-      apply(target, receiver, args: Parameters<typeof JSON.parse>): unknown { return prune(apply(target, receiver, args)); },
+      apply(target, receiver, args: Parameters<typeof JSON.parse>): unknown { return prune(apply(target, receiver, args), 1); },
     }) });
   }
   // Literal initial player data does not necessarily pass through JSON.parse.
@@ -59,9 +70,9 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
   if (!current || (current.configurable && 'value' in current && current.writable)) {
     let value: unknown = current?.value;
     define(window, 'ytInitialPlayerResponse', { configurable: true, enumerable: current?.enumerable ?? true,
-      get: () => prune(value), set: (next: unknown) => { value = prune(next); },
+      get: () => prune(value, 0), set: (next: unknown) => { value = prune(next, 0); },
     });
-    prune(value);
+    prune(value, 0);
   }
   // Preserve the real Response, headers/status/body consumption and rejected promises.
   const jsonDescriptor = descriptor(Response.prototype, 'json');
@@ -75,7 +86,7 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
         const promise = apply(target, receiver, args) as Promise<unknown>;
         let selected = false;
         try { selected = endpoint(apply(responseUrl, receiver, [])); } catch { /* native result remains */ }
-        return selected ? promise.then(prune) : promise;
+        return selected ? promise.then((value) => prune(value, 2)) : promise;
       },
     }) });
   }
@@ -96,14 +107,18 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
           // Preserve native receiver errors, null while loading, and response identity.
           const value: unknown = apply(target, receiver, args);
           if (enabled) try {
-            if (apply(type, receiver, []) === 'json' && apply(state, receiver, []) === 4 && endpoint(apply(url, receiver, []))) return prune(value);
+            if (apply(type, receiver, []) === 'json' && apply(state, receiver, []) === 4 && endpoint(apply(url, receiver, []))) return prune(value, 2);
           } catch { /* Native result remains usable if inspection fails. */ }
           return value;
         },
       }) });
     }
   }
-  return (next: boolean): void => { if (typeof next === 'boolean') enabled = next; };
+  return (next: boolean | 'counts'): unknown => {
+    if (next === 'counts') return counts;
+    if (typeof next === 'boolean') enabled = next;
+    return undefined;
+  };
 }
 
 // Sandboxed preloads cannot require local modules. These literals match the owned,
@@ -112,13 +127,21 @@ if (typeof window !== 'undefined' && window === window.top && /^https?:$/.test(l
   const enabled: unknown = ipcRenderer.sendSync('horizon:youtube-player-policy');
   if (typeof enabled === 'boolean') {
     try {
-      const toggle: unknown = contextBridge.executeInMainWorld({ func: installPlayerPruning, args: [enabled, location.origin] });
+      // BUG-128 developer-only arm; null (always, in packaged builds) is the full behavior with no reporting.
+      const variant: unknown = ipcRenderer.sendSync('horizon:youtube-player-variant');
+      const toggle: unknown = contextBridge.executeInMainWorld({ func: installPlayerPruning, args: [enabled, location.origin, typeof variant === 'string' ? variant : 'full'] });
       if (typeof toggle === 'function') {
+        const control = toggle as (next: boolean | 'counts') => unknown;
         const update = (_event: Electron.IpcRendererEvent, value: unknown): void => {
-          if (typeof value === 'boolean') (toggle as (enabled: boolean) => void)(value);
+          if (typeof value === 'boolean') control(value);
         };
         ipcRenderer.on('horizon:youtube-player-state', update);
-        window.addEventListener('unload', () => ipcRenderer.removeListener('horizon:youtube-player-state', update), { once: true });
+        let reported = typeof variant === 'string' ? JSON.stringify(control('counts')) : '';
+        const timer = typeof variant !== 'string' ? undefined : setInterval(() => {
+          const counts = control('counts'), next = JSON.stringify(counts);
+          if (next !== reported) { reported = next; ipcRenderer.send('horizon:youtube-player-counts', counts); }
+        }, 1000);
+        window.addEventListener('unload', () => { clearInterval(timer); ipcRenderer.removeListener('horizon:youtube-player-state', update); }, { once: true });
       }
     } catch { /* Failure must not prevent loading or change network protection. */ }
   }

@@ -1899,6 +1899,17 @@ when ready to interrupt playback; already-consumed player data cannot be restore
 by the toggle. The toggle itself never reloads pages, and playing
 audio is not interrupted. [Diagnosis and fix](docs/YOUTUBE-ADS.md#october-31-playback-refusal-with-easylist-enabled-bug-128).
 
+**Developer diagnostic (source runs only, BUG-128):** `npm start -- --bug128-variant=<arm>`
+narrows what the setting removes to one fixed arm: `full`, `field-placements`,
+`field-player-ads`, `field-ad-slots`, `surface-initial`, `surface-parse` or
+`surface-response`. The checkbox still decides whether anything is removed, so
+unchecked remains the Off control. The terminal shows the arm, the checkbox state
+at each YouTube page load and how many ad fields were removed per surface. It never
+shows addresses, video identifiers, account data or player data. An unrecognized
+or repeated flag selects no arm and prints no `page load` line. Packaged and
+installed builds ignore the flag. This is an investigation tool, not a fix:
+[procedure](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+
 In a normal window, open **Horizon Shield → Filter lists** (a collapsed section). Each
 approved list has a keyboard-operable checkbox and a plain-text line with its purpose,
 version time (UTC), **bundled** or **downloaded**, approved source URL, license and

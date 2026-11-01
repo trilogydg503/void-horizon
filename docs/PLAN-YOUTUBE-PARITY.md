@@ -200,12 +200,86 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTu
 
 Do not count this manual checklist as run merely because the audit or fixture passed.
 
+## YT-2a refusal isolation
+
+Tooling implemented; **owner comparison NOT RUN**. No default, schema, list or cookie
+changes. Without the flag the same fields are removed on the same surfaces, and
+packaged builds ignore the flag. The only added production work is one more
+synchronous preload query on approved player origins, which answers null.
+
+`npm start -- --bug128-variant=<arm>` selects one fixed arm:
+
+| Arm | Removes |
+| --- | --- |
+| `full` | Current On control, with reporting |
+| `field-placements` / `field-player-ads` / `field-ad-slots` | Only `adPlacements` / `playerAds` / `adSlots`, on every surface |
+| `surface-initial` | All three fields, only through `ytInitialPlayerResponse` |
+| `surface-parse` | All three fields, only through the hooked `JSON.parse` |
+| `surface-response` | All three fields, only through exact-endpoint `Response.json` and JSON-XHR |
+
+Every arm installs the same page hooks, and the existing origin, top-frame,
+ownership, site-Off and unprotected gates still apply. The checkbox still decides
+whether anything is removed, so **unchecked is the full Off control** on any arm.
+This also means the November 1 Off attempt already had the hooks installed and
+showed an ad instead of a refusal. In that single attempt hook presence alone was
+not sufficient. It does not establish that removal alone is, and this refusal has
+been intermittent.
+
+Only fixed labels and validated integers leave the page, on stdout. Example shape:
+
+```text
+[BUG-128 diagnostic] page load variant=full removal=on
+[BUG-128 diagnostic] variant=full removal=on removed: initial(adPlacements=1 playerAds=1 adSlots=1) parse(adPlacements=0 playerAds=0 adSlots=0) response(adPlacements=0 playerAds=0 adSlots=0)
+```
+
+Counts are cumulative per document and report removals, not ads seen or prevented.
+A zero count means that surface did not qualify in that document; it does not prove
+the page never consumed player data another way. `parse` also covers response text
+that the page parses with the hooked `JSON.parse`. The aggregate counter cannot tell
+those apart from other parsed data.
+
+### Owner procedure
+
+Use the existing signed-in source profile. Do not sign out (BUG-129). Hold lists,
+Strict, third-party-cookie blocking and the chosen video constant. Close the source
+browser between runs, so each arm starts fresh:
+
+```powershell
+npm start -- --bug128-variant=full
+```
+
+1. Run `full` with the checkbox on, explicitly reload one watch page and keep the
+   terminal's `removed:` line. It shows which surfaces and fields actually qualify.
+   Arms that would remove nothing for that page add no information.
+2. Run the remaining arms, plus `full` and unchecked controls, at least three
+   times each, in a shuffled order. Reload explicitly after the page settles.
+3. Record per attempt: order, time, arm, the terminal lines, and ad, refusal and
+   content playback **separately**. Ad scheduling and account experiments vary, so
+   one play is not causal proof.
+
+Reading the result: an arm that keeps refusing points at what it still removes; an
+arm that plays without an ad is a candidate for repeated checks, not a fix. If `full`
+stops refusing during the run, the comparison is inconclusive for that period and
+must not be reported as a pass for any arm.
+
+### Verification
+
+Automated PASS (2026-11-01): build/typecheck/lint; units 339/339 including new
+`test/unit/youtube-variants.test.ts`; `test/youtube/variants.ts` 6/6 through the real
+preload, IPC gates and page hooks, covering setting Off on every arm, exact
+field/surface removal, count format, network/CSS/endpoint scope/isolation, private
+windows, site Off, other origins, unowned contents, no-arm behavior and audio
+continuity with no reload. Existing player fixture 14/14, YouTube, spike and private
+native suites PASS. Logs are ignored `test-results/yt2a-*`. Full `npm test`,
+packaged gate and live canary NOT RUN for this slice. Fixtures do not reproduce
+YouTube's refusal, so nothing here shows which arm avoids it.
+
 ## Slice sequence and acceptance
 
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — next | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio; repeated owner comparisons distinguish variants without raw payloads or new sign-in |
+| YT-2a — tooling done, owner comparison next | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); repeated owner comparisons distinguish variants without raw payloads or new sign-in (NOT RUN) |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

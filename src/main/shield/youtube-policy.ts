@@ -22,6 +22,36 @@ export function diagnosticPruningOverride(argv: readonly string[], packaged: boo
   return argv.includes('--bug128-pruning=on') ? true : undefined;
 }
 
+/**
+ * BUG-128 YT-2a developer-only isolation arms. Each narrows what the setting removes to one field
+ * or one surface; every arm installs the same page hooks. The setting and all gates still decide
+ * whether anything is removed, so unchecked remains the full Off control.
+ */
+export const PRUNING_VARIANTS = ['full', 'field-placements', 'field-player-ads', 'field-ad-slots',
+  'surface-initial', 'surface-parse', 'surface-response'] as const;
+export type PruningVariant = (typeof PRUNING_VARIANTS)[number];
+
+/** One exact `--bug128-variant=<arm>` on an unpackaged source run; anything else selects nothing. */
+export function diagnosticPruningVariant(argv: readonly string[], packaged: boolean): PruningVariant | undefined {
+  if (packaged) return undefined;
+  const flags = argv.filter((item) => item.startsWith('--bug128-variant'));
+  if (flags.length !== 1) return undefined;
+  return PRUNING_VARIANTS.find((variant) => flags[0] === `--bug128-variant=${variant}`);
+}
+
+const COUNT_SURFACES = ['initial', 'parse', 'response'];
+const COUNT_FIELDS = ['adPlacements', 'playerAds', 'adSlots'];
+
+/** Fixed labels and validated integers only: no URL, identifier, payload or page-supplied text. */
+export function formatPruningCounts(variant: PruningVariant, removal: boolean, counts: unknown): string | undefined {
+  if (!Array.isArray(counts) || counts.length !== COUNT_SURFACES.length * COUNT_FIELDS.length) return undefined;
+  const values: unknown[] = counts;
+  if (!values.every((value) => Number.isSafeInteger(value) && (value as number) >= 0)) return undefined;
+  const groups = COUNT_SURFACES.map((surface, s) =>
+    `${surface}(${COUNT_FIELDS.map((field, f) => `${field}=${String(values[s * COUNT_FIELDS.length + f])}`).join(' ')})`);
+  return `[BUG-128 diagnostic] variant=${variant} removal=${removal ? 'on' : 'off'} removed: ${groups.join(' ')}`;
+}
+
 export function isPlayerOrigin(url: string, fixtureOrigins: readonly string[] = []): boolean {
   try {
     const parsed = new URL(url);

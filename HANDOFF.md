@@ -1,6 +1,20 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: reload round has no refusal; long-play comparison next (current)
+## 2026-11-01 — Claude Code: first `full` run corrected; long-play comparison running (current)
+
+- Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
+  no source change and no tests rerun. Nothing pushed. Next free BUG-132.
+- **Correction:** the owner confirms YouTube's warning never appeared in the first `full`
+  run. Earlier handoff entries below saying it reproduced the refusal are wrong.
+  **No YT-2a run has shown a refusal.** The last refusal evidence is the 10:52 capture.
+- BUG-128 stays Investigating; that capture is not revoked. In owner reports, "blocked"
+  has meant ads blocked. Ask directly whether the warning appeared before recording one.
+- Owner is running the long-play comparison now and will report PowerShell log lines.
+  Next agent: read [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results), record the
+  per-arm pre-roll, mid-roll and refusal counts, then decide on `adSlots`-only. Do not
+  ship it or change defaults before that. Do not sign out of Google (BUG-129).
+
+## 2026-11-01 — Claude Code: reload round has no refusal; long-play comparison next
 
 - Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
   no source change and no tests rerun. Nothing pushed. Next free BUG-132.

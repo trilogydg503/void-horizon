@@ -40,9 +40,9 @@ See [the revised next slice](PLAN-YOUTUBE-PARITY.md#slice-sequence-and-acceptanc
 
 The isolation tooling now exists for source runs:
 [`--bug128-variant=<arm>`](PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation). Packaged
-builds ignore it. The owner's first `full` run reported the refusal, but no arm refused
-in the later Balanced and Strict rounds, including Off-to-On reloads, so its cause
-remains unknown. Those rounds also suggest, for one video and startup only, that removing
+builds ignore it. No run with this tooling has shown the refusal, including Balanced and
+Strict cold starts and Off-to-On reloads. The last refusal evidence is the 10:52 capture,
+and its cause remains unknown. Those rounds also suggest, for one video and startup only, that removing
 `adSlots` from the initial player data is enough to prevent the startup ad. Mid-rolls and
 other videos are next: [results](PLAN-YOUTUBE-PARITY.md#owner-results).
 

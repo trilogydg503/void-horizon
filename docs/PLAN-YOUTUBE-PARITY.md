@@ -265,15 +265,19 @@ must not be reported as a pass for any arm.
 
 ### Owner results
 
-**First `full` run, November 1 (owner-confirmed; exact times and video not recorded).**
-YouTube refused playback on the reloads with removal on, so the refusal reproduces
-under `full` in the signed-in source profile. The pasted terminal lines cover four
-page loads, three with removal on at load:
+**Correction:** the owner confirms YouTube's ad-blocker warning never appeared in the
+first `full` run. "Blocked at the start" meant the ad was blocked; a multiple-choice
+answer recorded it as a refusal. **No YT-2a run has shown a refusal.** The last refusal
+evidence is the 10:52 capture, from before this tooling.
+
+**First `full` run, November 1 (exact times and video not recorded).** Ad blocked at
+the start, no warning. The pasted terminal lines cover four page loads, three with
+removal on at load:
 
 | Surface | Removed per On load | Note |
 | --- | --- | --- |
 | `initial` | One each of `adPlacements`, `playerAds`, `adSlots` | Every On load |
-| `parse` | Final counts 14, 8 and 14 of `adPlacements` and of `playerAds`; `adSlots` 0 | Keeps climbing after load, while the refusal is the reported outcome |
+| `parse` | Final counts 14, 8 and 14 of `adPlacements` and of `playerAds`; `adSlots` 0 | Keeps climbing after load |
 | `response` | 0 | Every load |
 
 The fourth load started with removal off, then the checkbox went on without a
@@ -302,8 +306,7 @@ is visible, and third-party cookie blocking is checked. Mostly one load per star
 **Refusal isolation: inconclusive.** No run refused, including the closing `full`, so
 this round says nothing about which arm avoids or triggers the refusal. Mode is an
 uncontrolled difference: the November 1 10:51–10:52 refusal capture shows Strict and
-this round shows Balanced. The mode during the earlier `full` refusal was not
-recorded. October 31 12:08 also shows Strict without a refusal, so Strict alone is
+this round shows Balanced. October 31 12:08 also shows Strict without a refusal, so Strict alone is
 not established as sufficient, and passage of time remains another explanation.
 
 **Ad-removal hypothesis, not a finding:** across these starts, the startup ad was
@@ -336,14 +339,12 @@ ad in 2 of 2. Captures of content sit about one or two seconds past the start of
 they establish startup behavior only. Mid-rolls, other videos, other accounts and
 longer playback remain untested.
 
-**Untested variable: reload and in-session change.** The refusals came from attempts
-with an explicit reload: the 10:52 capture followed an Off-to-On change and reload in
-one session, and the first `full` run included an Off load, a live toggle and reloads.
-Round 2 had no reloads at all, and round 1 had a second load in only two runs, neither
+**Untested variable: reload and in-session change.** The 10:52 capture followed an
+Off-to-On change and reload in one session. (This note first also cited the first `full`
+run, which is corrected above and had no refusal.) Round 2 had no reloads at all, and round 1 had a second load in only two runs, neither
 with `adSlots` removed. Round 2 not including reloads came from the procedure given for
 that round. October 31 12:08 On (normal start) also did not refuse. This pattern is
-only a lead, because the first `full` run's reported refusal is not tied to a specific
-load and the refusal has been intermittent.
+only a lead, because the refusal has been intermittent.
 
 **Round 3, November 1 14:06–14:30 local (owner summary with terminal paste).** Strict
 as set for round 2, same video as far as reported. The owner reports ads whenever the
@@ -370,7 +371,8 @@ the condition that produced it is still unknown.
 **Combined ad evidence, one video, startup only:** no startup ad in 15 of 15 On loads
 for `field-ad-slots` and 15 of 15 for `full` across rounds 1–3, and ads on the Off loads.
 Counts: `field-ad-slots` removes `adSlots` once per load and nothing from parsed data.
-The earlier refused `full` run is excluded. This does not establish mid-roll behavior,
+The first `full` run is not counted because its loads were not reported individually.
+This does not establish mid-roll behavior,
 other videos, or whether either arm changes refusal risk.
 
 **Next, not yet run: long-play comparison (Strict).** Alternate one arm per viewing
@@ -399,7 +401,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reported by owner once, then not in rounds 1 (Balanced cold starts), 2 (Strict cold starts) or 3 (Strict reloads), so refusal isolation stays open; long-play comparison next; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); no refusal in the first `full` run or rounds 1 (Balanced cold starts), 2 (Strict cold starts) or 3 (Strict reloads), so refusal isolation stays open; long-play comparison in progress; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

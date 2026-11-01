@@ -6,8 +6,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
-The owner's first `full` run reported the refusal. Three later rounds, including
-Off-to-On reloads, had none, so status and cause are unchanged. Long-play comparison next.
+No run with this tooling has shown the refusal, including Off-to-On reloads. The last
+refusal evidence is the 10:52 capture, so status and cause are unchanged. Long-play
+comparison in progress.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
@@ -135,8 +136,10 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   `tools/patches/BUG-128_yt2a_pruning_variants.py`. Fixtures do not reproduce the
   refusal. Full `npm test`, packaged gate, live canary and the owner comparison NOT RUN.
   Tooling commit `6e9bba5`; it is not a fixing commit.
-- **Owner `full` run, 2026-11-01 (owner-confirmed; times and video not recorded):**
-  YouTube refused playback on the reloads with removal on. Terminal counts for the
+- **Owner `full` run, 2026-11-01 (times and video not recorded; corrected):** the owner
+  confirms YouTube's warning never appeared in this run. "Blocked at the start" meant the
+  ad was blocked; an earlier version of this entry recorded a refusal from a
+  multiple-choice answer. No YT-2a run has shown a refusal. Terminal counts for the
   three loads with removal on at load: `initial` one each of the three fields;
   `parse` final 14, 8 and 14 of `adPlacements` and `playerAds`, `adSlots` 0;
   `response` 0. A fourth load started off and was turned on live; its outcome was not
@@ -152,9 +155,8 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   It is not a fix, and no default or shipped behavior changed.
 - **Owner round 2, 2026-11-01 13:39–13:46 (Strict visible, cold starts only):** no
   startup ad in 3 of 3 `field-ad-slots` and 3 of 3 `full`; Sponsored ad in the unchecked
-  control. No refusal, so the arms still cannot be compared against it. The refusals so
-  far came from attempts with explicit reloads, which this round did not include; that
-  lead is untested. [Reload round](docs/PLAN-YOUTUBE-PARITY.md#owner-results) is next.
+  control. No refusal, so the arms still cannot be compared against it. The 10:52 refusal
+  followed an explicit reload, which this round did not include; that lead is untested. [Reload round](docs/PLAN-YOUTUBE-PARITY.md#owner-results) is next.
 - **Owner round 3, 2026-11-01 14:06–14:30 (Strict, summary plus terminal paste):** ads
   whenever the box was off and no ads when on, with no refusal reported, across 11 On
   loads per arm following an Off load. The reload lead is not supported. All six runs

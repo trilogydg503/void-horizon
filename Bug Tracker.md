@@ -7,8 +7,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
 No run with this tooling has shown the refusal, including Off-to-On reloads. The last
-refusal evidence is the 10:52 capture, so status and cause are unchanged. Long-play
-comparison in progress.
+refusal evidence is the 10:52 capture, so status and cause are unchanged. Owner now
+confirms one 20-minute run per arm with removal checked: no observed ads or warning,
+smooth playback. Broader long-play comparison continues.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
@@ -163,6 +164,14 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   began Off, so a cold On start followed by reloads remains untested. Combined rounds
   1–3: no startup ad in 15 of 15 On loads for each of `field-ad-slots` and `full`, one
   video. Next is a long-play comparison for mid-rolls, other videos and any refusal.
+- **Long-play follow-up, 2026-11-01 (owner-confirmed):** one 20-minute run each
+  using `npm start -- --bug128-variant=field-ad-slots` and
+  `npm start -- --bug128-variant=full`; checkbox on in both, no observed pre-roll
+  or mid-roll ad, no refusal warning, smooth playback. Exact times, video
+  differences, effective mode/list bytes and terminal counts were not supplied.
+  This does not identify the refusal cause or establish a fix. Defaults unchanged.
+  Recovered offline regression tooling adds synthetic reload/SPA/audio coverage;
+  its results are separate from these owner observations.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

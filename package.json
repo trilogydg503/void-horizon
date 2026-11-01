@@ -35,6 +35,7 @@
     "test:youtube": "electron out/test/youtube/run.js",
     "test:youtube-player": "electron out/test/youtube/player.js",
     "test:youtube-variants": "electron out/test/youtube/variants.js",
+    "test:youtube-regression": "npm run build && npm run setup:electron && node scripts/test-youtube-regression.mjs",
     "test:preferences": "electron out/test/preferences/run.js",
     "test:instance": "node out/test/instance/run.js",
     "probe:startup-cache": "node out/test/startup-cache/run.js",

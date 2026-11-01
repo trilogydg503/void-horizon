@@ -1910,6 +1910,20 @@ or repeated flag selects no arm and prints no `page load` line. Packaged and
 installed builds ignore the flag. This is an investigation tool, not a fix:
 [procedure](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
+November 1 long-play follow-up: the owner confirms one 20-minute source session
+per arm (`field-ad-slots`, `full`), removal checked, no observed pre-roll/mid-roll
+ads or refusal warning, and smooth playback. Effective mode/list bytes were not
+reconfirmed. This is bounded owner evidence; BUG-128 remains Investigating and
+defaults are unchanged.
+
+`npm run test:youtube-regression` builds and runs a focused offline unit/native
+gate, including cold loads, repeated reloads, same-document transitions and audio
+continuity for default, `full` and `field-ad-slots`. It uses loopback servers and
+fresh temporary profiles, without live YouTube or the owner's profile. Logs and
+reports: `test-results/youtube-regression/<UTC timestamp>/`. This command is
+separate from `npm test`; live refusal, mid-roll and packaged acceptance remain
+separate checks. [Scope](docs/PLAN-YOUTUBE-PARITY.md#focused-offline-regression-command).
+
 In a normal window, open **Horizon Shield → Filter lists** (a collapsed section). Each
 approved list has a keyboard-operable checkbox and a plain-text line with its purpose,
 version time (UTC), **bundled** or **downloaded**, approved source URL, license and

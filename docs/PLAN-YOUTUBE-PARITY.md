@@ -375,7 +375,18 @@ The first `full` run is not counted because its loads were not reported individu
 This does not establish mid-roll behavior,
 other videos, or whether either arm changes refusal risk.
 
-**Next, not yet run: long-play comparison (Strict).** Alternate one arm per viewing
+**Long-play follow-up, November 1 (owner-confirmed).** The owner reports one
+20-minute session with `npm start -- --bug128-variant=field-ad-slots` and one with
+`npm start -- --bug128-variant=full`. The experimental removal checkbox stayed on.
+For each session: no pre-roll or mid-roll ad observed, no YouTube refusal warning,
+and smooth playback. Exact times, video identity/differences, terminal counts,
+list bytes and effective mode were not supplied for these sessions; Strict was
+the requested procedure, not independently reconfirmed. No private identifiers
+or screenshots are retained. These are two owner manual observations, separate
+from synthetic fixtures. Neither arm reproduced the earlier refusal, so this
+does not establish a refusal fix or justify changing defaults or shipped fields.
+
+**Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,
 approximate watch time and counts of pre-rolls, mid-rolls and refusals. Do not put video
@@ -384,7 +395,40 @@ the same arm, then restart on the other arm with the same video and record both.
 answers whether `adSlots`-only is good enough, and it waits for the refusal instead of
 trying to force it.
 
+### Focused offline regression command
+
+```powershell
+npm run test:youtube-regression
+```
+
+Builds, checks the installed Electron binary, then runs the YouTube/BUG-128 unit
+suites, native rule/player/variant fixtures, and fresh-process lifecycle fixtures
+for default behavior, `full` and `field-ad-slots`. Lifecycle checks cover a cold
+On load, nine On/Off/On reloads, six same-document video changes through initial,
+parse, fetch and JSON-XHR data, site exceptions, advancing started audio and owned
+contents destruction. Synthetic slot consumers verify server-observed request
+absence alongside allowed control requests; they model fixture decisions only.
+No live YouTube, owner profile, sign-in or downloaded-list cache is accessed.
+Fresh fixture profiles use `%TEMP%\void-horizon-yt-lifecycle-*` and remain for
+inspection. Logs and fresh reports go in ignored
+`test-results/youtube-regression/<UTC timestamp>/`; nonzero exit, timeout, missing
+completion output or missing/invalid fresh reports fails the gate. This focused
+command is separate from `npm test`; it cannot prove live mid-roll prevention,
+resolve refusal risk or replace owner/package gates.
+
 ### Verification
+
+Recovered regression milestone (2026-11-01): `npm run typecheck`, `npm run lint`
+and build PASS; full unit run
+`node --test --test-reporter=dot "out/test/unit/**/*.test.js"` exits 0 (339 tests,
+no unit cases added). `npm run test:youtube-regression` PASS, 7/7 stages: 51 focused
+units, rule 12/12, player 14/14, variant 6/6, and lifecycle 5/5 for each of the
+three arms (47 native checks). Evidence:
+`test-results/youtube-regression/2026-11-01T23-23-29-612Z/summary.json` and sibling
+logs/reports. `python tools/patches/youtube_regression_command.py` applies the
+command/import fix and replays with zero changes; `git diff --check` PASS. Full
+`npm test`, packaged gate and live canary NOT RUN for this test-only milestone.
+Production source, defaults, dependencies and the October 31 candidate are unchanged.
 
 Automated PASS (2026-11-01): build/typecheck/lint; units 339/339 including new
 `test/unit/youtube-variants.test.ts`; `test/youtube/variants.ts` 6/6 through the real
@@ -401,7 +445,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); no refusal in the first `full` run or rounds 1 (Balanced cold starts), 2 (Strict cold starts) or 3 (Strict reloads), so refusal isolation stays open; long-play comparison in progress; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); no refusal in the first `full` run or rounds 1–3; one owner-confirmed 20-minute play per arm had no observed ads/warning and smooth playback; refusal isolation stays open and broader ordinary-use comparison continues |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

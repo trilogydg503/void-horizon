@@ -6,9 +6,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
-The owner's first `full` run reproduced the refusal. A later Balanced round had no
-refusal at all, including its closing `full`, so it is inconclusive and status and cause
-are unchanged. [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+The owner's first `full` run reproduced the refusal. Later Balanced and Strict rounds of
+cold starts had no refusal at all, so status and cause are unchanged; reloads are next.
+[Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
 
@@ -21,9 +21,10 @@ are unchanged. [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal
 - **Expected/actual:** no Chromium error at normal startup. The terminal instead shows
   `ERROR:mojo\public\cpp\bindings\lib\interface_endpoint_client.cc:652` with
   `Message 0 rejected by interface blink.mojom.WidgetHost`.
-- **Evidence:** present in the 6 visible runs with removal on, absent in the 1 visible
-  run with removal off. One off run is too few to link it to the setting. Earlier runs
-  and flag-free starts were not checked; the first `full` paste was filtered output.
+- **Evidence:** across owner rounds 1 and 2, present in all 12 visible runs with removal
+  on at start and absent in both visible runs with removal off. The line prints before
+  the page load line. That correlation does not establish cause, and two off runs are
+  few. Flag-free starts were not checked; the first `full` paste was filtered output.
   No match in the repository's tracked docs or retained `test-results` logs.
 - **Affected files/root cause:** unknown.
 - **Fix/verification/fixing commits:** none. Next: compare a flag-free start with removal
@@ -148,6 +149,11 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   absent with `field-ad-slots`, `surface-initial` and `full`. The hypothesis that
   `adSlots` in initial data drives the startup ad rests on single attempts on one video.
   It is not a fix, and no default or shipped behavior changed.
+- **Owner round 2, 2026-11-01 13:39–13:46 (Strict visible, cold starts only):** no
+  startup ad in 3 of 3 `field-ad-slots` and 3 of 3 `full`; Sponsored ad in the unchecked
+  control. No refusal, so the arms still cannot be compared against it. The refusals so
+  far came from attempts with explicit reloads, which this round did not include; that
+  lead is untested. [Reload round](docs/PLAN-YOUTUBE-PARITY.md#owner-results) is next.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

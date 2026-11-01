@@ -314,11 +314,51 @@ attempts on one video with variable ad scheduling. Two no-ad captures show conte
 queued at its start offset rather than playing, so later ads and full playback are
 not established. Nothing here justifies changing the default or the shipped removal.
 
-**Next round, not yet run:** restore **Strict** once before starting, keep the
-checkbox on, and start in this order: `field-ad-slots`, `full`, `field-ad-slots`,
-`full`, `full`, `field-ad-slots`, then one unchecked `full` control. For each start,
-press play if the player is waiting, and watch at least 30 seconds. If `full` never
-refuses in Strict, the refusal is not reproducing and no arm can be judged against it.
+**Round 2, November 1 13:39–13:46 local (owner reports with screenshots).** Strict
+visible, same video, one cold start and one page load per run:
+
+| Order | Arm | Removed (last visible) | Owner-reported outcome |
+| --- | --- | --- | --- |
+| 1 | `field-ad-slots` | `initial` `adSlots` 1 | No startup ad |
+| 2 | `full` | `initial` all three 1; `parse` two fields 3 | No startup ad |
+| 3 | `field-ad-slots` | `initial` `adSlots` 1 | No startup ad |
+| 4 | `full` | `initial` all three 1; `parse` two fields 6 | No startup ad |
+| 5 | `full` | `initial` all three 1; `parse` two fields 6 | No startup ad |
+| 6 | `field-ad-slots` | `initial` `adSlots` 1 | No startup ad |
+| 7 | `full`, checkbox off (control) | Nothing | Sponsored ad playing at 0:02 / 0:30 |
+
+**Refusal: did not reproduce**, so `full` and `field-ad-slots` still cannot be compared
+against it. Strict alone is not sufficient to cause it on these cold starts.
+
+**Ad hypothesis strengthened, still bounded.** Combining rounds 1 and 2, `field-ad-slots`
+had no startup ad in 4 of 4 starts, `full` in 4 of 4 and the unchecked control showed an
+ad in 2 of 2. Captures of content sit about one or two seconds past the start offset, so
+they establish startup behavior only. Mid-rolls, other videos, other accounts and
+longer playback remain untested.
+
+**Untested variable: reload and in-session change.** The refusals came from attempts
+with an explicit reload: the 10:52 capture followed an Off-to-On change and reload in
+one session, and the first `full` run included an Off load, a live toggle and reloads.
+Round 2 had no reloads at all, and round 1 had a second load in only two runs, neither
+with `adSlots` removed. Round 2 not including reloads came from the procedure given for
+that round. October 31 12:08 On (normal start) also did not refuse. This pattern is
+only a lead, because the first `full` run's reported refusal is not tied to a specific
+load and the refusal has been intermittent.
+
+**Next round, not yet run (Strict, same video):**
+
+| Order | Arm | Sequence within one browser start |
+| --- | --- | --- |
+| 1 | `full` | Box off at start, see the ad, check the box, reload |
+| 2 | `field-ad-slots` | Same |
+| 3 | `full` | Box on at start, play, reload three times |
+| 4 | `field-ad-slots` | Same |
+| 5 | `field-ad-slots` | Box off at start, see the ad, check the box, reload |
+| 6 | `full` | Same |
+
+Record ad, refusal or played for each load separately. If `full` refuses and
+`field-ad-slots` does not, repeat before treating it as a candidate. If `full` never
+refuses, reload is not a sufficient trigger either and the refusal stays unexplained.
 
 ### Verification
 
@@ -337,7 +377,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reproduced by owner once, then not in round 1 (Balanced), so round 1 is inconclusive for refusal; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reproduced by owner once, then not on cold starts in rounds 1 (Balanced) and 2 (Strict), so refusal isolation stays open; reload round next; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

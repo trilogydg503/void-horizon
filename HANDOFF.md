@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: round 1 has no refusal; Strict round next (current)
+## 2026-11-01 — Claude Code: Strict round has no refusal; reload round next (current)
+
+- Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
+  no source change and no tests rerun. Nothing pushed. Next free BUG-132.
+- Owner round 2, 13:39–13:46, Strict visible, seven cold starts on one video: no startup
+  ad with `field-ad-slots` (3/3) or `full` (3/3), Sponsored ad in the unchecked control,
+  no refusal anywhere. Combined with round 1: `field-ad-slots` 4/4 and `full` 4/4 no
+  startup ad, control 2/2 ad. Startup only; mid-rolls and other videos are untested.
+- Lead, untested: refusals so far came from attempts with explicit reloads, and the
+  round 2 procedure omitted reloads. Do not ship `adSlots`-only or change defaults yet:
+  its value depends on whether it avoids the refusal `full` can trigger.
+- BUG-131 evidence now 12/12 with removal on at start, 0/2 with it off. Cause unknown.
+- Next: owner runs the six-start reload round in
+  [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results), recording each load.
+  Do not sign out of Google (BUG-129).
+
+## 2026-11-01 — Claude Code: round 1 has no refusal; Strict round next
 
 - Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
   no source change and no tests rerun. Nothing pushed.

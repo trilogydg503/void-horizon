@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: Strict round has no refusal; reload round next (current)
+## 2026-11-01 — Claude Code: reload round has no refusal; long-play comparison next (current)
+
+- Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
+  no source change and no tests rerun. Nothing pushed. Next free BUG-132.
+- Owner round 3, 14:06–14:30, Strict: ads when off, no ads when on, no refusal reported.
+  11 On loads per arm, all after an Off load, because all six runs began Off. A cold On
+  start followed by reloads remains untested. The reload lead is not supported.
+- Combined rounds 1–3, one video, startup only: no startup ad in 15/15 On loads for each
+  of `field-ad-slots` and `full`. Mid-rolls, other videos and refusal risk are unknown.
+- Correction: the BUG-131 link to the removal setting is withdrawn. The line appeared
+  in 6/6 round 3 runs that began Off. Its 2 absences were the earlier control runs.
+- Open owner question: confirm whether the first `full` run really showed YouTube's
+  warning. "Blocked at the start" was resolved through a multiple-choice answer, and its
+  counts resemble later no-refusal runs. If not, the last refusal evidence is 10:52.
+- Do not ship `adSlots`-only or change defaults yet. Next: owner runs the long-play
+  comparison in [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+  Do not sign out of Google (BUG-129).
+
+## 2026-11-01 — Claude Code: Strict round has no refusal; reload round next
 
 - Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
   no source change and no tests rerun. Nothing pushed. Next free BUG-132.

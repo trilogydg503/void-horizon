@@ -6,8 +6,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
-The owner's first `full` run reproduced the refusal. Later Balanced and Strict rounds of
-cold starts had no refusal at all, so status and cause are unchanged; reloads are next.
+The owner's first `full` run reported the refusal. Three later rounds, including
+Off-to-On reloads, had none, so status and cause are unchanged. Long-play comparison next.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
@@ -21,14 +21,15 @@ cold starts had no refusal at all, so status and cause are unchanged; reloads ar
 - **Expected/actual:** no Chromium error at normal startup. The terminal instead shows
   `ERROR:mojo\public\cpp\bindings\lib\interface_endpoint_client.cc:652` with
   `Message 0 rejected by interface blink.mojom.WidgetHost`.
-- **Evidence:** across owner rounds 1 and 2, present in all 12 visible runs with removal
-  on at start and absent in both visible runs with removal off. The line prints before
-  the page load line. That correlation does not establish cause, and two off runs are
-  few. Flag-free starts were not checked; the first `full` paste was filtered output.
+- **Evidence:** present in all 12 visible runs starting with removal on (rounds 1–2).
+  With removal off at the first load, present in 6 of 6 runs in round 3 and absent in the
+  2 control runs in rounds 1–2. The removal setting does **not** explain it; an earlier
+  note here suggesting a link was withdrawn. The line prints before the page load line.
+  Flag-free starts were not checked; the first `full` paste was filtered output.
   No match in the repository's tracked docs or retained `test-results` logs.
 - **Affected files/root cause:** unknown.
-- **Fix/verification/fixing commits:** none. Next: compare a flag-free start with removal
-  on and off, then check whether it predates the YT-2a commit `6e9bba5`.
+- **Fix/verification/fixing commits:** none. Next: check a flag-free start, then whether
+  it predates the YT-2a commit `6e9bba5`.
 
 **November 1 10:51–10:52 — BUG-128 Investigating:** owner comparison with EasyList
 reported on: experimental removal Off shows a playing sponsored pre-roll; On
@@ -154,6 +155,12 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   control. No refusal, so the arms still cannot be compared against it. The refusals so
   far came from attempts with explicit reloads, which this round did not include; that
   lead is untested. [Reload round](docs/PLAN-YOUTUBE-PARITY.md#owner-results) is next.
+- **Owner round 3, 2026-11-01 14:06–14:30 (Strict, summary plus terminal paste):** ads
+  whenever the box was off and no ads when on, with no refusal reported, across 11 On
+  loads per arm following an Off load. The reload lead is not supported. All six runs
+  began Off, so a cold On start followed by reloads remains untested. Combined rounds
+  1–3: no startup ad in 15 of 15 On loads for each of `field-ad-slots` and `full`, one
+  video. Next is a long-play comparison for mid-rolls, other videos and any refusal.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

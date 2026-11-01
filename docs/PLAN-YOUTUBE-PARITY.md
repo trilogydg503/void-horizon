@@ -345,20 +345,42 @@ that round. October 31 12:08 On (normal start) also did not refuse. This pattern
 only a lead, because the first `full` run's reported refusal is not tied to a specific
 load and the refusal has been intermittent.
 
-**Next round, not yet run (Strict, same video):**
+**Round 3, November 1 14:06–14:30 local (owner summary with terminal paste).** Strict
+as set for round 2, same video as far as reported. The owner reports ads whenever the
+checkbox was off and no ads when it was on, with no refusal reported. Per-load outcomes
+were reported as that summary, not individually.
 
-| Order | Arm | Sequence within one browser start |
+| Order | Arm | Page loads in the terminal |
 | --- | --- | --- |
-| 1 | `full` | Box off at start, see the ad, check the box, reload |
-| 2 | `field-ad-slots` | Same |
-| 3 | `full` | Box on at start, play, reload three times |
-| 4 | `field-ad-slots` | Same |
-| 5 | `field-ad-slots` | Box off at start, see the ad, check the box, reload |
-| 6 | `full` | Same |
+| 1 | `full` | Off, then 4 On |
+| 2 | `field-ad-slots` | Off, then 3 On |
+| 3 | `full` | Off with a live toggle on, then 3 On |
+| 4 | `field-ad-slots` | Off, then 4 On |
+| 5 | `field-ad-slots` | Off, then 4 On |
+| 6 | `full` | Off, then 4 On |
 
-Record ad, refusal or played for each load separately. If `full` refuses and
-`field-ad-slots` does not, repeat before treating it as a candidate. If `full` never
-refuses, reload is not a sufficient trigger either and the refusal stays unexplained.
+Every run began Off, so the planned box-on-at-start sequence for orders 3 and 4 was not
+exercised. An On load after a cold On start followed by reloads therefore remains
+untested. Off-to-On reloads are covered, 11 On loads for each arm, without a refusal.
+
+**The reload lead is not supported.** Reloading after Off-to-On did not trigger the
+refusal in this round. The refusal has not reproduced in any of the three rounds, and
+the condition that produced it is still unknown.
+
+**Combined ad evidence, one video, startup only:** no startup ad in 15 of 15 On loads
+for `field-ad-slots` and 15 of 15 for `full` across rounds 1–3, and ads on the Off loads.
+Counts: `field-ad-slots` removes `adSlots` once per load and nothing from parsed data.
+The earlier refused `full` run is excluded. This does not establish mid-roll behavior,
+other videos, or whether either arm changes refusal risk.
+
+**Next, not yet run: long-play comparison (Strict).** Alternate one arm per viewing
+session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
+videos, including some watched for at least 20 minutes. Record for each session the arm,
+approximate watch time and counts of pre-rolls, mid-rolls and refusals. Do not put video
+identifiers in the repo. On the first refusal: keep the terminal lines, reload once on
+the same arm, then restart on the other arm with the same video and record both. This
+answers whether `adSlots`-only is good enough, and it waits for the refusal instead of
+trying to force it.
 
 ### Verification
 
@@ -377,7 +399,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reproduced by owner once, then not on cold starts in rounds 1 (Balanced) and 2 (Strict), so refusal isolation stays open; reload round next; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reported by owner once, then not in rounds 1 (Balanced cold starts), 2 (Strict cold starts) or 3 (Strict reloads), so refusal isolation stays open; long-play comparison next; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

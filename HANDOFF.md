@@ -2,11 +2,13 @@
 
 ## 2026-11-01 — Codex: YT-1 Brave comparison tooling; signed-in gate pending (current)
 
-- Branch `main`, current tooling implementation HEAD `fe22321`, incoming HEAD
+- Branch `main`, current tooling implementation HEAD `c1ec84a` (initial tooling
+  `fe22321`), incoming HEAD
   `25d83aa`, app 0.1.9/Electron
   45.0.0/Ghostery 2.20.1. No incoming edits. YT-1 is test/research-only; no `src/`,
   dependency, schema, default setting, production-package or release-share changes.
-  Work ships in the ensuing milestone commit; this entry is not its own hash.
+  Final evidence/handoff ships in the ensuing docs commit; this entry is not its
+  own hash. No unrelated edits; the next agent rechecks Git at startup.
 - Added `docs/PLAN-YOUTUBE-PARITY.md`: five slices, paired owner comparison,
   licensing/source/deployment distinctions, no generic downloaded scripts or
   speculative engine swap. The October 31 0.1.9 candidate remains untouched.
@@ -38,25 +40,42 @@
 - First live Strict run ended after four PASS plays with no final report; not a
   completed run and no crash cause assigned. No Electron process remained. The
   exact generated profile from its log was removed after absolute parent/name and
-  reparse-point checks. A complete retry is running with `-NoRerun -SkipBuild`;
-  final evidence pending. Logs `yt1-live-canary.log` / `yt1-live-canary-retry.log`.
+  reparse-point checks. Complete retry PASS exit 0 with `-NoRerun -SkipBuild`:
+  5 PASS / 0 FAIL / 0 INCONCLUSIVE, 60.8–61.8 content seconds/play, experimental
+  removal on; no ad/refusal observed. Logs `yt1-live-canary.log` (partial) /
+  `yt1-live-canary-retry.log` (complete), ignored reports
+  `test-results/youtube-canary/2026-11-01_183751.json` and `.isolation.json`.
+  Zero signed-in cookie-name counts; owner process lists empty/unchanged and
+  generated profile deleted. Lists read-only: EasyList 202611010335, other two
+  202611010338. Launch label `fe22321+dirty` includes the owner-pin refinement
+  committed as `c1ec84a`; production source unchanged. The automatic canary row
+  ships in the final docs commit.
+- New live endpoint rows contain only desktop watch/mainFrame allow (one/video).
+  No other classified route was observed in events attributed to those contents;
+  do not infer absent API traffic or consumption paths from this. No missing
+  signed-in path identified. Native positive controls prove API counts work on
+  actual attributed fixture requests.
 - Owner screenshots establish Brave 1.98.63/Chromium 156.0.8078.80 and the visible
   optional-list choices. Owner reports one signed-in Brave startup with no ads;
   normal content/signed-in menu are visible. No account identity, video identifier
-  or screenshot body copied into repo. Mode/Premium/other blockers/components and
-  paired current-source VH comparison remain pending. See the plan for exact scope.
+  or screenshot body copied into repo. Later owner says regular YouTube/normal
+  blocking; the Shields popup capture is blank so its exact label is not independently
+  readable. Other blockers/components and paired current-source VH comparison
+  remain pending. See the plan for exact scope; screenshots remain outside repo.
 - Refined renderer source pin to official `v1.98.63` core revision
   `cc92146ef17860a4511f7de658b078128dbaad53`, independently verified SHA-256;
   seven-source online audit, offline audit, rebuild/typecheck/lint and focused 8/8
   PASS after refinement. Owner-pin Python patch applies then replays no-op. The
-  screenshot refinement and final handoff ship in the ensuing commit. Packaged
+  screenshot refinement shipped in `c1ec84a`; final handoff ships in the ensuing
+  docs commit. Packaged
   delivery NOT RUN; no runtime behavior changed.
 - No new product defect reproduced; BUG-128 and BUG-129 statuses unchanged.
   Next free BUG-131; BUG-021 accepted, BUG-113/115 recurrence work, BUG-125–128
   installed checks pending as before. No owner profile copied/modified by tests,
   sign-in attempts, process termination, signing, publication, installation or push.
-- Next: finish/record live canary and isolation report, commit verified tooling,
-  then perform owner paired comparison. YT-2 is a bounded text/additional-route
+- Next: perform owner paired comparison on the current signed-in source build
+  with EasyList on and experimental removal Off/On plus explicit owner reloads;
+  record ads/refusal/playback separately. YT-2 is a bounded text/additional-route
   candidate; choose observed paths before changing playback. Keep signed-out
   automation distinct from signed-in acceptance and preserve existing account state.
 

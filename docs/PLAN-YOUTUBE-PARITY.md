@@ -119,10 +119,17 @@ outside the repository):
   ad observed. The capture shows normal video content and a signed-in account menu.
   No account name/email, video ID/title or screenshot body is copied into the repo.
   This manual owner-selected video does not change the automated approved list.
-- YouTube per-site Shields mode, actual component versions, lower-list/custom
-  entries, extensions, Premium status, repeated/mid-roll results and the paired
-  current-source VOID HORIZON comparison remain unknown. Do not infer which rule
-  caused the no-ad outcome from a single attempt.
+- Follow-up `Screenshot 2026-11-01 104332.png` and "Regular youtube... normal
+  blocking" establish the owner's reported regular YouTube/normal-blocking
+  configuration. The capture shows normal content; the Shields popover is blank,
+  so its exact Standard/Aggressive label is not independently readable. Do not
+  copy the visible search text, video details or screenshot body into the repo.
+- Actual component versions, lower-list/custom entries, other extensions,
+  repeated/mid-roll results and the paired current-source VOID HORIZON comparison
+  remain unknown. Do not infer which rule caused the no-ad outcome from one attempt.
+
+Brave Standard/Aggressive and VOID HORIZON Balanced/Strict are different policies,
+not equivalent mode names. Record actual lists and settings for each comparison.
 
 The renderer pin now resolves the official `v1.98.63` tag to the revision above;
 its document-start callback is present. Other pins are upstream research inputs,
@@ -183,6 +190,23 @@ before fixing it; retain BUG-128's evidence limits.
   native player fixture 14/14 PASS through Electron's Node CLI, including real
   endpoint observation, existing ad-break server absence, isolation and audio
   continuity. Logs: `test-results/yt1-units.log`, `yt1-native-player-cli.log`.
-- Live Strict signed-out canary: running, final evidence pending. Live
-  Brave/current-owner signed-in comparison and packaged delivery NOT RUN for YT-1.
-  Historical October 31 acceptance remains historical.
+- Live Strict signed-out canary PASS: 5 PASS / 0 FAIL / 0 INCONCLUSIVE, experimental
+  removal opted in, 60.8–61.8 content seconds per play, no ad/refusal observed.
+  `test-results/youtube-canary/2026-11-01_183751.json` and `.isolation.json` record
+  zero sign-in cookie-name counts, no owner browser processes before/after, unchanged
+  owner process inventory and successful generated-profile deletion. Lists read
+  from owner cache without updating: EasyList 202611010335, EasyPrivacy and Fanboy
+  202611010338. The report's launch label `fe22321+dirty` includes the owner-version
+  pin refinement later committed as `c1ec84a`; playback code is unchanged.
+- The new live field records one allowed desktop watch/mainFrame decision per
+  video, with no other classified routes in the attributed events. This does not
+  prove no API requests occurred: the canary includes only events attributed to
+  the current owned contents, and initial/cached/worker paths may differ. It does
+  not identify a missing signed-in consumer or justify enabling broader hooks.
+- Earlier partial run: four plays logged PASS, then no final report; never counted
+  as a completed PASS and no crash cause assigned. Its exact generated profile was
+  safely removed before this full retry. Logs: `test-results/yt1-live-canary.log`
+  (partial) and `yt1-live-canary-retry.log` (completed).
+- Owner signed-in Brave startup has one no-ad report; paired current-source VOID
+  comparison and packaged delivery NOT RUN for YT-1. Historical October 31 VOID
+  acceptance remains historical.

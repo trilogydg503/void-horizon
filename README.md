@@ -7,7 +7,9 @@ tracker blocking (**Horizon Shield**).
 audit, synthetic tests of our current player-hook boundaries, and aggregate player
 endpoint counts in the test-only canary. Playback behavior and the experimental
 default-off choice are unchanged. This does not establish signed-in Brave parity;
-the paired owner comparison is pending. Commands, evidence and the next slices:
+the paired owner comparison is pending. Checks PASS: 331 units, 14 native player
+checks, and five signed-out canary plays with no ad/refusal observed. Commands,
+evidence and the next slices:
 [YouTube compatibility plan](docs/PLAN-YOUTUBE-PARITY.md).
 
 **0.1.9 candidate gated (October 31):** includes download-history fixes

@@ -40,8 +40,8 @@ See [the revised next slice](PLAN-YOUTUBE-PARITY.md#slice-sequence-and-acceptanc
 
 The isolation tooling now exists for source runs:
 [`--bug128-variant=<arm>`](PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation). Packaged
-builds ignore it. Its owner comparison has not been run, so the refusal's cause
-remains unknown.
+builds ignore it. The owner's first `full` run reproduced the refusal; the narrower
+arms have not been run, so the refusal's cause remains unknown.
 
 ## October 31: playback refusal with EasyList enabled (BUG-128)
 

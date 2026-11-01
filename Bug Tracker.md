@@ -6,7 +6,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
-The owner comparison is NOT RUN, so status and cause are unchanged. No ID allocated.
+The owner's first `full` run reproduced the refusal; the narrower arms are NOT RUN, so
+status and cause are unchanged. No ID allocated.
 [Procedure](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
 **November 1 10:51–10:52 — BUG-128 Investigating:** owner comparison with EasyList
@@ -113,6 +114,13 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   `tools/patches/BUG-128_yt2a_pruning_variants.py`. Fixtures do not reproduce the
   refusal. Full `npm test`, packaged gate, live canary and the owner comparison NOT RUN.
   Tooling commit `6e9bba5`; it is not a fixing commit.
+- **Owner `full` run, 2026-11-01 (owner-confirmed; times and video not recorded):**
+  YouTube refused playback on the reloads with removal on. Terminal counts for the
+  three loads with removal on at load: `initial` one each of the three fields;
+  `parse` final 14, 8 and 14 of `adPlacements` and `playerAds`, `adSlots` 0;
+  `response` 0. A fourth load started off and was turned on live; its outcome was not
+  recorded. Counts show what was removed, not what causes the refusal. Next round:
+  [narrower arms with controls](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

@@ -202,7 +202,8 @@ Do not count this manual checklist as run merely because the audit or fixture pa
 
 ## YT-2a refusal isolation
 
-Tooling implemented; **owner comparison NOT RUN**. No default, schema, list or cookie
+Tooling implemented; **`full` reproduced the refusal, other arms NOT RUN** (see owner
+results below). No default, schema, list or cookie
 changes. Without the flag the same fields are removed on the same surfaces, and
 packaged builds ignore the flag. The only added production work is one more
 synchronous preload query on approved player origins, which answers null.
@@ -262,6 +263,35 @@ arm that plays without an ad is a candidate for repeated checks, not a fix. If `
 stops refusing during the run, the comparison is inconclusive for that period and
 must not be reported as a pass for any arm.
 
+### Owner results
+
+**First `full` run, November 1 (owner-confirmed; exact times and video not recorded).**
+YouTube refused playback on the reloads with removal on, so the refusal reproduces
+under `full` in the signed-in source profile. The pasted terminal lines cover four
+page loads, three with removal on at load:
+
+| Surface | Removed per On load | Note |
+| --- | --- | --- |
+| `initial` | One each of `adPlacements`, `playerAds`, `adSlots` | Every On load |
+| `parse` | Final counts 14, 8 and 14 of `adPlacements` and of `playerAds`; `adSlots` 0 | Keeps climbing after load, while the refusal is the reported outcome |
+| `response` | 0 | Every load |
+
+The fourth load started with removal off, then the checkbox went on without a
+reload: `initial` stayed 0 and `parse` removed one each. The outcome of that load
+was not recorded.
+
+`surface-response` removed nothing, so it is skipped for reload attempts. This covers
+reloads only; in-page navigation to another video may reach that surface. The counts
+do not establish what is being parsed, why it repeats, or that any removal causes the
+refusal.
+
+**Next round, not yet run:** one browser start per line, two explicit reloads each,
+checkbox on except the control: `surface-parse`, `field-ad-slots`, unchecked control,
+`surface-initial`, `field-player-ads`, `field-placements`, then `full` again. The
+mid-round control checks that the refusal is not persisting regardless of the arm.
+The closing `full` must still refuse, or the round is inconclusive. Repeat any arm
+that plays to reach at least three attempts before treating it as a candidate.
+
 ### Verification
 
 Automated PASS (2026-11-01): build/typecheck/lint; units 339/339 including new
@@ -279,7 +309,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison next | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); repeated owner comparisons distinguish variants without raw payloads or new sign-in (NOT RUN) |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reproduced by owner; repeated owner comparisons distinguish variants without raw payloads or new sign-in (arms NOT RUN) |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

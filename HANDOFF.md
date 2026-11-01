@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: YT-2a isolation tooling; owner comparison next (current)
+## 2026-11-01 — Claude Code: owner `full` run reproduces refusal; arm round next (current)
+
+- Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
+  no source change and no tests rerun. Nothing pushed. Next free BUG-131.
+- Owner ran `--bug128-variant=full` in the signed-in source profile and confirms
+  YouTube refused playback on the reloads with removal on. Exact times and video were
+  not recorded. Counts per On load: `initial` one each; `parse` final 14/8/14 of
+  `adPlacements` and `playerAds`, `adSlots` 0; `response` 0. A fourth load started off
+  and was toggled on live, with its outcome not recorded.
+- `surface-response` is skipped for reload attempts: it removed nothing. In-page
+  navigation is untested. No cause is established; the repeating parse is unexplained.
+- Next: owner runs [the round in the plan](docs/PLAN-YOUTUBE-PARITY.md#owner-results),
+  with a mid-round unchecked control and a closing `full`. Agent signed-in access: none.
+  Do not sign out of Google (BUG-129).
+
+## 2026-11-01 — Claude Code: YT-2a isolation tooling; owner comparison next
 
 - Branch `main`, implementation HEAD `6e9bba5`, incoming HEAD `bb67550`, clean at
   startup. This entry ships in the ensuing docs commit. Nothing pushed; no owner

@@ -14,8 +14,9 @@ smooth playback. Broader long-play comparison continues.
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
 
-- **Severity/status:** Low / Open. No user-visible symptom reported; whether this is a
-  defect, and whether it is ours or upstream, is not established.
+- **Severity/status:** Low / Verified/Closed (automated) as upstream: stock Electron with
+  no VOID HORIZON code logs the same line. No user-visible symptom reported. That does not
+  prove the line is harmless. Reopen if a symptom is ever tied to it.
 - **Discovered:** 2026-11-01 13:23 local, owner screenshots during the BUG-128 round.
 - **Environment/build:** Windows 11, `npm start -- --bug128-variant=<arm>` from
   `3a317c1`, app 0.1.9, Electron 45.0.0, existing signed-in source profile.
@@ -29,9 +30,30 @@ smooth playback. Broader long-play comparison continues.
   note here suggesting a link was withdrawn. The line prints before the page load line.
   Flag-free starts were not checked; the first `full` paste was filtered output.
   No match in the repository's tracked docs or retained `test-results` logs.
-- **Affected files/root cause:** unknown.
-- **Fix/verification/fixing commits:** none. Next: check a flag-free start, then whether
-  it predates the YT-2a commit `6e9bba5`.
+- **Isolation, 2026-11-01 15:41–15:53 (automated, Claude Code):** Electron 45.0.0, fresh
+  throwaway `--user-data-dir` per start, stderr captured for at least 8 s, no owner profile
+  and no sign-in. Interleaved block, two rounds of four starts each, `https://www.youtube.com/`
+  unless noted:
+  | Build | Starts with the line |
+  | --- | --- |
+  | Current source (`0c9c8a4`), no flags | 4/8 |
+  | Before the YT-2a tooling (`661d5f1`), no flags | 4/8 |
+  | Stock Electron, one `WebContentsView`, no VOID HORIZON code | 5/8 |
+  | Current source, no flags, `https://example.com/` | 0/8 |
+
+  Separately on current source: YouTube home with no flags 1/3, with `--bug128-variant=full`
+  3/3 (one of them in a real console, matching the owner's output). No line in 0/3 flag-free
+  and 0/2 `full` starts with no address, 0/3 more `https://example.com/`, or 0/2 loopback
+  page loads. Two restart attempts on those loopback profiles requested no page, so a
+  restored tab was not tested. The line clusters by round: 1/12 in round 1 and 12/12 in round 2 across the three
+  YouTube builds. That clustering is unexplained. The stock control also logged
+  `simple_index_file.cc:311` in 8/8 runs and our builds in 0; that is not a product finding.
+- **Affected files/root cause:** none of ours: it reproduces without our code and predates
+  `6e9bba5`. It appeared only with YouTube loaded in these runs. The rejected message itself
+  and the Chromium/Electron cause are not established; not checked in a packaged build.
+- **Fix/verification/fixing commits:** no fix. Verified by the isolation above; the probes
+  were scratch scripts, not checked in. To repeat: load the address in a stock Electron 45
+  `WebContentsView` with a fresh `--user-data-dir`, read stderr, repeat over several minutes.
 
 **November 1 10:51–10:52 — BUG-128 Investigating:** owner comparison with EasyList
 reported on: experimental removal Off shows a playing sponsored pre-roll; On
@@ -88,7 +110,8 @@ checks initially pointed to pruning, but the October 31 12:02 forced-on control
 also played without ads observed; the refusal is not consistently reproduced.
 Pruning is now its own Shield setting, "Remove YouTube video ads (experimental)",
 off by default; EasyList stays on. Open: BUG-021 (accepted), BUG-113, BUG-115,
-BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
+BUG-129. BUG-125/126/127 Fixed — awaiting verification for 0.1.9. BUG-128 was listed
+here too until the November 1 recurrence returned it to Investigating.
 
 ## BUG-129 — Google refuses a fresh sign-in ("This browser or app may not be secure")
 

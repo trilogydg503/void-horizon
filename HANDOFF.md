@@ -1,6 +1,31 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: startup spinner clears; owner reports continued ad-free playback (current)
+## 2026-11-01 — Claude Code: BUG-131 closed as upstream; Codex's last session checked (current)
+
+- Branch `main`, incoming HEAD `0c9c8a4`, implementation/tooling HEAD `75b8481`. Clean at
+  startup. Docs-only update in the ensuing commit; no source change. Nothing pushed.
+- Reviewed `0c9c8a4` and `75b8481`: docs-only scope confirmed, saved gate evidence matches
+  the report (7/7 stages, 51 units, 47 native checks), patch replay is a no-op. Fixed two
+  doc gaps: the plan's long-play procedure now records startup waits, and the old tracker
+  note listing BUG-128 as Fixed now says it returned to Investigating.
+- BUG-131 **Verified/Closed (automated) as upstream.** The line appears in stock Electron
+  45.0.0 with no VOID HORIZON code (5/8), at `0c9c8a4` (4/8) and before YT-2a at `661d5f1`
+  (4/8), all on YouTube home in fresh throwaway profiles; `https://example.com/` 0/8. Cause
+  unknown, harmlessness unproven, clustering by round unexplained. Next free BUG-132.
+- Useful for later probes: `--user-data-dir=<path>` is honored on source runs, so the source
+  app can run without the owner's profile. Piped stderr does capture Chromium ERROR lines.
+- PASS before the docs edits: `npm run build`, `typecheck`, `lint`, `test:unit` 339/339.
+  After them: `git diff --check`. NOT RUN: `test:youtube-regression`, full `npm test`,
+  packaged gate, live canary, signed-in or packaged BUG-131 check. These probes loaded the
+  public YouTube home page signed out, and no watch page. No owner profile access.
+- Polite `taskkill` did not close the app in the runs that allowed it 6 s, so probes ended
+  with a forced stop. Not investigated and not logged as a defect. The two restart attempts
+  followed that forced stop and requested no page, so a restored tab was not tested.
+- BUG-128 stays Investigating. Next task unchanged and owner-driven: alternate
+  `field-ad-slots` and `full` in ordinary viewing per the plan, recording ads, refusals,
+  waits and watch time. No default change, no Google sign-out (BUG-129).
+
+## 2026-11-01 — Codex: startup spinner clears; owner reports continued ad-free playback
 
 - Branch `main`, incoming HEAD `7993962`, implementation/tooling HEAD `75b8481`.
   Clean at startup. This clarification ships in the ensuing docs commit; no

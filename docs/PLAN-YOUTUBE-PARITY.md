@@ -400,8 +400,9 @@ identifiers or screenshot copies are retained.
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,
-approximate watch time and counts of pre-rolls, mid-rolls and refusals. Do not put video
-identifiers in the repo. On the first refusal: keep the terminal lines, reload once on
+approximate watch time, counts of pre-rolls, mid-rolls and refusals, and any startup wait
+with its rough length (a wait that clears is not a refusal). Do not put video identifiers
+in the repo. On the first refusal: keep the terminal lines, reload once on
 the same arm, then restart on the other arm with the same video and record both. This
 answers whether `adSlots`-only is good enough, and it waits for the refusal instead of
 trying to force it.

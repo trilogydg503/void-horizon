@@ -2064,6 +2064,9 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 - **Tests report `spawn EPERM`**: child-process execution was blocked by the execution
   environment. Run the same commands in a normal PowerShell terminal; this is not a
   passing test result. Electron suites open real Windows windows.
+- **Terminal shows `Message 0 rejected by interface blink.mojom.WidgetHost`** (BUG-131):
+  stock Electron 45 logs the same line on YouTube without any VOID HORIZON code. No symptom
+  has been tied to it, so it needs no action.
 - **Page fails to load**: check the actual URL and connection. HTTPS failures have no
   bypass; no automatic switch to HTTP occurs. Browsing-error UX remains limited.
 - **A site's button does nothing, even with Shield off** (BUG-120): some sites swallow

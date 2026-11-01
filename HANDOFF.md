@@ -1,6 +1,45 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: owner Off/ad versus On/refusal; BUG-128 Investigating (current)
+## 2026-11-01 — Claude Code: YT-2a isolation tooling; owner comparison next (current)
+
+- Branch `main`, implementation HEAD `6e9bba5`, incoming HEAD `bb67550`, clean at
+  startup. This entry ships in the ensuing docs commit. Nothing pushed; no owner
+  profile, list, setting, install, publication or signing action. App 0.1.9, Electron
+  45.0.0; startup baseline build/typecheck/lint PASS, units 331/331.
+- Added source-only `--bug128-variant=<arm>` with seven fixed arms: `full`,
+  `field-placements`, `field-player-ads`, `field-ad-slots`, `surface-initial`,
+  `surface-parse`, `surface-response`. Key files: `youtube-policy.ts`,
+  `youtube-preload.ts`, `cosmetics.ts`, `main.ts`. Patch
+  `tools/patches/BUG-128_yt2a_pruning_variants.py` replays as a no-op.
+- Decisions: an arm only narrows removal. The checkbox and existing gates still
+  decide whether anything is removed, avoiding the October 31 forced-override
+  confusion; unchecked is the Off control. All arms install the same hooks. Stdout
+  shows arm, checkbox state at load and per-surface integers only.
+- Production difference: one more sync IPC on approved player origins, answering
+  null. The counts channel has no listener without an arm (asserted in player
+  fixture). No new `webRequest` listener. Packaged ignore is unit-tested only.
+- Observation, not a finding: hooks install even with the setting Off, so the
+  November 1 Off attempt had them and showed an ad. Hook presence alone was not
+  sufficient there. One attempt, and the refusal is intermittent.
+- PASS: build, typecheck, lint; `npm run test:unit` 339/339; native via
+  `node node_modules/electron/cli.js out/test/youtube/<file>.js`: `variants.js` 6/6,
+  `player.js` 14/14. Before a one-line preload change that only limits the count
+  baseline read to diagnostic runs (those gates rerun after it): `youtube/run.js` 12,
+  `spike/run.js` 87, `private/run.js` 12 PASS lines, each exit 0. Logs ignored
+  `test-results/yt2a-*`. New stage `npm run test:youtube-variants` is in `npm test`.
+- NOT RUN: full `npm test`, packaged gate, live canary, owner signed-in comparison.
+  Fixtures do not reproduce YouTube's refusal; nothing shows which arm avoids it.
+- BUG-128 stays Investigating, cause unknown. BUG-129 Open, BUG-021 accepted,
+  BUG-113/115 recurrence work, BUG-125–127 delivery checks pending. No new defect;
+  next free BUG-131. The 0.1.9 candidate is unchanged and remains unpublished by this
+  work; it predates this tooling. Do not sign out of Google (BUG-129).
+- Next: owner runs [the procedure](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation)
+  in the existing signed-in source profile, starting with
+  `npm start -- --bug128-variant=full` and a reload to see which surfaces qualify.
+  Accept: repeated shuffled attempts with controls, recording ad, refusal and playback
+  separately. Then choose YT-2b/YT-3 from that evidence, or call it inconclusive.
+
+## 2026-11-01 — Codex: owner Off/ad versus On/refusal; BUG-128 Investigating
 
 - Branch `main`, incoming HEAD `d2669eb`, implementation/tooling HEAD `c1ec84a`.
   Clean at startup. This is a docs/evidence milestone in the ensuing commit; no

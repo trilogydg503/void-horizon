@@ -112,6 +112,7 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   player 14/14, YouTube/spike/private PASS. Patch
   `tools/patches/BUG-128_yt2a_pruning_variants.py`. Fixtures do not reproduce the
   refusal. Full `npm test`, packaged gate, live canary and the owner comparison NOT RUN.
+  Tooling commit `6e9bba5`; it is not a fixing commit.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

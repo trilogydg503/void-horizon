@@ -40,8 +40,11 @@ See [the revised next slice](PLAN-YOUTUBE-PARITY.md#slice-sequence-and-acceptanc
 
 The isolation tooling now exists for source runs:
 [`--bug128-variant=<arm>`](PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation). Packaged
-builds ignore it. The owner's first `full` run reproduced the refusal; the narrower
-arms have not been run, so the refusal's cause remains unknown.
+builds ignore it. The owner's first `full` run reproduced the refusal, but no arm,
+including a closing `full`, refused in the later Balanced round. That round is
+inconclusive for the refusal, whose cause remains unknown. It also raises an untested
+hypothesis that `adSlots` in the initial player data drives the startup ad:
+[results](PLAN-YOUTUBE-PARITY.md#owner-results).
 
 ## October 31: playback refusal with EasyList enabled (BUG-128)
 

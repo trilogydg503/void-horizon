@@ -202,8 +202,8 @@ Do not count this manual checklist as run merely because the audit or fixture pa
 
 ## YT-2a refusal isolation
 
-Tooling implemented; **`full` reproduced the refusal, other arms NOT RUN** (see owner
-results below). No default, schema, list or cookie
+Tooling implemented; **refusal isolation still open** (see owner results below). No
+default, schema, list or cookie
 changes. Without the flag the same fields are removed on the same surfaces, and
 packaged builds ignore the flag. The only added production work is one more
 synchronous preload query on approved player origins, which answers null.
@@ -285,12 +285,40 @@ reloads only; in-page navigation to another video may reach that surface. The co
 do not establish what is being parsed, why it repeats, or that any removal causes the
 refusal.
 
-**Next round, not yet run:** one browser start per line, two explicit reloads each,
-checkbox on except the control: `surface-parse`, `field-ad-slots`, unchecked control,
-`surface-initial`, `field-player-ads`, `field-placements`, then `full` again. The
-mid-round control checks that the refusal is not persisting regardless of the arm.
-The closing `full` must still refuse, or the round is inconclusive. Repeat any arm
-that plays to reach at least three attempts before treating it as a candidate.
+**Round 1, November 1 13:23–13:33 local (owner reports with screenshots; images stay
+outside the repo).** Same video throughout. **Balanced** with EasyList and EasyPrivacy
+is visible, and third-party cookie blocking is checked. Mostly one load per start:
+
+| Order | Arm | Removed (final or last visible) | Owner-reported outcome |
+| --- | --- | --- | --- |
+| 1 | `surface-parse` | `initial` 0; `parse` `adPlacements`/`playerAds` 5, then 9 on a second load | Ad at startup that goes away after a few seconds |
+| 2 | `field-ad-slots` | `initial` `adSlots` 1; nothing else | No startup ad; content visibly playing |
+| 3 | `full`, checkbox off (control) | Nothing; two loads | "As expected"; ad queued at 0:00 in the capture |
+| 4 | `surface-initial` | `initial` all three 1; `parse` 0 | No startup ad; content queued in the capture |
+| 5 | `field-player-ads` | `initial` `playerAds` 1; `parse` `playerAds` 7 | Back-to-back ads |
+| 6 | `field-placements` | `initial` `adPlacements` 1; `parse` `adPlacements` 7 | Back-to-back ads |
+| 7 | `full` | `initial` all three 1; `parse` `adPlacements`/`playerAds` 2 at capture | No startup ad; content queued in the capture |
+
+**Refusal isolation: inconclusive.** No run refused, including the closing `full`, so
+this round says nothing about which arm avoids or triggers the refusal. Mode is an
+uncontrolled difference: the November 1 10:51–10:52 refusal capture shows Strict and
+this round shows Balanced. The mode during the earlier `full` refusal was not
+recorded. October 31 12:08 also shows Strict without a refusal, so Strict alone is
+not established as sufficient, and passage of time remains another explanation.
+
+**Ad-removal hypothesis, not a finding:** across these starts, the startup ad was
+absent exactly when `adSlots` was removed from the initial player data (3 of 3 arms),
+and present when it was not (4 of 4 arms). `field-ad-slots` achieved that with a single
+removal, leaving the other two fields and all parsed data untouched. These are single
+attempts on one video with variable ad scheduling. Two no-ad captures show content
+queued at its start offset rather than playing, so later ads and full playback are
+not established. Nothing here justifies changing the default or the shipped removal.
+
+**Next round, not yet run:** restore **Strict** once before starting, keep the
+checkbox on, and start in this order: `field-ad-slots`, `full`, `field-ad-slots`,
+`full`, `full`, `field-ad-slots`, then one unchecked `full` control. For each start,
+press play if the player is waiting, and watch at least 30 seconds. If `full` never
+refuses in Strict, the refusal is not reproducing and no arm can be judged against it.
 
 ### Verification
 
@@ -309,7 +337,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reproduced by owner; repeated owner comparisons distinguish variants without raw payloads or new sign-in (arms NOT RUN) |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); `full` refusal reproduced by owner once, then not in round 1 (Balanced), so round 1 is inconclusive for refusal; repeated owner comparisons distinguish variants without raw payloads or new sign-in (pending) |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

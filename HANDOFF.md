@@ -1,6 +1,26 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: owner `full` run reproduces refusal; arm round next (current)
+## 2026-11-01 — Claude Code: round 1 has no refusal; Strict round next (current)
+
+- Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
+  no source change and no tests rerun. Nothing pushed.
+- Owner round 1, 13:23–13:33, seven starts on one video, Balanced visible. No refusal
+  anywhere, including the closing `full`, so refusal isolation is **inconclusive**.
+  The 10:51 refusal capture shows Strict; the mode during the earlier `full` refusal was
+  not recorded. Neither mode nor elapsed time is established as the explanation.
+- New hypothesis only: startup ad absent exactly when `adSlots` was removed from initial
+  data (`field-ad-slots`, `surface-initial`, `full`) and present otherwise. Single
+  attempts; two no-ad captures show content queued, not playing. Do not change defaults
+  or shipped removal on this. Details in
+  [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+- New BUG-131 (Low, Open): Chromium logs a rejected `blink.mojom.WidgetHost` message at
+  source startup; no reported symptom, cause unknown. Next free BUG-132. BUG-128 stays
+  Investigating.
+- Next: owner restores Strict and runs the seven-start order in the plan, pressing play
+  when needed and watching 30 seconds. Accept only with `full` refusing in that round.
+  Do not sign out of Google (BUG-129).
+
+## 2026-11-01 — Claude Code: owner `full` run reproduces refusal; arm round next
 
 - Branch `main`, implementation HEAD `6e9bba5`. Docs-only update in the ensuing commit;
   no source change and no tests rerun. Nothing pushed. Next free BUG-131.

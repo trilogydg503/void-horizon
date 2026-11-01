@@ -2,7 +2,8 @@
 
 ## 2026-11-01 — Codex: YT-1 Brave comparison tooling; signed-in gate pending (current)
 
-- Branch `main`, incoming implementation/docs HEAD `25d83aa`, app 0.1.9/Electron
+- Branch `main`, current tooling implementation HEAD `fe22321`, incoming HEAD
+  `25d83aa`, app 0.1.9/Electron
   45.0.0/Ghostery 2.20.1. No incoming edits. YT-1 is test/research-only; no `src/`,
   dependency, schema, default setting, production-package or release-share changes.
   Work ships in the ensuing milestone commit; this entry is not its own hash.
@@ -34,10 +35,22 @@
   ignored `test-results/youtube-parity-{offline,upstream}.json`. Patch
   `tools/patches/youtube_parity_observation.py` applies nine hunks then replays no-op.
   Repo-local identity set/verified; sandbox restriction required normal-user .git access.
-- Live Strict, approved-five-video, signed-out canary currently running with
-  `-NoRerun -SkipBuild` and unchanged list bytes. Pending final evidence, not PASS.
-  Paired Brave/current-owner signed-in comparison and packaged delivery NOT RUN.
-  Owner input requested for Brave version/mode/Premium/other blockers/results.
+- First live Strict run ended after four PASS plays with no final report; not a
+  completed run and no crash cause assigned. No Electron process remained. The
+  exact generated profile from its log was removed after absolute parent/name and
+  reparse-point checks. A complete retry is running with `-NoRerun -SkipBuild`;
+  final evidence pending. Logs `yt1-live-canary.log` / `yt1-live-canary-retry.log`.
+- Owner screenshots establish Brave 1.98.63/Chromium 156.0.8078.80 and the visible
+  optional-list choices. Owner reports one signed-in Brave startup with no ads;
+  normal content/signed-in menu are visible. No account identity, video identifier
+  or screenshot body copied into repo. Mode/Premium/other blockers/components and
+  paired current-source VH comparison remain pending. See the plan for exact scope.
+- Refined renderer source pin to official `v1.98.63` core revision
+  `cc92146ef17860a4511f7de658b078128dbaad53`, independently verified SHA-256;
+  seven-source online audit, offline audit, rebuild/typecheck/lint and focused 8/8
+  PASS after refinement. Owner-pin Python patch applies then replays no-op. The
+  screenshot refinement and final handoff ship in the ensuing commit. Packaged
+  delivery NOT RUN; no runtime behavior changed.
 - No new product defect reproduced; BUG-128 and BUG-129 statuses unchanged.
   Next free BUG-131; BUG-021 accepted, BUG-113/115 recurrence work, BUG-125–128
   installed checks pending as before. No owner profile copied/modified by tests,

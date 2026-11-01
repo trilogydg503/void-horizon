@@ -43,7 +43,7 @@ Pins and byte hashes live in `test/youtube/parity-upstream.ts`:
 | brave/adblock-resources | `6da9b247c3368baa8b4f24cd02046e18702a6527` | Default list catalog, SABR resource |
 | uBlockOrigin/uAssets | `c98eed42249992fa339ade8952b6d24e52af46a6` | Main filters, quick fixes |
 | brave/adblock-lists | `544b8275c5947b3f4a819007216cd776ef98724e` | Unbreak and Brave-specific rules |
-| brave/brave-core | `5281b2736873bb16f0aee09778e5019c3faa4db9` | Renderer document-start integration |
+| brave/brave-core | `cc92146ef17860a4511f7de658b078128dbaad53` (`v1.98.63`) | Renderer document-start integration matching the owner's displayed build |
 
 The source inventory counts **textually active and commented scriptlet names
 separately**. It reports preprocessor directives without evaluating them. It does
@@ -100,6 +100,33 @@ existing ad-break rule still prevents server receipt. No localhost mapping exist
 in the live classifier or production application.
 
 ## Owner comparison — pending
+
+Owner screenshots `Screenshot 2026-11-01 095901.png` and
+`Screenshot 2026-11-01 100019.png` establish this partial baseline (images remain
+outside the repository):
+
+- About: Brave **1.98.63**, official 64-bit build; Chromium **156.0.8078.80**;
+  the About page says up to date. This is observed UI, not an independent runtime
+  currentness audit.
+- Visible enabled extras: Cookie notice blocker (EasyList Cookie), Mobile app
+  promo blocker (Fanboy's Mobile Notifications).
+- Visible unchecked extras: Annoying distractions, AI suggestions, Newsletter
+  popup, Social media, YouTube Shorts, Playables, mobile recommendations,
+  autodubbed videos and end-video elements. The list extends below the screenshot;
+  this is not an inventory of every enabled list.
+- Follow-up `Screenshot 2026-11-01 100146.png` plus the owner's "No ads on startup"
+  report establishes one owner-confirmed signed-in Brave startup attempt with no
+  ad observed. The capture shows normal video content and a signed-in account menu.
+  No account name/email, video ID/title or screenshot body is copied into the repo.
+  This manual owner-selected video does not change the automated approved list.
+- YouTube per-site Shields mode, actual component versions, lower-list/custom
+  entries, extensions, Premium status, repeated/mid-roll results and the paired
+  current-source VOID HORIZON comparison remain unknown. Do not infer which rule
+  caused the no-ad outcome from a single attempt.
+
+The renderer pin now resolves the official `v1.98.63` tag to the revision above;
+its document-start callback is present. Other pins are upstream research inputs,
+not a claim that the owner's separately updated components contain those bytes.
 
 Use the existing signed-in normal source profile. Do not sign out, copy cookies or
 profiles, import Brave data, or retry fresh Google authentication to satisfy this

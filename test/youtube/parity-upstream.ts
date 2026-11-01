@@ -18,9 +18,9 @@ export const UPSTREAM_PINS: readonly UpstreamPin[] = [
     sha256: 'f2fa61e972136c51b052cf1e832480cbba22adf03c1210eaff5a654b8e0935a1', kind: 'rules', license: 'MPL-2.0' },
   { id: 'sabr-resource', repository: 'brave/adblock-resources', revision: RESOURCES, file: 'resources/brave-yt-sabr-fix.js',
     sha256: 'f01d379c9c6a43ffb61473ca46d07637fa250bd26005475be856d21050e3b4cc', kind: 'resource', license: 'MPL-2.0' },
-  { id: 'renderer', repository: 'brave/brave-core', revision: '5281b2736873bb16f0aee09778e5019c3faa4db9',
+  { id: 'owner-renderer', repository: 'brave/brave-core', revision: 'cc92146ef17860a4511f7de658b078128dbaad53',
     file: 'components/cosmetic_filters/renderer/cosmetic_filters_js_render_frame_observer.cc',
-    sha256: '0e137f5563fb82df212ac88a889fba8b63ad1fc90b662a48469a35c1912726aa', kind: 'integration', license: 'MPL-2.0' },
+    sha256: 'a1951e8e48633f952358be0878da3088349a234a3a766aeb1c33cf82a05cfef7', kind: 'integration', license: 'MPL-2.0' },
 ];
 
 export function sourceUrl(pin: UpstreamPin): string {

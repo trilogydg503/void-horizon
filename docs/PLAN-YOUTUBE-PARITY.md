@@ -138,8 +138,9 @@ November 1 10:51–10:52 VOID HORIZON follow-up:
 This is a recurrence of BUG-128, now **Investigating**. The screenshots show the
 same watch address within the VOID comparison; neither its identifier nor title
 is retained here. The task context is the requested signed-in normal comparison.
-Actual build/hash, source-vs-installed launch, forced pruning override, exact list
-bytes and reload sequence are not independently shown. The Brave and VOID captures
+The owner subsequently confirms normal `npm start` with no `--bug128-pruning`
+argument and a page reload after each checkbox change. Exact binary/version hashes
+and list bytes were not independently captured. The Brave and VOID captures
 do not establish a matched same-video cross-browser experiment. October 31 On
 successes remain historical; today's signed-out canary does not reproduce this
 signed-in refusal. No screenshot/account/payload data is copied into the repo.
@@ -203,7 +204,7 @@ Do not count this manual checklist as run merely because the audit or fixture pa
 
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
-| YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad attempt and VOID Off/ad versus On/refusal received; matched cross-browser video, build/override/reload details incomplete |
+| YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
 | YT-2a — next | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio; repeated owner comparisons distinguish variants without raw payloads or new sign-in |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
@@ -244,5 +245,6 @@ before fixing it; retain BUG-128's evidence limits.
 - Owner signed-in Brave startup has one no-ad report. VOID Off/On evidence now
   shows a sponsored ad versus refusal, with EasyList reported on. This is owner
   manual refusal evidence, not an agent live reproduction or a fully controlled
-  causal test. Exact current-source build/reload/override confirmation and packaged
-  delivery remain unverified. Historical October 31 VOID acceptance remains historical.
+  causal test. Normal source launch/no override/reloads are owner-confirmed; exact
+  binary/list hashes and packaged delivery remain unverified. Historical October 31
+  VOID acceptance remains historical.

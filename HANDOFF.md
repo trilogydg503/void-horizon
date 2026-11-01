@@ -2,7 +2,7 @@
 
 ## 2026-11-01 — Codex: owner Off/ad versus On/refusal; BUG-128 Investigating (current)
 
-- Branch `main`, incoming HEAD `8cd29ac`, implementation/tooling HEAD `c1ec84a`.
+- Branch `main`, incoming HEAD `d2669eb`, implementation/tooling HEAD `c1ec84a`.
   Clean at startup. This is a docs/evidence milestone in the ensuing commit; no
   source, dependency, profile, settings, release artifact, install, publication,
   signing or push action. No unrelated edits or screenshot copies.
@@ -13,8 +13,10 @@
   blocking checked/active since launch, and the same watch address. No URL, title,
   account identity, payload or screenshot body retained. Signed-in normal browsing
   is the requested task context, not an agent-authenticated session.
-- Actual binary/hash, source-vs-installed launch, diagnostic override, exact list
-  bytes and reload sequence are not independently captured; confirmation requested.
+- Owner follow-up confirms normal `npm start`, no `--bug128-pruning` argument,
+  and a page reload after each checkbox change. Exact binary/version hashes and
+  list bytes were not independently captured. This confirmation ships in the
+  ensuing docs commit; no tests rerun for the docs-only update.
   Brave and VOID screenshots do not establish the same cross-browser video. Do
   not declare one field/hook sufficient to cause refusal or cookie policy causal.
 - BUG-128 is now **Investigating** for signed-in compatibility. The independent

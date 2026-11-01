@@ -9,8 +9,9 @@ reported on: experimental removal Off shows a playing sponsored pre-roll; On
 shows YouTube's ad-blocker refusal. Strict and third-party cookie blocking are
 visibly enabled in both. This is a recurrence of the existing compatibility bug,
 not a new ID. The default-off mitigation remains implemented; signed-in ad removal
-is not verified fixed. Exact binary, list hashes, launch override and reload
-sequence are not independently established by the captures. See the entry below.
+is not verified fixed. The owner confirms normal `npm start`, no pruning override,
+and a reload after each checkbox change. Binary/list hashes were not captured.
+See the entry below.
 
 **November 1 — YT-1 research/tooling:** pinned upstream inventory and synthetic
 boundary probes confirm documented text/additional-endpoint coverage limits,
@@ -87,8 +88,9 @@ BUG-129. BUG-125/126/127/128 Fixed — awaiting verification for 0.1.9.
   checked/active since launch are visible in both. Same watch address is visible,
   but is not retained here. The task context is the requested signed-in normal
   comparison; no account identity or screenshot body copied into the repository.
-  Actual running version/hash, source-vs-installed launch, diagnostic override,
-  exact list bytes and reload sequence are not independently captured. Do not
+  Follow-up owner confirmation: normal `npm start`, no `--bug128-pruning` argument,
+  and a page reload after each checkbox change. Running binary/version hashes and
+  exact list bytes were not independently captured. Do not
   infer universal determinism or a particular hook/field as the sufficient cause.
   October 31 successful On attempts remain valid historical observations.
 - **Current next step:** investigate refusal before expanding response coverage.

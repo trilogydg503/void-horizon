@@ -25,8 +25,9 @@ no account, URL/query, title or response data is copied.
 
 This is renewed owner evidence for **BUG-128 — Investigating**, not a new bug or
 proof that any one pruning field/hook is sufficient to trigger enforcement.
-Actual build/hash, source-vs-installed launch, diagnostic override, list bytes
-and exact reload sequence are not independently established by the screenshots.
+The owner subsequently confirms normal `npm start` without `--bug128-pruning`
+and a page reload after each checkbox change. Exact binary/version hashes and
+list bytes were not independently captured.
 The default-off mitigation is implemented and its status text describes this risk;
 it is not a repair for signed-in video-ad removal. The October 31 On successes
 remain historical. Today's signed-out canary PASS does not contradict this result.

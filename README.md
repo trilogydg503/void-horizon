@@ -1868,8 +1868,9 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 **YouTube compatibility — BUG-128 (Investigating; default-off mitigation implemented):**
 November 1 owner comparison: with EasyList reported on, experimental removal Off
 shows a playing sponsored pre-roll; On shows YouTube's ad-blocker refusal. Strict
-and third-party cookie blocking are visibly on in both captures. Exact build,
-override and reload sequence are not independently captured. The October 31
+and third-party cookie blocking are visibly on in both captures. The owner confirms
+normal `npm start` without an override and a reload after each change; exact binary
+and list hashes were not captured. The October 31
 successful attempts below remain historical; signed-in ad removal is unresolved.
 
 with EasyList on, YouTube refused playback for the owner's signed-in account. The

@@ -1,6 +1,28 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: latest daily-app 0.1.10 candidate gated; local signing next (current)
+## 2026-11-01 — Codex: owner published 0.1.10; share verification PASS (current)
+
+- Branch `main`, incoming docs HEAD `8c28d81`, implementation/version `26d29ec`.
+  Clean at startup. This publication evidence/handoff ships in the ensuing docs
+  commit. No code changes/tests rerun; no agent publication/install/restart.
+- Owner ran the exact `release:publish` command. Live share now offers 0.1.10;
+  publishedAt `2026-11-02T01:38:58.542Z` (November 1 local). Independent read-only
+  helper `node test-results/verify-release-state-2026-11-01.mjs 0.1.10` PASS:
+  correct signature/key and same manifest through `C:\VoidHorizonUpdates` and
+  `\\DESKTOP-HOME\VoidHorizonUpdates`; exact inventory and all 78 files match
+  signed sizes/hashes AND `rc-0-1-10-2026-11-01` candidate bytes. Report:
+  `test-results/share-state-0.1.10-2026-11-01.json` (ignored).
+- Installed current still → app-0.1.9 at verification; EXE/ASAR equal the October
+  31 candidate. No claim of installed 0.1.10 or owner acceptance. README/tracker
+  and release ledger now reflect actual publication. Existing gates/hashes remain
+  recorded under `26d29ec`; only docs changed. Git diff checks PASS.
+- Next: owner opens the installed daily app's About → Check now, downloads 0.1.10,
+  and explicitly restarts when ready to interrupt playback. Then compare installed
+  version/current/EXE/ASAR against tested candidate; owner checks retained settings
+  and playback. Rollback should retain 0.1.9. Do not sign out (BUG-129). BUG-128
+  Investigating, BUG-129 Open, next BUG-132; all other dispositions unchanged.
+
+## 2026-11-01 — Codex: latest daily-app 0.1.10 candidate gated; local signing next
 
 - Branch `main`, implementation/version HEAD **`26d29ec`**, incoming `5ade22c`.
   This final evidence/handoff is in the ensuing docs commit, not its own hash.

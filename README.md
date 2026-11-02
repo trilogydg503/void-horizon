@@ -3,14 +3,16 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 1 — latest daily app rebuilt:** **0.1.10** candidate
+**November 1 — latest daily app published:** **0.1.10** candidate
 `rc-0-1-10-2026-11-01` is gated: typecheck/lint/build and audits 0, full source
 (339 units + 614 native PASS lines), focused YouTube 7/7 stages, repeated/package
 20/20 groups and 91/91, update/rollback E2E 6/6, signed-out live canary 5 PASS.
 Artifacts/freshness/bootstrap reverified unchanged after gates. Real clipboard
-and exact-build owner acceptance NOT RUN. Signing/publication/installation pending
-the owner's local passphrase; read-only checks verify installed/share **0.1.9**,
-correcting older status lines below. Production YouTube behavior and the default-off
+and exact-build owner acceptance NOT RUN. Owner signed/published **0.1.10**;
+signature, inventory and all 78 files match the tested candidate through local/UNC
+share paths. Installed copy remains **0.1.9** at verification: use **About → Check now**
+and restart explicitly when ready. This supersedes older status lines below.
+Production YouTube behavior and the default-off
 experimental choice remain unchanged; source diagnostic flags are ignored in packages.
 [Current candidate and delivery state](docs/RC-0-1-10-2026-11-01.md).
 

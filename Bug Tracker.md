@@ -8,8 +8,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 typecheck/lint/build PASS, full source 339 units + 614 native PASS lines, focused
 YouTube 7/7 stages, repeat/package 20/20 groups and 91/91, updater E2E 6/6, live
 Strict signed-out canary 5 PASS, immutable artifacts reverified. Real clipboard
-and exact-build owner acceptance NOT RUN; signing/publication/install pending local
-passphrase. Installed and signed local/UNC share 0.1.9 verified read-only; earlier
+and exact-build owner acceptance NOT RUN. Owner signed/published 0.1.10; local/UNC
+signature and all 78 payloads match the tested candidate. Installed copy still
+0.1.9 at verification; actual update/restart and owner acceptance pending. Earlier
 pending-publication notes describe their historical candidate tasks. No new defect/ID
 or YouTube behavior change. BUG-128 Investigating/BUG-129 Open remain unresolved.
 [New candidate](docs/RC-0-1-10-2026-11-01.md).

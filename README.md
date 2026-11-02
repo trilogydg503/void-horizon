@@ -1922,7 +1922,7 @@ ads reported since the morning's YT slices. The capture shows Strict; it does no
 show the checkbox or diagnostic arm. This is a temporary startup wait with
 successful playback; the cause of the delay is unverified. Later long-play sessions with
 both diagnostic settings saw the same wait for a few seconds, not on every reload, and no
-full refusal was reported. Ad results for those sessions are not yet recorded.
+full refusal was reported. The owner reports no ads in those sessions.
 
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio

@@ -1,17 +1,19 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Claude Code: long-play sessions recorded; ad result still needed (current)
+## 2026-11-01 — Claude Code: long-play sessions recorded; no ads in either (current)
 
 - Branch `main`, implementation/tooling HEAD `75b8481`. Docs-only update in the ensuing
   commit; no source change and no tests rerun. Nothing pushed. Next free BUG-132.
 - Owner ran one `field-ad-slots` and one `full` session at about 16:00: multiple videos,
   `removal=on`, no full refusal reported. Startup wait lasts a few seconds and does not
   always recur on reload. Owner attributes it to YouTube detecting ad blockers; unverified.
-- **Open question for the owner:** did any ad play in either session? It was not stated, and
-  duration, mode and which session had waits are also unknown. Record the answer before
-  drawing anything from this round. Counts and how to read them are in
-  [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results). Zeros under `field-ad-slots`
+- Owner confirms **no ads in either session**. Duration, mode and which session had waits
+  are unknown. Now two long-play sessions per arm with no ads or refusal; the last refusal
+  evidence is still 10:52, so this cannot rank refusal risk. Counts and how to read them are
+  in [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results). Zeros under `field-ad-slots`
   mean "left in place", so its counts cannot be compared field by field with `full`.
+- Next stays owner-driven: alternate the two modes in ordinary viewing until a refusal
+  appears or the owner stops. No agent action is pending on this round.
 - Say "test mode" to the owner, not "arm": the term was not clear to them. BUG-128 stays
   Investigating. No default change, no Google sign-out (BUG-129).
 

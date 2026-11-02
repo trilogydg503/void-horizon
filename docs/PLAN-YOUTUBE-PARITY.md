@@ -402,8 +402,9 @@ multiple videos, `removal=on` in both logs. Startup spinner and notice last a fe
 and do not always recur on a reload of the same video; the owner did not split this by
 session. No full refusal reported ("not the full block"). The owner looked it up and
 attributes the wait to YouTube detecting ad blockers; source not supplied, cause unverified.
-**Whether any ad played was not stated, so this adds no ad result yet.** Mode, durations and
-video counts were not supplied.
+**The owner confirms no ads in either session.** Mode, durations, video counts and which
+session had waits were not supplied. With the earlier 20-minute runs, that is two long-play
+sessions per arm with no ads and no refusal.
 
 | Session | Page loads | `initial` per load | `parse` removals |
 | --- | --- | --- | --- |
@@ -415,9 +416,10 @@ prints only when a count changes. Each count is one object that had the field re
 line is not a video. **The arms are not directly comparable:** `field-ad-slots` never touches
 `adPlacements` or `playerAds`, so its zeros mean "left in place", not "absent". The sessions
 also took different paths: three loads against one load with many in-page parses.
-`adSlots` was far rarer than the other two fields in `full`'s parsed data. If `field-ad-slots`
-also showed no ads, that suggests removing `adSlots` may be enough, but with `adPlacements`
-and `playerAds` still present in unknown amounts this does not establish why. The repeating
+`adSlots` was far rarer than the other two fields in `full`'s parsed data. No ads under
+`field-ad-slots` suggests removing `adSlots` may be enough, but with `adPlacements` and
+`playerAds` left in place in unknown amounts this does not establish why. Since neither arm
+has shown a refusal, this round cannot say which carries less refusal risk. The repeating
 `parse` count stays unexplained.
 
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing

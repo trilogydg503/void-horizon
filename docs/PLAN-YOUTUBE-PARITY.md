@@ -402,8 +402,8 @@ multiple videos, `removal=on` in both logs. Startup spinner and notice last a fe
 and do not always recur on a reload of the same video; the owner did not split this by
 session. No full refusal reported ("not the full block"). The owner looked it up and
 attributes the wait to YouTube detecting ad blockers; source not supplied, cause unverified.
-**The owner confirms no ads in either session.** Mode, durations, video counts and which
-session had waits were not supplied. With the earlier 20-minute runs, that is two long-play
+**The owner confirms no ads in either session**, watching some videos for 20–30 minutes (not
+split by session). Mode, video counts and which session had waits were not supplied. With the earlier 20-minute runs, that is two long-play
 sessions per arm with no ads and no refusal.
 
 | Session | Page loads | `initial` per load | `parse` removals |

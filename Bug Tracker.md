@@ -210,8 +210,8 @@ here too until the November 1 recurrence returned it to Investigating.
   and interruption notice at start last a few seconds and do not always recur on a reload
   of the same video; not split by session. Owner: "not the full block", an annoyance. Owner
   looked it up and attributes it to YouTube detecting ad blockers; source not supplied,
-  cause unverified. Owner confirms no ads in either session. Mode, durations, video counts
-  and which session had waits not supplied. Not a refusal fix: neither mode has shown one. Counts: [plan](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+  cause unverified. Owner confirms no ads in either session, watching some videos for 20–30
+  minutes (not split by session). Mode, video counts and which session had waits not supplied. Not a refusal fix: neither mode has shown one. Counts: [plan](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

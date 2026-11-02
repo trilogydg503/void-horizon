@@ -7,8 +7,8 @@
 - Owner ran one `field-ad-slots` and one `full` session at about 16:00: multiple videos,
   `removal=on`, no full refusal reported. Startup wait lasts a few seconds and does not
   always recur on reload. Owner attributes it to YouTube detecting ad blockers; unverified.
-- Owner confirms **no ads in either session**. Duration, mode and which session had waits
-  are unknown. Now two long-play sessions per arm with no ads or refusal; the last refusal
+- Owner confirms **no ads in either session**, with some videos watched for 20–30 minutes
+  (not split by session). Mode and which session had waits are unknown. Now two long-play sessions per arm with no ads or refusal; the last refusal
   evidence is still 10:52, so this cannot rank refusal risk. Counts and how to read them are
   in [owner results](docs/PLAN-YOUTUBE-PARITY.md#owner-results). Zeros under `field-ad-slots`
   mean "left in place", so its counts cannot be compared field by field with `full`.

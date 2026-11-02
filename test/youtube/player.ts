@@ -67,6 +67,7 @@ async function run(): Promise<void> {
     // BUG-128: off by default. Ads stay in player data; network and cosmetic protection are unchanged.
     assert.equal(normal.pipeline.removeYouTubeVideoAds, false); assert.equal(preferences.values.removeYouTubeVideoAds, false);
     assert.equal(ipcMain.listenerCount('horizon:youtube-player-counts'), 0, 'production wiring accepts no diagnostic counts');
+    assert.equal(ipcMain.listenerCount('horizon:youtube-player-playability'), 0, 'production wiring accepts no diagnostic report');
     const defaultTab = await load(shell, 'default-off');
     assert.equal(await js(defaultTab.contents, 'window.firstHasAd'), true);
     for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.ok(fixture.seen(`default-off-${phase}`), phase);

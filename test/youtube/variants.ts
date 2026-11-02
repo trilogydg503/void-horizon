@@ -93,7 +93,7 @@ async function run(): Promise<void> {
       assert.deepEqual(await js<Surfaces>(tab.contents, READ), expected(variant), variant);
       assert.ok(lines.includes(`[BUG-128 diagnostic] page load variant=${variant} removal=on`), variant);
       await wait(() => lines.some((line) => line.startsWith(`[BUG-128 diagnostic] variant=${variant} removal=on removed:`)));
-      for (const line of lines) assert.match(line, /^\[BUG-128 diagnostic\] (page load variant=[a-z-]+ removal=(on|off)|variant=[a-z-]+ removal=(on|off) removed: initial\((\w+=\d+ ?){3}\) parse\((\w+=\d+ ?){3}\) response\((\w+=\d+ ?){3}\))$/, line);
+      for (const line of lines) assert.match(line, /^\[BUG-128 diagnostic\] (page load variant=[a-z-]+ removal=(on|off)|variant=[a-z-]+ removal=(on|off) removed: initial\((\w+=\d+ ?){3}\) parse\((\w+=\d+ ?){3}\) response\((\w+=\d+ ?){3}\)|at=\d\d:\d\d:\d\d data: initial\([\w= ]+\) parse\([\w= ]+\) response\([\w= ]+\) enforcement: initial=\d+ parse=\d+ response=\d+ warning=(none|\d+s) player=[\w-]+( player-enforcement=(yes|no))?)$/, line);
       // Unaffected by any arm: endpoint scope, fixture content, CSS, network blocks and isolation.
       assert.equal(fixture.seen(`on-${variant}`, '/youtubei/v1/player/ad_break'), false, variant);
       assert.ok(fixture.seen(`on-${variant}-frame-initial`), 'embedded frames keep no player hook');
@@ -136,6 +136,20 @@ async function run(): Promise<void> {
     assert.equal(await js(tab.contents, 'window.pageMarker'), marker); assert.equal(tab.contents.isCurrentlyAudible(), true);
     assert.ok(await js<number>(tab.contents, "document.getElementById('tone').currentTime") > before);
     pass('count reporting and live off/on under an arm change future decisions without reload or audio interruption');
+
+    // BUG-128 source-only report: a refusal in parsed data, then a warning on screen, then the warning clearing.
+    arm = 'full'; lines.length = 0;
+    const refused = await load(shell, 'variant-refusal');
+    await wait(() => lines.some((line) => /data: initial\(OK=1\) .* warning=none player=not-read$/.test(line)));
+    await js(refused.contents, `(() => { const data = '{"videoDetails":{"videoId":"fixture0001"},"playabilityStatus":{"status":"ERROR","reason":"SECRET-REASON","errorScreen":{"playerEnforcementRenderer":{}}}}';
+      JSON.parse(data);
+      const player = document.createElement('div'); player.id = 'movie_player'; player.textContent = "Ad blockers violate YouTube's Terms of Service";
+      player.getPlayerResponse = () => JSON.parse(data); document.body.append(player); return true; })()`);
+    await wait(() => lines.some((line) => /data: initial\(OK=1\) parse\(.*ERROR=\d.*\) .*enforcement: initial=0 parse=[1-9]\d* response=0 warning=\d+s player=ERROR player-enforcement=yes$/.test(line)));
+    await js(refused.contents, "document.getElementById('movie_player').remove(); true");
+    await wait(() => / warning=none player=not-read$/.test(lines[lines.length - 1] ?? ''));
+    for (const line of lines) assert.doesNotMatch(line, /SECRET|fixture0001|Terms of Service|variant-refusal/, line);
+    pass('the source-only report shows player data, the warning and the player state as fixed labels, with no page text');
 
     // A source run with no arm selected: no reply, no reporting, full behavior.
     arm = undefined; lines.length = 0;

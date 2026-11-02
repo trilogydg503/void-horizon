@@ -19,7 +19,7 @@ const stages = [
   ...[
     ['rules', 'run', 'youtube-results.json', 'YouTube fixture summary: 12 PASS'],
     ['player', 'player', 'youtube-player-results.json', 'Player fixture summary: 14 PASS'],
-    ['variants', 'variants', 'youtube-variant-results.json', 'Variant fixture summary: 6 PASS'],
+    ['variants', 'variants', 'youtube-variant-results.json', 'Variant fixture summary: 7 PASS'],
   ].map(([name, file, report, marker]) => ({ name, args: [electronCli, `out/test/youtube/${file}.js`], report, marker, timeout: 180_000 })),
   ...['default', 'full', 'field-ad-slots'].map((arm) => ({ name: `lifecycle-${arm}`, args: [electronCli, 'out/test/youtube/lifecycle.js', `--arm=${arm}`], report: `youtube-lifecycle-${arm}.json`, marker: `PASS [youtube-lifecycle] ${arm}: closing destroys every owned website/UI contents including the playing tab`, timeout: 180_000 })),
 ];

@@ -1,5 +1,5 @@
 import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron';
-import { formatPruningCounts, isPlayerOrigin, playerPruningEnabled, type PruningVariant } from './youtube-policy';
+import { formatPlayability, formatPruningCounts, isPlayerOrigin, playerPruningEnabled, type PruningVariant } from './youtube-policy';
 import { isWebUrl } from '../navigation-policy';
 import { COSMETIC_CHANNELS } from './ghostery';
 import { PolicyPipeline } from './pipeline';
@@ -60,6 +60,13 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
       const variant = diagnosticVariant(), url = ownedPlayerUrl(event);
       if (variant === undefined || url === undefined) return;
       const line = formatPruningCounts(variant, playerEnabled(event.sender, url), counts);
+      if (line !== undefined) console.log(line);
+    } catch { /* A frame can disappear during validation. */ }
+  });
+  if (diagnosticVariant) ipcMain.on('horizon:youtube-player-playability', (event: IpcMainEvent, report: unknown) => {
+    try {
+      if (diagnosticVariant() === undefined || ownedPlayerUrl(event) === undefined) return;
+      const line = formatPlayability(report, new Date());
       if (line !== undefined) console.log(line);
     } catch { /* A frame can disappear during validation. */ }
   });

@@ -52,6 +52,33 @@ export function formatPruningCounts(variant: PruningVariant, removal: boolean, c
   return `[BUG-128 diagnostic] variant=${variant} removal=${removal ? 'on' : 'off'} removed: ${groups.join(' ')}`;
 }
 
+/** Order matches the page hook's list in youtube-preload.ts; anything else is reported as OTHER. */
+export const PLAYABILITY_STATUSES = ['OK', 'UNPLAYABLE', 'ERROR', 'LOGIN_REQUIRED', 'CONTENT_CHECK_REQUIRED', 'AGE_CHECK_REQUIRED', 'LIVE_STREAM_OFFLINE'] as const;
+const STATUS_LABELS: readonly string[] = [...PLAYABILITY_STATUSES, 'OTHER'];
+
+/**
+ * BUG-128 source-only: what player data said, as fixed labels and validated integers. Report layout:
+ * status counts per surface, enforcement-key counts per surface, seconds into the page when the
+ * warning appeared (-1 none), the player's own status index (-1 not read) and its enforcement flag.
+ */
+export function formatPlayability(report: unknown, at: Date): string | undefined {
+  const per = STATUS_LABELS.length, tail = COUNT_SURFACES.length * per + COUNT_SURFACES.length;
+  if (!Array.isArray(report) || report.length !== tail + 3) return undefined;
+  const values = report as unknown[];
+  if (!values.every((value) => Number.isSafeInteger(value))) return undefined;
+  const numbers = values as number[];
+  const warning = numbers[tail]!, status = numbers[tail + 1]!, flag = numbers[tail + 2]!;
+  if (numbers.slice(0, tail).some((value) => value < 0) || warning < -1 || status < -1 || status >= per || (flag !== 0 && flag !== 1)) return undefined;
+  const data = COUNT_SURFACES.map((surface, s) => {
+    const seen = STATUS_LABELS.flatMap((label, i) => { const count = numbers[s * per + i]!; return count > 0 ? [`${label}=${String(count)}`] : []; });
+    return `${surface}(${seen.length ? seen.join(' ') : 'none'})`;
+  });
+  const marks = COUNT_SURFACES.map((surface, s) => `${surface}=${String(numbers[COUNT_SURFACES.length * per + s])}`);
+  const own = warning === -1 ? 'player=not-read' : status === -1 ? 'player=unreadable' : `player=${STATUS_LABELS[status]!} player-enforcement=${flag === 1 ? 'yes' : 'no'}`;
+  const clock = [at.getHours(), at.getMinutes(), at.getSeconds()].map((part) => String(part).padStart(2, '0')).join(':');
+  return `[BUG-128 diagnostic] at=${clock} data: ${data.join(' ')} enforcement: ${marks.join(' ')} warning=${warning === -1 ? 'none' : `${String(warning)}s`} ${own}`;
+}
+
 export function isPlayerOrigin(url: string, fixtureOrigins: readonly string[] = []): boolean {
   try {
     const parsed = new URL(url);

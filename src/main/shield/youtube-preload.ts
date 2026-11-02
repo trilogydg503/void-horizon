@@ -1,8 +1,10 @@
 /** Authored, fixed player-data behavior; no downloaded scriptlet code or page bridge. */
 import { contextBridge, ipcRenderer } from 'electron';
 
+type PlayerControl = boolean | 'counts' | 'playability' | 'player';
+
 /** Must be self-contained: Electron serializes this function into the page world. */
-export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: string, variant = 'full'): (next: boolean | 'counts') => unknown {
+export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: string, variant = 'full', reporting = false): (next: PlayerControl) => unknown {
   if (location.origin !== expectedOrigin || window !== window.top) return () => undefined;
   let enabled = initiallyEnabled;
   const descriptor = Object.getOwnPropertyDescriptor;
@@ -20,6 +22,36 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
   const onlyField = ['field-placements', 'field-player-ads', 'field-ad-slots'].indexOf(variant);
   const onlySurface = ['surface-initial', 'surface-parse', 'surface-response'].indexOf(variant);
   const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  // BUG-128 source-only report; order matches PLAYABILITY_STATUSES in youtube-policy.ts. No page text is kept.
+  const statuses = ['OK', 'UNPLAYABLE', 'ERROR', 'LOGIN_REQUIRED', 'CONTENT_CHECK_REQUIRED', 'AGE_CHECK_REQUIRED', 'LIVE_STREAM_OFFLINE'];
+  const keys = Object.keys;
+  const observed = new WeakSet<object>();
+  const statusCounts = new Array<number>(fields.length * (statuses.length + 1)).fill(0);
+  const enforcementCounts = [0, 0, 0];
+  const statusIndex = (status: string): number => { const index = statuses.indexOf(status); return index === -1 ? statuses.length : index; };
+  const named = (value: unknown): boolean => typeof value === 'object' && value !== null && keys(value).some((key) => /enforcement/i.test(key));
+  const enforced = (value: unknown): boolean => named(ownValue(ownValue(value, 'playabilityStatus'), 'errorScreen')) ||
+    named(ownValue(ownValue(value, 'auxiliaryUi'), 'messageRenderers'));
+  // Looser than the removal shape: a refusal may carry no videoDetails. Each object counts once, on the first surface to see it.
+  const observe = (value: unknown, surface: number): void => {
+    if (typeof value !== 'object' || value === null || isArray(value) || observed.has(value)) return;
+    const status = ownValue(ownValue(value, 'playabilityStatus'), 'status');
+    if (typeof status !== 'string') return;
+    observed.add(value);
+    const slot = surface * (statuses.length + 1) + statusIndex(status);
+    statusCounts[slot] = statusCounts[slot]! + 1;
+    if (enforced(value)) enforcementCounts[surface] = enforcementCounts[surface]! + 1;
+  };
+  // The player's own current data, read only once a warning is on screen.
+  const ownPlayer = (): number[] => {
+    try {
+      const element = document.getElementById('movie_player') as unknown as { getPlayerResponse?: () => unknown } | null;
+      const response = element?.getPlayerResponse?.();
+      const status = ownValue(ownValue(response, 'playabilityStatus'), 'status');
+      if (typeof status === 'string') return [statusIndex(status), enforced(response) ? 1 : 0];
+    } catch { /* Reported as unreadable. */ }
+    return [-1, 0];
+  };
   const player = (value: unknown, surface: number): void => {
     if (onlySurface !== -1 && onlySurface !== surface) return;
     if (typeof value !== 'object' || value === null || isArray(value)) return;
@@ -37,17 +69,19 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
       }
     }
   };
-  const prune = (value: unknown, surface: number): unknown => {
-    if (!enabled) return value;
-    try {
-      player(value, surface); player(ownValue(value, 'playerResponse'), surface);
-      if (isArray(value) && value.length <= 32) {
-        for (let i = 0; i < value.length; i++) {
-          const item = ownValue(value, String(i));
-          player(item, surface); player(ownValue(item, 'playerResponse'), surface);
-        }
+  const visit = (value: unknown, surface: number, each: (item: unknown, surface: number) => void): void => {
+    each(value, surface); each(ownValue(value, 'playerResponse'), surface);
+    if (isArray(value) && value.length <= 32) {
+      for (let i = 0; i < value.length; i++) {
+        const item = ownValue(value, String(i));
+        each(item, surface); each(ownValue(item, 'playerResponse'), surface);
       }
-    } catch { /* Preserve native results for hostile/frozen/reviver-created objects. */ }
+    }
+  };
+  const prune = (value: unknown, surface: number): unknown => {
+    if (reporting) try { visit(value, surface, observe); } catch { /* A report must not change native results. */ }
+    if (!enabled) return value;
+    try { visit(value, surface, player); } catch { /* Preserve native results for hostile/frozen/reviver-created objects. */ }
     return value;
   };
   const endpoint = (raw: unknown): boolean => {
@@ -106,7 +140,7 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
         apply(target, receiver: XMLHttpRequest, args: []): unknown {
           // Preserve native receiver errors, null while loading, and response identity.
           const value: unknown = apply(target, receiver, args);
-          if (enabled) try {
+          if (enabled || reporting) try {
             if (apply(type, receiver, []) === 'json' && apply(state, receiver, []) === 4 && endpoint(apply(url, receiver, []))) return prune(value, 2);
           } catch { /* Native result remains usable if inspection fails. */ }
           return value;
@@ -114,11 +148,23 @@ export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: 
       }) });
     }
   }
-  return (next: boolean | 'counts'): unknown => {
+  return (next: PlayerControl): unknown => {
     if (next === 'counts') return counts;
+    if (next === 'playability') return reporting ? [...statusCounts, ...enforcementCounts] : undefined;
+    if (next === 'player') return reporting ? ownPlayer() : undefined;
     if (typeof next === 'boolean') enabled = next;
     return undefined;
   };
+}
+
+/** BUG-128 source-only; a unit test keeps this equal to the live check's REFUSAL_TEXT. Only a boolean is kept. */
+export const WARNING_TEXT = /ad ?blockers? (?:violate|are not allowed)|allow youtube ads/i;
+const WARNING_CONTAINERS = '.ytp-error, yt-playability-error-supported-renderers, #error-screen, ytd-enforcement-message-view-model, tp-yt-paper-dialog, ytd-popup-container, #movie_player';
+function warningOnScreen(): boolean {
+  try {
+    return [...document.querySelectorAll<HTMLElement>(WARNING_CONTAINERS)].slice(0, 20)
+      .some((element) => element.getClientRects().length > 0 && WARNING_TEXT.test(element.innerText || ''));
+  } catch { return false; }
 }
 
 // Sandboxed preloads cannot require local modules. These literals match the owned,
@@ -129,17 +175,28 @@ if (typeof window !== 'undefined' && window === window.top && /^https?:$/.test(l
     try {
       // BUG-128 developer-only arm; null (always, in packaged builds) is the full behavior with no reporting.
       const variant: unknown = ipcRenderer.sendSync('horizon:youtube-player-variant');
-      const toggle: unknown = contextBridge.executeInMainWorld({ func: installPlayerPruning, args: [enabled, location.origin, typeof variant === 'string' ? variant : 'full'] });
+      const toggle: unknown = contextBridge.executeInMainWorld({ func: installPlayerPruning, args: [enabled, location.origin, typeof variant === 'string' ? variant : 'full', typeof variant === 'string'] });
       if (typeof toggle === 'function') {
-        const control = toggle as (next: boolean | 'counts') => unknown;
+        const control = toggle as (next: PlayerControl) => unknown;
         const update = (_event: Electron.IpcRendererEvent, value: unknown): void => {
           if (typeof value === 'boolean') control(value);
         };
         ipcRenderer.on('horizon:youtube-player-state', update);
         let reported = typeof variant === 'string' ? JSON.stringify(control('counts')) : '';
+        let warningAt = -1, own: unknown = [-1, 0];
+        const playability = (): unknown[] | undefined => {
+          const data = control('playability');
+          return Array.isArray(data) && Array.isArray(own) ? [...(data as unknown[]), warningAt, ...(own as unknown[])] : undefined;
+        };
+        let reportedPlayability = JSON.stringify(playability());
         const timer = typeof variant !== 'string' ? undefined : setInterval(() => {
           const counts = control('counts'), next = JSON.stringify(counts);
           if (next !== reported) { reported = next; ipcRenderer.send('horizon:youtube-player-counts', counts); }
+          if (!warningOnScreen()) { warningAt = -1; own = [-1, 0]; } else if (warningAt === -1) {
+            warningAt = Math.round(performance.now() / 1000); own = control('player');
+          }
+          const report = playability(), text = JSON.stringify(report);
+          if (text !== reportedPlayability) { reportedPlayability = text; ipcRenderer.send('horizon:youtube-player-playability', report); }
         }, 1000);
         window.addEventListener('unload', () => { clearInterval(timer); ipcRenderer.removeListener('horizon:youtube-player-state', update); }, { once: true });
       }

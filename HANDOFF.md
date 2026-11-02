@@ -1,6 +1,60 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: prepare latest daily-app 0.1.10 rebuild (current)
+## 2026-11-01 — Codex: latest daily-app 0.1.10 candidate gated; local signing next (current)
+
+- Branch `main`, implementation/version HEAD **`26d29ec`**, incoming `5ade22c`.
+  This final evidence/handoff is in the ensuing docs commit, not its own hash.
+  Initial tree clean. No unrelated edits. Nothing signed/published/installed by
+  the agent; the owner has been given the exact release command and must enter
+  the encrypted key's passphrase locally, never in chat. No extra approval flow.
+- Fresh candidate `release\rc-0-1-10-2026-11-01\VOID HORIZON-win32-x64`, companion
+  `rc-0-1-10-2026-11-01-fixture`, bootstrap ZIP beside production folder.
+  Version 0.1.10, Electron 45.0.0. Existing 0.1.9 artifacts preserved. Release
+  contains current YT tooling but no change to production YouTube field selection,
+  checkbox default, runtime, dependencies or lists. Packaged ignore remains tested
+  by policy units; do not imply the diagnostic flags select a mode in the daily app.
+- All automated gates PASS: current typecheck/lint/build; full/production audits 0;
+  installed dependency inventory; full `npm test` with
+  `VOID_HORIZON_SKIP_CLIPBOARD=1` (339 units + 614 native PASS lines; repeated child
+  evidence included); `npm run test:youtube-regression` 7/7 stages (51 units + 47
+  native); `npm run test:open-bugs -- --build-label=rc-0-1-10-2026-11-01 --repeat=10`
+  20/20 groups, 10 lifecycle repetitions and package 91/91; `npm run test:e2e-update`
+  6/6. No repeated failures and no new product bug. Existing dependencies reused,
+  no clean install claimed; no dependency resolution changed.
+- Live source Strict canary on `26d29ec`: 5 PASS, 0 FAIL/INCONCLUSIVE; 60.7–61.6
+  seconds of content each, no ad/refusal observed, removal explicitly opted in,
+  signed out. Report `test-results/youtube-canary/2026-11-02_012858.json` (UTC;
+  November 1 local), isolation sibling: owner process lists empty/unchanged,
+  generated profile deleted. Lists read-only from owner cache. Canaries use
+  approved list, fresh profile, muted audio. No owner login/profile mutation.
+- Final archive inspection: 82 modules/13 curated assets byte-match, no tests in
+  production, public key correct, both PE versions 0.1.10, bootstrap 7 entries/6
+  matching payloads and correct provenance. All 5 artifact hashes unchanged after
+  every gate. Exact hashes/commands: `docs/RC-0-1-10-2026-11-01.md`.
+  Evidence: ignored `test-results/rc-0-1-10-*`,
+  `test-results/open-bugs-9IneE0/report.json`,
+  `test-results/youtube-regression/2026-11-02T01-21-27-149Z/summary.json`.
+- Real clipboard deliberately skipped; physical dialogs, Explorer, exact-build
+  manual/signed-in acceptance NOT RUN. Automated E2E uses TEMP labels 0.1.0/0.1.1
+  with current source and temporary keys; not owner-device 0.1.9→0.1.10 evidence.
+  No owner processes were stopped. Sandbox failures for Python/Git/network checks
+  were rerun with escalation, without weakening app security or installer hashes.
+- At prepublication inspection installed `current` → `app-0.1.9`; EXE/ASAR match
+  October 31 candidate. Signed share 0.1.9, all 78 files verified via local and UNC
+  paths. Don't trust older "0.1.8 published" summaries as current. Shared private
+  key/passphrase never read/exported by this session.
+- Next: owner runs `npm run release:publish -- --build-label=rc-0-1-10-2026-11-01 --share="C:\VoidHorizonUpdates"`
+  in their own PowerShell. Once published, independently verify signature/exact
+  inventory/every payload on local and UNC paths against candidate (ignored helper
+  `node test-results/verify-release-state-2026-11-01.mjs 0.1.10`). Then owner uses
+  installed About → Check now, downloads and explicitly restarts at a suitable
+  playback stop. Read-only compare installed current/version/EXE/ASAR to candidate;
+  owner checks settings and playback separately. Keep rollback to 0.1.9.
+- BUG-128 Investigating, BUG-129 Open, BUG-131 upstream closed; BUG-021 accepted
+  upstream, BUG-113/115 recurrence work and BUG-125–127 owner behavior acceptance
+  as previously recorded. Next ID BUG-132. Don't sign out of Google.
+
+## 2026-11-01 — Codex: prepare latest daily-app 0.1.10 rebuild
 
 - Branch `main`, incoming HEAD `5ade22c`, clean at startup. Owner requests latest
   daily app rebuild and notes the share may be old. Read-only checks verify both

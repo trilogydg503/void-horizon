@@ -4,10 +4,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-132**
 
-**November 1 — daily-app rebuild:** preparing 0.1.10 from current source. Installed
-and signed local/UNC share 0.1.9 verified read-only; earlier pending-publication
-notes describe their historical candidate tasks. No new product defect/ID or
-YouTube behavior change. [New candidate](docs/RC-0-1-10-2026-11-01.md).
+**November 1 — daily-app rebuild:** 0.1.10 candidate gated on `26d29ec`: audits 0,
+typecheck/lint/build PASS, full source 339 units + 614 native PASS lines, focused
+YouTube 7/7 stages, repeat/package 20/20 groups and 91/91, updater E2E 6/6, live
+Strict signed-out canary 5 PASS, immutable artifacts reverified. Real clipboard
+and exact-build owner acceptance NOT RUN; signing/publication/install pending local
+passphrase. Installed and signed local/UNC share 0.1.9 verified read-only; earlier
+pending-publication notes describe their historical candidate tasks. No new defect/ID
+or YouTube behavior change. BUG-128 Investigating/BUG-129 Open remain unresolved.
+[New candidate](docs/RC-0-1-10-2026-11-01.md).
 
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.

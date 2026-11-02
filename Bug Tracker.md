@@ -48,6 +48,7 @@ smooth playback. Broader long-play comparison continues.
   restored tab was not tested. The line clusters by round: 1/12 in round 1 and 12/12 in round 2 across the three
   YouTube builds. That clustering is unexplained. The stock control also logged
   `simple_index_file.cc:311` in 8/8 runs and our builds in 0; that is not a product finding.
+  Owner's next signed-in source starts at about 16:00: present in one of two pastes.
 - **Affected files/root cause:** none of ours: it reproduces without our code and predates
   `6e9bba5`. It appeared only with YouTube loaded in these runs. The rejected message itself
   and the Chromium/Electron cause are not established; not checked in a packaged build.
@@ -204,6 +205,13 @@ here too until the November 1 recurrence returned it to Investigating.
   per-load counts or delay duration. This is not evidence of a new refusal or
   persistent stall. Prior Off-control ads and 10:52 refusal remain historical
   evidence; the delay's cause is unknown. No new defect ID or behavior change.
+- **~16:00 long-play sessions, 2026-11-01 (owner report and terminal paste):** one
+  `field-ad-slots` and one `full` session, multiple videos, removal=on in both logs. Spinner
+  and interruption notice at start last a few seconds and do not always recur on a reload
+  of the same video; not split by session. Owner: "not the full block", an annoyance. Owner
+  looked it up and attributes it to YouTube detecting ad blockers; source not supplied,
+  cause unverified. Whether any ad played was not stated, so no ad result is recorded yet.
+  Mode, durations and video counts not supplied. Counts: [plan](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

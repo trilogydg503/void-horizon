@@ -397,6 +397,29 @@ control ads and the 10:52 refusal remain recorded. A deliberate YouTube ad-relat
 delay is the owner's interpretation; its cause is unverified. No video/account
 identifiers or screenshot copies are retained.
 
+**~16:00 long-play sessions (owner report and terminal paste).** One session per arm,
+multiple videos, `removal=on` in both logs. Startup spinner and notice last a few seconds
+and do not always recur on a reload of the same video; the owner did not split this by
+session. No full refusal reported ("not the full block"). The owner looked it up and
+attributes the wait to YouTube detecting ad blockers; source not supplied, cause unverified.
+**Whether any ad played was not stated, so this adds no ad result yet.** Mode, durations and
+video counts were not supplied.
+
+| Session | Page loads | `initial` per load | `parse` removals |
+| --- | --- | --- | --- |
+| `field-ad-slots` | 3 | `adSlots` 1 | `adSlots` 1, once |
+| `full` (paste cut off) | 1 | none | climbs to 22 `adPlacements`, 22 `playerAds`, 2 `adSlots` |
+
+How to read these: counts are cumulative per page load, polled each second, and a line
+prints only when a count changes. Each count is one object that had the field removed. A
+line is not a video. **The arms are not directly comparable:** `field-ad-slots` never touches
+`adPlacements` or `playerAds`, so its zeros mean "left in place", not "absent". The sessions
+also took different paths: three loads against one load with many in-page parses.
+`adSlots` was far rarer than the other two fields in `full`'s parsed data. If `field-ad-slots`
+also showed no ads, that suggests removing `adSlots` may be enough, but with `adPlacements`
+and `playerAds` still present in unknown amounts this does not establish why. The repeating
+`parse` count stays unexplained.
+
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,

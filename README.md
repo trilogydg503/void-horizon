@@ -1920,7 +1920,9 @@ At 15:30 the owner clarified that the startup spinner/"Experiencing interruption
 notice clears and content plays, with similar behavior reported in Brave and no
 ads reported since the morning's YT slices. The capture shows Strict; it does not
 show the checkbox or diagnostic arm. This is a temporary startup wait with
-successful playback; the cause of the delay is unverified.
+successful playback; the cause of the delay is unverified. Later long-play sessions with
+both diagnostic settings saw the same wait for a few seconds, not on every reload, and no
+full refusal was reported. Ad results for those sessions are not yet recorded.
 
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio

@@ -3,6 +3,12 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 1 — daily app rebuild:** preparing **0.1.10** from the latest source.
+Read-only checks confirm installed/share **0.1.9**, correcting the older release
+status lines below. Production YouTube behavior and the default-off experimental
+choice remain unchanged; source diagnostic flags are ignored in packages.
+[Current candidate and delivery state](docs/RC-0-1-10-2026-11-01.md).
+
 **November 1 — YouTube parity investigation (YT-1):** a pinned Brave/uBlock source
 audit, synthetic tests of our current player-hook boundaries, and aggregate player
 endpoint counts in the test-only canary. Playback behavior and the experimental

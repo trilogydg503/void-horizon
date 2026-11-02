@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-132**
 
+**November 1 — daily-app rebuild:** preparing 0.1.10 from current source. Installed
+and signed local/UNC share 0.1.9 verified read-only; earlier pending-publication
+notes describe their historical candidate tasks. No new product defect/ID or
+YouTube behavior change. [New candidate](docs/RC-0-1-10-2026-11-01.md).
+
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.
 No run with this tooling has shown the refusal, including Off-to-On reloads. The last

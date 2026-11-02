@@ -1,5 +1,28 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-11-01 — Codex: prepare latest daily-app 0.1.10 rebuild (current)
+
+- Branch `main`, incoming HEAD `5ade22c`, clean at startup. Owner requests latest
+  daily app rebuild and notes the share may be old. Read-only checks verify both
+  installed and signed local/UNC share **0.1.9**, all 78 share payload hashes and
+  installed EXE/ASAR equal the October 31 candidate. No owner browser processes
+  were returned by the startup process inventory. No profile contents read.
+- Bump only app/lock metadata to **0.1.10** so the updater can offer a higher
+  version. Patch `tools/patches/release_0_1_10_version.py` applies then replays
+  with zero changes. No runtime/dependency/list/default changes. Latest YT-2a
+  source diagnostics stay ignored when packaged; no adSlots-only migration.
+- Baseline typecheck/lint PASS; full/production npm audits 0 after retry outside
+  network-restricted sandbox; dependency inventory PASS; 0.1.10 build PASS.
+  Candidate label `rc-0-1-10-2026-11-01`. Existing candidates preserved.
+- This preparation ships in the ensuing local version commit. Full source,
+  focused YouTube, package, repeated native, E2E and live canary gates next.
+  Real clipboard deliberately skipped; exact-candidate manual checks NOT RUN.
+  Encrypted signing key needs owner passphrase in their terminal after gates;
+  no signature/publication/install yet. Ledger: `docs/RC-0-1-10-2026-11-01.md`.
+- BUG-128 Investigating, BUG-129 Open, BUG-131 closed upstream; other outstanding
+  dispositions unchanged. No new bug ID; next BUG-132. Preserve working Google
+  sign-in, owner files/profiles and audio. Do not stop owner processes.
+
 ## 2026-11-01 — Claude Code: long-play sessions recorded; no ads in either (current)
 
 - Branch `main`, implementation/tooling HEAD `75b8481`. Docs-only update in the ensuing

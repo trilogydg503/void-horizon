@@ -4,6 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-132**
 
+**November 2 05:12–05:14 — BUG-128 refusal recurs (owner screenshots):** removal
+unchecked shows a sponsored ad; checked and page reloaded shows YouTube's full warning,
+12 seconds apart, on one video. First refusal capture since November 1 10:52. Cause
+unknown; status unchanged. Same-video comparison requested. [Entry](#bug-128--youtube-refuses-playback-with-easylist-enabled).
+
 **November 1 — daily-app rebuild:** 0.1.10 candidate gated on `26d29ec`: audits 0,
 typecheck/lint/build PASS, full source 339 units + 614 native PASS lines, focused
 YouTube 7/7 stages, repeat/package 20/20 groups and 91/91, updater E2E 6/6, live
@@ -235,6 +240,15 @@ here too until the November 1 recurrence returned it to Investigating.
   looked it up and attributes it to YouTube detecting ad blockers; source not supplied,
   cause unverified. Owner confirms no ads in either session, watching some videos for 20–30
   minutes (not split by session). Mode, video counts and which session had waits not supplied. Not a refusal fix: neither mode has shown one. Counts: [plan](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+- **Refusal recurrence, 2026-11-02 05:12–05:14 (owner screenshots):** details and limits in
+  the [plan](docs/PLAN-YOUTUBE-PARITY.md#owner-results). Warning visible at 05:12:45 and,
+  with removal checked, at 05:14:24; a sponsored ad at 0:00 / 0:06 with it unchecked at
+  05:14:12. Strict, Shield On and third-party cookie blocking are visible in both panel
+  captures. Installed `current` read 0.1.10 at 05:19, but no process remained to confirm
+  the running build. Every refusal so far came from a run without `--bug128-variant`; no
+  flagged run has refused. That is a lead, not a cause: flagless October 31 12:08 played.
+  The accompanying Brave photo shows **Allow all trackers & ads** and 0 blocked on a
+  different video, so it is not a comparison with blocking on.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

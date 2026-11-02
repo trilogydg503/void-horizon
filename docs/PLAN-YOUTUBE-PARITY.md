@@ -422,6 +422,46 @@ also took different paths: three loads against one load with many in-page parses
 has shown a refusal, this round cannot say which carries less refusal risk. The repeating
 `parse` count stays unexplained.
 
+**Refusal recurrence, November 2 05:12–05:16 local (owner screenshots and photo; images
+stay outside the repo).** The owner reports the full refusal. One video in VOID HORIZON:
+
+| Time | Removal checkbox | Blocked page / window | Visible outcome |
+| --- | --- | --- | --- |
+| 05:12:45 | Outside the capture | Outside the capture | YouTube's ad-blocker warning replaces content |
+| 05:14:12 | Unchecked | 6 / 46 | Sponsored ad, 0:00 / 0:06 |
+| 05:14:24 | Checked | 5 / 55 | Same warning |
+
+Strict, Shield On for youtube.com and third-party cookie blocking are visible in both
+panel captures. Visible list versions at 05:14:12: EasyList and EasyPrivacy 03:25 UTC,
+Fanboy 03:42 UTC, all downloaded November 2. Between the last two captures the page
+counter reset and the recommendations changed, so the page was loaded again. An explicit
+reload is inferred from that, not reported. Installed `current` and its EXE read 0.1.10
+at 05:19, with no VOID HORIZON process left to inspect. The running build is not confirmed.
+
+**What this does and does not establish.** With unchanged visible settings, unchecked gave
+an ad and checked gave the warning, the same pattern as November 1 10:51–10:52. That is one
+pair. Removal has also run without a refusal on 15 of 15 counted On loads and in long-play
+sessions, so another condition must differ, such as an account or YouTube state, the
+video, list bytes or the build. Cookie blocking alone is not sufficient: it was on in the
+unchecked capture, which showed no warning.
+
+**Lead, not a finding:** the captured refusals (October 31 08:11 on installed 0.1.8,
+November 1 10:52 on flagless `npm start`, and today) all came from runs without
+`--bug128-variant`. No run with that flag has refused. Without an arm, the same code removes
+the same fields, except that flagged runs also poll and print counts. Flagless October 31
+12:08 did not refuse, so the time of day or YouTube's state may explain this instead.
+
+**The Brave photo is not a blocking control.** At 05:16 its Shields panel shows Shields up
+but **Allow all trackers & ads** with 0 blocked, on a different video, with content playing.
+Fingerprinting and third-party cookie blocking are on. It shows playback with ads allowed,
+which matches VOID HORIZON's unchecked result rather than contradicting the checked one.
+Whether Brave refuses with ads blocked on this video is unknown. VOID's unchecked ad is
+consistent with no Premium, which is not independently verified.
+
+Next: on this video and while the warning reproduces, compare plain `npm start`, then `full`,
+then `field-ad-slots` with the checkbox on, then Brave with ads blocked. A `full` run that does
+not refuse leaves the single-field result inconclusive. See HANDOFF for status.
+
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,

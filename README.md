@@ -1941,6 +1941,11 @@ successful playback; the cause of the delay is unverified. Later long-play sessi
 both diagnostic settings saw the same wait for a few seconds, not on every reload, and no
 full refusal was reported. The owner reports no ads in those sessions.
 
+November 2, 05:12–05:14: the full refusal came back. On one video, the checkbox off showed
+a sponsored ad and on showed YouTube's warning. If it appears, turn **Remove YouTube video
+ads (experimental)** off and reload; ads may play. The cause is still unknown:
+[evidence](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio
 continuity for default, `full` and `field-ad-slots`. It uses loopback servers and

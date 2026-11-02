@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: second-PC 0.1.10 update owner-confirmed (current)
+## 2026-11-02 — Claude Code: BUG-128 refusal recurred; same-video comparison requested (current)
+
+- Branch `main`, incoming docs HEAD `509b77f`, implementation/version `26d29ec`. Clean at
+  startup. This record is in the ensuing docs commit. Docs only: no source change, tests,
+  owner-window launches or profile reads. BUG-128 stays Investigating; next BUG-132.
+- Owner screenshots 05:12–05:14: unchecked shows an ad, checked shows the warning, one video.
+  Installed `current` read 0.1.10 at 05:19 with no process left, so running build unconfirmed.
+- Brave photo shows **Allow all trackers & ads**, 0 blocked, another video: not a blocking
+  control. Do not record "Brave blocks and plays" from it.
+- Lead only: no `--bug128-variant` run has ever refused; every captured refusal was flagless.
+- Asked the owner to run, on that video with the checkbox on: plain `npm start`, then
+  `--bug128-variant=full`, then `--bug128-variant=field-ad-slots`, then Brave with ads blocked.
+  Results pending. If `full` plays, the comparison is inconclusive. Confirm the warning in plain
+  words before recording a refusal. Keep video identifiers out of the repo; do not sign out (BUG-129).
+- If the refusal stays reproducible, the next diagnostic candidate is reporting fixed
+  `playabilityStatus` labels, to separate a server refusal from a later player decision.
+
+## 2026-11-01 — Codex: second-PC 0.1.10 update owner-confirmed
 
 - Branch `main`, incoming docs HEAD `6fc8d85`, implementation/version `26d29ec`.
   Clean at startup. This outcome is in the ensuing docs commit. Docs-only checks;

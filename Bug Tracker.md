@@ -10,10 +10,20 @@ YouTube 7/7 stages, repeat/package 20/20 groups and 91/91, updater E2E 6/6, live
 Strict signed-out canary 5 PASS, immutable artifacts reverified. Real clipboard
 and exact-build owner acceptance NOT RUN. Owner signed/published 0.1.10; local/UNC
 signature and all 78 payloads match the tested candidate. Installed copy still
-0.1.9 at verification; actual update/restart and owner acceptance pending. Earlier
+0.1.9 at publication verification; follow-up now verifies primary current/version
+0.1.10 with matching EXE/ASAR. Exact-build owner behavior acceptance remains pending. Earlier
 pending-publication notes describe their historical candidate tasks. No new defect/ID
 or YouTube behavior change. BUG-128 Investigating/BUG-129 Open remain unresolved.
 [New candidate](docs/RC-0-1-10-2026-11-01.md).
+
+**November 1 — second-PC update incident (diagnosis pending, no new product defect
+established):** owner photo shows 0.1.8/Electron 45.0.0, correct configured UNC path,
+and share-read `UNKNOWN` at 17:49 local. The error is from metadata open, before
+signature/version checks. Host service/share and local/UNC signature/all 78 files
+verify; those checks do not prove second-PC reachability/authentication. Owner is
+checking the UNC path in Explorer. Root cause, fix and remote verification pending;
+no network/account/firewall changes or bug ID allocated. Keep the October 26
+credential recovery separate from current diagnosis. [Steps](docs/UPDATES.md#when-the-second-pc-asks-for-network-credentials).
 
 **November 1 — BUG-128 YT-2a tooling:** source runs can now select one fixed pruning
 arm with `--bug128-variant=<arm>`; packaged builds ignore it. Automated fixtures PASS.

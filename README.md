@@ -10,8 +10,10 @@ tracker blocking (**Horizon Shield**).
 Artifacts/freshness/bootstrap reverified unchanged after gates. Real clipboard
 and exact-build owner acceptance NOT RUN. Owner signed/published **0.1.10**;
 signature, inventory and all 78 files match the tested candidate through local/UNC
-share paths. Installed copy remains **0.1.9** at verification: use **About → Check now**
-and restart explicitly when ready. This supersedes older status lines below.
+share paths. Follow-up verifies this PC installed **0.1.10** (EXE/ASAR match).
+The second PC still shows **0.1.8** and a share-read `UNKNOWN` error; its access
+diagnosis/update is pending. [Second-PC checks](docs/UPDATES.md#when-the-second-pc-asks-for-network-credentials).
+This supersedes older status lines below.
 Production YouTube behavior and the default-off
 experimental choice remain unchanged; source diagnostic flags are ignored in packages.
 [Current candidate and delivery state](docs/RC-0-1-10-2026-11-01.md).

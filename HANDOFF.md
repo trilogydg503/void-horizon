@@ -1,6 +1,33 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: owner published 0.1.10; share verification PASS (current)
+## 2026-11-01 — Codex: primary installed 0.1.10 verified; second-PC share error (current)
+
+- Branch `main`, incoming docs HEAD `40840aa`, implementation/version `26d29ec`.
+  Clean at startup. This diagnosis/delivery evidence is in the ensuing docs commit.
+  Docs only, no tests rerun, production change, publication, install or restart by agent.
+- Owner photo `PXL_20261102_014938576.jpg` (not copied): second PC About shows
+  0.1.8 / Electron 45.0.0, `\\DESKTOP-HOME\VoidHorizonUpdates`, automatic checks on,
+  share-read UNKNOWN, last checked November 1 17:49 local. No download established.
+  `readBounded` in share-ops.ts emits this from fs.open failure, before manifest
+  signature/version checks. No concrete OS/network/authentication cause yet.
+- Recheck host with ignored `node test-results/verify-release-state-2026-11-01.mjs 0.1.10`:
+  signed local/UNC share, exact inventory/all 78 files match tested candidate.
+  SMB share exists with Everyone Read, LanmanServer running. No settings changed.
+  Primary current now → app-0.1.10; EXE `5a45f020...30741c`, ASAR
+  `cd063e4a...4169c` match candidate. Prior 0.1.9 snapshot was before this update.
+  Does not imply second-PC SMB access or owner behavior acceptance.
+- Asked owner asynchronously to open configured UNC path on the second PC using
+  Win+R and report folder/credentials/error. Pending answer. October 26 had the
+  same displayed error and recovered after Windows auth/UNC correction; historical
+  lead only. Current docs/UPDATES.md has the stepwise recovery; no password/guest/
+  firewall/security weakening, credentials stay in Windows.
+- Next: use second-PC Explorer result. Credentials prompt → owner authenticates
+  locally, then retries app Check now. Network/access error → exact Windows text/
+  code needed. Explorer/manifest readable but app fails → bound a worker-context
+  probe, preserving owner profile/processes; no speculative updater code change.
+  No new product defect/ID established; next BUG-132. BUG-128/129 unchanged.
+
+## 2026-11-01 — Codex: owner published 0.1.10; share verification PASS
 
 - Branch `main`, incoming docs HEAD `8c28d81`, implementation/version `26d29ec`.
   Clean at startup. This publication evidence/handoff ships in the ensuing docs

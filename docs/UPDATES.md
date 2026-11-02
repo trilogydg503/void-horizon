@@ -296,3 +296,22 @@ that omitted the UNC prefix. The owner subsequently showed the share contents an
 the installed app's successful 0.1.0 current-version check. No network/firewall/account
 setting was changed by the agent. Saved-credential persistence across sign-out/reboot
 and an unattended six-hour check were not separately observed.
+
+November 1 second-PC follow-up: owner photo `PXL_20261102_014938576.jpg`
+(filename UTC; About shows November 1 17:49 local) shows installed 0.1.8 /
+Electron 45.0.0, configured `\\DESKTOP-HOME\VoidHorizonUpdates`, checks enabled,
+and `The update share could not be read (UNKNOWN)`; no download/update is established.
+The code reports this at metadata file open, before signature/version checks.
+The host's local and UNC paths independently verify signed 0.1.10, all 78 files
+match the candidate, the SMB share exists and the server service is running.
+The primary PC's installed current now targets app-0.1.10 and its EXE/ASAR hashes
+match that candidate. These host checks do not establish remote access from PC 2.
+No new application defect or specific network/authentication cause is established.
+
+Next on **the second PC**: open `\\DESKTOP-HOME\VoidHorizonUpdates` in Explorer
+using Win+R. If Windows requests credentials, authenticate in Windows using the
+authorized host account, then retry **About → Check now** under the same Windows
+user. If Explorer fails, retain its exact error text/code. If the folder opens
+but the app still fails, confirm `latest.json` is readable there before escalating
+to a bounded updater-process check. No account, firewall or sharing policy changes
+have been made. The older October 26 recovery is a lead, not this run's diagnosis.

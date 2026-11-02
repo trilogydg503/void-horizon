@@ -10,12 +10,17 @@
 - Brave photo shows **Allow all trackers & ads**, 0 blocked, another video: not a blocking
   control. Do not record "Brave blocks and plays" from it.
 - Lead only: no `--bug128-variant` run has ever refused; every captured refusal was flagless.
-- Asked the owner to run, on that video with the checkbox on: plain `npm start`, then
-  `--bug128-variant=full`, then `--bug128-variant=field-ad-slots`, then Brave with ads blocked.
-  Results pending. If `full` plays, the comparison is inconclusive. Confirm the warning in plain
-  words before recording a refusal. Keep video identifiers out of the repo; do not sign out (BUG-129).
-- If the refusal stays reproducible, the next diagnostic candidate is reporting fixed
-  `playabilityStatus` labels, to separate a server refusal from a later player decision.
+- Requested comparison returned by 05:32: plain `npm start`, `full`, `field-ad-slots` and Brave
+  with ads blocked (including Aggressive) all report ads blocked, no refusal. The warning had
+  already stopped, so this is inconclusive. No terminal lines or per-run details were supplied.
+- Owner lead: refusal on first use after hours away, two mornings running, clearing within
+  minutes. Cached lists last written November 1 19:44, so a list update did not end it. What
+  ends it is unknown. Each morning gives about one attempt. Evidence and procedure:
+  `docs/PLAN-YOUTUBE-PARITY.md#owner-results`.
+- Offered, awaiting owner decision: source-only diagnostic with fixed `playabilityStatus` labels,
+  to separate a server refusal from a later player decision on the next morning's first load.
+  Not started. Its fixtures open windows, so warn first. Confirm the warning in plain words before
+  recording a refusal. Keep video identifiers out of the repo; do not sign out (BUG-129).
 
 ## 2026-11-01 — Codex: second-PC 0.1.10 update owner-confirmed
 

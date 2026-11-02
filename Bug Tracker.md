@@ -6,8 +6,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **November 2 05:12–05:14 — BUG-128 refusal recurs (owner screenshots):** removal
 unchecked shows a sponsored ad; checked and page reloaded shows YouTube's full warning,
-12 seconds apart, on one video. First refusal capture since November 1 10:52. Cause
-unknown; status unchanged. Same-video comparison requested. [Entry](#bug-128--youtube-refuses-playback-with-easylist-enabled).
+12 seconds apart, on one video. First refusal capture since November 1 10:52. It cleared
+by 05:32: later runs had ads blocked and no refusal. Cause unknown; status unchanged.
+Lead: first use after hours away. [Entry](#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
 **November 1 — daily-app rebuild:** 0.1.10 candidate gated on `26d29ec`: audits 0,
 typecheck/lint/build PASS, full source 339 units + 614 native PASS lines, focused
@@ -249,6 +250,12 @@ here too until the November 1 recurrence returned it to Investigating.
   flagged run has refused. That is a lead, not a cause: flagless October 31 12:08 played.
   The accompanying Brave photo shows **Allow all trackers & ads** and 0 blocked on a
   different video, so it is not a comparison with blocking on.
+- **Follow-up by 2026-11-02 05:32 (owner report):** plain `npm start`, `full` and
+  `field-ad-slots` had ads blocked and no refusal; Brave with ads blocked, including Aggressive,
+  also had no refusal. The warning had already stopped, so this is inconclusive for the refusal
+  and for Brave. Owner notes refusal on first use after hours away, two mornings running, clearing
+  within minutes; October 31 08:11 then 12:02 fits the shape, idle state unrecorded. Lead, not a
+  cause. Cached list files were last written November 1 19:44, so a list update did not end it.
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

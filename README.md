@@ -1942,9 +1942,10 @@ both diagnostic settings saw the same wait for a few seconds, not on every reloa
 full refusal was reported. The owner reports no ads in those sessions.
 
 November 2, 05:12–05:14: the full refusal came back. On one video, the checkbox off showed
-a sponsored ad and on showed YouTube's warning. If it appears, turn **Remove YouTube video
-ads (experimental)** off and reload; ads may play. The cause is still unknown:
-[evidence](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+a sponsored ad and on showed YouTube's warning. Within minutes, runs with the checkbox on had
+ads blocked and no warning. The owner has seen this on first use after hours away, two mornings
+in a row. If it appears, turn **Remove YouTube video ads (experimental)** off and reload; ads may
+play. The cause is still unknown: [evidence](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
 
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio

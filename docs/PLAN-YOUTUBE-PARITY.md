@@ -458,9 +458,43 @@ which matches VOID HORIZON's unchecked result rather than contradicting the chec
 Whether Brave refuses with ads blocked on this video is unknown. VOID's unchecked ad is
 consistent with no Premium, which is not independently verified.
 
-Next: on this video and while the warning reproduces, compare plain `npm start`, then `full`,
-then `field-ad-slots` with the checkbox on, then Brave with ads blocked. A `full` run that does
-not refuse leaves the single-field result inconclusive. See HANDOFF for status.
+**Follow-up, by November 2 05:32 local (owner report; no screenshots or terminal lines
+supplied).** The requested comparison ran after the warning had stopped: plain `npm start`,
+`full` and `field-ad-slots` all had "ads blocked from the start, no refusal". Brave with ads
+blocked, including Aggressive, also blocked ads with no refusal. Per-run details and the
+Brave video were not reported individually. **Inconclusive for the refusal:** `full` did not
+refuse, so the test modes cannot be compared, and this neither supports nor removes the
+flag lead above. Brave ran after the warning cleared, so it does not show Brave avoids it.
+
+**Timing lead, not a cause.** The owner notes a refusal on first use after hours away on two
+mornings in a row, then normal playback minutes later. The records fit that shape:
+
+| Refusal captured | Next recorded no-refusal playback | First use after idle? |
+| --- | --- | --- |
+| October 31 08:11 | October 31 12:02 | Not recorded |
+| November 1 10:51–10:52 | November 1 13:23 | Owner reports yes |
+| November 2 05:12–05:14 | By 05:32 | Owner reports yes |
+
+Read-only checks on November 2:
+
+- **Lists:** cached filter files were last written November 1 19:44, before the refusal,
+  so a list update did not end it.
+- **Build and uptime:** `update-started.json` read November 1 18:48 at 05:19, and it is
+  rewritten by each installed start. So the 05:12 window was either an installed copy running
+  since at least then, or a source run. It changed to 05:28:20 by the follow-up. Which one is
+  unknown. Windows last booted November 1 15:11. A query for sleep/wake events returned none,
+  which does not establish that the laptop stayed awake.
+- **Fresh start:** the November 1 refusal followed a normal `npm start`, so staying open
+  overnight is not required, assuming that start was recent, which was not recorded.
+- **Repeat load:** one more page load 12 seconds later did not clear it on November 2.
+
+What ends the warning is unknown: elapsed time, restarting, an ad having loaded, or YouTube's
+own state. Each morning gives about one attempt, so do not treat one quiet morning as a fix.
+
+**Next morning procedure, only if the owner wants it.** Before any other YouTube use: open Brave
+first with ads blocked and note any warning, then VOID HORIZON with the checkbox on. If the warning
+appears, change nothing and do not restart; reload about once a minute and note when it clears.
+Record whether VOID HORIZON stayed open overnight.
 
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different

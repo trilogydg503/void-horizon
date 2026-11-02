@@ -1950,6 +1950,8 @@ a sponsored ad and on showed YouTube's warning. Within minutes, runs with the ch
 ads blocked and no warning. The owner has seen this on first use after hours away, two mornings
 in a row. If it appears, turn **Remove YouTube video ads (experimental)** off and reload; ads may
 play. The cause is still unknown: [evidence](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
+A later source-only comparison on one video avoided the warning by removing only `adSlots`; that is
+a candidate under test, and the shipped setting has not changed.
 
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio

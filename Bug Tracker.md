@@ -7,8 +7,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 **November 2 05:12–05:14 — BUG-128 refusal recurs (owner screenshots):** removal
 unchecked shows a sponsored ad; checked and page reloaded shows YouTube's full warning,
 12 seconds apart, on one video. First refusal capture since November 1 10:52. It cleared
-by 05:32: later runs had ads blocked and no refusal. Cause unknown; status unchanged.
-Lead: first use after hours away. [Entry](#bug-128--youtube-refuses-playback-with-easylist-enabled).
+by 05:32, then returned by 06:28 under the new player-data report. 06:57–07:00 bracket on one video:
+`full` warns, `field-ad-slots` plays with no ads reported, `full` warns. Candidate, not a fix; status
+unchanged. [Entry](#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
 **November 1 — daily-app rebuild:** 0.1.10 candidate gated on `26d29ec`: audits 0,
 typecheck/lint/build PASS, full source 339 units + 614 native PASS lines, focused
@@ -278,6 +279,11 @@ here too until the November 1 recurrence returned it to Investigating.
   pair. An On load with no warning has not yet been reported, and what Brave does differently is unknown.
   06:50–06:51 Off again: sponsored clip paused at 0:00 / 0:15, gone within seconds, then the normal video
   still paused, `enforcement: initial=1`, no warning. So an ad being watched was not needed on that load.
+- **Bracketed comparison, 2026-11-02 06:57–07:00 (owner screenshots and summary):** one video, checkbox
+  on: `full` warning at 4 s; `field-ad-slots` no warning, content playing, no ads reported, enforcement data
+  still present; `full` warning at 5 s. Removing `adPlacements` and/or `playerAds` brought the warning here.
+  One bracket: a candidate, not a fix. Nothing shipped changed.
+  [Details and remaining checks](docs/PLAN-YOUTUBE-PARITY.md#bracketed-test-mode-comparison-november-2-0657-0700-local).
   [Details](docs/PLAN-YOUTUBE-PARITY.md#same-page-comparison-november-2-0636-0642-local).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;

@@ -16,10 +16,13 @@
 - **06:41 result:** Off load has `enforcement: initial=1` and no warning; On reload has the same data
   categories and the warning at 6 s. Enforcement data alone does not trigger it here; removal is the
   leading trigger. 06:50 Off: clip paused at 0:00 then gone, normal video paused, no warning, so watching an
-  ad was not needed there. Next gap: an On load with no warning (`initial=0` or `1`?). Asked the owner to run,
-  box on, same video: `full`, `field-ad-slots`, `full`. Warning-only-on-`full` would make `field-ad-slots` a
-  candidate, not a fix; it needs repeats, other videos and mid-roll checks. No warning on the first `full`
-  means inconclusive. Research and YT-3 reading:
+  ad was not needed there.
+- **06:57–07:00 bracket:** box on, one video: `full` warns at 4 s, `field-ad-slots` no warning with content
+  playing and no ads reported, `full` warns at 5 s; enforcement `initial=1` in all three. Candidate, not a
+  fix. No shipped or default change. Next: repeat the bracket on other videos, then ordinary viewing under
+  `field-ad-slots` across several days. Morning order: Brave, `field-ad-slots`, then `full`. If it holds, ask
+  the owner about shipping `adSlots`-only behind the same default-off setting (full gates and a release).
+  Still open: why `full` refuses only at times, which needs a `full` no-warning line. Research and YT-3 reading:
   `docs/PLAN-YOUTUBE-PARITY.md#same-page-comparison-november-2-0636-0642-local`. No code changed for
   this; pinned lists were read in the session scratchpad only.
 - Requested comparison returned by 05:32: plain `npm start`, `full`, `field-ad-slots` and Brave

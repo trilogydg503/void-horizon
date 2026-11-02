@@ -629,6 +629,40 @@ means telling YouTube something different about the client, needs ongoing upkeep
 bodies without GPL-3.0 review. It stays a candidate needing an owner decision. First collect On loads
 with no warning, in ordinary use, under `npm start -- --bug128-variant=full`.
 
+### Bracketed test-mode comparison, November 2 06:57–07:00 local
+
+First comparison of test modes while the refusal was reproducing. Same video, checkbox on, Strict, one
+start each. Owner summary: "No ads at all on the 2nd one. 1st and 3rd, refusal at the start." Evidence is
+three owner screenshots; the owner attached older captures by mistake, so the agent read the two matching
+files from the owner's Screenshots folder, by time window and with the owner's message as context.
+
+| Order | Test mode | Removed | Enforcement | Warning | Player | On screen |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1, 06:57 | `full` | `initial` all three; `parse` two fields climbing | `initial=1` | 4 s | `ERROR`, enforcement yes | Warning |
+| 2, 06:59 | `field-ad-slots` | `initial` `adSlots` 1; nothing else | `initial=1` | `none` through 06:59:43 | Not read | Content playing, 0:15 / 51:02 at 06:59:47; no ads reported |
+| 3, 07:00 | `full` | `initial` all three; `parse` two fields climbing | `initial=1` | 5 s | `unreadable` | Warning |
+
+**Result:** the warning was active before and after, and `field-ad-slots` alone avoided it, with enforcement
+data still present. So on this video at this time, removing `adPlacements` and/or `playerAds` is what
+brought the warning, and removing `adSlots` alone did not. Which of those two fields, or on which surface,
+is not separated. This is one bracket on one video with 15 seconds of visible playback, so **it makes
+`field-ad-slots` a candidate, not a fix**. Combined with the earlier 15 of 15 startup-ad-free loads and two
+20-minute plus long-play sessions, it is the strongest candidate so far.
+
+**Open question changed:** the `field-ad-slots` load shows that a load with no warning can still carry
+enforcement data. Why `full` itself refuses only at some times is unanswered; that needs a `full` load with
+no warning under the report.
+
+**Before changing shipped behavior:** repeat this bracket on other videos; use `field-ad-slots` in ordinary
+viewing for mid-rolls and refusals across several days, including first use after hours away. A warning
+under `field-ad-slots` while checking would rule it out as a complete answer. If it holds, the candidate
+change is narrow: the existing setting stays experimental and default off, and removes `adSlots` only.
+That needs an owner decision, full gates and a release; the installed copy cannot run test modes.
+
+**Next morning update:** in step 2 use `field-ad-slots`, then immediately `full`. A `full` warning confirms
+the window was active while `field-ad-slots` stayed clear. A `full` with no warning answers the open question
+above if its `enforcement:` count is reported.
+
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,
@@ -689,7 +723,7 @@ YouTube's refusal, so nothing here shows which arm avoids it.
 | Slice | Deliverable | Exit criteria / status |
 | --- | --- | --- |
 | YT-1 | Pinned inventory, actual-hook boundary probes, aggregate canary paths, owner comparison | Tooling verified; Brave no-startup-ad and VOID Off/ad versus On/refusal received; owner confirms normal source launch/no override/reloads; cross-browser video and binary/list hashes not matched |
-| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); no refusal in the first `full` run or rounds 1–3; one owner-confirmed 20-minute play per arm had no observed ads/warning and smooth playback; refusal isolation stays open and broader ordinary-use comparison continues |
+| YT-2a — tooling done, owner comparison in progress | Fixed developer-only field/surface isolation matrix for the signed-in refusal | Synthetic/native controls preserve policy/isolation/audio (PASS); no refusal in the first `full` run or rounds 1–3; one owner-confirmed 20-minute play per arm had no observed ads/warning and smooth playback; November 2 bracket: `full` warns, `field-ad-slots` does not, `full` warns; repeats on other videos and ordinary-use comparison continue |
 | YT-2b — deferred | Fixed response-text/additional-path adapter only where observation supports it | Actual fixture ad-selection absence; native Response/XHR errors, consumption, abort, captions and unrelated data preserved; owner signed-in comparison improves |
 | YT-3 (conditional) | Narrow enforcement/request-context compatibility | Isolated refusal evidence, bounded explicit retries, no started-media reload, seek, speed trick or global Promise/Map patch; playlist position intact |
 | YT-4 | Hardening and maintenance | Exact origin/frame/ownership, private isolation, cleanup, site Off, offline fallback and rollback pass; file-level provenance review |

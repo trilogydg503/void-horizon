@@ -265,6 +265,13 @@ here too until the November 1 recurrence returned it to Investigating.
   Typecheck/lint/build PASS, units 345/345, `npm run test:youtube-regression` 7/7 stages with variants 7/7.
   Full `npm test`, packaged gate and live canary NOT RUN; not yet run against a real refusal.
   [Report and how to read it](docs/PLAN-YOUTUBE-PARITY.md#player-data-report-source-runs-with-a-test-mode).
+- **First refusal caught by the report, 2026-11-02 06:28 (owner screenshot):** `full`, `removal=on`,
+  Strict. Initial player data had status OK, all three ad fields and an enforcement key (`enforcement:
+  initial=1`); warning at 3 s; player then `ERROR` with enforcement; hooks saw no `ERROR` object. So
+  the enforcement data arrived before removal or the player ran on that load. This overturns the
+  flag lead and shows hours away are not required. Brave on Aggressive reported working at the time.
+  Cause still not established: an unchecked and a no-warning load are the next check.
+  [Details](docs/PLAN-YOUTUBE-PARITY.md#first-refusal-caught-by-the-report-november-2-0628-local).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

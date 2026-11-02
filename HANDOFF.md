@@ -9,7 +9,12 @@
   Installed `current` read 0.1.10 at 05:19 with no process left, so running build unconfirmed.
 - Brave photo shows **Allow all trackers & ads**, 0 blocked, another video: not a blocking
   control. Do not record "Brave blocks and plays" from it.
-- Lead only: no `--bug128-variant` run has ever refused; every captured refusal was flagless.
+- **06:28 update: the report caught a refusal.** `full`, removal on: initial data OK plus enforcement
+  key plus ad fields, warning at 3 s, player `ERROR`. The earlier flag lead is dead and hours away are
+  not required. Asked the owner for an unchecked load and a checked load on the same page, reporting the
+  newest `at=` line. Results pending; if `enforcement: initial=1` also appears with no warning, the data
+  alone does not trigger it. Details:
+  `docs/PLAN-YOUTUBE-PARITY.md#first-refusal-caught-by-the-report-november-2-0628-local`.
 - Requested comparison returned by 05:32: plain `npm start`, `full`, `field-ad-slots` and Brave
   with ads blocked (including Aggressive) all report ads blocked, no refusal. The warning had
   already stopped, so this is inconclusive. No terminal lines or per-run details were supplied.

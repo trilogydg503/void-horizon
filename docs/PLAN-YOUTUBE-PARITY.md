@@ -533,8 +533,46 @@ the hooked `JSON.parse`. Fixtures prove the report's format and gates, not YouTu
 3. If the warning appears, change nothing and do not restart. Reload about once a minute until it
    clears, and note the time. Keep every terminal line.
 
-A morning with no warning counts as a result, not a fix. A flagged run has still never refused, so
-if this repeats over a few mornings, compare with a flagless start, which prints no report.
+A morning with no warning counts as a result, not a fix.
+
+### First refusal caught by the report, November 2 06:28 local
+
+Owner screenshot (image outside the repo): `npm start -- --bug128-variant=full`, Strict, `removal=on`.
+The owner clicked around until the warning appeared. The owner reports Brave with ads blocked on
+Aggressive still working at this time; its video and account were not confirmed. The last visible
+terminal lines, 06:28:24–06:28:39, end with:
+
+```text
+data: initial(OK=1) parse(OK=29 OTHER=58) response(none) enforcement: initial=1 parse=0 response=0 warning=3s player=ERROR player-enforcement=yes
+removed: initial(adPlacements=1 playerAds=1 adSlots=1) parse(adPlacements=29 playerAds=29 adSlots=0) response(adPlacements=0 playerAds=0 adSlots=0)
+```
+
+What this establishes for this one load:
+
+- **Enforcement data arrived in the page's initial player data.** The hook counts it when first
+  assigned, before removal and before the player runs, so removal on this load did not cause YouTube to
+  send it. Earlier loads or account state could still have influenced that.
+- **That same initial data said status `OK`** and still held all three ad fields. The warning appeared 3
+  seconds into the page, and the player then reported `ERROR` with enforcement.
+- **No object with status `ERROR` passed through the hooks** in the visible lines. The player's `ERROR`
+  arrived by a path the hooks do not see, or the player built it. This does not match one table row exactly.
+
+**Working hypothesis, not a finding:** YouTube sends a prepared enforcement message with normal
+data, and the player shows it when ads do not run. It would fit unchecked showing an ad and checked
+showing the warning, since the server cannot see the checkbox. The deciding check is an unchecked load
+and a load with no warning: if `enforcement: initial=1` also appears there, the data alone does not
+trigger the warning.
+
+**Leads overturned or weakened:**
+
+- A flagged run has now refused, so the flag lead is dead.
+- This came about an hour after normal runs by clicking around, without hours away. First use after
+  idle is not required, though the earlier pattern may still make it more likely.
+
+Unknown: which key and location matched (the count does not separate error screen from message
+renderers), what the `OTHER` status is, and why `parse` climbs in steps of one `OK` and two `OTHER`
+about every few seconds, with removal counts matching `OK`. That repeat is the same unexplained
+climb noted in earlier rounds. Earlier lines of this run were not supplied.
 
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different

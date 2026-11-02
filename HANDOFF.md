@@ -1,6 +1,30 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-01 — Codex: primary installed 0.1.10 verified; second-PC share error (current)
+## 2026-11-01 — Codex: second-PC 0.1.10 update owner-confirmed (current)
+
+- Branch `main`, incoming docs HEAD `6fc8d85`, implementation/version `26d29ec`.
+  Clean at startup. This outcome is in the ensuing docs commit. Docs-only checks;
+  no source change/tests rerun, agent install/restart or network-policy change.
+- Owner confirms the second PC's Explorer check prompted for Windows credentials.
+  After instructions to authenticate locally and retry Check now, owner reports:
+  "Ok done! Now we're updated fully!" Record owner manual PASS for second-PC
+  delivery from photographed 0.1.8 to published 0.1.10. Do not leave this incident
+  pending or duplicate it as a new application defect. No new bug ID; next BUG-132.
+- Primary-PC 0.1.10 current/EXE/ASAR and signed local/UNC share/all 78 payloads
+  were independently verified in the preceding turn. Second-PC success is owner
+  report, without agent remote hash verification. Full behavior matrix, remote
+  rollback and stored-credential persistence across reboot/sign-out remain NOT RUN.
+  Why reauthentication was needed is unknown. Credentials stayed in Windows.
+- Updated README/tracker/UPDATES/release ledger to reflect recovered access and
+  completed second-device update. Actual app behavior/defaults remain unchanged;
+  BUG-128 Investigating, BUG-129 Open, BUG-131 upstream closed, other dispositions
+  unchanged. Do not sign out of working Google sessions.
+- Daily-app rebuild/publication/delivery task is complete for the confirmed scope.
+  Next ordinary-use work remains observing YouTube ads/refusal/playback; no forced
+  extra test session or speculative default/hook change. Preserve recorded manual
+  limits and distinguish owner reports from direct file/process verification.
+
+## 2026-11-01 — Codex: primary installed 0.1.10 verified; second-PC share error
 
 - Branch `main`, incoming docs HEAD `40840aa`, implementation/version `26d29ec`.
   Clean at startup. This diagnosis/delivery evidence is in the ensuing docs commit.

@@ -8,11 +8,13 @@ tracker blocking (**Horizon Shield**).
 (339 units + 614 native PASS lines), focused YouTube 7/7 stages, repeated/package
 20/20 groups and 91/91, update/rollback E2E 6/6, signed-out live canary 5 PASS.
 Artifacts/freshness/bootstrap reverified unchanged after gates. Real clipboard
-and exact-build owner acceptance NOT RUN. Owner signed/published **0.1.10**;
+and full manual behavior acceptance NOT RUN. Owner signed/published **0.1.10**;
 signature, inventory and all 78 files match the tested candidate through local/UNC
 share paths. Follow-up verifies this PC installed **0.1.10** (EXE/ASAR match).
-The second PC still shows **0.1.8** and a share-read `UNKNOWN` error; its access
-diagnosis/update is pending. [Second-PC checks](docs/UPDATES.md#when-the-second-pc-asks-for-network-credentials).
+The second PC's share-read `UNKNOWN` cleared after Windows authentication;
+the owner confirms its **0.1.8 → 0.1.10 update completed**. Remote file hashes and
+credential persistence across reboot were not independently checked.
+[Second-PC checks](docs/UPDATES.md#when-the-second-pc-asks-for-network-credentials).
 This supersedes older status lines below.
 Production YouTube behavior and the default-off
 experimental choice remain unchanged; source diagnostic flags are ignored in packages.

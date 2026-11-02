@@ -315,3 +315,11 @@ user. If Explorer fails, retain its exact error text/code. If the folder opens
 but the app still fails, confirm `latest.json` is readable there before escalating
 to a bounded updater-process check. No account, firewall or sharing policy changes
 have been made. The older October 26 recovery is a lead, not this run's diagnosis.
+
+**November 1 outcome — owner manual PASS:** the second PC showed a Windows
+credentials prompt. After the owner completed Windows authentication and retried,
+they confirmed the update fully completed (0.1.8 → published 0.1.10). This resolves
+the current share-access/update incident without an application patch or weakened
+sharing policy. The original reason authentication was needed again is unknown.
+No remote file-hash check, remote rollback, full behavior acceptance or saved-
+credential persistence across sign-out/reboot was independently verified.

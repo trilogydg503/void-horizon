@@ -276,6 +276,8 @@ here too until the November 1 recurrence returned it to Investigating.
   initial=1`, no warning in 36 s; reload On: same data categories, warning at 6 s, player `ERROR`. So
   enforcement data alone does not trigger the warning here, and removal is the leading trigger. One
   pair. An On load with no warning has not yet been reported, and what Brave does differently is unknown.
+  06:50–06:51 Off again: sponsored clip paused at 0:00 / 0:15, gone within seconds, then the normal video
+  still paused, `enforcement: initial=1`, no warning. So an ad being watched was not needed on that load.
   [Details](docs/PLAN-YOUTUBE-PARITY.md#same-page-comparison-november-2-0636-0642-local).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;

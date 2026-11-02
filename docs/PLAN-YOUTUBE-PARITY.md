@@ -592,6 +592,15 @@ The checkbox went on live at about 06:42:02 on the first page, with one parsed r
 in the seconds before the reload. What the Off load showed on screen, an ad or the video, was not
 reported.
 
+**06:50–06:51 Off load (owner report and two screenshots).** Same video, fresh `full` start with removal
+off. At 06:50:53 a sponsored clip shows paused at 0:00 / 0:15. The owner reports it was gone a few seconds
+later, and by 06:51:04 the normal video shows, still paused, at its start. Terminal: `initial(OK=1)`,
+`enforcement: initial=1`, `warning=none` through 06:51:02. The ad did not visibly advance, yet no warning
+followed. **This narrows the hypothesis:** on this load, what avoided the warning was not an ad being
+watched. Ad data being present is the simpler reading. Why the clip vanished and why it stayed paused
+are not established; earlier Off captures show ads advancing, at 0:02 / 0:15 and 0:02 / 0:30.
+Requested next, while the warning reproduces: `full`, `field-ad-slots`, then `full` again, box on.
+
 **Result:** the data categories are the same on both loads, and only the load with removal shows the
 warning. So YouTube's enforcement data does not trigger the warning by itself, at least on this page.
 This supports the hypothesis above and makes removal after a server promised ads the leading trigger.

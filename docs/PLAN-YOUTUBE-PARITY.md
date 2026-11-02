@@ -574,6 +574,52 @@ renderers), what the `OTHER` status is, and why `parse` climbs in steps of one `
 about every few seconds, with removal counts matching `OK`. That repeat is the same unexplained
 climb noted in earlier rounds. Earlier lines of this run were not supplied.
 
+### Same-page comparison, November 2 06:36–06:42 local
+
+**06:36 side by side (owner screenshot).** One video in both browsers, same account initial visible.
+Brave shows its player at 0:00 with no warning and 9 blocked on its Shields icon; VOID HORIZON shows
+the warning. The owner reports Aggressive; the Brave panel is outside the capture. Playback beyond
+0:00 is not shown. This is the first capture of both browsers on one video at one time.
+
+**06:41–06:42 terminal (owner paste, one run of `full`, one page then a reload).**
+
+| Page load | Checkbox | Initial data | Warning | Player |
+| --- | --- | --- | --- | --- |
+| 06:41:26, watched 36 s | Off | `OK`, `enforcement: initial=1` | `none` | Not read |
+| About 06:42:04 | On | `OK`, `enforcement: initial=1` | At 6 s | `ERROR`, enforcement yes |
+
+The checkbox went on live at about 06:42:02 on the first page, with one parsed removal and no warning
+in the seconds before the reload. What the Off load showed on screen, an ad or the video, was not
+reported.
+
+**Result:** the data categories are the same on both loads, and only the load with removal shows the
+warning. So YouTube's enforcement data does not trigger the warning by itself, at least on this page.
+This supports the hypothesis above and makes removal after a server promised ads the leading trigger.
+It is one pair. **Not yet observed:** an On load with no warning. If those show `initial=0`, enforcement
+data arriving only at some times would explain why the refusal comes and goes. If they show `initial=1`,
+something else also differs.
+
+The steady `parse` climb (one `OK` and two `OTHER` about every 2.5 seconds) also runs with removal off
+and before any warning, so neither removal nor the warning starts it. Its source is unknown.
+
+**Pinned upstream reading (research only; SHA-256 values match the four rule pins above; nothing copied
+or executed):**
+
+- The word "enforcement" does not appear in uBlock's `filters.txt` or `quick-fixes.txt`, or in Brave's
+  `brave-unbreak.txt` or `brave-specific.txt`. These sources do not remove it by that name.
+- uBlock's active rules at this pin go beyond removal. A page-script rule watches the player for a
+  stuck state or an error, then has the page request player data again with an altered client context.
+  Its companion rules edit that outbound request.
+- The same page-script rule appears in Brave's `brave-unbreak.txt` only in commented lines at this
+  pin. Brave's effective rules come from components not inspected here, so **what Brave does that VOID
+  HORIZON does not remains unknown**. These pins may also be older than what Brave is running.
+
+**Reading for YT-3.** Removing the enforcement entry too is not supported by this research, and existing
+rules advise against hiding enforcement. A request-context approach is the upstream direction, but it
+means telling YouTube something different about the client, needs ongoing upkeep, and cannot reuse uAssets
+bodies without GPL-3.0 review. It stays a candidate needing an owner decision. First collect On loads
+with no warning, in ordinary use, under `npm start -- --bug128-variant=full`.
+
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different
 videos, including some watched for at least 20 minutes. Record for each session the arm,

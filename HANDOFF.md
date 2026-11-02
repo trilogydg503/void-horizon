@@ -11,10 +11,14 @@
   control. Do not record "Brave blocks and plays" from it.
 - **06:28 update: the report caught a refusal.** `full`, removal on: initial data OK plus enforcement
   key plus ad fields, warning at 3 s, player `ERROR`. The earlier flag lead is dead and hours away are
-  not required. Asked the owner for an unchecked load and a checked load on the same page, reporting the
-  newest `at=` line. Results pending; if `enforcement: initial=1` also appears with no warning, the data
-  alone does not trigger it. Details:
+  not required. Details:
   `docs/PLAN-YOUTUBE-PARITY.md#first-refusal-caught-by-the-report-november-2-0628-local`.
+- **06:41 result:** Off load has `enforcement: initial=1` and no warning; On reload has the same data
+  categories and the warning at 6 s. Enforcement data alone does not trigger it here; removal is the
+  leading trigger. Next gap: an On load with no warning (`initial=0` or `1`?). Asked the owner what the
+  Off load showed and for any such lines. Research and YT-3 reading:
+  `docs/PLAN-YOUTUBE-PARITY.md#same-page-comparison-november-2-0636-0642-local`. No code changed for
+  this; pinned lists were read in the session scratchpad only.
 - Requested comparison returned by 05:32: plain `npm start`, `full`, `field-ad-slots` and Brave
   with ads blocked (including Aggressive) all report ads blocked, no refusal. The warning had
   already stopped, so this is inconclusive. No terminal lines or per-run details were supplied.

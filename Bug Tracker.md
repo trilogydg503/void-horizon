@@ -256,6 +256,15 @@ here too until the November 1 recurrence returned it to Investigating.
   and for Brave. Owner notes refusal on first use after hours away, two mornings running, clearing
   within minutes; October 31 08:11 then 12:02 fits the shape, idle state unrecorded. Lead, not a
   cause. Cached list files were last written November 1 19:44, so a list update did not end it.
+  Owner reports VOID HORIZON was closed both nights. Which build showed the November 2 warning is
+  unresolved: no launch marker or source rebuild explains that window.
+- **Player-data report, 2026-11-02 (diagnostic, not a fix):** flagged source runs now also print
+  fixed status labels, enforcement key counts, warning timing and the player's own status, to
+  separate a refusal in player data from a later player decision. Packaged and flagless runs do no
+  extra work. Patch `tools/patches/BUG-128_playability_diagnostic.py`; tooling commit `ba2373c`, not a fixing commit.
+  Typecheck/lint/build PASS, units 345/345, `npm run test:youtube-regression` 7/7 stages with variants 7/7.
+  Full `npm test`, packaged gate and live canary NOT RUN; not yet run against a real refusal.
+  [Report and how to read it](docs/PLAN-YOUTUBE-PARITY.md#player-data-report-source-runs-with-a-test-mode).
 - **Discovered:** 2026-10-31, owner report and screenshots at 08:11 local time.
 - **Environment/build:** Windows 11, normal signed-in YouTube watch page, Strict;
   EasyPrivacy and Fanboy's Annoyance List on in both images. EasyList downloaded

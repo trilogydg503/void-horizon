@@ -1926,6 +1926,10 @@ shows addresses, video identifiers, account data or player data. An unrecognized
 or repeated flag selects no arm and prints no `page load` line. Packaged and
 installed builds ignore the flag. This is an investigation tool, not a fix:
 [procedure](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+The same runs also print a `data:` line with fixed player-data status labels, whether YouTube's
+warning is on screen and the player's own status, to help separate a refusal in player data from a
+later player decision:
+[how to read it](docs/PLAN-YOUTUBE-PARITY.md#player-data-report-source-runs-with-a-test-mode).
 
 November 1 long-play follow-up: the owner confirms one 20-minute source session
 per arm (`field-ad-slots`, `full`), removal checked, no observed pre-roll/mid-roll

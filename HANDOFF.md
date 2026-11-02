@@ -1,10 +1,10 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-02 — Claude Code: BUG-128 refusal recurred; same-video comparison requested (current)
+## 2026-11-02 — Claude Code: BUG-128 refusal recurred; player-data report added (current)
 
-- Branch `main`, incoming docs HEAD `509b77f`, implementation/version `26d29ec`. Clean at
-  startup. This record is in the ensuing docs commit. Docs only: no source change, tests,
-  owner-window launches or profile reads. BUG-128 stays Investigating; next BUG-132.
+- Branch `main`, incoming docs HEAD `509b77f`, version 0.1.10 `26d29ec`, diagnostic tooling
+  `ba2373c`. Clean at startup. This record is in the ensuing docs commit. No owner-profile contents
+  were read, only install and profile file times. BUG-128 stays Investigating; next BUG-132.
 - Owner screenshots 05:12–05:14: unchecked shows an ad, checked shows the warning, one video.
   Installed `current` read 0.1.10 at 05:19 with no process left, so running build unconfirmed.
 - Brave photo shows **Allow all trackers & ads**, 0 blocked, another video: not a blocking
@@ -17,9 +17,20 @@
   minutes. Cached lists last written November 1 19:44, so a list update did not end it. What
   ends it is unknown. Each morning gives about one attempt. Evidence and procedure:
   `docs/PLAN-YOUTUBE-PARITY.md#owner-results`.
-- Offered, awaiting owner decision: source-only diagnostic with fixed `playabilityStatus` labels,
-  to separate a server refusal from a later player decision on the next morning's first load.
-  Not started. Its fixtures open windows, so warn first. Confirm the warning in plain words before
+- Owner approved and the source-only player-data report is in. Patch
+  `tools/patches/BUG-128_playability_diagnostic.py` replays with zero changes. Flagged runs only;
+  packaged and flagless runs do no extra work. Production removal, defaults, schema, lists and the
+  installed 0.1.10 are unchanged. Not a fix, and not yet seen against a real refusal.
+- Verification: typecheck/lint/build PASS; units 345/345 (339 + 6 new) exit 0;
+  `npm run test:youtube-regression` 7/7 stages (57 focused units; variants 7/7), evidence
+  `test-results/youtube-regression/2026-11-02T13-50-00-865Z/`. Full `npm test`, packaged gate and
+  live canary NOT RUN. Audio continuity is covered by the existing fixture step under a flagged run.
+- Owner: VOID HORIZON closed both nights; recalls opening at 05:19, first capture clock 05:12:45.
+  Which build showed the warning is unresolved (plan has the marker readings).
+- Next, owner-agreed, after the owner has slept: Brave first with ads blocked, then
+  `npm start -- --bug128-variant=full` with the checkbox on. If the warning appears, no changes or
+  restart; reload about once a minute, note when it clears, keep every terminal line. Interpret with
+  the plan's table. No warning is a result, not a fix. Confirm the warning in plain words before
   recording a refusal. Keep video identifiers out of the repo; do not sign out (BUG-129).
 
 ## 2026-11-01 — Codex: second-PC 0.1.10 update owner-confirmed

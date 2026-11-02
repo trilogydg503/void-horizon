@@ -479,22 +479,62 @@ Read-only checks on November 2:
 
 - **Lists:** cached filter files were last written November 1 19:44, before the refusal,
   so a list update did not end it.
-- **Build and uptime:** `update-started.json` read November 1 18:48 at 05:19, and it is
-  rewritten by each installed start. So the 05:12 window was either an installed copy running
-  since at least then, or a source run. It changed to 05:28:20 by the follow-up. Which one is
-  unknown. Windows last booted November 1 15:11. A query for sleep/wake events returned none,
+- **Overnight:** the owner reports VOID HORIZON was closed both nights, so staying open overnight
+  is not required. The owner also calls about 05:00 "still night", so read this lead as hours
+  away from YouTube rather than time of day.
+- **Build, unresolved:** the owner recalls opening it at 05:19, while the first capture's clock
+  reads 05:12:45. At 05:19:01 `update-started.json`, rewritten by each installed start, still read
+  November 1 18:48, and `out/` still dated from 18:07, so neither an installed start nor `npm start`
+  explains that window. No process remained to inspect. Which build showed the warning is unknown.
+  Later values (05:25 `out/`, 05:28 and 05:42 installed starts) follow the refusal.
+- **System:** Windows last booted November 1 15:11. A query for sleep/wake events returned none,
   which does not establish that the laptop stayed awake.
-- **Fresh start:** the November 1 refusal followed a normal `npm start`, so staying open
-  overnight is not required, assuming that start was recent, which was not recorded.
 - **Repeat load:** one more page load 12 seconds later did not clear it on November 2.
 
 What ends the warning is unknown: elapsed time, restarting, an ad having loaded, or YouTube's
 own state. Each morning gives about one attempt, so do not treat one quiet morning as a fix.
 
-**Next morning procedure, only if the owner wants it.** Before any other YouTube use: open Brave
-first with ads blocked and note any warning, then VOID HORIZON with the checkbox on. If the warning
-appears, change nothing and do not restart; reload about once a minute and note when it clears.
-Record whether VOID HORIZON stayed open overnight.
+### Player-data report (source runs with a test mode)
+
+Any `--bug128-variant` run now also prints what player data said. Packaged builds and flagless
+runs do no extra work. It reports fixed labels and integers only, plus a local clock time:
+
+```text
+[BUG-128 diagnostic] at=05:50:38 data: initial(OK=1) parse(OK=1 ERROR=2) response(OK=3) enforcement: initial=0 parse=2 response=0 warning=2s player=ERROR player-enforcement=yes
+```
+
+- `data:` counts each player-data object once by its status, on the first surface that saw it,
+  before any removal and with the checkbox on or off. It may include other videos' data, such
+  as previews, so a lone non-OK count is not proof about the video on screen.
+- `enforcement:` counts objects with a key containing "enforcement" under the error screen or
+  message renderers. The error-screen location comes from the canary's check; the message-renderer
+  location is an unconfirmed guess. Neither is confirmed against a live refusal, so a zero is not
+  proof of absence.
+- `warning=` is seconds into the page when the warning became visible, or `none`.
+- `player=` is the player's own status, read only once the warning is visible. `not-read` means no
+  warning; `unreadable` means the read failed.
+
+How to read a refusal:
+
+| Report at the warning | Reading |
+| --- | --- |
+| Non-OK status or enforcement count in `data:` before the warning, and `player=` non-OK or enforced | Refusal most likely arrived in player data from YouTube |
+| `data:` all OK, `player=OK`, no enforcement | Data looked normal: the player or page most likely decided afterward |
+| `data:` all OK, `player=` non-OK or enforced | Arrived by a path the hooks do not see, or the player built it itself; a boundary to investigate |
+| `player=unreadable` | The report cannot separate these; use `data:` only |
+
+These are readings of one load, not a cause. The hooks do not see response text consumed without
+the hooked `JSON.parse`. Fixtures prove the report's format and gates, not YouTube's real shapes.
+
+**Next morning (owner agreed).** VOID HORIZON stays closed overnight. Before any other YouTube use:
+
+1. Open Brave with ads blocked, on a video, and note any warning.
+2. Start VOID HORIZON with `npm start -- --bug128-variant=full`, checkbox on.
+3. If the warning appears, change nothing and do not restart. Reload about once a minute until it
+   clears, and note the time. Keep every terminal line.
+
+A morning with no warning counts as a result, not a fix. A flagged run has still never refused, so
+if this repeats over a few mornings, compare with a flagless start, which prints no report.
 
 **Next: continue the long-play comparison (Strict).** Alternate one arm per viewing
 session in ordinary use, starting with `field-ad-slots`, checkbox on, across different

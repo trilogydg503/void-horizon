@@ -12,9 +12,9 @@ export async function parityProbes(): Promise<Record<string, boolean>> {
       text(){return Promise.resolve(JSON.stringify(this._value));}
     }
     const player=()=>({videoDetails:{videoId:'fixture0001'},playabilityStatus:{status:'OK'},
-      adPlacements:[{fixture:true}],playerAds:[],adSlots:[],captions:{fixture:'keep'}});
+      adPlacements:[],playerAds:[],adSlots:[{fixture:true}],captions:{fixture:'keep'}});
     const toggle=(${installPlayerPruning.toString()})(true,location.origin);
-    const hasAds=value=>Object.hasOwn(value,'adPlacements');`, context);
+    const hasAds=value=>Object.hasOwn(value,'adSlots');`, context);
   const objectRead = async (route: string, expression = 'player()'): Promise<boolean> =>
     await vm.runInContext(`new Response(location.origin+${JSON.stringify(route)},${expression}).json().then(hasAds)`, context) as boolean;
   const text: string = await vm.runInContext("new Response(location.origin+'/youtubei/v1/player',player()).text()", context) as string;
@@ -24,7 +24,7 @@ export async function parityProbes(): Promise<Record<string, boolean>> {
     nextJsonAdArrayRemoved: !await objectRead('/youtubei/v1/next'),
     // Inspect the returned text outside the page's patched JSON.parse. This establishes
     // that text is unchanged, not that every text consumer bypasses pruning.
-    playerResponseTextRetainsAdArray: Object.hasOwn(JSON.parse(text) as object, 'adPlacements'),
+    playerResponseTextRetainsAdArray: Object.hasOwn(JSON.parse(text) as object, 'adSlots'),
     getWatchJsonRetainsAdArray: await objectRead('/youtubei/v1/get_watch'),
     resolveUrlJsonRetainsAdArray: await objectRead('/youtubei/v1/navigation/resolve_url'),
     playlistJsonRetainsAdArray: await objectRead('/playlist'),

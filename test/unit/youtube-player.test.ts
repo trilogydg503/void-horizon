@@ -10,7 +10,7 @@ function page(enabled = true): vm.Context {
   vm.runInContext(`window = globalThis; window.top = window; location = {origin:'https://www.youtube.com'};
     class Response { constructor(url, value) { this._url=url; this._value=value; } get url() {return this._url;}
       json() { return this._value instanceof Error ? Promise.reject(this._value) : Promise.resolve(this._value); } }
-    const toggle = (${installPlayerPruning.toString()})(${enabled}, location.origin);
+    const toggle = (${installPlayerPruning.toString()})(${enabled}, location.origin, 'full'); // Shared hook mechanics, all fields.
     function player() {return {videoDetails:{videoId:'fixture0001',title:'Video'},playabilityStatus:{status:'OK'},
       adPlacements:[1],playerAds:[2],adSlots:[3],streamingData:{url:'legitimate'},captions:{track:'keep'}};}
     function ads(value) {return ['adPlacements','playerAds','adSlots'].filter(k=>Object.hasOwn(value,k)).length;}`, context);

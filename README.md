@@ -1829,7 +1829,7 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 - **YouTube player data:** when **Remove YouTube video ads (experimental)** is on
   (off by default since BUG-128; independent of EasyList) and Shield is on for the
   site, exact HTTPS www/m.youtube.com top frames get a fixed early behavior that removes
-  supported ad arrays from recognized initial/parsed player data and exact same-origin
+  the `adSlots` ad array (only that field since 0.1.13) from recognized initial/parsed player data and exact same-origin
   player/next JSON responses, including native JSON-mode XHR. This works in
   normal/private/restored/popup tabs and
   follows site Off and the setting for future data without reloading playing pages.
@@ -1922,7 +1922,8 @@ So the filtering is now its own setting: **Horizon Shield → Remove YouTube vid
 (experimental)**, **off by default**. Keep **EasyList · Ads** on everywhere; it no
 longer controls this. With the setting off, YouTube video ads may play, while your
 lists still block the ad requests and hide the sponsored slots they cover. With it
-on, ad entries are removed from YouTube's player data for videos loaded from then on.
+on, `adSlots` entries are removed from YouTube's player data for videos loaded from then on
+(before 0.1.13, `adPlacements` and `playerAds` too).
 While you are signed in, YouTube may then refuse playback with its ad-blocker
 warning. Turn it off if that happens, then explicitly reload the affected page
 when ready to interrupt playback; already-consumed player data cannot be restored
@@ -1964,7 +1965,9 @@ ads blocked and no warning. The owner has seen this on first use after hours awa
 in a row. If it appears, turn **Remove YouTube video ads (experimental)** off and reload; ads may
 play. The cause is still unknown: [evidence](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
 A later source-only comparison on one video avoided the warning by removing only `adSlots`; that is
-a candidate under test, and the shipped setting has not changed.
+a candidate at that point. November 4 evidence moved the setting to `adSlots` only in 0.1.13: about 42
+minutes on three videos with no warning and no ads seen, while the old behavior refused straight after,
+in source test modes. It may stop working if YouTube changes, and the warning's cause is still not established.
 
 `npm run test:youtube-regression` builds and runs a focused offline unit/native
 gate, including cold loads, repeated reloads, same-document transitions and audio

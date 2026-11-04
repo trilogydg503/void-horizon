@@ -51,7 +51,7 @@ async function run(): Promise<void> {
   normal.pipeline.setRemoveYouTubeVideoAds(true);
   normal.pipeline.setMode('strict');
   const shell = new BrowserShell(ROOT, normal, startup.status);
-  const expected = (enabled: boolean): string[] => enabled ? variant === 'field-ad-slots' ? fields.slice(0, 2) : [] : fields;
+  const expected = (enabled: boolean): string[] => enabled ? variant === 'full' ? [] : fields.slice(0, 2) : fields;
   const check = async (surface: string, token: string, enabled: boolean): Promise<void> => {
     // Synthetic slot consumer: records a real request when adSlots survives. This models the
     // fixture's decision only; it makes no claim about YouTube's current ad-selection code.
@@ -72,7 +72,7 @@ async function run(): Promise<void> {
     await shell.tabs.navigate(tab, `${fixture.origin()}/watch?t=cold-on`);
     await wait(async () => !tab.contents.isLoading() && await js<boolean>(tab.contents, 'window.done===true'));
     await check('window.ytInitialPlayerResponse', 'cold-on-slot', true);
-    assert.equal(await js(tab.contents, 'window.firstHasAd'), variant === 'field-ad-slots');
+    assert.equal(await js(tab.contents, 'window.firstHasAd'), false);
     pass('setting On before first navigation preserves the exact arm and legitimate content');
 
     for (const enabled of [true, false, true]) {

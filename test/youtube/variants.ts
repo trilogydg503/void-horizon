@@ -151,12 +151,12 @@ async function run(): Promise<void> {
     for (const line of lines) assert.doesNotMatch(line, /SECRET|fixture0001|Terms of Service|variant-refusal/, line);
     pass('the source-only report shows player data, the warning and the player state as fixed labels, with no page text');
 
-    // A source run with no arm selected: no reply, no reporting, full behavior.
+    // A source run with no arm selected: no reply, no reporting, the shipped adSlots-only behavior.
     arm = undefined; lines.length = 0;
     await load(shell, 'no-arm');
-    assert.deepEqual(await js<Surfaces>(shell.tabs.active!.contents, READ), expected('full'));
+    assert.deepEqual(await js<Surfaces>(shell.tabs.active!.contents, READ), expected('field-ad-slots'));
     await delay(1300); assert.deepEqual(lines, []);
-    pass('with no arm selected the full behavior applies and nothing is reported');
+    pass('with no arm selected the shipped adSlots-only behavior applies and nothing is reported');
   } catch (error: unknown) { console.error('Variant fixture failure:', error); throw error; } finally {
     for (const owner of [shell, privateShell]) {
       const contents = owner.tabs.all.map((item) => item.contents), ui = owner.ui.webContents;

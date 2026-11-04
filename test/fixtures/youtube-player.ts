@@ -25,22 +25,22 @@ export class PlayerFixture {
     const child = url.pathname === '/frame';
     response.end(`<!doctype html><script nonce="fixture">
       window.ytInitialPlayerResponse=${JSON.stringify(PLAYER_SAMPLE)};
-      window.firstHasAd=Object.hasOwn(window.ytInitialPlayerResponse,'adPlacements');
+      window.firstHasAd=Object.hasOwn(window.ytInitialPlayerResponse,'adSlots');
       window.pageMarker=Math.random();window.done=false;
       window.popupClicks=0;addEventListener('DOMContentLoaded',()=>document.getElementById('pop').addEventListener('click',()=>{window.popupClicks++;open('/watch?t=popup');}),{once:true});
       if(window.firstHasAd)fetch('/player-slot?t=${token}-initial');
       window.makePlayer=()=>(${JSON.stringify(PLAYER_SAMPLE)});
       window.decide=async(route,tag)=>{const r=await fetch(route+'?t='+tag);const value=await r.json();
-        if(Object.hasOwn(value,'adPlacements'))await fetch('/player-slot?t='+tag);
-        await fetch('/video-control?t='+tag);return {hasAd:Object.hasOwn(value,'adPlacements'),
+        if(Object.hasOwn(value,'adSlots'))await fetch('/player-slot?t='+tag);
+        await fetch('/video-control?t='+tag);return {hasAd:Object.hasOwn(value,'adSlots'),
           status:r.status,header:r.headers.get('content-type'),bodyUsed:r.bodyUsed,
           legitimate:value.streamingData.fixture,caption:value.captions.fixture};};
       window.xhrDecision=(tag)=>new Promise((resolve,reject)=>{const x=new XMLHttpRequest();
         x.open('GET','/youtubei/v1/player?t='+tag);x.onload=()=>{const value=JSON.parse(x.responseText);
-          if(Object.hasOwn(value,'adPlacements'))fetch('/player-slot?t='+tag).then(()=>resolve(true));else resolve(false);};x.onerror=reject;x.send();});
+          if(Object.hasOwn(value,'adSlots'))fetch('/player-slot?t='+tag).then(()=>resolve(true));else resolve(false);};x.onerror=reject;x.send();});
       window.jsonXhr=(route,tag,reuse)=>new Promise((resolve,reject)=>{const x=reuse||new XMLHttpRequest();
         x.open('GET',route+'?t='+tag);x.responseType='json';const early=x.response;
-        x.onload=async()=>{try{const value=x.response;const hasAd=Object.hasOwn(value,'adPlacements');
+        x.onload=async()=>{try{const value=x.response;const hasAd=Object.hasOwn(value,'adSlots');
           if(hasAd)await fetch('/player-slot?t='+tag);await fetch('/video-control?t='+tag);
           let textError='';try{x.responseText;}catch(error){textError=error.name;}
           window.lastXhr=x;resolve({hasAd,early,same:value===x.response,status:x.status,

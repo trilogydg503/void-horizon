@@ -162,7 +162,9 @@ async function run(): Promise<void> {
     assert.equal((await js<{ hasAd: boolean }>(tab.contents, "window.decide('/youtubei/v1/player','rollback')")).hasAd, false);
     normal.pipeline.setMode('strict'); normal.pipeline.setMode('balanced'); await delay(100);
     await js(tab.contents, "history.pushState({},'', '/watch?t=spa');window.ytInitialPlayerResponse=window.makePlayer();true");
-    assert.equal(await js(tab.contents, "Object.hasOwn(window.ytInitialPlayerResponse,'adPlacements')"), false);
+    assert.equal(await js(tab.contents, "Object.hasOwn(window.ytInitialPlayerResponse,'adSlots')"), false);
+    // BUG-128: the real preload path, with no test mode, leaves the other two fields in place.
+    assert.deepEqual(await js(tab.contents, "['adPlacements','playerAds'].filter((key)=>Object.hasOwn(window.ytInitialPlayerResponse,key))"), ['adPlacements', 'playerAds']);
     assert.equal(await js(tab.contents, 'window.pageMarker'), marker); assert.equal(tab.contents.isCurrentlyAudible(), true);
     assert.ok(await js<number>(tab.contents, "document.getElementById('tone').currentTime") > before);
     pass('live Off/on, EasyList disable (pruning kept), setting off/on, rollback, modes and SPA player assignments change future decisions without interrupting audio or reloading');

@@ -4,7 +4,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 type PlayerControl = boolean | 'counts' | 'playability' | 'player';
 
 /** Must be self-contained: Electron serializes this function into the page world. */
-export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: string, variant = 'full', reporting = false): (next: PlayerControl) => unknown {
+export function installPlayerPruning(initiallyEnabled: boolean, expectedOrigin: string, variant = 'field-ad-slots', reporting = false): (next: PlayerControl) => unknown {
   if (location.origin !== expectedOrigin || window !== window.top) return () => undefined;
   let enabled = initiallyEnabled;
   const descriptor = Object.getOwnPropertyDescriptor;
@@ -173,9 +173,9 @@ if (typeof window !== 'undefined' && window === window.top && /^https?:$/.test(l
   const enabled: unknown = ipcRenderer.sendSync('horizon:youtube-player-policy');
   if (typeof enabled === 'boolean') {
     try {
-      // BUG-128 developer-only arm; null (always, in packaged builds) is the full behavior with no reporting.
+      // BUG-128 developer-only arm; null (always, in packaged builds) is the shipped adSlots-only behavior with no reporting.
       const variant: unknown = ipcRenderer.sendSync('horizon:youtube-player-variant');
-      const toggle: unknown = contextBridge.executeInMainWorld({ func: installPlayerPruning, args: [enabled, location.origin, typeof variant === 'string' ? variant : 'full', typeof variant === 'string'] });
+      const toggle: unknown = contextBridge.executeInMainWorld({ func: installPlayerPruning, args: typeof variant === 'string' ? [enabled, location.origin, variant, true] : [enabled, location.origin] });
       if (typeof toggle === 'function') {
         const control = toggle as (next: PlayerControl) => unknown;
         const update = (_event: Electron.IpcRendererEvent, value: unknown): void => {

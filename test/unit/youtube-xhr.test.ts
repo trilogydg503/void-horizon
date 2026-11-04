@@ -16,7 +16,7 @@ function page(): vm.Context {
     }
     const constructorBefore=XMLHttpRequest,openBefore=XMLHttpRequest.prototype.open,sendBefore=XMLHttpRequest.prototype.send;
     const before=Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype,'response');
-    const toggle=(${installPlayerPruning.toString()})(true,location.origin);
+    const toggle=(${installPlayerPruning.toString()})(true,location.origin,'full'); // Shared hook mechanics, all fields.
     function player(){return {videoDetails:{videoId:'fixture0001'},playabilityStatus:{status:'OK'},adPlacements:[1],playerAds:[2],adSlots:[3],captions:{keep:true}};}
     function count(value){return ['adPlacements','playerAds','adSlots'].filter(key=>Object.hasOwn(value,key)).length;}
     const x=new XMLHttpRequest();`, context);

@@ -23,9 +23,11 @@ export function diagnosticPruningOverride(argv: readonly string[], packaged: boo
 }
 
 /**
- * BUG-128 YT-2a developer-only isolation arms. Each narrows what the setting removes to one field
- * or one surface; every arm installs the same page hooks. The setting and all gates still decide
- * whether anything is removed, so unchecked remains the full Off control.
+ * BUG-128 YT-2a developer-only isolation arms. Each selects what the setting removes, by field
+ * or by surface; every arm installs the same page hooks. The setting and all gates still decide
+ * whether anything is removed, so unchecked remains the full Off control. With no arm the setting
+ * behaves as `field-ad-slots` (owner decision 2026-11-04); `full`, the earlier behavior, is kept
+ * here for comparison only.
  */
 export const PRUNING_VARIANTS = ['full', 'field-placements', 'field-player-ads', 'field-ad-slots',
   'surface-initial', 'surface-parse', 'surface-response'] as const;

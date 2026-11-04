@@ -137,6 +137,10 @@ therefore unconfirmed; the refusal may depend on further conditions. A signed-in
 matrix in a throwaway profile was not possible,
 because Google refuses a fresh sign-in there (BUG-129).
 
+**Superseding owner decision, November 4 (0.1.13):** the setting removes `adSlots` only. `full`, the
+three-field behavior described in this document, is now a source-only test mode.
+[Evidence](PLAN-YOUTUBE-PARITY.md#long-viewing-during-the-same-refusal-november-4-1114-1200-local).
+
 **Fix (owner decision): "Remove YouTube video ads (experimental)", its own Shield
 setting, off by default.**
 

@@ -32,10 +32,15 @@ async function surfaces(variant?: string): Promise<{ initial: string[]; parse: s
   return { initial, parse, response, counts: JSON.parse(vm.runInContext("JSON.stringify(toggle('counts'))", context) as string) as number[] };
 }
 
-test('the omitted and full arms remove every field on every surface', async () => {
-  const expected = { initial: [], parse: [], response: [], counts: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
+test('the omitted arm is the shipped setting: adSlots only on every surface, the same as field-ad-slots', async () => {
+  const left = ['adPlacements', 'playerAds'];
+  const expected = { initial: left, parse: left, response: left, counts: [0, 0, 1, 0, 0, 1, 0, 0, 1] };
   assert.deepEqual(await surfaces(), expected);
-  assert.deepEqual(await surfaces('full'), expected);
+  assert.deepEqual(await surfaces('field-ad-slots'), expected);
+});
+
+test('the full arm, source-only since BUG-128, removes every field on every surface', async () => {
+  assert.deepEqual(await surfaces('full'), { initial: [], parse: [], response: [], counts: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
 });
 
 test('a field arm removes only that field, on every surface', async () => {

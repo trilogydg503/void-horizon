@@ -732,9 +732,9 @@ Read from the counts:
 - **The spinner and notice:** duration not reported. The owner's search attributes them to YouTube detecting ad blockers; the source
   was not supplied and the cause is unverified. On November 1 the owner reported similar behavior in Brave, lasting a few seconds.
 
-**Next:** if the owner approves, candidate 0.1.13 narrows the existing default-off setting to `adSlots` only, keeps `full` as a
-source-only test mode, and takes full gates. It may stop working if YouTube changes. The BUG-128 refusal stays open until ordinary
-use on the installed build shows otherwise.
+**Owner decision, November 4:** "yes, go ahead with 0.1.13". The existing default-off setting removes `adSlots` only, and `full`
+stays a source-only test mode. It may stop working if YouTube changes. The BUG-128 refusal stays open until ordinary use on the
+installed build shows otherwise.
 
 ### Focused offline regression command
 

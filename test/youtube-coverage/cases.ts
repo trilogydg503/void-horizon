@@ -98,8 +98,11 @@ export const COSMETIC_CASES: readonly CosmeticCase[] = [
  * not a list scriptlet: the approved lists carry no YouTube `+js` rules and the engine's
  * scriptlets are never run. Since BUG-128 it is its own opt-in Shield setting ("Remove YouTube
  * video ads", off by default), independent of EasyList (`shield/youtube-policy.ts`).
+ * Owner decision, 2026-11-04: the setting removes `adSlots` only, because removing the other two
+ * fields brought YouTube's refusal. This is a chosen behavior, not a list gap.
  */
-export const PRUNED_PLAYER_FIELDS = ['adPlacements', 'playerAds', 'adSlots'] as const;
+export const PRUNED_PLAYER_FIELDS = ['adSlots'] as const;
+export const KEPT_PLAYER_FIELDS = ['adPlacements', 'playerAds'] as const;
 export const PRUNED_ENDPOINTS = ['/youtubei/v1/player', '/youtubei/v1/next'] as const;
 
 /** Known ad/ad-measurement endpoints, for classifying Shield's request log (no query value is read). */

@@ -23,6 +23,8 @@ export async function verifyPackagedPlayer(root: string, startup: ShieldStartup,
     await shell.tabs.navigate(tab, `${fixture.origin()}/watch?t=packaged-player`);
     await wait(async () => !tab.contents.isLoading() && await tab.contents.executeJavaScript('window.done===true') as boolean);
     assert.equal(await tab.contents.executeJavaScript('window.firstHasAd'), false);
+    // BUG-128: packaged builds run the shipped setting, adSlots only.
+    assert.deepEqual(await tab.contents.executeJavaScript("['adPlacements','playerAds'].filter((key)=>Object.hasOwn(window.ytInitialPlayerResponse,key))"), ['adPlacements', 'playerAds']);
     for (const phase of ['initial', 'fetch', 'xhr', 'json-xhr']) assert.equal(fixture.seen(`packaged-player-${phase}`), false);
     assert.ok(fixture.seen('packaged-player-fetch', '/video-control'));
     assert.equal(fixture.seen('packaged-player', '/youtubei/v1/player/ad_break'), false);

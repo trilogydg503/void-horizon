@@ -10,7 +10,7 @@ import vm from 'node:vm';
 import { FilterCache, type ListRecord } from '../../src/main/shield/filter-cache';
 import { initializeShield } from '../../src/main/shield/startup';
 import { installPlayerPruning } from '../../src/main/shield/youtube-preload';
-import { COSMETIC_CASES, NETWORK_CASES, PRUNED_ENDPOINTS, PRUNED_PLAYER_FIELDS } from '../youtube-coverage/cases';
+import { COSMETIC_CASES, KEPT_PLAYER_FIELDS, NETWORK_CASES, PRUNED_ENDPOINTS, PRUNED_PLAYER_FIELDS } from '../youtube-coverage/cases';
 import { describeFailures, evaluateCoverage, ownerFilterCacheDir, type SetCoverage } from '../youtube-coverage/coverage';
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -98,7 +98,7 @@ const withoutAds = (): Record<string, unknown> => {
 
 test('sanitized player-response fixture: pruning strips ad fields and leaves video fields untouched', async () => {
   const original = JSON.parse(FIXTURE) as Record<string, unknown>;
-  for (const field of PRUNED_PLAYER_FIELDS) assert.ok(Array.isArray(original[field]), `fixture carries ${field}`);
+  for (const field of [...PRUNED_PLAYER_FIELDS, ...KEPT_PLAYER_FIELDS]) assert.ok(Array.isArray(original[field]), `fixture carries ${field}`);
   const context = page(true);
   const parsed = vm.runInContext('JSON.parse(fixtureText)', context) as unknown;
   assert.deepEqual(JSON.parse(JSON.stringify(parsed)), withoutAds());

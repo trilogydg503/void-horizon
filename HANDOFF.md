@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-02 — Claude Code: BUG-128 refusal recurred; player-data report added (current)
+## 2026-11-04 — Claude Code: BUG-132 blank window opened; overnight probe ready (current)
+
+- Branch `main`, incoming docs HEAD `baae4b5`, version 0.1.10 `26d29ec`. Clean at startup. This record
+  is in the ensuing commit. No product code changed. Next free BUG-133. BUG-128 unchanged.
+- Owner report with screenshots: after long background time (overnight here) everything below the title
+  bar is `#080d12` until a resize. Details and evidence: `Bug Tracker.md` BUG-132.
+- Not reproduced. `tools/blank-window-probe.mjs` (throwaway profile, data: pages, pixels read in memory)
+  shows occlusion is active in production, and content returned after short cover, memory pressure,
+  minimize and a real GPU crash. Root cause not established; occlusion is a candidate, not a finding.
+- Suites all disable occlusion, so they cannot catch this. Do not read a green suite as evidence here.
+- Next: owner runs `--watch` and `--watch --occlusion-off` overnight beside the real browser and clicks each
+  in the morning; logs are `test-results\blank-window-watch-*.jsonl`. Interpretation is in BUG-132. Then
+  fix with full gates and an audio check. Screen-lock trial needs the owner present.
+- Verification: probe eslint and `npm run typecheck` PASS; watch self-test both ways; owner start commands
+  tested for start only. Units, native suites, overnight run NOT RUN.
+- Probe note: display colour profile shifts sampled colours (0,255,120 reads 0,255,48), so it matches by
+  dominant channel. First-run `BLANK` verdicts were that classifier bug, not the defect.
+- Rule slip: one scratch shell command this session contained a heredoc, against owner rule 1. Nothing from
+  it was committed. Its `cat >` hung and left an empty `%TEMP%\x`, now removed; if a file of that name existed
+  it was emptied, which cannot be ruled out. Owner told.
+
+## 2026-11-02 — Claude Code: BUG-128 refusal recurred; player-data report added
 
 - Branch `main`, incoming docs HEAD `509b77f`, version 0.1.10 `26d29ec`, diagnostic tooling
   `ba2373c`. Clean at startup. This record is in the ensuing docs commit. No owner-profile contents

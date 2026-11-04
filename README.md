@@ -2095,6 +2095,8 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 - **Tests report `spawn EPERM`**: child-process execution was blocked by the execution
   environment. Run the same commands in a normal PowerShell terminal; this is not a
   passing test result. Electron suites open real Windows windows.
+- **Window is blank below the title bar after a long time in the background** (BUG-132, under
+  investigation): resize the window and the content returns, with the page still loaded.
 - **Terminal shows `Message 0 rejected by interface blink.mojom.WidgetHost`** (BUG-131):
   stock Electron 45 logs the same line on YouTube without any VOID HORIZON code. No symptom
   has been tied to it, so it needs no action.

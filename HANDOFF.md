@@ -1,6 +1,17 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: 0.1.12 Electron 45.2.2 candidate gated; owner signing next (current)
+## 2026-11-04 — Claude Code: 0.1.12 published and installed; BUG-133 opened (current)
+
+- Branch `main`; this record is in the ensuing docs commit. Next free BUG-134. Nothing signed, published or installed by
+  the agent. Share verified local and UNC; installed `current` → `app-0.1.12`, hashes match; owner confirms rollback and return.
+- **BUG-133:** in the refusal state the mini player has no X. Nothing owned names it. Static reading gives two untested
+  candidates, in the tracker. Waiting on the owner: does toolbar Reload clear the box, and did the warning come before or
+  after the shrink. No fix or workaround is verified.
+- **BUG-128:** owner reports refusal all day with the checkbox on, starting before 0.1.12. Do not sign out.
+- Open: owner has not reported taskbar minimize and restore on this package, nor whether the app closed by itself after the
+  0.1.11 update.
+
+## 2026-11-04 — Claude Code: 0.1.12 Electron 45.2.2 candidate gated; owner signing next
 
 - Branch `main`, implementation/version HEAD `558d4b1`. This record and the canary row are in the ensuing docs commit.
   Installed and published are 0.1.11. Nothing signed, published or installed by the agent. Next free BUG-133.

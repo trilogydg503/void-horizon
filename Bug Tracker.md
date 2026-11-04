@@ -2,10 +2,15 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-133**
+**Next free ID: BUG-134**
 
-**November 4 — 0.1.12 Electron 45.2.2 candidate gated, not yet published:** full gates PASS; the remaining-bug gate
-passed on an unchanged rerun after a BUG-113 first-run failure, the first with `host marker never`. No new defect or ID.
+**November 4 — BUG-133 opened:** in YouTube's refusal state the mini player shows no X. Nothing in VOID HORIZON names that
+button; how the refusal removes or covers it is not established. Owner also reports the BUG-128 refusal on all day with the
+checkbox on, starting before 0.1.12 was published.
+
+**November 4 — 0.1.12 Electron 45.2.2 published and installed:** full gates PASS; the remaining-bug gate
+passed on an unchanged rerun after a BUG-113 first-run failure, the first with `host marker never`. Share and installed
+hashes match the candidate; owner confirms rollback to 0.1.11 and return to 0.1.12 work.
 [Candidate](docs/RC-0-1-12-2026-11-04.md).
 
 **November 4 — BUG-132 closed on owner report; fix published in 0.1.11:** a minimized window reports
@@ -52,6 +57,30 @@ refusal evidence is the 10:52 capture, so status and cause are unchanged. Owner 
 confirms one 20-minute run per arm with removal checked: no observed ads or warning,
 smooth playback. Broader long-play comparison continues.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+
+## BUG-133 — YouTube mini player has no X while YouTube's refusal is showing
+
+- **Severity/status:** Low / Investigating. No fix. Likely a side effect of the BUG-128 refusal rather than a separate
+  defect, but that is not established.
+- **Environment/build:** Windows 11, signed-in YouTube, Strict, playlist in the mini player. Installed `current` read
+  0.1.12 (Electron 45.2.2) from 10:19:13; no process remained to confirm the running build when checked.
+- **Owner evidence, 2026-11-04 (screenshots outside the repo):** `Screenshot 2026-11-04 102110.png`, 10:21:07, checkbox off:
+  mini player plays with its X and expand icon showing. `Screenshot 2026-11-04 102143.png`, 10:21:40, checkbox on: refusal
+  fills the video area, no X and no expand icon in the capture. Owner: the box cannot be closed and can only be resized.
+- **Expected/actual:** the mini player should be closable in every state. Actually the refused box has no close control.
+- **What was checked, static reading only (YouTube player `ef321720`, fetched 10:26; not retained):** the X is built by
+  YouTube's lazily loaded `miniplayer` player module, as a child of `.ytp-miniplayer-scrim`, which shows on hover. Its
+  layer is `z-index` 67 against 44 for the player's `.ytp-error`. So that error layer alone would not cover it. Two
+  candidates remain, both untested: the refusal screen sits outside the player and covers it, or the mini player controls
+  are not built or shown for a player in the error state.
+- **VOID HORIZON's part:** `src/` never names the mini player. In the bundled lists `miniplayer` matches only one rule for
+  another site, and no youtube.com cosmetic rule names it; lists downloaded to the device were not read. With the same
+  Strict lists and the checkbox off the X is present, and the checkbox only removes ad fields from player data. This points
+  away from a filter hiding the X, without proving it.
+- **Next step:** owner to report whether toolbar Reload clears the stuck box and whether the warning appeared before or
+  after the video shrank. If it needs more, add fixed-value readings of the X to the test-mode report in a real refusal.
+  Hold the BUG-128 limits: do not hide the refusal or import scripts. No workaround is verified.
+- **Verification/fixing commit:** NOT RUN; none. The refusal cannot be reproduced by fixtures.
 
 ## BUG-132 — Window stays blank after time in the background until resized
 
@@ -274,6 +303,10 @@ here too until the November 1 recurrence returned it to Investigating.
   Hold third-party-cookie policy constant first; it is an additional recorded
   variable, not an established cause. Do not sign out (BUG-129), transplant
   cookies, hide the refusal, disable Shield silently or import arbitrary scripts.
+- **All-day recurrence, 2026-11-04 (owner report; capture 10:21:40, installed `current` 0.1.12):** refusal "on all day since
+  this morning" with the checkbox on and gone with it off. Unlike November 2, it did not clear within minutes. By the owner's
+  account it started before 0.1.12 was published at 10:18, so the Electron 45.2.2 upgrade did not start it. Whether the upgrade
+  changes it is unknown. Mini player side effect: BUG-133.
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold

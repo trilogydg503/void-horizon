@@ -1,6 +1,20 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: BUG-132 blank window opened; overnight probe ready (current)
+## 2026-11-04 — Claude Code: BUG-132 root cause found and fixed in source (current)
+
+- **Supersedes the entry below where they differ.** Cause: a minimized window reports 0x0 content bounds and
+  layout applied them to the views; restore raises no `resize`. Occlusion withdrawn: the owner reproduced it with
+  that feature disabled. Details and verification: `Bug Tracker.md` BUG-132.
+- Fix: `tools/patches/BUG-132_minimized_layout.py`; regression in `test/shell/run.ts`, seen failing first. No
+  version bump, no release, installed 0.1.10 still has the bug. Status Fixed — awaiting verification.
+- PASS: typecheck, lint, build, units 345/345, shell 32/32, media 13/13, restore 9/9; real YouTube 15 of 15 cycles
+  at 0x0 before, 0 of 15 after. NOT RUN: full `npm test`, package gate, owner taskbar check on the fixed build.
+- Next: owner checks with `npm start` (all VOID HORIZON windows closed first, or the launch only forwards to the
+  old process). Include minimized and merely covered. If good, owner decides on a release (full gates, as 0.1.10).
+- `tools/blank-window-real.mjs` is the useful instrument for this class of bug. `tools/blank-window-probe.mjs` has
+  no layout code, so it cannot show this bug. Its overnight comparison is no longer needed.
+
+## 2026-11-04 — Claude Code: BUG-132 blank window opened; overnight probe ready
 
 - Branch `main`, incoming docs HEAD `baae4b5`, version 0.1.10 `26d29ec`. Clean at startup. This record
   is in the ensuing commit. No product code changed. Next free BUG-133. BUG-128 unchanged.

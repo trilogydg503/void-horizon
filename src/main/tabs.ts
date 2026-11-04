@@ -103,6 +103,9 @@ export class TabManager {
   } = {}) {
     this.fullscreen = new FullscreenController(window, () => this.activeId, () => { this.layout(); this.options.onChange?.(); });
     window.on('resize', this.onResize);
+    // BUG-132: restoring from minimized raises no resize, so a tab activated meanwhile is sized here.
+    window.on('restore', this.onResize);
+    window.on('maximize', this.onResize);
   }
 
   get all(): readonly Tab[] {
@@ -228,6 +231,8 @@ export class TabManager {
 
   dispose(): void {
     this.window.off('resize', this.onResize);
+    this.window.off('restore', this.onResize);
+    this.window.off('maximize', this.onResize);
     this.fullscreen.dispose();
     for (const tab of this.all) if (!tab.contents.isDestroyed()) tab.contents.close();
   }
@@ -385,9 +390,11 @@ export class TabManager {
   private layout(): void {
     if (this.window.isDestroyed()) return;
     const { width, height } = this.window.getContentBounds();
+    // BUG-132: a minimized window reports 0x0 content bounds; views keep their size until restore.
+    const minimized = this.window.isMinimized();
     for (const tab of this.tabs.values()) {
       const isActive = tab.id === this.activeId && !tab.restorePending && !isFreshTab(tab);
-      if (isActive) {
+      if (isActive && !minimized) {
         const top = this.fullscreen.pageId === tab.id ? FULLSCREEN_STRIP_HEIGHT : this.options.topInset ?? 0;
         tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
       }

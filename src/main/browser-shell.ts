@@ -120,6 +120,9 @@ export class BrowserShell {
     this.ui.webContents.on('before-input-event', (event, input) => { if (this.shortcut(input, true)) event.preventDefault(); });
     const layout = (): void => this.layoutUi();
     this.window.on('resize', layout);
+    // BUG-132: restoring from minimized raises no resize, so state changed meanwhile applies here.
+    this.window.on('restore', layout);
+    this.window.on('maximize', layout);
     layout();
     this.window.on('close', (event) => {
       event.preventDefault();
@@ -632,7 +635,8 @@ export class BrowserShell {
   }
 
   private layoutUi(): void {
-    if (this.window.isDestroyed()) return;
+    // BUG-132: a minimized window reports 0x0 content bounds; the view keeps its size until restore.
+    if (this.window.isDestroyed() || this.window.isMinimized()) return;
     const { width, height } = this.window.getContentBounds();
     this.ui.setBounds({ x: 0, y: 0, width, height: this.tabs.fullscreen.pageId === undefined ? height : FULLSCREEN_STRIP_HEIGHT });
   }

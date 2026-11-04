@@ -4,11 +4,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-133**
 
-**November 4 — BUG-132 opened:** after minutes in the background, the whole window can stay
-blank until it is resized. Owner reproduces it on demand; automation has not. Live capture shows
-page processes at hidden-level priority while the window is in front. Cause not established;
-one-switch owner test pending. No product code changed.
-[Entry](#bug-132--window-stays-blank-after-time-in-the-background-until-resized).
+**November 4 — BUG-132 fixed in source, awaiting owner verification:** a minimized window reports
+0x0 content bounds, and layout applied them to the toolbar and page views, leaving the window blank
+until a resize. Real YouTube cycles: 15 of 15 before, 0 of 15 after. Not yet in a release; installed
+0.1.10 still has it. [Entry](#bug-132--window-stays-blank-after-time-in-the-background-until-resized).
 
 **November 2 05:12–05:14 — BUG-128 refusal recurs (owner screenshots):** removal
 unchecked shows a sponsored ad; checked and page reloaded shows YouTube's full warning,
@@ -50,8 +49,8 @@ smooth playback. Broader long-play comparison continues.
 
 ## BUG-132 — Window stays blank after time in the background until resized
 
-- **Severity/status:** Medium / Investigating. A resize recovers it, but the whole browser looks
-  dead until then. Root cause not established.
+- **Severity/status:** Medium / Fixed — awaiting verification. A resize recovered it, but the whole
+  browser looked dead until then. Owner verification on the fixed build NOT RUN; not yet released.
 - **Discovered:** 2026-11-04 05:36 local, owner screenshots; owner has seen it more than once.
 - **Environment/build:** Windows 11 Pro 10.0.26300, plugged-in laptop, single visible window with
   one YouTube tab. Installed copy reads 0.1.10, Electron 45.0.0. The process had already exited
@@ -89,27 +88,40 @@ smooth playback. Broader long-play comparison continues.
     with simulated critical memory pressure; minimized with the same pressure; covered with a real GPU
     process crash. **None of these reproduces the bug**, and none lasted more than seconds. The owner's
     trigger takes minutes behind a real maximized window, so these do not contradict it.
-- **Affected files:** unknown. Window shape in `src/main/browser-shell.ts` and `src/main/tabs.ts`.
-- **Root cause:** not established. Leading candidate: Chromium's native occlusion state. BUG-016 saw it
-  mark a visible, focused window `hidden` on this desktop, with no frames, and re-toggling views did not
-  help. Docs say a falsely occluded window has a blank content area and a locked screen counts as occluded;
-  move/resize recalculates, which fits the recovery. Against it: changing the foreground window also
-  recalculates, yet bringing the window forward did not recover it. No `setBackgroundThrottling` call
-  exists here, so Electron PR 52844 (same symptom, that trigger) does not apply as written.
-- **Test gap:** every Electron suite turns occlusion off (`disableNativeOcclusionForTests`), so no suite
-  exercises the path production uses. That switch stays correct for suite stability; a regression for this
-  bug must run without it.
-- **Fix:** none yet. Not shipped on a guess: turning occlusion off in production would keep covered windows
-  rendering, with a resource cost, and changes what pages see as hidden. A repaint-on-focus workaround has
-  nothing to be verified against until the state is reproduced.
-- **Next:** owner runs the installed browser with only `--disable-features=CalculateNativeWinOcclusion` on the
-  launch and repeats the same background habit; `tools/blank-window-state.ps1` confirms the switch reached the
-  process. Staying fine supports occlusion as the cause (then: production switch, full gates, audio check,
-  release). Going blank clears occlusion. The overnight watch comparison is no longer needed first. Check
-  active audio at a blank occurrence (Audio is King; the reported occurrences had nothing playing).
-- **Verification:** probe and live capture above automated; `npx eslint tools/blank-window-probe.mjs` and
-  `npm run typecheck` PASS. Unit and native suites NOT RUN (no product code changed). Owner switch test NOT RUN.
-- **Fixing commit(s):** none.
+- **Affected files:** `src/main/browser-shell.ts`, `src/main/tabs.ts`, `test/shell/run.ts`,
+  `test/open-bugs/plan.ts`.
+- **Root cause:** application bug. `BaseWindow.getContentBounds()` returns 0x0 while the window is minimized.
+  `TabManager.layout()` runs on page events (`did-start-loading`, `did-stop-loading`, navigation and others) and
+  `BrowserShell.layoutUi()` runs on every state publish; both applied that size to their views. Restoring from
+  minimized raises no `resize`, so nothing corrected it. Evidence in the real shell with real YouTube
+  (`tools/blank-window-real.mjs`): `minimize` content `[0,0]` with views intact; `restore` content `[1267,765]`
+  with toolbar `[0,0,0,0]` and page `[0,132,0,0]`, and no `resize` event in the whole log. This accounts for:
+  intermittent (needs an event while minimized, so time away raises the odds); a resize repairing it; pages
+  treated as hidden in the window in front (`hidden` page visibility at 0x0 in the instrument, `Idle` renderers
+  in the live capture); and the toolbar-without-page state (the next publish repairs only the toolbar, the
+  page view waits for its own next event).
+- **Withdrawn:** Chromium native occlusion was the leading candidate and is **not** the cause. The owner
+  reproduced the blank within about 35 s on installed 0.1.10 with `--disable-features=CalculateNativeWinOcclusion`,
+  confirmed present on the running processes. Production keeps Chromium's default; no switch was added.
+  Earlier short-trigger probes missed this because `tools/blank-window-probe.mjs` has no layout code of its own.
+- **Why suites missed it:** `test/media/run.ts` already minimized and restored, but checked audio and video only,
+  not view size, and caused no state change that exposed a blank view to its assertions.
+- **Fix:** layout keeps existing view bounds while minimized, and runs again on `restore` and `maximize`. View
+  visibility still updates while minimized. `tools/patches/BUG-132_minimized_layout.py`; regression
+  `tools/patches/BUG-132_regression.py`.
+- **Verification:**
+  - RED first: the new shell check failed on the old code with `restored: page view`, expected 1267x633, actual 0x0.
+  - Automated PASS after fix: `npm run typecheck`, `npm run lint`, `npm run build`; `npm run test:unit` 345/345;
+    `npm run test:shell` 32/32 (covers page events while minimized, restore to maximized, and a tab switched while
+    minimized); `npm run test:media` 13/13 (audio keeps running across native minimize and restore, no page
+    reload); `npm run test:restore` 9/9. Both patch scripts replay with zero changes.
+  - Real YouTube, real shell, signed-out throwaway profile, 15 minimize and restore cycles, 4 s away: views at 0x0
+    on 15 of 15 restores before; 0 of 15 after, page and toolbar `visible` every time, 0x0 never applied.
+  - NOT RUN: full `npm test`, package gate, owner check on the fixed build (including a real taskbar restore; the
+    automated cycles restore through Electron's API), and long-playing audio on real YouTube across minimize.
+  - Limit: this covers minimized windows. A blank in a window that was only covered and never minimized would be a
+    different path and should be reopened with `tools/blank-window-state.ps1` output.
+- **Fixing commit(s):** recorded in the ensuing documentation commit.
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
 

@@ -13,7 +13,8 @@
 - Real Electron 45.2.2 smoke against disposable loopback fixture: 2/2 complete, no failure
   counters, `passed: true`, exit 0. Evidence `test-results/bug134-smoke.log`; no YouTube/owner
   profile used. Script patch via installed Python 3.15 direct path, replay no changes.
-- BUG-134 Verified/Closed. Next free BUG-135. Fix hash recorded in ensuing docs commit.
+- BUG-134 Verified/Closed. Next free BUG-135. Implementation `129b9d1`; this hash record
+  is in the ensuing docs commit. Working tree contains only that record update before commit.
 - Next: ordinary 0.1.13 acceptance (morning/idle, long playback, installed taskbar restore).
   BUG-128/133 remain Investigating; BUG-113 separate fixture-startup investigation. No release
   bump, install, signing or publishing. Prior review below is historical where superseded.

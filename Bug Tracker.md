@@ -100,7 +100,7 @@ smooth playback. Broader long-play comparison continues.
   Typecheck/lint/build PASS. Real Electron 45.2.2 local HTTP smoke: 2 requested, 2 completed,
   zero failures/capture errors, `passed: true`, exit 0; `test-results/bug134-smoke.log` (ignored).
   Python patch `tools/patches/BUG-134_probe_exit.py` applies and replays without changes.
-- **Fixing commit(s):** recorded after the implementation commit.
+- **Fixing commit(s):** `129b9d1`.
 
 ## BUG-133 — YouTube mini player has no X while YouTube's refusal is showing
 

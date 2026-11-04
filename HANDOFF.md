@@ -1,6 +1,14 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: BUG-132 root cause found and fixed in source (current)
+## 2026-11-04 — Claude Code: preparing 0.1.11 (current)
+
+- Owner on the fixed source: "it stayed fine, prepare 0.1.11". BUG-132 closed on that plus automated evidence.
+- Candidate `rc-0-1-11-2026-11-04` follows the 0.1.10 gate sequence; state and results in
+  `docs/RC-0-1-11-2026-11-04.md`. Until that ledger says otherwise, treat gates as not finished. Nothing signed,
+  published or installed by the agent. The owner enters the key passphrase locally.
+- Electron stays 45.0.0; 45.2.2 exists. Owner decision pending, not part of this candidate.
+
+## 2026-11-04 — Claude Code: BUG-132 root cause found and fixed in source
 
 - **Supersedes the entry below where they differ.** Cause: a minimized window reports 0x0 content bounds and
   layout applied them to the views; restore raises no `resize`. Occlusion withdrawn: the owner reproduced it with

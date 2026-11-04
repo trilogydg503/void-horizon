@@ -3,6 +3,10 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 4 — preparing 0.1.11:** fixes the window staying blank after being minimized (BUG-132).
+Installed and published remain **0.1.10** until the owner publishes it.
+[Candidate state](docs/RC-0-1-11-2026-11-04.md).
+
 **November 1 — latest daily app published:** **0.1.10** candidate
 `rc-0-1-10-2026-11-01` is gated: typecheck/lint/build and audits 0, full source
 (339 units + 614 native PASS lines), focused YouTube 7/7 stages, repeated/package
@@ -2095,8 +2099,8 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 - **Tests report `spawn EPERM`**: child-process execution was blocked by the execution
   environment. Run the same commands in a normal PowerShell terminal; this is not a
   passing test result. Electron suites open real Windows windows.
-- **Window is blank below the title bar after being minimized** (BUG-132): fixed in source, not yet in a
-  release. On 0.1.10 and earlier, resize the window and the content returns, with the page still loaded.
+- **Window is blank below the title bar after being minimized** (BUG-132): fixed for 0.1.11. On 0.1.10 and
+  earlier, resize the window and the content returns, with the page still loaded.
 - **Terminal shows `Message 0 rejected by interface blink.mojom.WidgetHost`** (BUG-131):
   stock Electron 45 logs the same line on YouTube without any VOID HORIZON code. No symptom
   has been tied to it, so it needs no action.

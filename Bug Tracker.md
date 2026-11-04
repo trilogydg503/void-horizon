@@ -4,10 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-133**
 
-**November 4 — BUG-132 fixed in source, awaiting owner verification:** a minimized window reports
+**November 4 — BUG-132 closed on owner report; 0.1.11 in preparation:** a minimized window reports
 0x0 content bounds, and layout applied them to the toolbar and page views, leaving the window blank
-until a resize. Real YouTube cycles: 15 of 15 before, 0 of 15 after. Not yet in a release; installed
-0.1.10 still has it. [Entry](#bug-132--window-stays-blank-after-time-in-the-background-until-resized).
+until a resize. Real YouTube cycles: 15 of 15 before, 0 of 15 after. Owner on the fixed source: "it stayed
+fine". Installed 0.1.10 still has it until 0.1.11 is published.
+[Entry](#bug-132--window-stays-blank-after-time-in-the-background-until-resized).
+[Candidate](docs/RC-0-1-11-2026-11-04.md).
 
 **November 2 05:12–05:14 — BUG-128 refusal recurs (owner screenshots):** removal
 unchecked shows a sponsored ad; checked and page reloaded shows YouTube's full warning,
@@ -49,8 +51,8 @@ smooth playback. Broader long-play comparison continues.
 
 ## BUG-132 — Window stays blank after time in the background until resized
 
-- **Severity/status:** Medium / Fixed — awaiting verification. A resize recovered it, but the whole
-  browser looked dead until then. Owner verification on the fixed build NOT RUN; not yet released.
+- **Severity/status:** Medium / Verified/Closed (automated plus owner report). A resize recovered it, but the
+  whole browser looked dead until then. Reopen if it recurs on 0.1.11 or later.
 - **Discovered:** 2026-11-04 05:36 local, owner screenshots; owner has seen it more than once.
 - **Environment/build:** Windows 11 Pro 10.0.26300, plugged-in laptop, single visible window with
   one YouTube tab. Installed copy reads 0.1.10, Electron 45.0.0. The process had already exited
@@ -117,8 +119,11 @@ smooth playback. Broader long-play comparison continues.
     reload); `npm run test:restore` 9/9. Both patch scripts replay with zero changes.
   - Real YouTube, real shell, signed-out throwaway profile, 15 minimize and restore cycles, 4 s away: views at 0x0
     on 15 of 15 restores before; 0 of 15 after, page and toolbar `visible` every time, 0x0 never applied.
-  - NOT RUN: full `npm test`, package gate, owner check on the fixed build (including a real taskbar restore; the
-    automated cycles restore through Electron's API), and long-playing audio on real YouTube across minimize.
+  - Owner manual PASS, November 4: "it stayed fine, prepare 0.1.11", after being asked to try `npm start` from the
+    fix. The report does not separate minimized from covered, or mention audio, and the running build was not
+    independently confirmed because no process remained when checked.
+  - Full `npm test` and package gate: tracked with the candidate, [0.1.11 ledger](docs/RC-0-1-11-2026-11-04.md).
+    NOT RUN as separate checks: long-playing audio on real YouTube across minimize.
   - Limit: this covers minimized windows. A blank in a window that was only covered and never minimized would be a
     different path and should be reopened with `tools/blank-window-state.ps1` output.
 - **Fixing commit(s):** `b162da9`.

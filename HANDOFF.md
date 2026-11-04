@@ -10,8 +10,8 @@
   after the update. BUG-128 stays Investigating until ordinary signed-in use over days, including first use after hours away.
 - Next: the owner reports only if something changes. A warning on 0.1.13 means this is not enough; go back to the owner's own-version
   idea, starting with what the owner's Brave actually runs. Do not sign out. BUG-133 has only appeared during a refusal.
-- Open: taskbar minimize and restore on 0.1.12 or later not reported; whether the app closed by itself after the 0.1.11 update not
-  answered. Rollback from 0.1.13 not run.
+- Open: taskbar minimize and restore on 0.1.12 or later not reported. Rollback from 0.1.13 not run.
+- Resolved: the app not running after the 0.1.11 update was the owner closing it so it would not interfere with the tests. No defect.
 
 ## 2026-11-04 — Claude Code: 0.1.12 published and installed; BUG-133 opened
 

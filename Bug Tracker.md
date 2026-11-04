@@ -321,6 +321,10 @@ here too until the November 1 recurrence returned it to Investigating.
   `field-ad-slots` was ad free at the start with no warning through 10:53:41, `full` refused at 6 s. Enforcement data was
   present on all three. Same pattern as November 2, during a refusal that had lasted for hours. Still a candidate: start of
   playback only, no long viewing. [Details](docs/PLAN-YOUTUBE-PARITY.md#second-bracket-during-the-all-day-refusal-november-4-1052-1054-local).
+- **Long viewing, 2026-11-04 11:14–12:00 (owner report and terminal paste; source 0.1.12):** `field-ad-slots` on three videos of
+  10, 12 and 20 minutes: no warning, no ads seen, slow spinner and "Experiencing interruptions?" at the start. Each video's data
+  carried enforcement and one `adSlots` removal. `full` straight after refused from the start on multiple videos. Strongest evidence
+  for the narrow candidate, not a closed cause. [Details](docs/PLAN-YOUTUBE-PARITY.md#long-viewing-during-the-same-refusal-november-4-1114-1200-local).
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold

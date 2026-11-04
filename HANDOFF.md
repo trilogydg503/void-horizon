@@ -8,9 +8,9 @@
   candidates, in the tracker. Owner: toolbar Reload clears the box, and the warning appears at full size first. No fix.
 - **BUG-128:** owner reports refusal all day with the checkbox on, starting before 0.1.12. Do not sign out. Owner proposes
   our own version of Brave's approach. The `full`, `field-ad-slots`, `full` bracket ran 10:52–10:54: refused, ad free at the
-  start, refused. Next: ordinary viewing under `field-ad-slots` on other videos, one of 20+ minutes, then `full` once. If it
-  holds and the owner agrees, 0.1.13 narrows the default-off setting to `adSlots` only. Nothing shipped yet. No engine change or
-  copied rule is authorized.
+  start, refused. Long viewing 11:14–12:00: `field-ad-slots` on three videos totalling about 42 minutes, no warning, no ads seen;
+  `full` straight after refused. Waiting on the owner's yes or no for 0.1.13, which narrows the default-off setting to `adSlots`
+  only and keeps `full` as a source-only test mode. Not implemented. No engine change or copied rule is authorized.
 - Open: owner has not reported taskbar minimize and restore on this package, nor whether the app closed by itself after the
   0.1.11 update.
 

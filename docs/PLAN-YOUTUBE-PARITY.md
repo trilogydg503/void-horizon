@@ -703,6 +703,39 @@ Limits and differences:
 lasts, then `full` once to confirm it was still active. If it holds, the candidate release narrows the existing default-off
 setting to `adSlots` only, subject to owner decision and full gates.
 
+### Long viewing during the same refusal, November 4 11:14–12:00 local
+
+Source runs at `792ad80`, app 0.1.12, checkbox on (`removal=on`). Owner report and terminal paste; no screenshots. Whether the
+`full` run reused one of the earlier videos was requested but not stated.
+
+| Run | Time | Viewing | Warning | Owner on screen |
+| --- | --- | --- | --- | --- |
+| `field-ad-slots` | 11:14:36–11:57:00 | Three videos, 10, 12 and 20 minutes | `none` in every line | No ads. Slow spinner and "Experiencing interruptions?" at the start |
+| `full` | 11:59:32–12:00:48 | Multiple videos | 1 s after the first video's data, then 2 s into the next page load; `ERROR`, enforcement yes | Refusal from the start |
+
+**Result:** about 42 minutes of `field-ad-slots` with no warning and no ads seen, with `full` refusing about two minutes later.
+This is the strongest evidence so far for the narrow candidate. It means no ads were seen in these three plays, not that all ads
+are blocked or that any mid-roll was scheduled.
+
+Read from the counts:
+
+- **Every video carried enforcement data and stayed clear.** `field-ad-slots` had one page load. `parse` enforcement stepped to 1
+  at 11:24:42 and 2 at 11:36:52, each with one more `adSlots` removal, matching the reported 10 and 12 minute videos by timing. With
+  `initial=1`, that is three videos, three enforcement counts and three removals.
+- **`adPlacements` and `playerAds` stayed in place for the whole session,** so what prevented ads with those fields present is not
+  explained by this report. Shield's network and CSS protection stayed on.
+- **In `full`, `parse` removal ran for about 50 seconds with no warning before a video opened,** with `initial(none)` and enforcement
+  0. The warning came 1 s after the first enforcement count. This suggests removal outside a video does not trigger it, on one run.
+- **The `full` load with no warning is still unobserved,** so why `full` refuses only at some times remains unanswered. `initial`
+  shape varied again: all three fields at 12:00:42, against `adPlacements=0` at 10:52.
+- **The steady `parse` climb continued:** 1012 `OK` and 2020 `OTHER` over 42 minutes. Its source is still unknown.
+- **The spinner and notice:** duration not reported. The owner's search attributes them to YouTube detecting ad blockers; the source
+  was not supplied and the cause is unverified. On November 1 the owner reported similar behavior in Brave, lasting a few seconds.
+
+**Next:** if the owner approves, candidate 0.1.13 narrows the existing default-off setting to `adSlots` only, keeps `full` as a
+source-only test mode, and takes full gates. It may stop working if YouTube changes. The BUG-128 refusal stays open until ordinary
+use on the installed build shows otherwise.
+
 ### Focused offline regression command
 
 ```powershell

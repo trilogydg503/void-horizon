@@ -1,6 +1,18 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: 0.1.11 published and installed; Electron 45.2.2 next (current)
+## 2026-11-04 — Claude Code: 0.1.12 Electron 45.2.2 candidate gated; owner signing next (current)
+
+- Branch `main`, implementation/version HEAD `558d4b1`. This record and the canary row are in the ensuing docs commit.
+  Installed and published are 0.1.11. Nothing signed, published or installed by the agent. Next free BUG-133.
+- Candidate `rc-0-1-12-2026-11-04`: results, hashes, review and publish command in `docs/RC-0-1-12-2026-11-04.md`. All
+  gates PASS. The remaining-bug gate failed first with BUG-113 (`open-bugs-Bk3OuS`, first `host marker never`) and passed
+  on an unchanged rerun (`open-bugs-ASfE5X`). Do not report it as first-run clean.
+- BUG-128 on Chromium 156.0.8078.80 is unknown. No gate can show it; do not claim better or worse. Do not sign out.
+- Next: owner publishes. Then adapt ignored `test-results/verify-release-state-2026-11-04.mjs` to 0.1.12 and verify local
+  and UNC share and installed EXE/ASAR. Owner updates through About → Check now. Keep rollback to 0.1.11. Then ordinary
+  signed-in use is the real test of this runtime, including minimize and restore from the taskbar.
+
+## 2026-11-04 — Claude Code: 0.1.11 published and installed; Electron 45.2.2 next
 
 - Owner published 0.1.11 and updated this PC ("upgraded"). Verified PASS: local and UNC signature, all 78 files
   match the candidate, installed `current` → `app-0.1.11`, EXE/ASAR match. Rollback 0.1.10 retained. Second PC and

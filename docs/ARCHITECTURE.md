@@ -153,6 +153,10 @@ by the popup repair and must not silently grant website clipboard-read permissio
 
 ## Runtime/dependency maintenance (2026-10-17)
 
+**November 4 patch upgrade:** source pins Electron **45.2.2** (Chromium 156.0.8078.80) as app **0.1.12**, with no other
+dependency or product change. The internal beforeunload emitter was rechecked against the v45.2.2 tag.
+[Review and evidence](RC-0-1-12-2026-11-04.md).
+
 **October 26 superseding migration:** source now pins Electron **45.0.0** and
 prepares app **0.1.1**, authorized by the owner in place of the point-release wait.
 Preload removals, screen-capture denial, ASAR I/O, popup sandbox inheritance and

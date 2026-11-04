@@ -3,6 +3,11 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 4 — 0.1.12 candidate gated, not yet published:** moves the runtime to **Electron 45.2.2** (Chromium
+156.0.8078.80) with no other product change. Full gates PASS; one first-run test-helper failure (BUG-113) passed on an
+unchanged rerun. Real clipboard, signed-in playback and full manual acceptance NOT RUN.
+[Candidate, hashes and publish command](docs/RC-0-1-12-2026-11-04.md).
+
 **November 4 — latest daily app published:** **0.1.11** fixes the window staying blank after being minimized
 (BUG-132). `rc-0-1-11-2026-11-04`: audits 0, typecheck/lint/build PASS, full source (345 units + 616 native PASS
 lines), focused YouTube 7/7 stages, repeated/package 20/20 groups and 91/91, update/rollback E2E 6/6, signed-out

@@ -4,6 +4,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-133**
 
+**November 4 — 0.1.12 Electron 45.2.2 candidate gated, not yet published:** full gates PASS; the remaining-bug gate
+passed on an unchanged rerun after a BUG-113 first-run failure, the first with `host marker never`. No new defect or ID.
+[Candidate](docs/RC-0-1-12-2026-11-04.md).
+
 **November 4 — BUG-132 closed on owner report; fix published in 0.1.11:** a minimized window reports
 0x0 content bounds, and layout applied them to the toolbar and page views, leaving the window blank
 until a resize. Real YouTube cycles: 15 of 15 before, 0 of 15 after. Owner on the fixed source: "it stayed
@@ -1187,6 +1191,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 - **2026-10-28 recurrence (0.1.5 candidate, `65aa2a3`, Brave closed):** first remaining-bug run 3/20 at save-recovery (`open-bugs-9dQxHA`), identical signature: `timed out after 10008 ms (pid 5192, process created after 0 ms, stdout 0 chars, stderr: (none))`. The unchanged rerun passed 20/20 (`open-bugs-owuB7X`). Totals: 5 of the last 10 remaining-bug runs failed here, never inside `npm test`. The first-run-after-a-fresh-package-build lead holds again (4 of the last 5 candidates). The first-statement marker is still the next diagnostic step.
 - **2026-10-28 first-statement marker (diagnostics only):** the helper's first statement now prints `FIXTURE_LOCK_HOST`. The timeout reports `host marker after N ms` or `never`, plus the helper's status, memory and CPU time from `tasklist`, taken before the kill. Deadline, handshake and assertions unchanged. Patch `tools/patches/BUG-113_lock_host_marker.py` (rerun 0 hunks). Reading the next recurrence: `host marker never` means PowerShell 5.1 never ran the script (host start, or the script scan before it runs); `host marker after …` with no READY means `File.Open` blocked. The evidence path was exercised once with a scratch copy that sleeps after the marker: `timed out after 10209 ms (pid 24860, process created after 0 ms, host marker after 188 ms, status Running, memory 70,360 K, CPU time 0:00:00, stdout 19 chars, …)`. `tasklist` reports CPU time in whole seconds only. Experiment: 15 helpers alone and 15 while a package was being copied: all ready, 185–292 ms, host marker 3–4 ms before READY. The copy took 270 ms, so it loaded the disk little and does not test the fresh-build lead. `test:save-as` 2 runs **22/22**. Status stays Investigating.
+
+- **2026-11-04 recurrence, first with the marker (0.1.12 candidate, `558d4b1`, Electron 45.2.2; Brave was not checked at the failure, and was not running at 10:16):** first remaining-bug run 3/20 at save-recovery (`open-bugs-Bk3OuS`): `timed out after 10196 ms (pid 17696, process created after 0 ms, host marker never, status Unknown, memory 55,948 K, CPU time 0:00:00, stdout 0 chars, stderr: (none))`. By the reading above, PowerShell 5.1 never ran the script, so `File.Open` is not the blocker this time. Whether host start or the script scan held it is still unknown, and `status Unknown` is `tasklist`'s report at that moment. When checked about 35 seconds after the failure, the helper was gone and no Electron process remained; the Defender operational log was readable and had no events from 09:55 up to that check, which does not rule out scanning that logs nothing. The first-run-after-a-fresh-package-build lead holds again, more loosely: the package was written 10 minutes earlier with all of `npm test` in between, though the gate's own `npm run build` had rewritten `out/` under a minute before. The unchanged rerun passed 20/20 and save-recovery 22/22 (`open-bugs-ASfE5X`). Status stays Investigating; no fixture change.
 
 ## BUG-112 — Launcher "normal window close" check passes when the app exits through its startup-failure path
 

@@ -1,6 +1,13 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: 0.1.11 candidate gated; owner signing next (current)
+## 2026-11-04 — Claude Code: 0.1.11 published and installed; Electron 45.2.2 next (current)
+
+- Owner published 0.1.11 and updated this PC ("upgraded"). Verified PASS: local and UNC signature, all 78 files
+  match the candidate, installed `current` → `app-0.1.11`, EXE/ASAR match. Rollback 0.1.10 retained. Second PC and
+  exact-package behavior not checked. Helper: ignored `test-results/verify-release-state-2026-11-04.mjs`.
+- Owner approved moving to Electron 45.2.2 as its own release; candidate 0.1.12 follows. See newer docs for its state.
+
+## 2026-11-04 — Claude Code: 0.1.11 candidate gated; owner signing next
 
 - Branch `main`, implementation/version HEAD `18a9694`. This record and the canary row are in the ensuing docs
   commit. Owner on the fixed source: "it stayed fine, prepare 0.1.11". BUG-132 closed on that plus automated

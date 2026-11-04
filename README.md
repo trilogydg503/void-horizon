@@ -3,12 +3,12 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 4 — 0.1.11 candidate gated, not yet published:** fixes the window staying blank after being
-minimized (BUG-132). `rc-0-1-11-2026-11-04`: audits 0, typecheck/lint/build PASS, full source (345 units + 616
-native PASS lines), focused YouTube 7/7 stages, repeated/package 20/20 groups and 91/91, update/rollback E2E 6/6,
-signed-out live canary 5 PASS, artifacts unchanged after gates. Real clipboard and full manual acceptance NOT RUN.
-Installed and published remain **0.1.10** until the owner publishes it.
-[Candidate, hashes and publish command](docs/RC-0-1-11-2026-11-04.md).
+**November 4 — latest daily app published:** **0.1.11** fixes the window staying blank after being minimized
+(BUG-132). `rc-0-1-11-2026-11-04`: audits 0, typecheck/lint/build PASS, full source (345 units + 616 native PASS
+lines), focused YouTube 7/7 stages, repeated/package 20/20 groups and 91/91, update/rollback E2E 6/6, signed-out
+live canary 5 PASS. Owner signed/published it; signature and all 78 files match the tested candidate through
+local/UNC paths, and this PC's installed EXE/ASAR match. Real clipboard and full manual acceptance NOT RUN.
+[Candidate and delivery state](docs/RC-0-1-11-2026-11-04.md).
 
 **November 1 — latest daily app published:** **0.1.10** candidate
 `rc-0-1-10-2026-11-01` is gated: typecheck/lint/build and audits 0, full source
@@ -2102,7 +2102,7 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 - **Tests report `spawn EPERM`**: child-process execution was blocked by the execution
   environment. Run the same commands in a normal PowerShell terminal; this is not a
   passing test result. Electron suites open real Windows windows.
-- **Window is blank below the title bar after being minimized** (BUG-132): fixed for 0.1.11. On 0.1.10 and
+- **Window is blank below the title bar after being minimized** (BUG-132): fixed in 0.1.11. On 0.1.10 and
   earlier, resize the window and the content returns, with the page still loaded.
 - **Terminal shows `Message 0 rejected by interface blink.mojom.WidgetHost`** (BUG-131):
   stock Electron 45 logs the same line on YouTube without any VOID HORIZON code. No symptom

@@ -4,10 +4,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-133**
 
-**November 4 — BUG-132 closed on owner report; 0.1.11 candidate gated, not yet published:** a minimized window reports
+**November 4 — BUG-132 closed on owner report; fix published in 0.1.11:** a minimized window reports
 0x0 content bounds, and layout applied them to the toolbar and page views, leaving the window blank
 until a resize. Real YouTube cycles: 15 of 15 before, 0 of 15 after. Owner on the fixed source: "it stayed
-fine". Installed 0.1.10 still has it until 0.1.11 is published.
+fine". This PC's installed copy verified as 0.1.11; behavior on the exact package not yet reported.
 [Entry](#bug-132--window-stays-blank-after-time-in-the-background-until-resized).
 [Candidate](docs/RC-0-1-11-2026-11-04.md).
 

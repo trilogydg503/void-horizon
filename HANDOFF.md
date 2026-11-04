@@ -5,9 +5,10 @@
 - Branch `main`; this record is in the ensuing docs commit. Next free BUG-134. Nothing signed, published or installed by
   the agent. Share verified local and UNC; installed `current` → `app-0.1.12`, hashes match; owner confirms rollback and return.
 - **BUG-133:** in the refusal state the mini player has no X. Nothing owned names it. Static reading gives two untested
-  candidates, in the tracker. Waiting on the owner: does toolbar Reload clear the box, and did the warning come before or
-  after the shrink. No fix or workaround is verified.
-- **BUG-128:** owner reports refusal all day with the checkbox on, starting before 0.1.12. Do not sign out.
+  candidates, in the tracker. Owner: toolbar Reload clears the box, and the warning appears at full size first. No fix.
+- **BUG-128:** owner reports refusal all day with the checkbox on, starting before 0.1.12. Do not sign out. Owner proposes
+  our own version of Brave's approach. Proposed first step, not yet run: the `full`, `field-ad-slots`, `full` source bracket
+  while the refusal lasts. No engine change or copied rule is authorized.
 - Open: owner has not reported taskbar minimize and restore on this package, nor whether the app closed by itself after the
   0.1.11 update.
 

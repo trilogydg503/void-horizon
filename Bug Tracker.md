@@ -77,10 +77,13 @@ smooth playback. Broader long-play comparison continues.
   another site, and no youtube.com cosmetic rule names it; lists downloaded to the device were not read. With the same
   Strict lists and the checkbox off the X is present, and the checkbox only removes ad fields from player data. This points
   away from a filter hiding the X, without proving it.
-- **Next step:** owner to report whether toolbar Reload clears the stuck box and whether the warning appeared before or
-  after the video shrank. If it needs more, add fixed-value readings of the X to the test-mode report in a real refusal.
-  Hold the BUG-128 limits: do not hide the refusal or import scripts. No workaround is verified.
-- **Verification/fixing commit:** NOT RUN; none. The refusal cannot be reproduced by fixtures.
+- **Owner answers, 2026-11-04:** toolbar Reload makes the box go away (owner-confirmed workaround, one report). The warning
+  first appears on the full-size player, so the player has already failed when the box forms. This fits both candidates
+  above and does not choose between them. The owner proposes building a VOID HORIZON equivalent of Brave's approach, tracked
+  under BUG-128.
+- **Next step:** this depends on the refusal itself. If the box still matters after BUG-128 work, add fixed-value readings
+  of the X to the test-mode report in a real refusal. Hold the BUG-128 limits: do not hide the refusal or import scripts.
+- **Verification/fixing commit:** cause NOT RUN; none. The refusal cannot be reproduced by fixtures.
 
 ## BUG-132 — Window stays blank after time in the background until resized
 
@@ -307,6 +310,13 @@ here too until the November 1 recurrence returned it to Investigating.
   this morning" with the checkbox on and gone with it off. Unlike November 2, it did not clear within minutes. By the owner's
   account it started before 0.1.12 was published at 10:18, so the Electron 45.2.2 upgrade did not start it. Whether the upgrade
   changes it is unknown. Mini player side effect: BUG-133.
+- **Owner direction, 2026-11-04:** consider building our own equivalent of Brave's approach. Corrections for that decision:
+  adblock-rust and the inspected Brave repositories declare MPL-2.0, while the uAssets scriptlet rules declare GPL-3.0, so the
+  license limit is on what is copied and how, not a flat bar on Brave's code. Replacing the rule matcher is not expected to
+  add the missing page behavior ([plan](docs/PLAN-YOUTUBE-PARITY.md#capability-comparison)). What Brave's effective rules do
+  stays uninspected. Proposed order: first, while this refusal persists, the `full`, `field-ad-slots`, `full` bracket from the
+  plan, because the shipped checkbox is `full` and `field-ad-slots` is the existing candidate. Only if it fails, an authored
+  page-behavior slice (YT-3), which needs an owner decision. No code changed.
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold

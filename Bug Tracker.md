@@ -121,7 +121,7 @@ smooth playback. Broader long-play comparison continues.
     automated cycles restore through Electron's API), and long-playing audio on real YouTube across minimize.
   - Limit: this covers minimized windows. A blank in a window that was only covered and never minimized would be a
     different path and should be reopened with `tools/blank-window-state.ps1` output.
-- **Fixing commit(s):** recorded in the ensuing documentation commit.
+- **Fixing commit(s):** `b162da9`.
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup
 

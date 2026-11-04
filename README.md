@@ -3,9 +3,12 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 4 — preparing 0.1.11:** fixes the window staying blank after being minimized (BUG-132).
+**November 4 — 0.1.11 candidate gated, not yet published:** fixes the window staying blank after being
+minimized (BUG-132). `rc-0-1-11-2026-11-04`: audits 0, typecheck/lint/build PASS, full source (345 units + 616
+native PASS lines), focused YouTube 7/7 stages, repeated/package 20/20 groups and 91/91, update/rollback E2E 6/6,
+signed-out live canary 5 PASS, artifacts unchanged after gates. Real clipboard and full manual acceptance NOT RUN.
 Installed and published remain **0.1.10** until the owner publishes it.
-[Candidate state](docs/RC-0-1-11-2026-11-04.md).
+[Candidate, hashes and publish command](docs/RC-0-1-11-2026-11-04.md).
 
 **November 1 — latest daily app published:** **0.1.10** candidate
 `rc-0-1-10-2026-11-01` is gated: typecheck/lint/build and audits 0, full source

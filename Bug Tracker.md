@@ -4,7 +4,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-133**
 
-**November 4 — BUG-132 closed on owner report; 0.1.11 in preparation:** a minimized window reports
+**November 4 — BUG-132 closed on owner report; 0.1.11 candidate gated, not yet published:** a minimized window reports
 0x0 content bounds, and layout applied them to the toolbar and page views, leaving the window blank
 until a resize. Real YouTube cycles: 15 of 15 before, 0 of 15 after. Owner on the fixed source: "it stayed
 fine". Installed 0.1.10 still has it until 0.1.11 is published.
@@ -122,8 +122,9 @@ smooth playback. Broader long-play comparison continues.
   - Owner manual PASS, November 4: "it stayed fine, prepare 0.1.11", after being asked to try `npm start` from the
     fix. The report does not separate minimized from covered, or mention audio, and the running build was not
     independently confirmed because no process remained when checked.
-  - Full `npm test` and package gate: tracked with the candidate, [0.1.11 ledger](docs/RC-0-1-11-2026-11-04.md).
-    NOT RUN as separate checks: long-playing audio on real YouTube across minimize.
+  - Candidate gates on `18a9694` PASS: full `npm test` (345 units, 616 native PASS lines) and package 91/91,
+    [0.1.11 ledger](docs/RC-0-1-11-2026-11-04.md). NOT RUN: long-playing audio on real YouTube across minimize,
+    and a real taskbar minimize and restore on the exact 0.1.11 package.
   - Limit: this covers minimized windows. A blank in a window that was only covered and never minimized would be a
     different path and should be reopened with `tools/blank-window-state.ps1` output.
 - **Fixing commit(s):** `b162da9`.

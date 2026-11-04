@@ -1,12 +1,18 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: preparing 0.1.11 (current)
+## 2026-11-04 — Claude Code: 0.1.11 candidate gated; owner signing next (current)
 
-- Owner on the fixed source: "it stayed fine, prepare 0.1.11". BUG-132 closed on that plus automated evidence.
-- Candidate `rc-0-1-11-2026-11-04` follows the 0.1.10 gate sequence; state and results in
-  `docs/RC-0-1-11-2026-11-04.md`. Until that ledger says otherwise, treat gates as not finished. Nothing signed,
-  published or installed by the agent. The owner enters the key passphrase locally.
-- Electron stays 45.0.0; 45.2.2 exists. Owner decision pending, not part of this candidate.
+- Branch `main`, implementation/version HEAD `18a9694`. This record and the canary row are in the ensuing docs
+  commit. Owner on the fixed source: "it stayed fine, prepare 0.1.11". BUG-132 closed on that plus automated
+  evidence. Open: BUG-128 Investigating, BUG-129 Open. Next free BUG-133.
+- Candidate `rc-0-1-11-2026-11-04`: every gate PASS on the first run, no reruns. Results, hashes and commands:
+  `docs/RC-0-1-11-2026-11-04.md`. Nothing signed, published or installed by the agent; installed and share are
+  still 0.1.10. The owner enters the key passphrase locally, never in chat. Real clipboard and manual acceptance
+  NOT RUN.
+- Next: owner runs the publish command in that ledger. Then verify local and UNC share against the candidate (copy
+  the ignored `test-results/verify-release-state-2026-11-01.mjs`, check its pinned values first). Owner updates
+  through About → Check now at a playback stop; read-only compare installed EXE/ASAR. Keep rollback to 0.1.10.
+- Electron stays 45.0.0; 45.2.2 exists. Owner decision pending, separate review and gates.
 
 ## 2026-11-04 — Claude Code: BUG-132 root cause found and fixed in source
 

@@ -1,8 +1,9 @@
 # VOID HORIZON
 
 **November 4 independent review:** the minimized-window fix and 0.1.13's experimental
-YouTube mitigation match their implementations. New BUG-134 concerns the diagnostic probe's
-success exit status; the asserting shell regression remains the window check. Signed-in
+YouTube mitigation match their implementations. BUG-134's diagnostic probe exit status is now
+fixed: automatic runs report completed cycles and fail on incomplete runs, invalid layout,
+hidden pages or capture errors. Dark pixels alone remain diagnostic. Signed-in
 multi-day acceptance and installed taskbar checks remain pending.
 [Findings, verification and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
 

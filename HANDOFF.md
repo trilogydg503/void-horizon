@@ -1,5 +1,23 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-11-04 — Codex: BUG-134 fixed and verified (current)
+
+- Incoming `main` / `8908bb2`, clean. Tooling change only; shipped browser 0.1.13 unchanged.
+- `tools/blank-window-real.mjs`: count actual completed cycles; exit 1 for failed/incomplete
+  runs and capture exceptions; report `passed`, `completedCycles`, `captureErrors`. Preserve
+  requested `cycles`. Check destruction after waits and clear watcher in finally. Pixel darkness
+  remains diagnostic so legitimate dark content does not cause false failures.
+- `test/unit/blank-window-probe.test.ts`: actual extracted automatic branch, 4 tests / 11
+  controlled scenarios, all RED before fix and GREEN afterward. Included in regular units.
+  Typecheck/lint/build PASS. No full release rerun needed for this tooling-only change.
+- Real Electron 45.2.2 smoke against disposable loopback fixture: 2/2 complete, no failure
+  counters, `passed: true`, exit 0. Evidence `test-results/bug134-smoke.log`; no YouTube/owner
+  profile used. Script patch via installed Python 3.15 direct path, replay no changes.
+- BUG-134 Verified/Closed. Next free BUG-135. Fix hash recorded in ensuing docs commit.
+- Next: ordinary 0.1.13 acceptance (morning/idle, long playback, installed taskbar restore).
+  BUG-128/133 remain Investigating; BUG-113 separate fixture-startup investigation. No release
+  bump, install, signing or publishing. Prior review below is historical where superseded.
+
 ## 2026-11-04 — Codex: independent review of Claude's window and YouTube work (current)
 
 - Incoming `main` / `d830a8a`, clean. Implementation `b162da9` (BUG-132), `8475eba` (BUG-128),

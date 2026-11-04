@@ -6,7 +6,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **November 4 — independent review:** BUG-132's minimized-layout repair and the shipped `adSlots`-only
 mitigation match their recorded implementations. New **BUG-134** affects the diagnostic probe's exit
-status, not the browser. BUG-128 and BUG-133 remain Investigating. See
+status, not the browser; subsequently fixed and verified in source. BUG-128 and BUG-133 remain Investigating. See
 [review and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
 
 **November 4 — 0.1.13 published and installed:** BUG-128 mitigation: the default-off YouTube setting removes `adSlots`
@@ -69,7 +69,8 @@ smooth playback. Broader long-play comparison continues.
 
 ## BUG-134 — Automatic blank-window probe exits successfully after failed or incomplete cycles
 
-- **Severity/status:** Medium / Open (verification tooling; no additional browser defect established).
+- **Severity/status:** Medium / Verified/Closed (2026-11-04, automated tooling verification;
+  no additional browser defect established).
 - **Discovered/environment:** 2026-11-04 independent Codex review of `d830a8a`, app 0.1.13,
   Node 24.19.0; `tools/blank-window-real.mjs` automatic `--cycles` mode.
 - **Reproduction:** execute the instrument's automatic-cycle branch with one requested cycle and
@@ -88,11 +89,18 @@ smooth playback. Broader long-play comparison continues.
 - **Historical evidence unaffected:** the retained 45.2.2 instrument log explicitly records 15 cycles
   and zero failures; shell tests independently assert bounds and visibility. Do not infer instrument
   PASS solely from exit 0. The 0.1.13 gate omitted this instrument and used the asserting shell suite.
-- **Fix/next:** track completed cycles and enforce completion, view bounds and page visibility with
-  nonzero failure status. Define pixel-capture failure separately from dark-content heuristics;
-  do not turn legitimate dark pages into false failures. Add isolated failure-path tests before
-  using the instrument as an automated gate again.
-- **Verification/fixing commit(s):** two failure paths reproduced in review; fix NOT IMPLEMENTED; none.
+- **Fix:** automatic mode tracks `completedCycles` and requires all requested cycles, zero bad
+  view/visibility counters and zero `captureErrors` for exit 0 and `passed: true`. It checks
+  window destruction after asynchronous observations, and clears the watcher even on error.
+  Requested `cycles` remains for historical log readers. Dark pixel verdicts stay diagnostic;
+  thrown capture errors are counted separately and fail verification.
+- **Verification:** new `test/unit/blank-window-probe.test.ts` executes the actual CLI cycle branch
+  without Electron/network. RED: 4/4 tests failed before the change; GREEN: 4/4 pass across 11
+  scenarios (healthy/dark, size/visibility failures, closures before/during cycles, capture error).
+  Typecheck/lint/build PASS. Real Electron 45.2.2 local HTTP smoke: 2 requested, 2 completed,
+  zero failures/capture errors, `passed: true`, exit 0; `test-results/bug134-smoke.log` (ignored).
+  Python patch `tools/patches/BUG-134_probe_exit.py` applies and replays without changes.
+- **Fixing commit(s):** recorded after the implementation commit.
 
 ## BUG-133 — YouTube mini player has no X while YouTube's refusal is showing
 

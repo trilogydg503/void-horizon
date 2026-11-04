@@ -87,6 +87,13 @@ release's full package/E2E/canary results were inspected, not claimed as fresh r
 
 ## Next work
 
+**Subsequent BUG-134 repair (November 4):** the requested tooling slice below is now complete.
+Automatic mode counts completed cycles and fails bad/incomplete runs or capture exceptions;
+dark pixels alone are diagnostic. Four actual-branch regression tests passed (11 controlled
+scenarios; all four failed before the repair), plus typecheck/lint/build and a real Electron
+two-cycle loopback smoke with `passed: true`. See BUG-134 and the current handoff for evidence.
+The remaining bullets below retain the original review recommendations.
+
 1. Repair BUG-134's completed-cycle accounting and failure exit status, with isolated negative
    tests. Keep it out of automated pass/fail decisions until then. The existing asserting shell
    test continues to provide the regression gate for BUG-132.

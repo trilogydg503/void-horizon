@@ -317,6 +317,10 @@ here too until the November 1 recurrence returned it to Investigating.
   stays uninspected. Proposed order: first, while this refusal persists, the `full`, `field-ad-slots`, `full` bracket from the
   plan, because the shipped checkbox is `full` and `field-ad-slots` is the existing candidate. Only if it fails, an authored
   page-behavior slice (YT-3), which needs an owner decision. No code changed.
+- **Second bracket, 2026-11-04 10:52–10:54 (owner report and terminal paste; source 0.1.12):** `full` refused at 4 s,
+  `field-ad-slots` was ad free at the start with no warning through 10:53:41, `full` refused at 6 s. Enforcement data was
+  present on all three. Same pattern as November 2, during a refusal that had lasted for hours. Still a candidate: start of
+  playback only, no long viewing. [Details](docs/PLAN-YOUTUBE-PARITY.md#second-bracket-during-the-all-day-refusal-november-4-1052-1054-local).
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold

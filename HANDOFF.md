@@ -7,8 +7,10 @@
 - **BUG-133:** in the refusal state the mini player has no X. Nothing owned names it. Static reading gives two untested
   candidates, in the tracker. Owner: toolbar Reload clears the box, and the warning appears at full size first. No fix.
 - **BUG-128:** owner reports refusal all day with the checkbox on, starting before 0.1.12. Do not sign out. Owner proposes
-  our own version of Brave's approach. Proposed first step, not yet run: the `full`, `field-ad-slots`, `full` source bracket
-  while the refusal lasts. No engine change or copied rule is authorized.
+  our own version of Brave's approach. The `full`, `field-ad-slots`, `full` bracket ran 10:52–10:54: refused, ad free at the
+  start, refused. Next: ordinary viewing under `field-ad-slots` on other videos, one of 20+ minutes, then `full` once. If it
+  holds and the owner agrees, 0.1.13 narrows the default-off setting to `adSlots` only. Nothing shipped yet. No engine change or
+  copied rule is authorized.
 - Open: owner has not reported taskbar minimize and restore on this package, nor whether the app closed by itself after the
   0.1.11 update.
 

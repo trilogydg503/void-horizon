@@ -673,6 +673,36 @@ the same arm, then restart on the other arm with the same video and record both.
 answers whether `adSlots`-only is good enough, and it waits for the refusal instead of
 trying to force it.
 
+### Second bracket during the all-day refusal, November 4 10:52–10:54 local
+
+Source run at `7531125` (app 0.1.12, Electron 45.2.2), one start each, checkbox on (`removal=on` in every line). The same
+video and Strict were requested but not confirmed in the reply. Owner: "2nd one the only ad free at the start. 1st and 3rd
+refusal at the load." Evidence is the owner's terminal paste; no screenshots.
+
+| Order | Test mode | Removed | Enforcement | Warning | Player |
+| --- | --- | --- | --- | --- | --- |
+| 1, about 10:52:34 load | `full` | `initial` `playerAds` and `adSlots`; `parse` two fields climbing | `initial=1` | 4 s | `ERROR`, enforcement yes |
+| 2, 10:53:30 | `field-ad-slots` | `initial` `adSlots` 1; nothing else | `initial=1` | `none` through the last line, 10:53:41 | Not read |
+| 3, 10:54:36 | `full` | `initial` `playerAds` and `adSlots`; `parse` two fields climbing | `initial=1` | 6 s | `ERROR`, enforcement yes |
+
+**Result:** the November 2 pattern repeated on a different day, inside a refusal that had lasted for hours. With enforcement
+data present on all three, only the load removing `adSlots` alone stayed clear. This is two brackets now. It remains a
+candidate, not a fix: this one shows the start of playback only, about 11 seconds of report, with no long viewing or mid-rolls.
+
+Limits and differences:
+
+- **`initial` differs from November 2:** `adPlacements` was 0 today and 1 then. Today's `field-ad-slots` removed exactly one
+  field from one object. Which of the `full` removals brings the warning is still not separated.
+- **Earlier load in the first run:** the paste opens mid-run on a load with `warning=none` through 10:52:32, `full` removal
+  climbing, then a new page load refuses. What that earlier load showed on screen, and whether it stayed clear because too
+  little time had passed, is unknown. It does not answer the open question about a `full` load with no warning.
+- **`parse=1` enforcement at 10:52:45, after the warning,** with one `adSlots` removal on that surface, is new and unexplained.
+  What page activity produced it was not reported.
+
+**Next:** ordinary viewing under `field-ad-slots` across other videos, including one of at least 20 minutes, while the refusal
+lasts, then `full` once to confirm it was still active. If it holds, the candidate release narrows the existing default-off
+setting to `adSlots` only, subject to owner decision and full gates.
+
 ### Focused offline regression command
 
 ```powershell

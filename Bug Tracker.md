@@ -4,6 +4,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-134**
 
+**November 4 — 0.1.13 candidate gated, not yet published:** BUG-128 mitigation: the default-off YouTube setting removes `adSlots`
+only. Full gates PASS on the first run. BUG-128 stays Investigating until ordinary signed-in use on the installed build.
+[Candidate](docs/RC-0-1-13-2026-11-04.md).
+
 **November 4 — BUG-133 opened:** in YouTube's refusal state the mini player shows no X. Nothing in VOID HORIZON names that
 button; how the refusal removes or covers it is not established. Owner also reports the BUG-128 refusal on all day with the
 checkbox on, starting before 0.1.12 was published.
@@ -329,7 +333,8 @@ here too until the November 1 recurrence returned it to Investigating.
   test mode. Preference schema and default are unchanged. Patches `tools/patches/BUG-128_ad_slots_only_tests.py` (RED first: 2 of 38
   units failed) and `tools/patches/BUG-128_ad_slots_only.py`. Units 38/38 in the affected suites, `npm run test:youtube-regression` 7/7
   stages. Native and packaged fixtures now assert the other two fields stay on the real path with no test mode. Status stays
-  Investigating: the refusal's cause is not established, and the installed build has not been used signed in.
+  Investigating: the refusal's cause is not established, and the installed build has not been used signed in. Mitigation commit
+  `8475eba`; gated in [0.1.13](docs/RC-0-1-13-2026-11-04.md).
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold

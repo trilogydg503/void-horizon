@@ -3,6 +3,11 @@
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 4 — 0.1.13 candidate gated, not yet published:** **Remove YouTube video ads (experimental)** now removes `adSlots`
+only, after that avoided YouTube's refusal in owner test-mode runs. It stays off by default, and it is a mitigation, not a closed
+cause. Full gates PASS on the first run. Signed-in playback on this package, real clipboard and full manual acceptance NOT RUN.
+[Candidate, hashes and publish command](docs/RC-0-1-13-2026-11-04.md).
+
 **November 4 — latest daily app published:** **0.1.12** moves the runtime to **Electron 45.2.2** (Chromium
 156.0.8078.80) with no other product change. Full gates PASS; one first-run test-helper failure (BUG-113) passed on an
 unchanged rerun. Share and installed hashes verified, and the owner confirms rollback and return work. Real clipboard and

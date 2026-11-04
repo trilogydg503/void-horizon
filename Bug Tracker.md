@@ -2,7 +2,12 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-134**
+**Next free ID: BUG-135**
+
+**November 4 — independent review:** BUG-132's minimized-layout repair and the shipped `adSlots`-only
+mitigation match their recorded implementations. New **BUG-134** affects the diagnostic probe's exit
+status, not the browser. BUG-128 and BUG-133 remain Investigating. See
+[review and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
 
 **November 4 — 0.1.13 published and installed:** BUG-128 mitigation: the default-off YouTube setting removes `adSlots`
 only. Full gates PASS on the first run; share and installed hashes verified. Owner's first report: no ads, about 4 seconds of spinner.
@@ -61,6 +66,33 @@ refusal evidence is the 10:52 capture, so status and cause are unchanged. Owner 
 confirms one 20-minute run per arm with removal checked: no observed ads or warning,
 smooth playback. Broader long-play comparison continues.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+
+## BUG-134 — Automatic blank-window probe exits successfully after failed or incomplete cycles
+
+- **Severity/status:** Medium / Open (verification tooling; no additional browser defect established).
+- **Discovered/environment:** 2026-11-04 independent Codex review of `d830a8a`, app 0.1.13,
+  Node 24.19.0; `tools/blank-window-real.mjs` automatic `--cycles` mode.
+- **Reproduction:** execute the instrument's automatic-cycle branch with one requested cycle and
+  observations of zero-size views and hidden pages; alternatively mark the window destroyed before
+  the loop. Isolated reproduction: `node test-results/codex-review-probe-exit.mjs` (ignored).
+- **Expected/actual:** a verification run should fail when a view remains blank/hidden or requested
+  cycles are incomplete. Both reproduced branches call `app.exit(0)`. In the early-close case,
+  the summary reports the requested `cycles: 1` despite performing zero cycles.
+- **Affected files/root cause:** `tools/blank-window-real.mjs` automatic branch increments failure
+  counters but never uses them to choose exit status; the loop permits early destruction, and the
+  summary uses requested rather than completed cycles. Pixel verdicts are logged but not asserted.
+- **Evidence:** execution of the actual extracted branch in a VM with simulated observations,
+  without Electron or network: failed restore returned 0 with all three failure counters at 1;
+  early closure returned 0 with no cycle events and all counters at 0. This establishes a harness
+  defect, not a new live rendering failure.
+- **Historical evidence unaffected:** the retained 45.2.2 instrument log explicitly records 15 cycles
+  and zero failures; shell tests independently assert bounds and visibility. Do not infer instrument
+  PASS solely from exit 0. The 0.1.13 gate omitted this instrument and used the asserting shell suite.
+- **Fix/next:** track completed cycles and enforce completion, view bounds and page visibility with
+  nonzero failure status. Define pixel-capture failure separately from dark-content heuristics;
+  do not turn legitimate dark pages into false failures. Add isolated failure-path tests before
+  using the instrument as an automated gate again.
+- **Verification/fixing commit(s):** two failure paths reproduced in review; fix NOT IMPLEMENTED; none.
 
 ## BUG-133 — YouTube mini player has no X while YouTube's refusal is showing
 
@@ -303,7 +335,11 @@ here too until the November 1 recurrence returned it to Investigating.
   exact list bytes were not independently captured. Do not
   infer universal determinism or a particular hook/field as the sufficient cause.
   October 31 successful On attempts remain valid historical observations.
-- **Current next step:** investigate refusal before expanding response coverage.
+- **Current next step (November 4 review):** observe the shipped 0.1.13 `adSlots`-only
+  mitigation during ordinary signed-in use over days, including first use after hours away.
+  Keep the refusal Investigating; investigate a recurrence with bounded diagnostics before
+  expanding coverage or replacing the engine. [Review](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
+- **Earlier next step (before the 0.1.13 mitigation):** investigate refusal before expanding response coverage.
   Keep existing network/CSS protection and default-off choice. Isolate locally
   authored pruning fields/surfaces with bounded developer-only variants and
   repeated owner comparisons before considering request-context compatibility.

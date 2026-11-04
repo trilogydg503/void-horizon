@@ -1,5 +1,31 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-11-04 — Codex: independent review of Claude's window and YouTube work (current)
+
+- Incoming `main` / `d830a8a`, clean. Implementation `b162da9` (BUG-132), `8475eba` (BUG-128),
+  version `3e40e54` / 0.1.13, Electron 45.2.2. This review is in the ensuing docs commit.
+- Findings and exact evidence: `docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md`. Window repair accepted
+  for the reproduced minimized-layout failure; adSlots-only behavior accepted as an experimental
+  mitigation, not a cause-level or durable refusal fix. No additional production regression established.
+- **New BUG-134, Medium/Open, tooling:** the automatic window probe exits 0 for failed cycles
+  and early closure with no completed cycles. Both actual-branch paths reproduced in an isolated
+  VM (`test-results/codex-review-probe-exit.mjs`). Do not use exit status as PASS until repaired.
+  Historical explicit 15-cycle summaries and separate asserting shell tests remain valid evidence.
+- Fresh PASS: typecheck/lint/build, units 346/346, shell 32/32, media 13/13, YouTube regression 7/7.
+  Unit command first failed in sandbox (279 PASS / 67 FAIL, TEMP and process restrictions), then
+  passed outside sandbox. Share read UNKNOWN in sandbox, succeeded outside. Logs retained under
+  `test-results/codex-review-2026-11-04-*`; do not report an entirely clean first run.
+- Fresh read-only verification: local/UNC signatures and all 78 payloads match 0.1.13 candidate;
+  installed `current` -> `app-0.1.13`, EXE/ASAR match ledger. No install/restart/publish/profile
+  change or new live canary. Python WindowsApps alias inaccessible; no Python patch run.
+- Current release-checklist pointer and BUG-128 next-step paragraph corrected. Next free BUG-135.
+  BUG-128/133 stay Investigating; BUG-132 stays closed with installed taskbar check still pending.
+- **Next engineering slice:** BUG-134 completion accounting, nonzero failure exit and isolated
+  negative tests; keep dark-page/capture heuristics distinct. Meanwhile owner uses 0.1.13 normally
+  over days including morning/idle, long videos, playlists and taskbar minimize/restore. Escalate
+  actual recurrence, rather than replacing the blocker preemptively. BUG-113 is a later independent
+  fixture-startup investigation. No source fix or release bump in this review; user edits absent.
+
 ## 2026-11-04 — Claude Code: 0.1.13 published and installed; watching for the refusal (current)
 
 - Branch `main`, fix `8475eba`, version `3e40e54`; this record is in the ensuing docs commit. Nothing signed, published or installed by

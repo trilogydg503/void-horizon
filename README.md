@@ -1,5 +1,11 @@
 # VOID HORIZON
 
+**November 4 independent review:** the minimized-window fix and 0.1.13's experimental
+YouTube mitigation match their implementations. New BUG-134 concerns the diagnostic probe's
+success exit status; the asserting shell regression remains the window check. Signed-in
+multi-day acceptance and installed taskbar checks remain pending.
+[Findings, verification and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
+
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 

@@ -8,7 +8,15 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current candidate — October 28, 2026
+## Current release pointer — November 4, 2026
+
+Published/installed 0.1.13, Electron 45.2.2: use the
+[candidate ledger](RC-0-1-13-2026-11-04.md) for its exact artifacts, automated gates,
+delivery evidence and remaining manual checks. The [independent review](REVIEW-2026-11-04-WINDOW-YOUTUBE.md)
+keeps BUG-128 open and records BUG-134 in the standalone window probe.
+Historical manual acceptance below does not establish acceptance of this release.
+
+## Historical candidate — October 28, 2026
 
 **0.1.7 `rc-0-1-7-2026-10-28`, implementation `befc973`**: includes BUG-122.
 Clean install/typecheck/lint/build/audit 0; source **912/912**, repeated native/

@@ -4,9 +4,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-134**
 
-**November 4 — 0.1.13 candidate gated, not yet published:** BUG-128 mitigation: the default-off YouTube setting removes `adSlots`
-only. Full gates PASS on the first run. BUG-128 stays Investigating until ordinary signed-in use on the installed build.
-[Candidate](docs/RC-0-1-13-2026-11-04.md).
+**November 4 — 0.1.13 published and installed:** BUG-128 mitigation: the default-off YouTube setting removes `adSlots`
+only. Full gates PASS on the first run; share and installed hashes verified. Owner's first report: no ads, about 4 seconds of spinner.
+BUG-128 stays Investigating until ordinary signed-in use over days, including a refusal window. [Candidate](docs/RC-0-1-13-2026-11-04.md).
 
 **November 4 — BUG-133 opened:** in YouTube's refusal state the mini player shows no X. Nothing in VOID HORIZON names that
 button; how the refusal removes or covers it is not established. Owner also reports the BUG-128 refusal on all day with the
@@ -335,6 +335,9 @@ here too until the November 1 recurrence returned it to Investigating.
   stages. Native and packaged fixtures now assert the other two fields stay on the real path with no test mode. Status stays
   Investigating: the refusal's cause is not established, and the installed build has not been used signed in. Mitigation commit
   `8475eba`; gated in [0.1.13](docs/RC-0-1-13-2026-11-04.md).
+- **First owner report on installed 0.1.13, 2026-11-04 (owner-confirmed):** no ads through multiple video selections, spinner about 4
+  seconds at the start, then normal playback, no warning reported. Limits in the [candidate record](docs/RC-0-1-13-2026-11-04.md#publication-and-installation):
+  short so far, checkmark state not stated, and no `full` control after the update, so it does not show the refusal was still active.
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold

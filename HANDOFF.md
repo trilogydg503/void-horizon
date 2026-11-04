@@ -1,15 +1,17 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Claude Code: 0.1.13 adSlots-only candidate gated; owner signing next (current)
+## 2026-11-04 — Claude Code: 0.1.13 published and installed; watching for the refusal (current)
 
-- Branch `main`, fix `8475eba`, version `3e40e54`; this record and the canary row are in the ensuing docs commit. Installed and
-  published are 0.1.12. Nothing signed, published or installed by the agent. Next free BUG-134.
-- Candidate `rc-0-1-13-2026-11-04`: results, hashes and publish command in `docs/RC-0-1-13-2026-11-04.md`. All gates PASS on the first
-  run. Mitigation only: BUG-128 stays Investigating, and signed-in playback on this package is NOT RUN.
-- Next: owner publishes. Then copy ignored `test-results/verify-release-state-0-1-12.mjs` for 0.1.13 and verify local and UNC share and
-  installed EXE/ASAR. Owner updates through About → Check now, keeps the checkmark on, and reports on ordinary signed-in viewing:
-  warning, ads, and spinner length. A warning on 0.1.13 means this is not enough; go back to the owner's own-version idea, starting
-  with what the owner's Brave actually runs. Do not sign out. BUG-133 only appears during a refusal.
+- Branch `main`, fix `8475eba`, version `3e40e54`; this record is in the ensuing docs commit. Nothing signed, published or installed by
+  the agent. Next free BUG-134.
+- `docs/RC-0-1-13-2026-11-04.md`: share verified local and UNC at 12:38, installed `current` → `app-0.1.13`, hashes match, `app-0.1.12`
+  retained for rollback. All gates PASS on the first run.
+- Owner's first report on 0.1.13: no ads, about 4 seconds of spinner, normal playback, no warning. Short so far, and no `full` control ran
+  after the update. BUG-128 stays Investigating until ordinary signed-in use over days, including first use after hours away.
+- Next: the owner reports only if something changes. A warning on 0.1.13 means this is not enough; go back to the owner's own-version
+  idea, starting with what the owner's Brave actually runs. Do not sign out. BUG-133 has only appeared during a refusal.
+- Open: taskbar minimize and restore on 0.1.12 or later not reported; whether the app closed by itself after the 0.1.11 update not
+  answered. Rollback from 0.1.13 not run.
 
 ## 2026-11-04 — Claude Code: 0.1.12 published and installed; BUG-133 opened
 

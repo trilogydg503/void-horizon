@@ -4,10 +4,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-133**
 
-**November 4 — BUG-132 opened:** after a long time in the background, the whole window can
-stay blank until it is resized. Owner-reported, repeated. Not yet reproduced by automation;
-overnight comparison ready. No product code changed.
-[Entry](#bug-132--window-stays-blank-after-a-long-time-in-the-background-until-resized).
+**November 4 — BUG-132 opened:** after minutes in the background, the whole window can stay
+blank until it is resized. Owner reproduces it on demand; automation has not. Live capture shows
+page processes at hidden-level priority while the window is in front. Cause not established;
+one-switch owner test pending. No product code changed.
+[Entry](#bug-132--window-stays-blank-after-time-in-the-background-until-resized).
 
 **November 2 05:12–05:14 — BUG-128 refusal recurs (owner screenshots):** removal
 unchecked shows a sponsored ad; checked and page reloaded shows YouTube's full warning,
@@ -47,7 +48,7 @@ confirms one 20-minute run per arm with removal checked: no observed ads or warn
 smooth playback. Broader long-play comparison continues.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
 
-## BUG-132 — Window stays blank after a long time in the background until resized
+## BUG-132 — Window stays blank after time in the background until resized
 
 - **Severity/status:** Medium / Investigating. A resize recovers it, but the whole browser looks
   dead until then. Root cause not established.
@@ -55,12 +56,27 @@ smooth playback. Broader long-play comparison continues.
 - **Environment/build:** Windows 11 Pro 10.0.26300, plugged-in laptop, single visible window with
   one YouTube tab. Installed copy reads 0.1.10, Electron 45.0.0. The process had already exited
   when inspected, so the running build is not confirmed.
-- **Reproduction (owner):** leave VOID HORIZON open behind other windows for a long time (this
-  instance overnight). It does not happen right away. Return to the window.
+- **Reproduction (owner, repeatable):** leave VOID HORIZON behind a maximized window for a few minutes,
+  then bring it forward from the taskbar. It does not happen right away and not every time. Lid open,
+  nothing playing. The first report was overnight, but the 08:38 instance was blank by 08:42.
 - **Expected/actual:** the browser UI and page are shown. Actually the title bar is normal and
   everything below it, including the browser's own toolbar, is the window background colour
-  `#080d12`. Resizing the window brings everything back at once, with the page still loaded.
-- **Evidence:** owner screenshots 05:36:06 (blank) and 05:36:26 (restored, window slightly wider).
+  `#080d12`. Owner: nothing brings it back except a slight resize, which restores everything at once
+  with the page still loaded. A partial state also occurs: 08:44:48 shows the toolbar and the new-tab
+  surface under a YouTube tab, so the UI view returned without the page view. Blank again by 08:45:39.
+- **Evidence:** owner screenshots 05:36:06 (blank) and 05:36:26 (restored, window slightly wider);
+  08:42:42 (blank), 08:44:48 (partial), 08:45:42 (blank).
+  - Live capture during the 08:45 blank, `tools/blank-window-state.ps1`, read-only, installed 0.1.10:
+    window foreground, visible, not minimized, not cloaked, not hung; both renderers `Idle` priority;
+    no measurable CPU in any child process over 5 s. GPU process start equals browser start (08:38:21), so
+    **no GPU process restart occurred in this instance**. Windows considers the window shown while
+    Chromium treats its pages as hidden. Priority control from the same instance: `Normal` with page pixels
+    lit when shown, `Idle` when minimized. Renderer priority is an indirect signal; page
+    `visibilityState` could not be read from the installed build.
+  - `-Nudge` run on that instance is **NO RESULT**: the window was not in front at the start, and it
+    alternated foreground and minimized about every 2.5 s, which the script's no-activate calls cannot
+    cause (suspected taskbar clicks; unconfirmed). Which action wakes the window remains unmeasured. The script
+    now refuses to run or continue unless the window is in front and not minimized.
   - Windows logged no Kernel-Power or Power-Troubleshooter sleep events since the Nov 1 15:12 boot,
     and the plan never sleeps or turns the display off on AC. That log does not record screen lock
     or a manually switched-off display, so those are not ruled out.
@@ -71,7 +87,8 @@ smooth playback. Broader long-play comparison continues.
     reports `hidden` and 0 frames, so native occlusion is active in production on this runtime. Content
     returned within 0.25 s, confirmed from screen pixels, after each of: covered about 2.5 s; covered
     with simulated critical memory pressure; minimized with the same pressure; covered with a real GPU
-    process crash. **None of these reproduces the bug**, and none lasted more than seconds.
+    process crash. **None of these reproduces the bug**, and none lasted more than seconds. The owner's
+    trigger takes minutes behind a real maximized window, so these do not contradict it.
 - **Affected files:** unknown. Window shape in `src/main/browser-shell.ts` and `src/main/tabs.ts`.
 - **Root cause:** not established. Leading candidate: Chromium's native occlusion state. BUG-016 saw it
   mark a visible, focused window `hidden` on this desktop, with no frames, and re-toggling views did not
@@ -85,12 +102,13 @@ smooth playback. Broader long-play comparison continues.
 - **Fix:** none yet. Not shipped on a guess: turning occlusion off in production would keep covered windows
   rendering, with a resource cost, and changes what pages see as hidden. A repaint-on-focus workaround has
   nothing to be verified against until the state is reproduced.
-- **Next:** overnight comparison with the probe's two watch windows beside the real browser, which reports
-  visibility at the failure and which recovery works. Blank only with occlusion on supports the switch;
-  blank in both clears occlusion; real browser only points to app or page specifics. Also try a screen lock
-  with the owner present. Check active audio at the moment it occurs (Audio is King).
-- **Verification:** probe runs above automated; `npx eslint tools/blank-window-probe.mjs` and
-  `npm run typecheck` PASS. Unit and native suites NOT RUN (no product code changed). Overnight run NOT RUN.
+- **Next:** owner runs the installed browser with only `--disable-features=CalculateNativeWinOcclusion` on the
+  launch and repeats the same background habit; `tools/blank-window-state.ps1` confirms the switch reached the
+  process. Staying fine supports occlusion as the cause (then: production switch, full gates, audio check,
+  release). Going blank clears occlusion. The overnight watch comparison is no longer needed first. Check
+  active audio at a blank occurrence (Audio is King; the reported occurrences had nothing playing).
+- **Verification:** probe and live capture above automated; `npx eslint tools/blank-window-probe.mjs` and
+  `npm run typecheck` PASS. Unit and native suites NOT RUN (no product code changed). Owner switch test NOT RUN.
 - **Fixing commit(s):** none.
 
 ## BUG-131 — Chromium logs a rejected WidgetHost message at source startup

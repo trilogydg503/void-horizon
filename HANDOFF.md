@@ -10,9 +10,12 @@
   shows occlusion is active in production, and content returned after short cover, memory pressure,
   minimize and a real GPU crash. Root cause not established; occlusion is a candidate, not a finding.
 - Suites all disable occlusion, so they cannot catch this. Do not read a green suite as evidence here.
-- Next: owner runs `--watch` and `--watch --occlusion-off` overnight beside the real browser and clicks each
-  in the morning; logs are `test-results\blank-window-watch-*.jsonl`. Interpretation is in BUG-132. Then
-  fix with full gates and an audio check. Screen-lock trial needs the owner present.
+- 08:38–08:45 update: owner reproduces it in minutes behind a maximized window. Live read
+  (`tools/blank-window-state.ps1`): window in front, renderers `Idle`, GPU process never restarted. Cause
+  still not established. The `-Nudge` run gave no result (see BUG-132); the script now guards against that.
+- Next: owner launches installed browser with `--disable-features=CalculateNativeWinOcclusion` and repeats
+  the habit; confirm the switch with the state script. Interpretation is in BUG-132. Then fix with full gates
+  and an audio check. Overnight `--watch` comparison stays available but is no longer the first step.
 - Verification: probe eslint and `npm run typecheck` PASS; watch self-test both ways; owner start commands
   tested for start only. Units, native suites, overnight run NOT RUN.
 - Probe note: display colour profile shifts sampled colours (0,255,120 reads 0,255,48), so it matches by

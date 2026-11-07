@@ -21,6 +21,16 @@ export function options(argv, known) {
 }
 
 /**
+ * Create the folder that will hold `target` when it is missing, and return it. Node's recursive
+ * mkdir throws EPERM on an existing drive root, so an output on a USB stick's root failed (BUG-135).
+ */
+export function ensureParentFolder(target) {
+  const parent = path.dirname(path.resolve(target));
+  if (!fs.existsSync(parent)) fs.mkdirSync(parent, { recursive: true });
+  return parent;
+}
+
+/**
  * Read a passphrase without echoing it. From a terminal it prompts; piped stdin (tests)
  * supplies one line. The passphrase is never written to disk, logs or the environment.
  */

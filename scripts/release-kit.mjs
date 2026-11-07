@@ -11,7 +11,7 @@ import process from 'node:process';
 import console from 'node:console';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { options, root } from './release-common.mjs';
+import { ensureParentFolder, options, root } from './release-common.mjs';
 import { MANIFEST_MAX_BYTES, SIGNATURE_MAX_BYTES, keyFingerprint, publicKeyFromPem, verifySignedManifest } from '../out/src/main/update/manifest.js';
 
 const args = options(process.argv.slice(2), ['build-label', 'app-dir', 'share', 'update-share', 'out']);
@@ -47,7 +47,7 @@ const manifestBytes = readBounded(path.join(share, 'latest.json'), MANIFEST_MAX_
 const signature = readBounded(path.join(share, 'latest.json.sig'), SIGNATURE_MAX_BYTES);
 const manifest = verifySignedManifest(manifestBytes, signature, publicKey);
 
-const parent = path.dirname(out); fs.mkdirSync(parent, { recursive: true });
+const parent = ensureParentFolder(out);
 const staging = fs.mkdtempSync(path.join(parent, '.install-kit-'));
 let complete = false;
 try {

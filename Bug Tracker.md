@@ -2,7 +2,12 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-135**
+**Next free ID: BUG-136**
+
+**November 7 — BUG-135 fixed (release tooling, not the browser):** the documented install-kit command could
+not write a kit to the root of a USB stick, for two separate reasons. Both fixed and verified; the 0.1.13 kit
+was then built on `E:\` with the documented command and checked file by file.
+[Entry](#bug-135--install-kit-command-fails-for-a-kit-folder-on-a-usb-sticks-root).
 
 **November 4 — independent review:** BUG-132's minimized-layout repair and the shipped `adSlots`-only
 mitigation match their recorded implementations. New **BUG-134** affects the diagnostic probe's exit
@@ -66,6 +71,39 @@ refusal evidence is the 10:52 capture, so status and cause are unchanged. Owner 
 confirms one 20-minute run per arm with removal checked: no observed ads or warning,
 smooth playback. Broader long-play comparison continues.
 [Procedure and results](docs/PLAN-YOUTUBE-PARITY.md#yt-2a-refusal-isolation).
+
+## BUG-135 — Install-kit command fails for a kit folder on a USB stick's root
+
+- **Severity/status:** Low / Verified/Closed (2026-11-07, automated plus the real kit build). Release tooling on
+  the build PC only; the browser, installer and published releases are unaffected.
+- **Discovered/environment:** 2026-11-07, Claude Code, `ac53c28`/`40d957f`, Node 24.19.0, npm 11.17.0, PowerShell
+  7.7.0-rc.1, owner's USB stick `E:` (exFAT, removable). Building the 0.1.13 kit the owner asked for.
+- **Reproduction:** `npm run release:kit -- --build-label=rc-0-1-13-2026-11-04 --share="C:\VoidHorizonUpdates"
+  --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"` (the form in
+  `INSTALL.md` and `docs/INSTALL-BOOTSTRAP.md`).
+- **Expected/actual:** a kit at `E:\VOID HORIZON Install Kit`. Actual, two failures in turn, nothing written:
+  1. `Unknown or repeated option: ^--out=E:\VOID^ HORIZON^ Install^ Kit^`.
+  2. Running `node scripts/release-kit.mjs` directly: `EPERM: operation not permitted, mkdir 'E:\'`.
+- **Root cause:** (1) the npm script was `npm run build && node scripts/release-kit.mjs`. npm escapes appended
+  arguments for two cmd layers when a script line starts with a `.cmd` (`npm`); they reach `node` after `&&`
+  through one, so a literal `^` stays in any argument with spaces. Not shell-specific; `script-shell` is unset,
+  `ComSpec` is cmd.exe. (2) `fs.mkdirSync(<existing drive root>, { recursive: true })` throws EPERM on Windows
+  (scratch probe: both `E:\` and `C:\`). `release-kit.mjs` and `release-bootstrap.mjs` always made the output's
+  parent that way. Other release scripts only create folders below the share or `%APPDATA%`.
+- **Fix:** `ensureParentFolder()` in `scripts/release-common.mjs` creates the parent only when missing; kit and
+  bootstrap use it. The four `release:*` scripts now run `node` directly, with `npm run build` moved to
+  `prerelease:*` hooks, so arguments arrive unescaped and the build still runs first. Patch
+  `tools/patches/BUG-135_release_out_on_drive_root.py` (6 hunks; replay 0 applied, 6 already present).
+- **Verification:** new `test/unit/release-output-folder.test.ts`: RED 3/3 before the patch (helper missing; scripts
+  started with `npm`), GREEN 3/3 after. The drive-root test writes nothing (the root exists). Typecheck, lint,
+  build PASS; units 353/353; `npm run test:install` 20/20 (runs the real kit and bootstrap scripts). Real run:
+  the documented `npm run release:kit` command built `E:\VOID HORIZON Install Kit` (0.1.13, 78 files, 381.0 MiB,
+  bootstrap SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`). A read-only check of the
+  stick then passed: all 78 files match the signed manifest, manifest/signature match the share, starter matches the
+  repository, ZIP matches the digest, the kit's starter authenticated it with `-ExtractOnly` (exit 0) and its
+  installer matches the repository, no staging folder left. A bootstrap ZIP written to a drive root was not run;
+  it uses the same unit-tested helper. Owner install from the kit on the other PC: NOT RUN.
+- **Fixing commit(s):** the ensuing `fix: BUG-135` commit.
 
 ## BUG-134 — Automatic blank-window probe exits successfully after failed or incomplete cycles
 

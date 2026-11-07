@@ -6,7 +6,7 @@ import process from 'node:process';
 import console from 'node:console';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { options, root } from './release-common.mjs';
+import { ensureParentFolder, options, root } from './release-common.mjs';
 import { keyFingerprint, publicKeyFromPem } from '../out/src/main/update/manifest.js';
 
 const args = options(process.argv.slice(2), ['build-label', 'app-dir', 'out']);
@@ -27,7 +27,7 @@ const meta = JSON.parse(asar.extractFile(archive, 'package.json').toString('utf8
 if (meta.name !== 'void-horizon') throw new Error('Not a VOID HORIZON package.');
 const pem = asar.extractFile(archive, path.join('assets', 'update', 'release-public-key.pem')).toString('utf8');
 const fingerprint = keyFingerprint(publicKeyFromPem(pem));
-const parent = path.dirname(args.out); fs.mkdirSync(parent, { recursive: true });
+const parent = ensureParentFolder(args.out);
 const staging = fs.mkdtempSync(path.join(parent, '.bootstrap-'));
 try {
   for (const [from, to] of [

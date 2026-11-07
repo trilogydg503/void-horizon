@@ -85,7 +85,9 @@ USB stick. VOID HORIZON 0.1.13, 78 files, bootstrap SHA-256
 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
 after building: every file matches the signed release, and the kit's own starter
-authenticated its bootstrap. Build a new kit after the next release is published.
+authenticated its bootstrap. **Used November 7:** the other PC installed from it; About
+shows 0.1.13, the share, automatic checks on, and "up to date (the share offers 0.1.13)".
+Build a new kit after the next release is published.
 
 `--build-label` must be the package folder of the version on the share. For a later
 release, use that release's label: it is the folder under `release\` named after the

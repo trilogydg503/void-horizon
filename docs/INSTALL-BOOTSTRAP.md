@@ -49,7 +49,10 @@ on the owner's USB stick, from `rc-0-1-13-2026-11-04`. 78 files, 381.0 MiB relea
 SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the
 stick PASS (all 78 files, manifest/signature, starter, digest, `-ExtractOnly` authentication,
-installer bytes). Owner install from it NOT RUN yet. Owner walkthrough: [INSTALL.md](../INSTALL.md).
+installer bytes). **Owner PASS November 7:** installed from it on the other PC; About shows
+0.1.13 / Electron 45.2.2, the share, checks on, and a successful check at 11:15:56 local ("the
+share offers 0.1.13"). A real higher-version update on that PC is still to come with the next
+release. Owner walkthrough: [INSTALL.md](../INSTALL.md).
 Building to a drive root needed the BUG-135 fix; older checkouts fail there.
 
 **Previous kit (built October 24 from the published 0.1.0):**

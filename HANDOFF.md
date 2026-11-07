@@ -12,8 +12,14 @@
   bootstrap SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`. Read-only stick check PASS
   (hashes, manifest/sig vs share, starter, digest, `-ExtractOnly` authentication, installer bytes, no staging left).
   Inspection copy and check script are in the session scratchpad only. Owner's other `E:` folders untouched.
-- NOT RUN: owner install on the other PC, bootstrap ZIP to a drive root (same helper, unit-covered), full `npm test`.
-- Next: owner follows `INSTALL.md` steps 3–4 on the other PC and reports About's version/share and Check now result.
+- **Owner PASS (later the same day):** installed from the kit on the other PC. Photo `PXL_20261107_191646142.jpg`
+  (owner's Pictures, not in the repo): About 0.1.13 / Electron 45.2.2, share `\\DESKTOP-HOME\VoidHorizonUpdates`,
+  checks on, "up to date (the share offers 0.1.13)" at 11:15:56, next 17:15:56. Share read from that PC works.
+  Whether that check was Check now or the automatic one is not known; either way it read the share.
+- NOT RUN: bootstrap ZIP to a drive root (same helper, unit-covered), full `npm test`, agent hash check on that PC.
+- Next: the other PC's first real update arrives with the next published release (expect **Update ready**, then
+  Restart). If it reports share-read `UNKNOWN` after a reboot, re-authenticate in Explorer (INSTALL.md step 3).
+  Otherwise unchanged: 0.1.13 ordinary acceptance; BUG-128/133 Investigating.
 
 ## 2026-11-07 — Claude Code: INSTALL.md for another PC
 

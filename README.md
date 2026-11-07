@@ -12,7 +12,9 @@ tracker blocking (**Horizon Shield**).
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes.
+receive updates whenever the main PC publishes. A verified 0.1.13 kit is on the owner's USB stick
+(`E:\VOID HORIZON Install Kit`, built November 7). BUG-135 fixed `npm run release:kit` for kit folders
+on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`
 only, after that avoided YouTube's refusal in owner test-mode runs. It stays off by default, and it is a mitigation, not a closed

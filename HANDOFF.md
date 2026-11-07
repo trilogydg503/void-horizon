@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: INSTALL.md for another PC (current)
+## 2026-11-07 — Claude Code: 0.1.13 install kit built on USB; BUG-135 fixed (current)
+
+- Implementation `178e5d2` (BUG-135); this record and the hash are in the ensuing docs commit. Next free BUG-136.
+- Owner asked for the 0.1.13 kit on `E:`. The documented command failed twice, nothing written: npm left `^` in the
+  spaced `--out` (script line started with `npm`, double cmd escaping), then Node's recursive mkdir threw EPERM on
+  the existing drive root. Fix: `ensureParentFolder()` in `release-common.mjs` for kit/bootstrap; `release:*` scripts
+  run `node` directly with `prerelease:*` building. Details and evidence: `Bug Tracker.md` BUG-135.
+- PASS: new test RED 3/3 then GREEN 3/3; typecheck/lint/build; units 353/353; `test:install` 20/20; patch replay 0.
+- Kit `E:\VOID HORIZON Install Kit` built with the documented `npm run release:kit` command: 0.1.13, 78 files,
+  bootstrap SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`. Read-only stick check PASS
+  (hashes, manifest/sig vs share, starter, digest, `-ExtractOnly` authentication, installer bytes, no staging left).
+  Inspection copy and check script are in the session scratchpad only. Owner's other `E:` folders untouched.
+- NOT RUN: owner install on the other PC, bootstrap ZIP to a drive root (same helper, unit-covered), full `npm test`.
+- Next: owner follows `INSTALL.md` steps 3–4 on the other PC and reports About's version/share and Check now result.
+
+## 2026-11-07 — Claude Code: INSTALL.md for another PC
 
 - Incoming `main` / `ac53c28`, clean. Docs only; no source, package, share, install or Windows setting changed.
   This record is in the ensuing docs commit. Next free BUG-135; no new defect.

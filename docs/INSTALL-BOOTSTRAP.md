@@ -44,7 +44,15 @@ starter, a new authenticated bootstrap ZIP and a verified copy of the published 
 (`updates\latest.json`, its signature and `releases\<version>`). The device installs
 from the kit's copy and records the home share for later update checks.
 
-**Current kit (built October 24 from the published 0.1.0):**
+**Current kit (built November 7 from the published 0.1.13):** `E:\VOID HORIZON Install Kit`
+on the owner's USB stick, from `rc-0-1-13-2026-11-04`. 78 files, 381.0 MiB release, bootstrap
+SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
+`a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the
+stick PASS (all 78 files, manifest/signature, starter, digest, `-ExtractOnly` authentication,
+installer bytes). Owner install from it NOT RUN yet. Owner walkthrough: [INSTALL.md](../INSTALL.md).
+Building to a drive root needed the BUG-135 fix; older checkouts fail there.
+
+**Previous kit (built October 24 from the published 0.1.0):**
 `release\rekey-2026-10-24\VOID HORIZON Install Kit` (84 files, 425.8 MiB).
 Bootstrap SHA-256 `221dd7dc4cb5fd105e124d02e1fa998fe38dc29f78495c06baf49ddee725ee64`,
 key fingerprint `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`.

@@ -103,7 +103,7 @@ smooth playback. Broader long-play comparison continues.
   repository, ZIP matches the digest, the kit's starter authenticated it with `-ExtractOnly` (exit 0) and its
   installer matches the repository, no staging folder left. A bootstrap ZIP written to a drive root was not run;
   it uses the same unit-tested helper. Owner install from the kit on the other PC: NOT RUN.
-- **Fixing commit(s):** the ensuing `fix: BUG-135` commit.
+- **Fixing commit(s):** `178e5d2`.
 
 ## BUG-134 — Automatic blank-window probe exits successfully after failed or incomplete cycles
 

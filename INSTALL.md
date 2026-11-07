@@ -77,7 +77,15 @@ npm run release:kit -- --build-label=rc-0-1-13-2026-11-04 --share="C:\VoidHorizo
 
 It prints the version (0.1.13 at the time of writing), the number of files, the
 bootstrap SHA-256 and the release key fingerprint. The kit is a little over 400 MB
-(the 0.1.13 release is 382 MB plus a 34 MB bootstrap).
+(the 0.1.13 release is 381 MB plus a 34 MB bootstrap). Building straight onto the root of
+a USB stick works since BUG-135 was fixed (November 7).
+
+**Current kit (built November 7, 2026):** `E:\VOID HORIZON Install Kit` on the owner's
+USB stick. VOID HORIZON 0.1.13, 78 files, bootstrap SHA-256
+`a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
+`a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
+after building: every file matches the signed release, and the kit's own starter
+authenticated its bootstrap. Build a new kit after the next release is published.
 
 `--build-label` must be the package folder of the version on the share. For a later
 release, use that release's label: it is the folder under `release\` named after the

@@ -10,6 +10,10 @@ multi-day acceptance and installed taskbar checks remain pending.
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
+kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
+receive updates whenever the main PC publishes.
+
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`
 only, after that avoided YouTube's refusal in owner test-mode runs. It stays off by default, and it is a mitigation, not a closed
 cause. Full gates PASS on the first run; share and installed hashes verified. The owner's first report on it is no ads and a spinner
@@ -350,7 +354,8 @@ remains NOT RUN. Do not republish
 a new authenticated bootstrap (SHA-256 `221dd7dc…ee64`) and a verified copy of the
 published 0.1.0. The device installs from that copy and records
 `\\DESKTOP-HOME\VoidHorizonUpdates` for later update checks. Build a new kit after each
-publication with `npm run release:kit` ([Install kit](docs/INSTALL-BOOTSTRAP.md)).
+publication with `npm run release:kit` ([Install kit](docs/INSTALL-BOOTSTRAP.md)). The
+current owner-facing walkthrough, with the 0.1.13 kit command, is [INSTALL.md](INSTALL.md).
 An unreachable share now gets a clear message pointing to the kit instead of a raw
 PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installed from
 the kit on the second PC and browsing works there.

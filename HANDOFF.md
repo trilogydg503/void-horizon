@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-04 — Codex: BUG-134 fixed and verified (current)
+## 2026-11-07 — Claude Code: INSTALL.md for another PC (current)
+
+- Incoming `main` / `ac53c28`, clean. Docs only; no source, package, share, install or Windows setting changed.
+  This record is in the ensuing docs commit. Next free BUG-135; no new defect.
+- New root `INSTALL.md` (owner asked for an install guide): check the share on the host, build a fresh kit
+  (`npm run release:kit -- --build-label=rc-0-1-13-2026-11-04 ...`), connect the other PC to
+  `\\DESKTOP-HOME\VoidHorizonUpdates` (Explorer credentials, Remember, `Test-Path`, `net use`), install from the
+  kit, About checks, publish/update/rollback, troubleshooting, manual removal. README links it.
+- Verified by reading only: share serves 0.1.13 (key `a317a262…2038`), `release\rc-0-1-13-2026-11-04` package and
+  bootstrap exist, host name `DESKTOP-HOME`, installer prompts, check timing (60 s, 6 h), kit `README.txt`.
+  Sizes: release 382 MB, bootstrap 34 MB. **No 0.1.13 kit was built**; the kit command is NOT RUN. Typecheck/lint/
+  tests not rerun (docs only). Saved-credential persistence across reboot still not observed.
+- Next: owner builds the kit on a USB stick and installs on the other PC; record the outcome. Otherwise unchanged
+  from the entry below (0.1.13 ordinary acceptance; BUG-128/133 Investigating).
+
+## 2026-11-04 — Codex: BUG-134 fixed and verified
 
 - Incoming `main` / `8908bb2`, clean. Tooling change only; shipped browser 0.1.13 unchanged.
 - `tools/blank-window-real.mjs`: count actual completed cycles; exit 1 for failed/incomplete

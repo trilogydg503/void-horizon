@@ -10,6 +10,14 @@ multi-day acceptance and installed taskbar checks remain pending.
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 7 — Google sign-in fix in source (BUG-129, not released yet):** on a PC Google doesn't know yet,
+Google's sign-in refused VOID HORIZON with "This browser or app may not be secure". Google turns away
+browsers that claim to be Chrome but aren't, and since BUG-120 every site saw a Chrome-shaped user agent.
+Now only Google's two sign-in addresses (`accounts.google.com`, `accounts.youtube.com`) see VOID HORIZON's
+own Electron user agent. Every other site still sees the plain one. Installed 0.1.13 does not have this fix;
+it reaches the other PC with the next published release. Until then, don't sign out of Google here.
+Details: `Bug Tracker.md` BUG-129.
+
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
 receive updates whenever the main PC publishes. A verified 0.1.13 kit is on the owner's USB stick
@@ -2150,6 +2158,11 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   failed requests silently. VOID HORIZON sends a standard Chromium user agent; it does not
   disguise itself further to get past a site's fraud or bot checks. Compare with Brave and
   report the site and step in `Bug Tracker.md`.
+- **Google says "This browser or app may not be secure"** (BUG-129): fixed in source, not in
+  0.1.13. Google's sign-in pages (`accounts.google.com`, `accounts.youtube.com`) now see VOID
+  HORIZON's own Electron user agent instead of the Chrome-shaped one; other sites are unchanged.
+  If it still appears on a build with the fix, note the PC, window type (normal or Private)
+  and the page you started from, and report it.
 - **Saved tabs show no website yet**: after restart this is expected. Close any open
   panel and use **Open saved tab**, select the saved tab, or Reload to load it. This
   keeps websites and media dormant until you choose to open them.

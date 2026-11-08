@@ -1396,8 +1396,24 @@ network-blocked by the engine.
 - **User agent (BUG-120):** `app.userAgentFallback` is the plain Chromium string
   (`src/main/user-agent.ts`), with no app token, no `Electron/` token and a reduced
   `Chrome/<major>.0.0.0`. It is set in `applyAppHardening()` before any session exists, and no
-  code sets a per-session or per-tab UA. Client hints are Chromium's own. This is for
+  code sets a per-session UA. Client hints are Chromium's own. This is for
   compatibility only; there is no fingerprint-resistance claim and no further disguise.
+- **Google sign-in identity (BUG-129):** Google's sign-in refuses a Chrome-shaped UA on an
+  Electron engine (measured by stablyai/orca#11518 and aurigax-ai/ostia#626). While a tab's
+  main-frame document is on `accounts.google.com` or `accounts.youtube.com` (exact hosts,
+  `GOOGLE_SIGN_IN_HOSTS`), the tab presents Electron's own unmodified UA, recorded before the
+  BUG-120 rewrite. Two places switch together: the main-frame request header, through the
+  policy pipeline's single `onBeforeSendHeaders` listener (filtered to `mainFrame`), and
+  `navigator.userAgent`, through `webContents.setUserAgent` in `did-start-navigation`.
+  Subresources and dedicated workers follow the tab. Service workers and the session default
+  stay plain.
+  Chromium constraint: a UA override changed while a load is in flight reloads the last
+  committed page; inside `did-redirect-navigation` that crashed Electron 45.2.2. So a
+  main-frame redirect crossing the boundary is cancelled at `will-redirect` and restarted as a
+  new navigation to the same http(s) URL (at most 5 per tab before a commit). Automated
+  coverage: `npm run test:sign-in`, which stands in a loopback host for Google through
+  `useSignInHostsForTests`, plus `test/unit/sign-in-identity.test.ts` for the real host list.
+  Recheck on every Electron upgrade.
 - **Navigation:** top-level http(s) and `about:blank` only. Subframes may also use
   `about:`, `data:`, `blob:`. `file:`, `chrome:` and other schemes are blocked for page-
   and browser-initiated navigations and for main-frame redirects.

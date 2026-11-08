@@ -12,6 +12,7 @@ import { isProtectedProfile, type BrowsingProfile } from './profiles';
 import { blobPopupCandidate, guardBlobPopup } from './blob-popup';
 import type { SavedTab } from './session-restore';
 import { attachFrameCosmetics } from './shield/frame-cosmetics';
+import { attachSignInIdentity } from './user-agent';
 import { FullscreenController, FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 
 /** webPreferences for every untrusted website view. Never weakened for compatibility. */
@@ -242,6 +243,7 @@ export class TabManager {
     const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, viewerGrant: 0, viewerGrantUrl: '', restore: undefined, restorePending: false };
     websiteContents.add(contents);
     attachFrameCosmetics(contents);
+    attachSignInIdentity(contents); // BUG-129
     profile.permissions.track(contents);
     this.tabs.set(tab.id, tab);
     this.options.onContents?.(contents);

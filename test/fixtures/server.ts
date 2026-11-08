@@ -134,6 +134,21 @@ export class FixtureServer {
         res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
         res.end(serviceWorker(this, token));
         return;
+      case 'site/to-signin':
+        // BUG-129: an ordinary page redirecting into the sign-in host (Gmail sends signed-out visitors there).
+        res.writeHead(302, { location: `${this.origin('cdn')}/signin.html?t=${token}`, 'cache-control': 'no-store' });
+        res.end();
+        return;
+      case 'cdn/leave-signin':
+        // BUG-129: the sign-in host redirecting back out, as a finished sign-in returns to YouTube.
+        res.writeHead(302, { location: `${this.origin('site')}/basic.html?t=${token}`, 'cache-control': 'no-store' });
+        res.end();
+        return;
+      case 'site/loop': case 'cdn/loop':
+        // BUG-129: a redirect loop across the sign-in boundary must still end.
+        res.writeHead(302, { location: `${this.origin(host === 'site' ? 'cdn' : 'site')}/loop?t=${token}`, 'cache-control': 'no-store' });
+        res.end();
+        return;
       case 'cdn/redirect':
         res.writeHead(302, { location: `${this.origin('ads')}/redirected.js?t=${token}`, 'cache-control': 'no-store' });
         res.end();
@@ -172,6 +187,11 @@ const PAGES: Record<string, PageBuilder> = {
 <audio id="a" src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>
 <script>window.pageMarker = Math.random();</script>`,
   'cdn/page-tools-frame.html': () => '<!doctype html><p>horizon</p>',
+  // BUG-129: stand-in for accounts.google.com (the sign-in suite maps cdn.localhost to a sign-in host).
+  'cdn/signin.html': (s, t) => `<!doctype html><meta charset="utf-8"><title>Sign-in fixture</title>
+<script src="${s.origin('ads')}/ad.js?t=${t}"></script>
+<img id="ok" src="${s.origin('site')}/ok.png?t=${t}"><div class="sponsored">sponsored</div>
+<form id="identifier"><input name="identifier" autocomplete="off"></form>`,
   'site/annoyance.html': (s, t) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>annoyance fixture</title>
 <script src="${s.origin('cdn')}/newsletterpopup.js?t=${t}"></script>

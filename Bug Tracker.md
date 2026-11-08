@@ -4,6 +4,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-137**
 
+**November 7 — BUG-129 fixed in source (awaiting the owner's real sign-in):** the other PC (installed 0.1.13 from the
+USB kit) gets "This browser or app may not be secure" on a fresh Google sign-in. No release ever fixed this bug, so the kit
+was not stale. Cause, from two other Electron browsers' measurements: Google refuses BUG-120's Chrome-shaped user agent
+on an Electron engine. Google's two sign-in hosts now see Electron's own user agent; every other site is unchanged.
+[Entry](#bug-129--google-refuses-a-fresh-sign-in-this-browser-or-app-may-not-be-secure).
+
 **November 7 — BUG-136 closed on owner PASS (fixed in source, not yet released):** typing the owner's home router
 router address (`192.168.88.1`) left a blank page, with Shield on or off. The router serves HTTP only, and a
 bare address opens as HTTPS. A local-network address that fails over HTTPS now gets an explicit **Open over
@@ -411,7 +417,44 @@ here too until the November 1 recurrence returned it to Investigating.
 
 ## BUG-129 — Google refuses a fresh sign-in ("This browser or app may not be secure")
 
-- **Severity/status:** Medium / Open. Upstream vs app cause not established.
+- **Severity/status:** Medium / **Fixed — awaiting verification** (2026-11-07, source only; not in any release).
+  Automated PASS on the loopback stand-in. The real check is the owner's fresh sign-in on the other PC.
+- **Recurrence 2026-11-07 (owner, other PC):** installed from the 0.1.13 USB kit; About 0.1.13 / Electron 45.2.2.
+  Normal window, YouTube → Sign in → "This browser or app may not be secure". On this PC the owner reports a fresh
+  sign-in works (this PC has been signed in to the account before; Google trusts known devices more, which
+  probably explains why only the new PC is refused; not verified). Not a stale kit: no release ever had a fix.
+- **Root cause (evidence from other projects, not reproduced against Google here):** BUG-120 (0.1.5, October 28)
+  made every site, including Google's sign-in, see a plain Chrome-shaped user agent. BUG-129 was first seen three days
+  later. Two other Electron browsers measured the same refusal and its cause, independently:
+  stablyai/orca#11518 (Electron 43): Chrome-shaped UA rejected 12/12, any extra product token 0/12, forged Chrome client
+  hints irrelevant, a real end-to-end sign-in with the untouched Electron UA passed. aurigax-ai/ostia#626: "Electron's
+  own UA reaches the password step"; a full real sign-in with phone confirmation passed after sending Electron's UA to
+  `accounts.google.com` and `accounts.youtube.com` only. Their inference: claiming to be Chrome without Chrome's
+  other signals is what Google flags. Google does not publish its rule.
+- **Fix:** while a tab's page is on `accounts.google.com` or `accounts.youtube.com` (exact hosts), the tab presents
+  Electron's own unmodified user agent (recorded in `applyAppHardening()` before BUG-120's rewrite), in the
+  main-frame request header (the policy pipeline's single `onBeforeSendHeaders` listener, main frames only) and in
+  `navigator.userAgent` (`webContents.setUserAgent` as the main-frame navigation starts). Subresources and dedicated
+  workers of the sign-in page follow the tab. Every other site, the session default and service workers keep the plain
+  form (BUG-120 unchanged). Client hints stay Chromium's own (no Google Chrome brand, nothing forged).
+  Runtime finding while building it: changing the override while a load is in flight makes Chromium reload the last
+  committed page. Inside `did-redirect-navigation` that **crashed** the test process (exit 127); at `will-redirect` it
+  replaced the redirect with the reload. So a main-frame redirect that crosses the sign-in boundary (Gmail sending a
+  signed-out visitor to sign in; the end of sign-in returning to YouTube) is stopped and started again as a new
+  navigation to the same http(s) address. At most 5 restarts per tab before a page commits; a loop then proceeds
+  unswitched and ends with Chromium's redirect limit. Limits: a restarted hop is a GET without the original Referer
+  (a 307/308 POST into the account hosts would become a GET); Google sees the app name, version and `Electron/` token
+  on its sign-in pages only. Google could change its rule at any time.
+  Affected files: `src/main/user-agent.ts`, `src/main/hardening.ts`, `src/main/tabs.ts`, `src/main/shield/pipeline.ts`.
+  Patches `tools/patches/BUG-129_sign_in_regression.py` (fixture routes, `test:sign-in`) and
+  `tools/patches/BUG-129_google_sign_in_identity.py` (source).
+- **Verification:** see the 2026-11-07 record below the original report.
+- **Owner check (the actual verification):** a fresh Google sign-in on the other PC after this fix reaches it (needs a
+  release; see `HANDOFF.md`). Until then: do not sign out of Google in VOID HORIZON on this PC.
+
+Original report (October 31):
+
+- **Original status:** Medium / Open. Upstream vs app cause not established.
 - **Discovered:** 2026-10-31 09:20 local, while preparing BUG-128's signed-in matrix (owner screenshot).
 - **Environment/build:** Windows 11; source `d797a58`, Electron 45.0.0 via the canary harness. It uses the production `BrowserShell`/profile code and `applyAppHardening()`, so the BUG-120 standard user agent applies. Fresh empty TEMP profile, Balanced, EasyList + EasyPrivacy.
 - **Reproduction:**
@@ -422,7 +465,26 @@ here too until the November 1 recurrence returned it to Investigating.
 - **Root cause:** unknown. Google blocks sign-in from browsers it classes as embedded or automated, using signals beyond the user agent. This may be Google policy rather than a defect we can fix safely. No UA or client-hint spoofing, and no cookie transplant, without a reviewed design.
 - **Owner advice:** do not sign out of Google in VOID HORIZON; signing back in may be refused. Use Brave for a new Google sign-in until this is resolved.
 - **Next:** confirm on a packaged build with a fresh profile. Research how other Chromium-based browsers are accepted (for example, through Google's supported-browser requirements). Decide with the owner whether to pursue it.
-- **Fixing commit(s):** none.
+
+Verification record (2026-11-07, Claude Code, worktree branch `claude/infallible-poitras-814d56` from `b5dea4a`):
+
+- Baseline before the change: typecheck/lint/build PASS, units 357/357.
+- RED: the new unit test and `test:sign-in` failed to compile against the old source (no sign-in identity API).
+  Behavioral RED on the fixed build: with `attachSignInIdentity` removed from compiled `tabs.js` only, `test:sign-in`
+  failed at the typed sign-in page (`navigator.userAgent` plain); with the header hook made a no-op in compiled
+  `pipeline.js` only, it failed on the document request's header. Clean rebuild afterwards.
+- GREEN: typecheck, lint, build PASS; units **361/361** (357 + 4 in `test/unit/sign-in-identity.test.ts`); new
+  `npm run test:sign-in` **11/11**, three consecutive runs (typed address, page link, link while the page still loads,
+  back/forward, redirect in, redirect out, cross-boundary redirect loop ends at 25 requests, private window; each
+  checks server-received headers and `navigator.userAgent`; Shield blocking and cosmetics on the sign-in page; client
+  hints unchanged). Unchanged suites: shell 32/32 (BUG-120 plain UA), spike 87/87, private 12/12, strict 12/12,
+  https 15/15, router-login 6/6, youtube 12/12, youtube-player 14/14, permissions 12/12, media 13/13, restore 9/9,
+  pdf-popups 22/22, blob-popups 8/8, page-tools 8/8, accessibility exit 0. The 17-suite run used the build before the
+  "link while loading" stage was added; that stage then passed on its own three times. Patch replay: 0 hunks applied.
+  `test:sign-in` joins `npm test` after `test:router-login`; release checklist manual row M15 added.
+- Google was never contacted and no credentials were typed. NOT RUN: full `npm test`, packaged tests, the YouTube
+  canary, a real Google sign-in (owner only).
+- **Fixing commit(s):** pending (recorded in the ensuing docs commit).
 
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 
@@ -1290,7 +1352,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
 | BUG-128 | Medium | Investigating | Signed-in refusal recurs with experimental removal On; default-off mitigation remains implemented |
-| BUG-129 | Medium | Open | Google refuses a fresh sign-in ("This browser or app may not be secure") |
+| BUG-129 | Medium | Fixed — awaiting verification (source, not released) | Google refuses a fresh sign-in ("This browser or app may not be secure") |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

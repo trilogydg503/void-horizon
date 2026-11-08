@@ -5,6 +5,7 @@ import type { HorizonShield, ShieldDecision } from './shield';
 import { siteOf } from './site';
 import { requestTopUrl, type TopDetails } from './source-context';
 import { pdfAsDownload } from '../viewer-format';
+import { identityFor, runtimeUserAgent } from '../user-agent';
 
 /** One network decision, as seen by diagnostics observers. */
 export interface RequestDecisionEvent {
@@ -54,6 +55,10 @@ export class PolicyPipeline {
     const pipeline = new PolicyPipeline(session, shield);
     session.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
       callback(pipeline.onBeforeRequest(details));
+    });
+    // BUG-129: a main-frame request carries the identity its document will have (user-agent.ts).
+    session.webRequest.onBeforeSendHeaders({ urls: ['<all_urls>'], types: ['mainFrame'] }, (details, callback) => {
+      callback(pipeline.mainFrameHeaders(details));
     });
     session.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, callback) => {
       // Top-level PDFs take the download path into the fetch-once viewer (same single listener).
@@ -145,6 +150,7 @@ export class PolicyPipeline {
   /** Remove this session's hooks. Only for disposing a session that will never load again. */
   uninstall(): void {
     this.session.webRequest.onBeforeRequest(null);
+    this.session.webRequest.onBeforeSendHeaders(null);
     this.session.webRequest.onHeadersReceived(null);
     this.observers.clear();
     this.modeObservers.clear();
@@ -157,6 +163,24 @@ export class PolicyPipeline {
     if (this.exceptions.size === 0) return undefined;
     const site = siteOf(details.resourceType === 'mainFrame' ? details.url : requestTopUrl(details));
     return this.exceptions.has(site) ? site : undefined;
+  }
+
+  /**
+   * BUG-129: Google's sign-in hosts get Electron's own user agent, every other document the session's plain
+   * one. Main frames only (the listener filter); the tab's page identity follows in user-agent.ts. A failure
+   * leaves the request unchanged rather than holding it.
+   */
+  mainFrameHeaders(details: Electron.OnBeforeSendHeadersListenerDetails): Electron.BeforeSendResponse {
+    try {
+      const runtime = runtimeUserAgent();
+      if (runtime === undefined) return {};
+      const requestHeaders: Record<string, string> = {};
+      for (const [name, value] of Object.entries(details.requestHeaders)) if (name.toLowerCase() !== 'user-agent') requestHeaders[name] = value;
+      requestHeaders['User-Agent'] = identityFor(details.url, this.session.getUserAgent(), runtime);
+      return { requestHeaders };
+    } catch {
+      return {};
+    }
   }
 
   private onBeforeRequest(details: Electron.OnBeforeRequestListenerDetails): Electron.CallbackResponse {

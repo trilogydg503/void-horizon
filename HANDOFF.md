@@ -11,7 +11,8 @@
   Verified/Closed. The "do not sign out of Google" advice is withdrawn for 0.1.14+.
 - Owner's second clipboard run "in the release folder" (`C:\Void Horizon\release`) again ran the main checkout's suite
   (npm found `C:\Void Horizon\package.json`, 0.1.13): 12/12 PASS, still not the 0.1.14 source. To cover it, run
-  `npm run test:clipboard` from the worktree folder (after `npm run build` there).
+  `npm run test:clipboard` from the worktree folder (after `npm run build` there). Done afterwards at the owner's
+  request: **12/12 PASS** on `void-horizon@0.1.14` in the worktree, clipboard restored.
 - Pending: M14 router on 0.1.14.
 - Still to do: merge `claude/infallible-poitras-814d56` to `main` (the published commits are only on this branch).
 

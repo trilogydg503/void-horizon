@@ -484,7 +484,7 @@ Verification record (2026-11-07, Claude Code, worktree branch `claude/infallible
   `test:sign-in` joins `npm test` after `test:router-login`; release checklist manual row M15 added.
 - Google was never contacted and no credentials were typed. NOT RUN: full `npm test`, packaged tests, the YouTube
   canary, a real Google sign-in (owner only).
-- **Fixing commit(s):** pending (recorded in the ensuing docs commit).
+- **Fixing commit(s):** `31c5132` (worktree branch `claude/infallible-poitras-814d56`; not merged to `main`, not released).
 
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 

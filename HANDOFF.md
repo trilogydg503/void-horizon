@@ -1,6 +1,35 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: BUG-136 router login fixed in source (current)
+## 2026-11-07 — Claude Code: BUG-129 Google sign-in fixed in source (current)
+
+- Branch `claude/infallible-poitras-814d56` (worktree), from `main` / `b5dea4a`. Implementation `31c5132`; this record
+  is in the ensuing docs commit. Not merged to `main`, not pushed, not released. Next free BUG-137 (unused: the report
+  is BUG-129's recurrence, so no duplicate ID).
+- Owner report: the other PC (0.1.13 from the USB kit; About 0.1.13 / Electron 45.2.2) gets "This browser or app may
+  not be secure" from YouTube → Sign in in a normal window. The owner says a fresh sign-in works on this PC (a device
+  Google knows). Not a stale kit: BUG-129 was Open since October 31 and no release had a fix. INSTALL.md unchanged.
+- Cause (external measurements, not reproduced against Google): BUG-120's global Chrome-shaped UA. Fix: Electron's own
+  UA only while a tab's page is on `accounts.google.com` / `accounts.youtube.com`, in the header and
+  `navigator.userAgent` together. Chromium reloads the last committed page if the override changes mid-load (crash
+  inside `did-redirect-navigation`), so boundary-crossing redirects are restarted. Details: `Bug Tracker.md` BUG-129,
+  `docs/ARCHITECTURE.md` "Google sign-in identity".
+- PASS: compile RED, then behavioral RED (wiring or header hook removed from compiled output); typecheck/lint/build;
+  units 361/361; new `test:sign-in` 11/11 three times (in `npm test` after `test:router-login`); shell 32, spike 87,
+  private 12, strict 12, https 15, router-login 6, youtube 12, youtube-player 14, permissions 12, media 13, restore 9,
+  pdf-popups 22, blob-popups 8, page-tools 8, accessibility exit 0. Patch replay 0. RC checklist row M15 added.
+  NOT RUN: full `npm test`, packaged tests, YouTube canary, any real Google sign-in (never by an agent).
+- Commit-message note: in a worktree `.git` is a file and a hook blocks writing to the base repo's git dir, so the
+  message file went to the session scratchpad (still untracked).
+- **Getting it to the other PC** (each step needs the owner's OK): merge this branch to `main`; prepare and gate a
+  0.1.14 candidate (it would also carry BUG-136); publish to `\\DESKTOP-HOME\VoidHorizonUpdates`. The other PC then
+  shows **Update ready** (About → **Check now** to hurry it) → **Restart to update**. Then M15: YouTube → Sign in on the
+  other PC. No USB kit needed for an installed PC. Optional earlier check on this PC: `npm start` from this worktree,
+  Private window, YouTube → Sign in (a Private window has no Google device cookies; whether it reproduces the refusal
+  here is unknown).
+- If M15 still fails with the fix: record the page and window type, set BUG-129 back to Investigating, and consider
+  `git revert 31c5132`. Do not add UA or client-hint spoofing without a reviewed design.
+
+## 2026-11-07 — Claude Code: BUG-136 router login fixed in source
 
 - Branch `claude/void-horizon-router-login-1289d3` (worktree), from `21aac9b`. Implementation `918bbe2`; this record
   and the hash are in the ensuing docs commit. Not merged to `main`, not pushed. Next free BUG-137.

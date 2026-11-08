@@ -20,7 +20,7 @@ export type BrowserCommand =
   | { action: 'shield-mode'; mode: ShieldMode }
   | { action: 'shield-panel' | 'downloads-panel' | 'bookmarks-panel' | 'history-panel' | 'page-tools-panel' | 'share-panel'; open: boolean }
   | { action: 'share-copy'; id: number; variant: 'link' | 'clean' | 'title' | 'email' }
-  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'download-pause' | 'download-resume' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images' | 'page-print'; id: number }
+  | { action: 'download-cancel' | 'download-retry' | 'download-save-again' | 'download-reveal' | 'download-pause' | 'download-resume' | 'bookmark-toggle' | 'bookmark-open' | 'bookmark-remove' | 'history-open' | 'history-remove' | 'viewer-download' | 'viewer-open' | 'viewer-print' | 'viewer-source' | 'viewer-images' | 'page-print' | 'http-fallback'; id: number }
   | { action: 'bookmark-import-confirm'; token: string }
   | { action: 'bookmark-folder-create'; name: string }
   | { action: 'bookmark-folder-rename'; id: number; name: string }
@@ -200,6 +200,8 @@ export interface BrowserState {
   share: ShareState;
   canReopenClosed: boolean;
   tabs: TabState[]; activeId: number | null; message: string; provider: SearchProvider; shield: ShieldStatus;
+  /** BUG-136: the active tab's http: address after a local device failed over HTTPS; null otherwise. */
+  httpFallback: string | null;
   /** Blocked requests in this window's tabs since launch. */
   blockedTotal: number; panelOpen: boolean;
   downloadHistory: { saved: boolean; notice: string };
@@ -294,7 +296,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal': case 'download-pause': case 'download-resume':
     case 'bookmark-toggle': case 'bookmark-open': case 'bookmark-remove': case 'bookmark-folder-remove': case 'history-open': case 'history-remove':
-    case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': case 'page-print':
+    case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': case 'page-print': case 'http-fallback':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
       break;

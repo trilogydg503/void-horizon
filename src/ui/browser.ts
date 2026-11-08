@@ -114,6 +114,8 @@ function render(state: BrowserState): void {
   element('viewer-images').hidden = !viewer || viewer.remoteImages === 0 || viewer.imagesLoaded;
   element('viewer-images').textContent = `Load images (${viewer?.remoteImages ?? 0})`;
   element('message').textContent = state.message;
+  element('http-fallback').hidden = state.httpFallback === null;
+  element('http-fallback').title = state.httpFallback ? `Open ${state.httpFallback} over HTTP. It is not encrypted: others on your network could read what you send.` : '';
   element('restore-notice').textContent = state.restore.notice;
   element('restore-notice').hidden = state.restore.notice === '';
   element<HTMLSelectElement>('provider').value = state.provider;
@@ -324,7 +326,7 @@ element('open-saved').addEventListener('click', () => {
 });
 element('downloads').addEventListener('click', () => { void command({ action: 'downloads-panel', open: !current?.downloadsPanelOpen }); });
 element('downloads-close').addEventListener('click', () => { void command({ action: 'downloads-panel', open: false }); });
-for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images', 'page-print'] as const) element(action).addEventListener('click', () => {
+for (const action of ['viewer-download', 'viewer-open', 'viewer-print', 'viewer-source', 'viewer-images', 'page-print', 'http-fallback'] as const) element(action).addEventListener('click', () => {
   const id = current?.activeId;
   if (typeof id === 'number') void command({ action, id });
 });

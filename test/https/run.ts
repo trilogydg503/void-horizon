@@ -195,6 +195,7 @@ async function run(): Promise<void> {
     await shell.command({ action: 'navigate', input: `${rogue.origin('site')}/basic.html?t=rogue` });
     await wait(() => shell.state().message.includes('Page could not load'));
     assert.equal(rogue.seen('rogue').length, 0); assert.match(shell.state().message, /Page could not load/);
+    assert.equal(shell.state().httpFallback, null, 'BUG-136: a certificate error never offers HTTP');
     await wait(() => evaluate<boolean>(shell.ui.webContents, "document.getElementById('message').textContent.includes('Page could not load')"));
     await shell.command({ action: 'navigate', input: `https://other.localhost:${server.port}/basic.html?t=wrong-host` });
     await wait(() => shell.state().message.includes('Page could not load'));

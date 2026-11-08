@@ -253,9 +253,9 @@ export class TabManager {
     contents.on('did-frame-finish-load', changed);
     // BUG-110: Electron 45 can resolve loadURL before a subsequent load fails.
     // Native failure events also cover page links and history navigations.
-    contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    contents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
       if (isMainFrame && code !== -3 && this.tabs.get(tab.id) === tab) {
-        this.options.onNavigationError?.(tab, Object.assign(new Error(description), { code: description }));
+        this.options.onNavigationError?.(tab, Object.assign(new Error(description), { code: description, url }));
       }
     });
     // A navigation/popup grant covers only that navigation becoming a download, not the page it commits.

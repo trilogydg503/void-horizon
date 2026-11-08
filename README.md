@@ -944,6 +944,7 @@ lists no patched release.
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build. Keeps a Chromium network log (deleted on pass); if a failure coincides with a proven Windows network change (Wi-Fi/IP change → `ERR_NETWORK_CHANGED`, BUG-066) it says so and reruns once |
+| `npm run test:router-login` | BUG-136, in `npm test` after HTTPS: a loopback HTTP-only "router" with a login form. A typed address fails over HTTPS, **Open over HTTP** appears with nothing sent in plaintext, the offer is bound to its tab, one click loads the page marked Not encrypted with Shield still blocking, the login form posts, a refused port gets the offer and a failed HTTP attempt ends with the plain error, and a non-local address gets none. Never contacts a real router |
 | `node node_modules/electron/cli.js tools/soak-lifecycle.mjs <label> 300` | Not in `npm test` (several minutes): 300 tab open/load/close cycles plus 20 renderer crash recoveries with audio playing; checks contents/listeners/processes return to baseline, Shield still blocks, crashed tabs explain themselves; writes `test-results/soak-<label>.json` |
 | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\repeat-suite.ps1 -Suite test:https -Runs 25 -Label <label>` | Repeats one native suite to hunt intermittent failures; keeps logs of failing runs only |
 | `npm test` | Build, unit tests, all local native browser suites, production instance/restart tests and guarded Windows launcher verification |
@@ -1114,7 +1115,14 @@ or ends in a known public suffix (`example.com`, `user.github.io`). Anything els
 such as `3.14`, `node.js` or `router.lan`, is searched; add a port, a trailing `/`
 or `https://` to open such a name (`router.lan/`, `nas.local:5000`).
 There is no automatic insecure fallback or certificate bypass. HTTP is
-marked “Not encrypted”. Search-provider changes and tab switching do not reload media.
+marked “Not encrypted”. **Routers and other local devices (BUG-136):** many serve HTTP only,
+such as a home router at `192.168.88.1`. When HTTPS to a local-network address (a private IP such
+as `192.168.x.x`/`10.x.x.x`, loopback, link-local, or a name like `router`, `*.lan`, `*.local`,
+`*.home.arpa`) fails because nothing answers over TLS (refused, reset, timed out, broken
+handshake), the toolbar shows **Open over HTTP** next to the message. Nothing is sent in
+plaintext until you click it; the page then shows “HTTP · Not encrypted” and Horizon Shield
+stays on. Certificate errors never get this button, even on a local device, and public sites
+never do. Typing `http://192.168.88.1` directly still works. Search-provider changes and tab switching do not reload media.
 Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
 until you open them. Media state is never restored.
 

@@ -4,6 +4,7 @@ import { BaseWindow, WebContentsView, clipboard, dialog, session, shell, type Do
 import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShareState, type ShieldStatus, type ViewerTabState } from '../shared/browser';
 import { cleanShareUrl, mailtoLink, qrPath, shareableUrl, shareTitle } from './page-share';
 import { resolveAddress } from './address';
+import { httpFallbackFor } from './local-http';
 import { completeBookmark } from './bookmark-completion';
 import { ClosedTabs } from './closed-tabs';
 import { PageTools } from './page-tools';
@@ -44,6 +45,8 @@ export class BrowserShell {
   readonly tabs: TabManager;
   private readonly editing: TextEditing;
   private readonly messages = new Map<number, string>();
+  /** BUG-136: per tab, the http: address the owner may open after a local device failed over HTTPS. */
+  private readonly httpOffers = new Map<number, string>();
   private provider: SearchProvider = 'duckduckgo';
   private closing = false;
   private windowClose: Promise<void> | undefined;
@@ -98,7 +101,7 @@ export class BrowserShell {
     this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
       || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing);
     this.editing.attach(this.ui.webContents);
-    this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
+    this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); this.forgetHttpOffer(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
       onNavigationError: (tab, error) => this.navigationError(tab.id, error),
       onClosed: (saved) => { this.closedTabs.remember(saved.url, saved.title); this.publish(); },
@@ -215,13 +218,14 @@ export class BrowserShell {
       youtubeAds: { available: this.profile.kind === 'normal' && this.preferences !== undefined, enabled: this.profile.pipeline.removeYouTubeVideoAds },
       aboutPanelOpen: panel === 'about', appUpdate: this.windows.appUpdater?.state ?? null,
       restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
+      httpFallback: this.httpOffers.get(this.tabs.active?.id ?? 0) ?? null,
       message: [this.messages.get(this.tabs.active?.id ?? 0) ?? DEFAULT_MESSAGE, this.savedSession?.notice].filter(Boolean).join(' '),
     };
   }
 
   async command(command: BrowserCommand): Promise<BrowserState> {
     const tab = this.tabs.active;
-    if (tab && (command.action === 'back' || command.action === 'forward' || command.action === 'reload')) this.messages.delete(tab.id);
+    if (tab && (command.action === 'back' || command.action === 'forward' || command.action === 'reload')) { this.messages.delete(tab.id); this.httpOffers.delete(tab.id); }
     // Tab changes stack website views above the UI; close the panel first.
     if (command.action === 'reopen-closed-tab' || command.action === 'new-tab' || command.action === 'activate' || command.action === 'close' || command.action === 'navigate') this.setPanel(false);
     switch (command.action) {
@@ -267,6 +271,7 @@ export class BrowserShell {
       }
       case 'navigate':
         if (!tab) break;
+        this.httpOffers.delete(tab.id);
         try {
           const url = resolveAddress(command.input, this.provider);
           this.messages.delete(tab.id);
@@ -275,11 +280,24 @@ export class BrowserShell {
             if (tab.contents.isDestroyed() || !this.tabs.all.includes(tab)) return;
             const code = (error as { code?: string }).code;
             if (code === 'ERR_ABORTED') return;
-            this.navigationError(tab.id, error);
+            this.navigationError(tab.id, error, url);
           });
           if (url !== 'about:blank') tab.contents.focus();
         } catch (error: unknown) { this.messages.set(tab.id, error instanceof Error ? error.message : 'Invalid address'); }
         break;
+      case 'http-fallback': {
+        // BUG-136: the address comes from this tab's own failed HTTPS load, never from the UI.
+        if (!tab || tab.id !== command.id || !this.tabs.has(command.id)) throw new Error('HTTP offer requires the active owned tab');
+        const offer = this.httpOffers.get(tab.id);
+        if (offer === undefined) throw new Error('This tab has no HTTP offer');
+        this.httpOffers.delete(tab.id); this.messages.delete(tab.id);
+        void this.tabs.navigate(tab, offer).catch((error: unknown) => {
+          if (tab.contents.isDestroyed() || !this.tabs.all.includes(tab) || (error as { code?: string }).code === 'ERR_ABORTED') return;
+          this.navigationError(tab.id, error, offer);
+        });
+        tab.contents.focus();
+        break;
+      }
       case 'back': if (tab?.contents.navigationHistory.canGoBack()) tab.contents.navigationHistory.goBack(); break;
       case 'forward': if (tab?.contents.navigationHistory.canGoForward()) tab.contents.navigationHistory.goForward(); break;
       case 'reload':
@@ -479,6 +497,7 @@ export class BrowserShell {
       void ensurePdfExport(tab.contents).catch(() => undefined);
     this.saveTabs();
     for (const id of this.messages.keys()) if (!this.tabs.all.some((tab) => tab.id === id)) this.messages.delete(id);
+    for (const id of this.httpOffers.keys()) if (!this.tabs.has(id)) this.httpOffers.delete(id);
     for (const id of this.blocked.keys()) if (!this.tabs.has(id)) this.blocked.delete(id);
     // A closed tab's document is deleted from the cache with it.
     for (const [id, token] of this.viewerTabs) if (!this.tabs.has(id)) { this.viewerTabs.delete(id); this.profile.viewer.remove(token); }
@@ -665,10 +684,29 @@ export class BrowserShell {
     contents.once('destroyed', () => contents.off('render-process-gone', gone));
   }
 
-  private navigationError(id: number, error: unknown): void {
-    if (this.window.isDestroyed() || !this.tabs.has(id) || (error as { code?: string }).code === 'ERR_ABORTED') return;
-    this.messages.set(id, 'Page could not load. Check the address or connection; HTTPS errors require explicit action.');
+  private navigationError(id: number, error: unknown, url?: string): void {
+    const code = (error as { code?: string }).code ?? '';
+    if (this.window.isDestroyed() || !this.tabs.has(id) || code === 'ERR_ABORTED') return;
+    // BUG-136: an HTTP-only router or other local device. Offer HTTP; never switch on our own.
+    const failed = url ?? (error as { url?: unknown }).url;
+    const offer = typeof failed === 'string' ? httpFallbackFor(failed, code) : undefined;
+    if (offer) {
+      this.httpOffers.set(id, offer);
+      this.messages.set(id, `${new URL(offer).host} did not answer over HTTPS (${code}). Routers and other local devices often use HTTP only.`);
+    } else {
+      this.httpOffers.delete(id);
+      this.messages.set(id, 'Page could not load. Check the address or connection; HTTPS errors require explicit action.');
+    }
     this.publish();
+  }
+
+  /** BUG-136: an HTTP offer belongs to the load that failed; any later page load in the tab withdraws it. */
+  private forgetHttpOffer(contents: WebContents): void {
+    const start = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
+      if (details.isMainFrame && !details.isSameDocument && this.httpOffers.delete(contents.id)) this.messages.delete(contents.id);
+    };
+    contents.on('did-start-navigation', start);
+    contents.once('destroyed', () => contents.off('did-start-navigation', start));
   }
 
   private schedulePublish(): void {

@@ -2,7 +2,59 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-136**
+**Next free ID: BUG-137**
+
+**November 7 — BUG-136 fixed in source, awaiting the owner's router check:** typing the owner's home router
+router address (`192.168.88.1`) left a blank page, with Shield on or off. The router serves HTTP only, and a
+bare address opens as HTTPS. A local-network address that fails over HTTPS now gets an explicit **Open over
+HTTP** button; certificate errors and public sites never do. Installed 0.1.13 does not have it.
+[Entry](#bug-136--http-only-router-login-page-stays-blank).
+
+## BUG-136 — HTTP-only router login page stays blank
+
+- **Severity/status:** Medium / Fixed — awaiting verification (2026-11-07). Automated PASS; the owner's real router
+  on a build with the fix is NOT RUN.
+- **Discovered/environment:** 2026-11-07, owner screenshots. Installed 0.1.13 / Electron 45.2.2, Horizon Shield
+  Strict. Router: a home router at `192.168.88.1`. Comparison: Brave on the
+  same PC opens the login page as "Not secure 192.168.88.1" with Shields up and with Shields down.
+- **Reproduction:** type `192.168.88.1` in the address bar and press Enter.
+- **Expected/actual:** the router's login page, as in Brave. Actual: the address bar shows `https://192.168.88.1/`,
+  the page area stays blank, and the toolbar says "Page could not load. Check the address or connection; HTTPS
+  errors require explicit action." Same with Shield turned off for the site (owner screenshot 16:12).
+- **Evidence:** read-only probes from this PC at 16:2x: `http://192.168.88.1/` returns 200 `text/html` (the home router
+  login page); `https://192.168.88.1/` gets connection refused on port 443. Every file the login page loads (CSS, jQuery,
+  `encrypt.js`, `tpEncrypt.js`, `gdprProxy.js` and others, all same origin) is allowed by the bundled
+  EasyList/EasyPrivacy/Fanboy Annoyance lists (scratch probe with `HorizonShield.fromLists`). The owner's updated list
+  cache was not checked. Shield was not the cause.
+- **Affected files:** `src/main/address.ts` (unchanged: bare addresses open as HTTPS), `src/main/browser-shell.ts`,
+  `src/main/tabs.ts`, `src/shared/browser.ts`, `src/ui/{index.html,browser.ts,browser.css}`, new `src/main/local-http.ts`.
+- **Root cause:** not a Shield or rendering defect. Bare addresses deliberately open as HTTPS, and the contract
+  forbids an automatic insecure fallback. Nothing offered the HTTP route afterwards, so an HTTP-only device
+  ended on Electron's blank failed-load page. Brave showed the page over HTTP with its "Upgrade connections to
+  HTTPS" setting on; how Brave decides that was not examined.
+  Typing `http://192.168.88.1` explicitly already worked.
+- **Fix:** `httpFallbackFor()` in `src/main/local-http.ts` returns the `http:` address only for a failed `https:`
+  main-frame load whose host is on the local network (RFC 1918 IPv4, 127/8, 169.254/16, `::1`, `fc00::/7`,
+  `fe80::/10`, single-label names, `localhost`, `.local`, `.lan`, `.home`, `.home.arpa`, `.internal`, `.localdomain`).
+  It also requires an error meaning the device does not speak TLS: `ERR_CONNECTION_{REFUSED,RESET,CLOSED,TIMED_OUT}`,
+  `ERR_TIMED_OUT`, `ERR_EMPTY_RESPONSE`, `ERR_SSL_*`. Certificate errors are excluded, so a forged certificate still
+  fails closed. The shell keeps the offer per tab and shows **Open over HTTP**. The UI sends only the tab id, and the
+  main process uses its own stored address. Any later main-frame navigation in the tab withdraws the offer. A
+  failed HTTP attempt ends with the plain error, so the offer cannot repeat. Patch
+  `tools/patches/BUG-136_router_http_offer.py` (21 hunks; replay 0 applied, 21 present).
+- **Verification:** RED first: the new unit and router tests failed to compile against the old source (no helper,
+  no `httpFallback` state, no `http-fallback` command). GREEN: typecheck, lint, build PASS; units 357/357 (353
+  baseline plus 4 new in `test/unit/local-http.test.ts`); new `npm run test:router-login` 6/6 (loopback HTTP-only
+  router fixture: HTTPS fails, offer shown, nothing sent in plaintext before the click, tab-bound, one click loads
+  with "HTTP · Not encrypted" and Shield still blocking, the login form posts, refused port, no offer for a non-local
+  name); `npm run test:https` 15/15 with a new assertion that the rogue-certificate case gets no offer; `npm run
+  test:shell` 32/32; `npm run test:accessibility` exit 0, 90 PASS lines (run before the certificate narrowing, which
+  changed no UI). The first
+  HTTPS run failed 11/15: the first version also offered HTTP after certificate errors, which the existing
+  certificate-refusal check rejects. That design was narrowed, not the test. The suite was added to `npm test`
+  after `test:https`; release checklist manual row M14 added. Full `npm test`, packaged tests and the owner's real
+  router are NOT RUN.
+- **Fixing commit(s):** pending (this commit).
 
 **November 7 — BUG-135 fixed (release tooling, not the browser):** the documented install-kit command could
 not write a kit to the root of a USB stick, for two separate reasons. Both fixed and verified; the 0.1.13 kit

@@ -1136,7 +1136,10 @@ as `192.168.x.x`/`10.x.x.x`, loopback, link-local, or a name like `router`, `*.l
 handshake), the toolbar shows **Open over HTTP** next to the message. Nothing is sent in
 plaintext until you click it; the page then shows “HTTP · Not encrypted” and Horizon Shield
 stays on. Certificate errors never get this button, even on a local device, and public sites
-never do. Typing `http://192.168.88.1` directly still works. Search-provider changes and tab switching do not reload media.
+never do. Typing `http://192.168.88.1` directly still works. After one click the choice is remembered
+(owner decision, November 7): the saved tab and address-bar completion from history open `http://192.168.88.1/`
+directly, so HTTPS is not tried and no button appears. To see the button again, use a Private window (no history or
+saved tabs) or remove the router's entries from History. Search-provider changes and tab switching do not reload media.
 Closing a playing tab stops its contents. No sleeping tabs; saved tabs stay unloaded
 until you open them. Media state is never restored.
 

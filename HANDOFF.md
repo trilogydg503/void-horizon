@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: 0.1.14 published and installed (current)
+## 2026-11-07 — Claude Code: 0.1.14 merged to main; router choice stays remembered (current)
+
+- `main` fast-forwarded to `3c95871` (the 0.1.14 branch `claude/infallible-poitras-814d56`) at the owner's request;
+  typecheck/lint/build PASS, units 361/361 on `main`. Not pushed. This entry is in the ensuing docs commit on top.
+- M14 on installed 0.1.14 (owner screenshots, 18:14): router opens directly at `http://192.168.88.1/`, "HTTP · Not
+  encrypted", Shield Strict, no button. Cause: `session.json` and history completion hold the `http:` address, so
+  HTTPS is never tried. Owner chose **Keep it** (remember the choice) over trying HTTPS every visit. The button itself
+  was seen and used on 0.1.14 earlier the same day (owner report, no screenshot of it). README and BUG-136 note added.
+- The "Pending: M14" and "Still to do: merge" lines in the entry below are now done.
+
+## 2026-11-07 — Claude Code: 0.1.14 published and installed
 
 - Owner published 0.1.14 at 17:52. Read-only checks: share signature PASS, 78/78 files match the manifest and the candidate;
   this PC `current` → `app-0.1.14` (hashes match, `app-0.1.13` kept, `app-0.1.12` removed by the helper). Other PC:

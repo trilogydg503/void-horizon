@@ -86,6 +86,11 @@ login page shown over HTTP and Shield Strict. Installed 0.1.13 does not have the
   exited at 16:37:20 (log). Whether a router login was completed was not stated; the form posting is covered by
   `test:router-login`.
 - **Fixing commit(s):** `918bbe2`.
+- **Follow-up (November 7, 18:14, installed 0.1.14):** the owner reported the button "gone" in a new session while the
+  router loaded at once over HTTP ("HTTP · Not encrypted", Shield Strict). Not a defect: the profile's `session.json`
+  holds `http://192.168.88.1/`, and address-bar completion from history submits the visited `http:` address, so HTTPS
+  is never attempted and there is nothing to offer. A Private window shows the button again. The owner chose to keep
+  this remembered behavior over trying HTTPS (and showing the button) on every visit. README updated; no code change.
 
 **November 7 — BUG-135 fixed (release tooling, not the browser):** the documented install-kit command could
 not write a kit to the root of a USB stick, for two separate reasons. Both fixed and verified; the 0.1.13 kit

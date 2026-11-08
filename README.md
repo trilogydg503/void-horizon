@@ -13,15 +13,15 @@ tracker blocking (**Horizon Shield**).
 **November 7 — latest daily app published: 0.1.14.** It carries the Google sign-in fix (BUG-129) and the router
 **Open over HTTP** offer (BUG-136). All required automated gates PASS (one `npm test` rerun after the new intermittent
 BUG-137), and the YouTube canary got 5 PASS. Share and this PC's install verified; the other PC updated (owner-reported).
-Pending: the owner's fresh Google sign-in on the other PC (M15) and the router check on this package (M14).
+**Google sign-in works on the other PC now** (owner PASS: fresh sign-in, YouTube videos there). Pending: the router
+check on this package (M14).
 [Candidate and evidence](docs/RC-0-1-14-2026-11-07.md).
 
-**November 7 — Google sign-in fix in source (BUG-129, in the 0.1.14 candidate):** on a PC Google doesn't know yet,
+**November 7 — Google sign-in fixed (BUG-129, released in 0.1.14, owner-verified):** on a PC Google doesn't know yet,
 Google's sign-in refused VOID HORIZON with "This browser or app may not be secure". Google turns away
 browsers that claim to be Chrome but aren't, and since BUG-120 every site saw a Chrome-shaped user agent.
 Now only Google's two sign-in addresses (`accounts.google.com`, `accounts.youtube.com`) see VOID HORIZON's
-own Electron user agent. Every other site still sees the plain one. Installed 0.1.13 does not have this fix;
-it reaches the other PC with the next published release. Until then, don't sign out of Google here.
+own Electron user agent. Every other site still sees the plain one. On 0.1.14 the other PC signed in fresh.
 Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
@@ -2164,7 +2164,7 @@ removed by the owner. Do not replace or regenerate the icon without approval.
   failed requests silently. VOID HORIZON sends a standard Chromium user agent; it does not
   disguise itself further to get past a site's fraud or bot checks. Compare with Brave and
   report the site and step in `Bug Tracker.md`.
-- **Google says "This browser or app may not be secure"** (BUG-129): fixed in source, not in
+- **Google says "This browser or app may not be secure"** (BUG-129): fixed in 0.1.14, not in
   0.1.13. Google's sign-in pages (`accounts.google.com`, `accounts.youtube.com`) now see VOID
   HORIZON's own Electron user agent instead of the Chrome-shaped one; other sites are unchanged.
   If it still appears on a build with the fix, note the PC, window type (normal or Private)

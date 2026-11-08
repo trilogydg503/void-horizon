@@ -23,8 +23,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   "submit failed". Do not lengthen timeouts blindly.
 - **Fixing commit(s):** none.
 
-**November 7 — BUG-129 fixed in source (awaiting the owner's real sign-in):** the other PC (installed 0.1.13 from the
-USB kit) gets "This browser or app may not be secure" on a fresh Google sign-in. No release ever fixed this bug, so the kit
+**November 7 — BUG-129 closed on owner PASS in 0.1.14:** after updating to 0.1.14, the other PC signed in to Google
+fresh and showed the owner's YouTube videos. Before the fix, the other PC (installed 0.1.13 from the USB kit) got "This browser or app may not be secure" on a fresh Google sign-in. No release ever fixed this bug, so the kit
 was not stale. Cause, from two other Electron browsers' measurements: Google refuses BUG-120's Chrome-shaped user agent
 on an Electron engine. Google's two sign-in hosts now see Electron's own user agent; every other site is unchanged.
 [Entry](#bug-129--google-refuses-a-fresh-sign-in-this-browser-or-app-may-not-be-secure).
@@ -436,9 +436,8 @@ here too until the November 1 recurrence returned it to Investigating.
 
 ## BUG-129 — Google refuses a fresh sign-in ("This browser or app may not be secure")
 
-- **Severity/status:** Medium / **Fixed — awaiting verification** (2026-11-07). Released in **0.1.14** (published 17:52;
-  both PCs updated, the other PC owner-reported). Automated PASS on the loopback stand-in. The real check is the owner's
-  fresh sign-in on the other PC (M15).
+- **Severity/status:** Medium / **Verified/Closed** (2026-11-07, automated plus owner PASS on installed 0.1.14 on the
+  other PC). Released in **0.1.14** (published 17:52).
 - **Recurrence 2026-11-07 (owner, other PC):** installed from the 0.1.13 USB kit; About 0.1.13 / Electron 45.2.2.
   Normal window, YouTube → Sign in → "This browser or app may not be secure". On this PC the owner reports a fresh
   sign-in works (this PC has been signed in to the account before; Google trusts known devices more, which
@@ -469,8 +468,10 @@ here too until the November 1 recurrence returned it to Investigating.
   Patches `tools/patches/BUG-129_sign_in_regression.py` (fixture routes, `test:sign-in`) and
   `tools/patches/BUG-129_google_sign_in_identity.py` (source).
 - **Verification:** see the 2026-11-07 record below the original report.
-- **Owner check (the actual verification):** a fresh Google sign-in on the other PC after this fix reaches it (needs a
-  release; see `HANDOFF.md`). Until then: do not sign out of Google in VOID HORIZON on this PC.
+- **Owner PASS (M15), 2026-11-07, other PC after its update to 0.1.14:** a fresh Google sign-in was the first thing the
+  owner tested: "Sign in, and then went to youtube and my videos are there." No refusal reported. Window type and the
+  page the sign-in started from were not stated; no screenshot. The earlier "do not sign out" advice is withdrawn
+  for 0.1.14 and later; if Google refuses again, reopen this entry with the page, window type and PC.
 
 Original report (October 31):
 
@@ -1372,7 +1373,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
 | BUG-128 | Medium | Investigating | Signed-in refusal recurs with experimental removal On; default-off mitigation remains implemented |
-| BUG-129 | Medium | Fixed — awaiting verification (released 0.1.14; M15 pending) | Google refuses a fresh sign-in ("This browser or app may not be secure") |
 | BUG-137 | Low | Investigating | Viewer save-history suite intermittently times out on the POST form click |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row

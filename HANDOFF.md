@@ -7,7 +7,12 @@
   "2nd PC is updated!" (owner; not agent-checked). Ledger: `docs/RC-0-1-14-2026-11-07.md`.
 - Owner clipboard run: 12/12 PASS with backup restored, but in `C:\Void Horizon` (`void-horizon@0.1.13` main checkout), so it
   does not cover the candidate's source. No clipboard code changed in 0.1.14.
-- Pending owner evidence: **M15** fresh Google sign-in on the other PC (closes or reopens BUG-129); M14 router on 0.1.14.
+- **M15 owner PASS:** fresh Google sign-in on the other PC on 0.1.14, then YouTube showed the owner's videos. BUG-129
+  Verified/Closed. The "do not sign out of Google" advice is withdrawn for 0.1.14+.
+- Owner's second clipboard run "in the release folder" (`C:\Void Horizon\release`) again ran the main checkout's suite
+  (npm found `C:\Void Horizon\package.json`, 0.1.13): 12/12 PASS, still not the 0.1.14 source. To cover it, run
+  `npm run test:clipboard` from the worktree folder (after `npm run build` there).
+- Pending: M14 router on 0.1.14.
 - Still to do: merge `claude/infallible-poitras-814d56` to `main` (the published commits are only on this branch).
 
 ## 2026-11-07 — Claude Code: 0.1.14 candidate gated, not published

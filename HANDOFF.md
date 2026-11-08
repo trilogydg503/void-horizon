@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: BUG-129 Google sign-in fixed in source (current)
+## 2026-11-07 — Claude Code: 0.1.14 candidate gated, not published (current)
+
+- Owner asked to prepare 0.1.14. Branch `claude/infallible-poitras-814d56` (worktree), version HEAD `07bab02` on top of
+  `31c5132` (BUG-129) and `main` / `b5dea4a` (includes BUG-136). Not merged to `main`, not pushed, **not signed or
+  published**. This record is in the ensuing docs commit. Next free BUG-138.
+- Artifacts are in the **worktree's** `release\rc-0-1-14-2026-11-07` (+ `-fixture`, `install-bootstrap.zip`), not in
+  `C:\Void Horizon\release`. Hashes, gates and the publish command: `docs/RC-0-1-14-2026-11-07.md`.
+- PASS: typecheck/lint/build; audit 0 (full and production); packages + bootstrap, inspection initial = final; full `npm test`
+  rerun exit 0 (361 units, 633 native PASS lines); youtube-regression 7/7; open-bugs 20/20 with package 91/91 (83 modules
+  + 13 assets byte-match); e2e-update 6/6; Strict canary 5/0/0 (owner approved; Brave closed).
+- First `npm test` failed once in `test:viewer-save-history` (POST form click wait); 3 standalone reruns 7/7, then the full
+  rerun passed. Logged **BUG-137** (Low, Investigating, test harness).
+- Real clipboard: owner asked to run it; the suite refused safely because the clipboard held an Explorer file copy. NOT RUN.
+  To run it: copy some plain text, then `npm run test:clipboard` from the worktree.
+- Agent command slips during the gates (no artifact affected): bootstrap first called without `--out`; Git Bash `tar` could not
+  read a `C:` path in the scratchpad inspection script (now uses Windows `tar.exe`).
+- Next (owner): publish from the worktree (`npm run release:publish -- --build-label=rc-0-1-14-2026-11-07
+  --share="C:\VoidHorizonUpdates"`, passphrase typed by the owner); update this PC and the other PC (About → Check now →
+  Restart to update); then M15 (fresh Google sign-in on the other PC) and M14. Also merge this branch to `main` so the
+  release commit is on `main` (owner or parent session; this session cannot write the main checkout).
+
+## 2026-11-07 — Claude Code: BUG-129 Google sign-in fixed in source
 
 - Branch `claude/infallible-poitras-814d56` (worktree), from `main` / `b5dea4a`. Implementation `31c5132`; this record
   is in the ensuing docs commit. Not merged to `main`, not pushed, not released. Next free BUG-137 (unused: the report

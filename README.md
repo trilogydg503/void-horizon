@@ -10,7 +10,12 @@ multi-day acceptance and installed taskbar checks remain pending.
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 7 — Google sign-in fix in source (BUG-129, not released yet):** on a PC Google doesn't know yet,
+**November 7 — 0.1.14 candidate gated, not published:** carries the Google sign-in fix (BUG-129) and the router
+**Open over HTTP** offer (BUG-136). All required automated gates PASS (one `npm test` rerun after the new intermittent
+BUG-137), and the YouTube canary got 5 PASS. Real clipboard and manual checks NOT RUN. Publication is the owner's decision.
+[Candidate and evidence](docs/RC-0-1-14-2026-11-07.md).
+
+**November 7 — Google sign-in fix in source (BUG-129, in the 0.1.14 candidate):** on a PC Google doesn't know yet,
 Google's sign-in refused VOID HORIZON with "This browser or app may not be secure". Google turns away
 browsers that claim to be Chrome but aren't, and since BUG-120 every site saw a Chrome-shaped user agent.
 Now only Google's two sign-in addresses (`accounts.google.com`, `accounts.youtube.com`) see VOID HORIZON's

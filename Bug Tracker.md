@@ -2,7 +2,26 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-137**
+**Next free ID: BUG-138**
+
+## BUG-137 — Viewer save-history suite intermittently times out on the POST form click
+
+- **Severity/status:** Low (test harness; no product symptom observed) / Investigating.
+- **Discovered/environment:** 2026-11-07 17:22, 0.1.14 candidate gate, full `npm test` (real clipboard included) on
+  `07bab02`, Windows 11, Electron 45.2.2, worktree `claude/infallible-poitras-814d56`.
+- **Reproduction:** `npm test`; seen once in `test:viewer-save-history`, after its first three checks passed.
+- **Expected/actual:** the fourth check focuses a fixture form page, sends a synthetic mouse click at (30, 30) and waits for
+  the POST result to open as `post.json`. Actual: "Viewer save history condition timed out" (`checks.ts`, the wait after
+  the click), failing `npm test`.
+- **Evidence:** `test-results/rc-0-1-14-npm-test.log` (ignored). Three standalone reruns right after, same build: 7/7 each
+  (`rc-0-1-14-viewer-save-history-rerun{1,2,3}.log`). In the same `npm test` run, `test:viewer` passed its main-frame
+  POST check (26/26).
+- **Root cause:** unknown. Leading hypothesis: the synthetic click arrived before input focus settled (the same shape as
+  the native key probes), so no submit happened. Not established. BUG-129's main-frame header hook is in this path; the
+  passing standalone reruns and viewer POST check do not point to it, but do not exclude it.
+- **Next:** if it recurs, record the page URL and whether `/export` was requested, to separate "click dropped" from
+  "submit failed". Do not lengthen timeouts blindly.
+- **Fixing commit(s):** none.
 
 **November 7 — BUG-129 fixed in source (awaiting the owner's real sign-in):** the other PC (installed 0.1.13 from the
 USB kit) gets "This browser or app may not be secure" on a fresh Google sign-in. No release ever fixed this bug, so the kit
@@ -1352,7 +1371,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
 | BUG-128 | Medium | Investigating | Signed-in refusal recurs with experimental removal On; default-off mitigation remains implemented |
-| BUG-129 | Medium | Fixed — awaiting verification (source, not released) | Google refuses a fresh sign-in ("This browser or app may not be secure") |
+| BUG-129 | Medium | Fixed — awaiting verification (0.1.14 candidate) | Google refuses a fresh sign-in ("This browser or app may not be secure") |
+| BUG-137 | Low | Investigating | Viewer save-history suite intermittently times out on the POST form click |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

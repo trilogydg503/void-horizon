@@ -15,8 +15,12 @@
   `test:accessibility` exit 0. Patch replay 0 applied. NOT RUN: full `npm test`, packaged tests, the real router.
 - Release checklist: new manual row M14 (router login). Installed 0.1.13 does not have the fix; until a release,
   the owner can type `http://192.168.88.1`.
-- Next: owner checks the real router on a build with the fix (`npm start` from this branch, or the next release
-  candidate), then close BUG-136. Otherwise unchanged: 0.1.13 ordinary acceptance; BUG-128/133 Investigating.
+- **Owner PASS 16:37:** `npm start` from this branch (EXE confirmed as the worktree's Electron, no other instance):
+  Open over HTTP loaded the home router login page, "HTTP · Not encrypted", Shield Strict. Owner: "it worked!". Completed
+  login not stated. BUG-136 Verified/Closed. The restored tab is now saved as `http://192.168.88.1/` in the normal
+  profile, so the installed 0.1.13 will open it directly too.
+- Next: merge this branch to `main` (owner decision), then include it in the next release candidate and repeat M14
+  there. Otherwise unchanged: 0.1.13 ordinary acceptance; BUG-128/133 Investigating.
 
 ## 2026-11-07 — Claude Code: 0.1.13 install kit built on USB; BUG-135 fixed
 

@@ -4,16 +4,17 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-137**
 
-**November 7 — BUG-136 fixed in source, awaiting the owner's router check:** typing the owner's home router
+**November 7 — BUG-136 closed on owner PASS (fixed in source, not yet released):** typing the owner's home router
 router address (`192.168.88.1`) left a blank page, with Shield on or off. The router serves HTTP only, and a
 bare address opens as HTTPS. A local-network address that fails over HTTPS now gets an explicit **Open over
-HTTP** button; certificate errors and public sites never do. Installed 0.1.13 does not have it.
+HTTP** button; certificate errors and public sites never do. Owner on the fixed source build: "it worked!", with the
+login page shown over HTTP and Shield Strict. Installed 0.1.13 does not have the fix.
 [Entry](#bug-136--http-only-router-login-page-stays-blank).
 
 ## BUG-136 — HTTP-only router login page stays blank
 
-- **Severity/status:** Medium / Fixed — awaiting verification (2026-11-07). Automated PASS; the owner's real router
-  on a build with the fix is NOT RUN.
+- **Severity/status:** Medium / Verified/Closed (2026-11-07, automated plus owner PASS on the real router with the
+  source build). Not in a release yet; installed 0.1.13 still needs `http://` typed.
 - **Discovered/environment:** 2026-11-07, owner screenshots. Installed 0.1.13 / Electron 45.2.2, Horizon Shield
   Strict. Router: a home router at `192.168.88.1`. Comparison: Brave on the
   same PC opens the login page as "Not secure 192.168.88.1" with Shields up and with Shields down.
@@ -52,8 +53,13 @@ HTTP** button; certificate errors and public sites never do. Installed 0.1.13 do
   changed no UI). The first
   HTTPS run failed 11/15: the first version also offered HTTP after certificate errors, which the existing
   certificate-refusal check rejects. That design was narrowed, not the test. The suite was added to `npm test`
-  after `test:https`; release checklist manual row M14 added. Full `npm test`, packaged tests and the owner's real
-  router are NOT RUN.
+  after `test:https`; release checklist manual row M14 added. Full `npm test` and packaged tests NOT RUN.
+  **Owner PASS 16:37:** `npm start` from `3769552` (running EXE confirmed as this worktree's
+  `node_modules\electron\dist\electron.exe`, no other instance) on the normal profile. The restored tab hit
+  `ERR_CONNECTION_REFUSED` on `https://192.168.88.1/` (launch log). Owner: "it worked!", with a 16:37:12 screenshot:
+  `http://192.168.88.1/`, "HTTP · Not encrypted", Horizon Shield · Strict, the home router login form rendered. The build
+  exited at 16:37:20 (log). Whether a router login was completed was not stated; the form posting is covered by
+  `test:router-login`.
 - **Fixing commit(s):** `918bbe2`.
 
 **November 7 — BUG-135 fixed (release tooling, not the browser):** the documented install-kit command could

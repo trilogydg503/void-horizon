@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: 0.1.13 install kit built on USB; BUG-135 fixed (current)
+## 2026-11-07 — Claude Code: BUG-136 router login fixed in source (current)
+
+- Branch `claude/void-horizon-router-login-1289d3` (worktree), from `21aac9b`. Implementation `918bbe2`; this record
+  and the hash are in the ensuing docs commit. Not merged to `main`, not pushed. Next free BUG-137.
+- Owner report with Brave screenshots: the home router login page (`192.168.88.1`, home ISP) stays blank, with
+  Shield on or off. Cause: a bare address opens as HTTPS, and the router refuses 443 (read-only curl: HTTP 200,
+  HTTPS refused). Not Shield: the login page's files are all allowed by the bundled Strict lists.
+- Fix: a local-network host whose HTTPS load fails because it does not speak TLS gets an explicit **Open over HTTP**
+  toolbar button. Certificate errors and public sites never get it. Nothing falls back on its own. Details:
+  `Bug Tracker.md` BUG-136.
+- PASS: compile RED then GREEN; typecheck/lint/build; units 357/357; new `test:router-login` 6/6 (now in `npm test`
+  after `test:https`); `test:https` 15/15 (first run 11/15 led to excluding certificate errors); `test:shell` 32/32;
+  `test:accessibility` exit 0. Patch replay 0 applied. NOT RUN: full `npm test`, packaged tests, the real router.
+- Release checklist: new manual row M14 (router login). Installed 0.1.13 does not have the fix; until a release,
+  the owner can type `http://192.168.88.1`.
+- Next: owner checks the real router on a build with the fix (`npm start` from this branch, or the next release
+  candidate), then close BUG-136. Otherwise unchanged: 0.1.13 ordinary acceptance; BUG-128/133 Investigating.
+
+## 2026-11-07 — Claude Code: 0.1.13 install kit built on USB; BUG-135 fixed
 
 - Implementation `178e5d2` (BUG-135); this record and the hash are in the ensuing docs commit. Next free BUG-136.
 - Owner asked for the 0.1.13 kit on `E:`. The documented command failed twice, nothing written: npm left `^` in the

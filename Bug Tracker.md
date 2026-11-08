@@ -54,7 +54,7 @@ HTTP** button; certificate errors and public sites never do. Installed 0.1.13 do
   certificate-refusal check rejects. That design was narrowed, not the test. The suite was added to `npm test`
   after `test:https`; release checklist manual row M14 added. Full `npm test`, packaged tests and the owner's real
   router are NOT RUN.
-- **Fixing commit(s):** pending (this commit).
+- **Fixing commit(s):** `918bbe2`.
 
 **November 7 — BUG-135 fixed (release tooling, not the browser):** the documented install-kit command could
 not write a kit to the root of a USB stick, for two separate reasons. Both fixed and verified; the 0.1.13 kit

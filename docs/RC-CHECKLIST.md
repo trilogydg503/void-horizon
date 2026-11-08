@@ -8,14 +8,15 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Candidate pointer — November 7, 2026
+## Current release pointer — November 7, 2026
 
-Gated, **not published** 0.1.14 (BUG-129 Google sign-in, BUG-136 router HTTP offer), Electron 45.2.2: see the
-[candidate ledger](RC-0-1-14-2026-11-07.md). Until it is published, the release pointer below still describes what is installed.
+Published/installed **0.1.14** (BUG-129 Google sign-in, BUG-136 router HTTP offer), Electron 45.2.2: see the
+[candidate ledger](RC-0-1-14-2026-11-07.md) for artifacts, gates, share and install evidence. Manual M14 and M15 are pending
+on this package.
 
-## Current release pointer — November 4, 2026
+## Previous release pointer — November 4, 2026
 
-Published/installed 0.1.13, Electron 45.2.2: use the
+Published/installed 0.1.13 (now the rollback version), Electron 45.2.2: use the
 [candidate ledger](RC-0-1-13-2026-11-04.md) for its exact artifacts, automated gates,
 delivery evidence and remaining manual checks. The [independent review](REVIEW-2026-11-04-WINDOW-YOUTUBE.md)
 keeps BUG-128 open and records BUG-134 in the standalone window probe.

@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: 0.1.14 candidate gated, not published (current)
+## 2026-11-07 — Claude Code: 0.1.14 published and installed (current)
+
+- Owner published 0.1.14 at 17:52. Read-only checks: share signature PASS, 78/78 files match the manifest and the candidate;
+  this PC `current` → `app-0.1.14` (hashes match, `app-0.1.13` kept, `app-0.1.12` removed by the helper). Other PC:
+  "2nd PC is updated!" (owner; not agent-checked). Ledger: `docs/RC-0-1-14-2026-11-07.md`.
+- Owner clipboard run: 12/12 PASS with backup restored, but in `C:\Void Horizon` (`void-horizon@0.1.13` main checkout), so it
+  does not cover the candidate's source. No clipboard code changed in 0.1.14.
+- Pending owner evidence: **M15** fresh Google sign-in on the other PC (closes or reopens BUG-129); M14 router on 0.1.14.
+- Still to do: merge `claude/infallible-poitras-814d56` to `main` (the published commits are only on this branch).
+
+## 2026-11-07 — Claude Code: 0.1.14 candidate gated, not published
 
 - Owner asked to prepare 0.1.14. Branch `claude/infallible-poitras-814d56` (worktree), version HEAD `07bab02` on top of
   `31c5132` (BUG-129) and `main` / `b5dea4a` (includes BUG-136). Not merged to `main`, not pushed, **not signed or

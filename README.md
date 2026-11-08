@@ -10,9 +10,10 @@ multi-day acceptance and installed taskbar checks remain pending.
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 7 — 0.1.14 candidate gated, not published:** carries the Google sign-in fix (BUG-129) and the router
+**November 7 — latest daily app published: 0.1.14.** It carries the Google sign-in fix (BUG-129) and the router
 **Open over HTTP** offer (BUG-136). All required automated gates PASS (one `npm test` rerun after the new intermittent
-BUG-137), and the YouTube canary got 5 PASS. Real clipboard and manual checks NOT RUN. Publication is the owner's decision.
+BUG-137), and the YouTube canary got 5 PASS. Share and this PC's install verified; the other PC updated (owner-reported).
+Pending: the owner's fresh Google sign-in on the other PC (M15) and the router check on this package (M14).
 [Candidate and evidence](docs/RC-0-1-14-2026-11-07.md).
 
 **November 7 — Google sign-in fix in source (BUG-129, in the 0.1.14 candidate):** on a PC Google doesn't know yet,

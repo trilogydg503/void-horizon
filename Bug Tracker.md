@@ -39,7 +39,7 @@ login page shown over HTTP and Shield Strict. Installed 0.1.13 does not have the
 ## BUG-136 — HTTP-only router login page stays blank
 
 - **Severity/status:** Medium / Verified/Closed (2026-11-07, automated plus owner PASS on the real router with the
-  source build). Not in a release yet; installed 0.1.13 still needs `http://` typed.
+  source build). Released in **0.1.14** (published November 7 17:52); M14 on the installed package pending.
 - **Discovered/environment:** 2026-11-07, owner screenshots. Installed 0.1.13 / Electron 45.2.2, Horizon Shield
   Strict. Router: a home router at `192.168.88.1`. Comparison: Brave on the
   same PC opens the login page as "Not secure 192.168.88.1" with Shields up and with Shields down.
@@ -436,8 +436,9 @@ here too until the November 1 recurrence returned it to Investigating.
 
 ## BUG-129 — Google refuses a fresh sign-in ("This browser or app may not be secure")
 
-- **Severity/status:** Medium / **Fixed — awaiting verification** (2026-11-07, source only; not in any release).
-  Automated PASS on the loopback stand-in. The real check is the owner's fresh sign-in on the other PC.
+- **Severity/status:** Medium / **Fixed — awaiting verification** (2026-11-07). Released in **0.1.14** (published 17:52;
+  both PCs updated, the other PC owner-reported). Automated PASS on the loopback stand-in. The real check is the owner's
+  fresh sign-in on the other PC (M15).
 - **Recurrence 2026-11-07 (owner, other PC):** installed from the 0.1.13 USB kit; About 0.1.13 / Electron 45.2.2.
   Normal window, YouTube → Sign in → "This browser or app may not be secure". On this PC the owner reports a fresh
   sign-in works (this PC has been signed in to the account before; Google trusts known devices more, which
@@ -1371,7 +1372,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
 | BUG-128 | Medium | Investigating | Signed-in refusal recurs with experimental removal On; default-off mitigation remains implemented |
-| BUG-129 | Medium | Fixed — awaiting verification (0.1.14 candidate) | Google refuses a fresh sign-in ("This browser or app may not be secure") |
+| BUG-129 | Medium | Fixed — awaiting verification (released 0.1.14; M15 pending) | Google refuses a fresh sign-in ("This browser or app may not be secure") |
 | BUG-137 | Low | Investigating | Viewer save-history suite intermittently times out on the POST form click |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row

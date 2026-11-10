@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-07 — Claude Code: 0.1.14 merged to main; router choice stays remembered (current)
+## 2026-11-10 — Claude Code: Electron mark in About; Electron 45.2.3 assessed (current)
+
+- Branch `claude/electron-symbol-version-c58ef4` (worktree) from `main` / `b86e9a0`. Not merged, not pushed, not
+  released. Next free BUG-138; no new defect.
+- Owner asked for the Electron symbol in About. `tools/patches/about_electron_mark.py`: `electronMark()` in
+  `src/ui/browser.ts` draws a 14 px atom (three orbits, nucleus) as inline SVG, `aria-hidden`, before "Electron Y".
+  The line's text is unchanged ("Version X · Electron Y"); private/unavailable lines have no mark. CSS colour `#9feaf9`;
+  forced colours use CanvasText. No CSP or asset change. It is a drawn approximation, not Electron's official artwork.
+- PASS: baseline then post-patch typecheck/lint/build, units 361/361; `test:app-update` 9/9 with two new asserts (mark
+  present and `aria-hidden` in the normal window, absent in private); RED: the same test against the old UI bundle failed
+  with `'missing'`; `test:accessibility` 18/18; patch replay 0 applied. Rendered preview checked by the agent (scratchpad
+  PNG). NOT RUN: full `npm test`, packaged tests, owner look at the real About panel.
+- **Electron 45.2.3** (npm `latest`, published 2026-11-04): notes list only "Backported fixes from upstream ANGLE,
+  Chromium, Dawn, FFmpeg, minigbm, PDFium, Skia and V8" plus docs. Chromium 156.0.8078.80, Node 24.22.2 and V8 are the
+  same as 45.2.2; no CVEs named. Electron 46 stable is tentatively 2027-01-05; 45 EOL tentatively 2027-04-27.
+  Recommendation given to the owner: take 45.2.3 in the next release candidate (it carries this About change), with the
+  runtime-upgrade gates (full `npm test`, packaged tests, YouTube canary). Not installed in this session.
+
+## 2026-11-07 — Claude Code: 0.1.14 merged to main; router choice stays remembered
 
 - `main` fast-forwarded to `3c95871` (the 0.1.14 branch `claude/infallible-poitras-814d56`) at the owner's request;
   typecheck/lint/build PASS, units 361/361 on `main`. Not pushed. This entry is in the ensuing docs commit on top.

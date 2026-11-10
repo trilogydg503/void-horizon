@@ -30,7 +30,7 @@ main { height: calc(100vh - 132px); overflow: auto; }
   .status .shield, .status .shield.site-off, .status .shield.off { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
   button:disabled, input:disabled, select:disabled { opacity: 1; color: GrayText; }
   .muted, .status, .welcome p, .counts dt { color: CanvasText; }
-  .brand, .eyebrow, h2, #bookmark[aria-pressed="true"] { color: CanvasText; }
+  .brand, .eyebrow, h2, #bookmark[aria-pressed="true"], .electron-mark { color: CanvasText; }
   .counts div, #bookmark-import-preview { background: Canvas; border: 1px solid CanvasText; }
   button:focus-visible, input:focus-visible, select:focus-visible, [role="dialog"]:focus-visible { outline-color: Highlight; }
   progress { accent-color: auto; }

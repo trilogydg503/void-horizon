@@ -397,7 +397,8 @@ NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded i
 pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
 the share is registered, 0.1.0 published and installed on both PCs, the second via USB;
 real version update/rollback remains). Click **VOID HORIZON** (top left) for
-**About VOID HORIZON**: version, update share, the automatic-check choice (every 6 hours,
+**About VOID HORIZON**: version and Electron runtime version (with Electron's atom mark,
+drawn in the UI; no image file), update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. After you use a previous version, automatic checks never re-download
 the version you left. If the version you switched back to is 0.1.2 or later, About shows

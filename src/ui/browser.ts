@@ -609,6 +609,26 @@ element('share-close').addEventListener('click', () => { void command({ action: 
 for (const [button, variant] of [['share-copy', 'link'], ['share-clean', 'clean'], ['share-copy-title', 'title'], ['share-email', 'email']] as const)
   element(button).addEventListener('click', () => { const id = current?.activeId; if (typeof id === 'number') void command({ action: 'share-copy', id, variant }); });
 
+/** Electron's atom mark (three orbits and a nucleus), drawn here so the UI needs no image file. Decorative:
+ *  the word "Electron" follows it, so screen readers skip it. Colored by CSS through currentColor. */
+function electronMark(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'electron-mark'); svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  for (const angle of [30, 90, 150]) {
+    const orbit = document.createElementNS(ns, 'ellipse');
+    orbit.setAttribute('cx', '12'); orbit.setAttribute('cy', '12'); orbit.setAttribute('rx', '10.5'); orbit.setAttribute('ry', '4');
+    orbit.setAttribute('transform', `rotate(${angle} 12 12)`);
+    orbit.setAttribute('fill', 'none'); orbit.setAttribute('stroke', 'currentColor'); orbit.setAttribute('stroke-width', '1.4');
+    svg.append(orbit);
+  }
+  const nucleus = document.createElementNS(ns, 'circle');
+  nucleus.setAttribute('cx', '12'); nucleus.setAttribute('cy', '12'); nucleus.setAttribute('r', '1.9'); nucleus.setAttribute('fill', 'currentColor');
+  svg.append(nucleus);
+  return svg;
+}
+
 /** App updates: the main process decides and words every state; this shows it and offers its actions. */
 function renderAbout(state: BrowserState): void {
   const update = state.appUpdate;
@@ -620,8 +640,14 @@ function renderAbout(state: BrowserState): void {
   element('about-panel').hidden = !state.aboutPanelOpen;
   element<HTMLButtonElement>('reopen-closed-tab').disabled = !state.canReopenClosed;
   if (!state.aboutPanelOpen) return;
-  element('about-version').textContent = update ? `Version ${update.version} · Electron ${update.electron}`
-    : state.profile === 'private' ? 'Own your horizon. App updates are managed in the normal window.' : 'Own your horizon. App updates are not available in this window.';
+  const versionLine = element('about-version');
+  if (update) {
+    // Rebuilt only when the text changes or the mark is missing; the mark adds no text, so the line still reads
+    // "Version X · Electron Y".
+    if (versionLine.textContent !== `Version ${update.version} · Electron ${update.electron}` || !versionLine.querySelector('svg.electron-mark'))
+      versionLine.replaceChildren(`Version ${update.version} · `, electronMark(), `Electron ${update.electron}`);
+  } else versionLine.textContent = state.profile === 'private' ? 'Own your horizon. App updates are managed in the normal window.'
+    : 'Own your horizon. App updates are not available in this window.';
   element('about-share').textContent = update?.installed ? `Update share: ${update.share}` : '';
   element('about-checks-row').hidden = !update?.installed;
   const busy = update?.status === 'checking' || update?.status === 'downloading' || update?.status === 'restarting';

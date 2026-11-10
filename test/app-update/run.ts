@@ -87,6 +87,7 @@ async function run(): Promise<void> {
 
     await click('about'); await wait(async () => await shown('about-panel'));
     assert.equal(await text('about-version'), `Version 0.1.0 · Electron ${process.versions.electron}`);
+    assert.equal(await evaluate<string>(ui, "document.querySelector('#about-version > svg.electron-mark')?.getAttribute('aria-hidden') ?? 'missing'"), 'true');
     assert.equal(await text('about-share'), `Update share: ${share}`);
     assert.equal(await evaluate<boolean>(ui, "document.getElementById('about-checks').checked"), false);
     assert.equal(await shown('about-restart'), false);
@@ -126,6 +127,7 @@ async function run(): Promise<void> {
     assert.equal(privateState.appUpdate, null);
     await assert.rejects(evaluate(privateWindow.ui.webContents, "window.horizon.command({action:'app-update-check'})"));
     assert.match(await evaluate<string>(privateWindow.ui.webContents, "document.getElementById('about-version').textContent"), /managed in the normal window/);
+    assert.equal(await evaluate<boolean>(privateWindow.ui.webContents, "document.querySelector('#about-version svg') === null"), true);
 
     answer = false;
     await click('about-rollback'); await wait(() => confirms.length === 1);

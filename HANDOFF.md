@@ -6,7 +6,8 @@
   match the manifest on the share, in the candidate and in this PC's install; `current` → `app-0.1.15`, `app-0.1.14` kept,
   `app-0.1.13` removed by the helper. Other PC not agent-checked. Ledger: `docs/RC-0-1-15-2026-11-10.md`.
 - At the owner's request `main` is fast-forwarded to this branch (this docs commit included). Not pushed. Next free BUG-138.
-- Not stated yet: the owner's look at the About mark ("Version 0.1.15 · Electron 45.2.3").
+- About mark: **owner PASS** on installed 0.1.15 (screenshot 10:55: "Version 0.1.15 · Electron 45.2.3" with the mark,
+  update line naming 0.1.14 as kept). Recorded in a follow-up docs commit, also fast-forwarded to `main`.
 - Next: ordinary use; BUG-128/133 Investigating, BUG-137 Investigating (did not recur). Electron 46 stable is tentatively
   2027-01-05; take further 45.x patches with the same runtime-upgrade gates.
 

@@ -8,15 +8,15 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Candidate pointer — November 10, 2026
+## Current release pointer — November 10, 2026
 
-Gated, **not yet published** **0.1.15** (Electron 45.2.3 runtime, About Electron mark): see the
-[candidate ledger](RC-0-1-15-2026-11-10.md). All required automated gates PASS on the first run. Until it is published,
-0.1.14 below stays the installed release.
+Published/installed **0.1.15** (Electron 45.2.3 runtime, About Electron mark): see the
+[candidate ledger](RC-0-1-15-2026-11-10.md). All required automated gates PASS on the first run; share and this PC's install
+verified, the other PC updated (owner-reported). 0.1.14 is the rollback version.
 
-## Current release pointer — November 7, 2026
+## Previous release pointer — November 7, 2026
 
-Published/installed **0.1.14** (BUG-129 Google sign-in, BUG-136 router HTTP offer), Electron 45.2.2: see the
+Published/installed 0.1.14 (BUG-129 Google sign-in, BUG-136 router HTTP offer), Electron 45.2.2: see the
 [candidate ledger](RC-0-1-14-2026-11-07.md) for artifacts, gates, share and install evidence. M15 (Google sign-in) owner PASS
 on the other PC; M14 (router) is pending on this package.
 

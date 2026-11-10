@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-10 — Claude Code: 0.1.15 candidate gated on Electron 45.2.3, not published (current)
+## 2026-11-10 — Claude Code: 0.1.15 published, installed and merged to main (current)
+
+- Owner published 0.1.15 at 10:42 and reported "All updated!" (both PCs). Read-only checks: share signature PASS, 78/78 files
+  match the manifest on the share, in the candidate and in this PC's install; `current` → `app-0.1.15`, `app-0.1.14` kept,
+  `app-0.1.13` removed by the helper. Other PC not agent-checked. Ledger: `docs/RC-0-1-15-2026-11-10.md`.
+- At the owner's request `main` is fast-forwarded to this branch (this docs commit included). Not pushed. Next free BUG-138.
+- Not stated yet: the owner's look at the About mark ("Version 0.1.15 · Electron 45.2.3").
+- Next: ordinary use; BUG-128/133 Investigating, BUG-137 Investigating (did not recur). Electron 46 stable is tentatively
+  2027-01-05; take further 45.x patches with the same runtime-upgrade gates.
+
+## 2026-11-10 — Claude Code: 0.1.15 candidate gated on Electron 45.2.3, not published
 
 - Owner said "Yes, prep 0.1.15". Branch `claude/electron-symbol-version-c58ef4` (worktree): `59f1079` About mark, `f1e30a4`
   Electron 45.2.3 + version 0.1.15 (patch scripts `electron_45_2_3.py`, `release_0_1_15_version.py`; lockfile by npm).

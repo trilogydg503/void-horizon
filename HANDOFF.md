@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-10 — Claude Code: Electron mark in About; Electron 45.2.3 assessed (current)
+## 2026-11-10 — Claude Code: 0.1.15 candidate gated on Electron 45.2.3, not published (current)
+
+- Owner said "Yes, prep 0.1.15". Branch `claude/electron-symbol-version-c58ef4` (worktree): `59f1079` About mark, `f1e30a4`
+  Electron 45.2.3 + version 0.1.15 (patch scripts `electron_45_2_3.py`, `release_0_1_15_version.py`; lockfile by npm).
+  Not merged to `main`, not pushed, **not signed or published**. This record is in the ensuing docs commit. Next free BUG-138.
+- Artifacts in the worktree's `release\rc-0-1-15-2026-11-10` (+ `-fixture`, `install-bootstrap.zip`). Hashes, gates and the
+  publish command: `docs/RC-0-1-15-2026-11-10.md`.
+- PASS, all first run: `npm ci`; typecheck/lint/build; audit 0 (full and production); units 361/361; full `npm test` exit 0
+  (645 native PASS lines, real clipboard 12/12 restored, BUG-137 did not recur); youtube-regression 7/7; open-bugs 20/20 with
+  package 91/91 (83 modules + 13 assets); e2e-update 6/6; Strict canary 5/0/0; inspection initial = final.
+- Agent command slip: bootstrap `--out` had an unexpanded `$LB`; the ZIP was moved from a stray `release$LB` folder into the
+  label folder (hash identical), folder removed.
+- Next (owner): publish from the worktree, update both PCs (About → Check now → Restart to update), check About reads
+  "Version 0.1.15 · Electron 45.2.3" with the mark. Then merge this branch to `main` (owner decision).
+
+## 2026-11-10 — Claude Code: Electron mark in About; Electron 45.2.3 assessed
 
 - Branch `claude/electron-symbol-version-c58ef4` (worktree) from `main` / `b86e9a0`. Not merged, not pushed, not
   released. Next free BUG-138; no new defect.

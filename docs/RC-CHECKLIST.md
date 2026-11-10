@@ -8,6 +8,12 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
+## Candidate pointer — November 10, 2026
+
+Gated, **not yet published** **0.1.15** (Electron 45.2.3 runtime, About Electron mark): see the
+[candidate ledger](RC-0-1-15-2026-11-10.md). All required automated gates PASS on the first run. Until it is published,
+0.1.14 below stays the installed release.
+
 ## Current release pointer — November 7, 2026
 
 Published/installed **0.1.14** (BUG-129 Google sign-in, BUG-136 router HTTP offer), Electron 45.2.2: see the

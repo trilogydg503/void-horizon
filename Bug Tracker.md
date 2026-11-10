@@ -21,6 +21,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   passing standalone reruns and viewer POST check do not point to it, but do not exclude it.
 - **Next:** if it recurs, record the page URL and whether `/export` was requested, to separate "click dropped" from
   "submit failed". Do not lengthen timeouts blindly.
+- **November 10:** did not recur in the 0.1.15 candidate's full `npm test` (`f1e30a4`, Electron 45.2.3; 7/7, first run).
 - **Fixing commit(s):** none.
 
 **November 7 — BUG-129 closed on owner PASS in 0.1.14:** after updating to 0.1.14, the other PC signed in to Google

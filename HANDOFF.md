@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-10 — Claude Code: 0.1.16 candidate gated on Electron 45.3.0, not published (current)
+## 2026-11-10 — Claude Code: 0.1.16 published, installed and merged to main (current)
+
+- Owner published 0.1.16 at 16:19 and reported "All updated." Read-only checks: share signature PASS, 78/78 files match the
+  manifest on the share, in the candidate and in this PC's install; `current` → `app-0.1.16`, `app-0.1.15` kept,
+  `app-0.1.14` removed by the helper. Other PC not agent-checked. Ledger: `docs/RC-0-1-16-2026-11-10.md`.
+- At the owner's request `main` is fast-forwarded to this branch (this docs commit included), and `npm ci` brought the main
+  checkout's `node_modules` to Electron 45.3.0. Not pushed. Next free BUG-138.
+- Next: ordinary use; BUG-128/133/137 Investigating. Electron 46 stable tentatively 2027-01-05; take 45.x patches with the
+  same runtime-upgrade gates.
+
+## 2026-11-10 — Claude Code: 0.1.16 candidate gated on Electron 45.3.0, not published
 
 - Electron 45.3.0 came out a few hours after 0.1.15; owner asked to upgrade and rerun the release gates. Branch
   `claude/electron-symbol-version-c58ef4` (worktree): `368b96f` Electron 45.3.0 + version 0.1.16 (patch scripts

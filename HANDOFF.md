@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-10 — Claude Code: 0.1.16 published, installed and merged to main (current)
+## 2026-11-11 — Claude Code: BUG-128 closed on owner multi-day YouTube acceptance (current)
+
+- Branch `claude/horizon-shield-youtube-ads-check-1a406c` (worktree) from `main` / `fd132a0`. Docs only; no source,
+  test or list change. Not merged, not pushed. Next free BUG-138.
+- The owner was asked in plain words and answered: setting **ticked**; YouTube's ad-blocker warning **not seen** since the
+  0.1.13 update; first use in the morning fine; playlists and mini player fine; taskbar minimize/restore fine; signed in on
+  both PCs. The only symptom left is a few seconds of spinner plus "Experiencing interruptions?" at the start of a video.
+  Owner screenshots (10:54, 10:55, plus About at 10:59 reading "Version 0.1.16 · Electron 45.3.0", installed-update line)
+  are outside the repo, so this PC ran the installed 0.1.16. The agent's process query missed it because it searched
+  by window title.
+- **BUG-128 → Verified/Closed** (owner-confirmed; cause never established; setting stays experimental and off by default).
+  **BUG-133 stays Investigating** (the refusal it depends on has not recurred; the November 4 review says not to close it
+  just for that). It was missing from the open-bug summary table and is now listed. The review's item 2 (multi-day use plus
+  taskbar check) is done.
+- NOT RUN: tests (docs only); build on the other PCs (owner report only).
+- Next: ordinary use. Reopen BUG-128 if the warning returns with the setting on. Canary before the next release, as usual.
+
+## 2026-11-10 — Claude Code: 0.1.16 published, installed and merged to main
 
 - Owner published 0.1.16 at 16:19 and reported "All updated." Read-only checks: share signature PASS, 78/78 files match the
   manifest on the share, in the candidate and in this PC's install; `current` → `app-0.1.16`, `app-0.1.15` kept,

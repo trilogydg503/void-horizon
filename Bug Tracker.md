@@ -24,6 +24,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **November 10:** did not recur in the 0.1.15 candidate's full `npm test` (`f1e30a4`, Electron 45.2.3; 7/7, first run).
 - **Fixing commit(s):** none.
 
+**November 11 — BUG-128 closed on owner multi-day acceptance:** from 0.1.13 (November 4) through 0.1.16, with
+**Remove YouTube video ads (experimental)** ticked and signed in on both PCs, the owner reports no video ads, no
+ad-blocker refusal, no trouble on first use in the morning, and working playlists, mini player and taskbar
+minimize/restore. Known cost: a few seconds of spinner and YouTube's "Experiencing interruptions?" popup when a
+video starts. The setting stays experimental and off by default. BUG-133 stays Investigating because the refusal
+it depends on has not come back. [Entry](#bug-128--youtube-refuses-playback-with-easylist-enabled).
+
 **November 7 — BUG-129 closed on owner PASS in 0.1.14:** after updating to 0.1.14, the other PC signed in to Google
 fresh and showed the owner's YouTube videos. Before the fix, the other PC (installed 0.1.13 from the USB kit) got "This browser or app may not be secure" on a fresh Google sign-in. No release ever fixed this bug, so the kit
 was not stale. Cause, from two other Electron browsers' measurements: Google refuses BUG-120's Chrome-shaped user agent
@@ -256,6 +263,10 @@ smooth playback. Broader long-play comparison continues.
   under BUG-128.
 - **Next step:** this depends on the refusal itself. If the box still matters after BUG-128 work, add fixed-value readings
   of the X to the test-mode report in a real refusal. Hold the BUG-128 limits: do not hide the refusal or import scripts.
+- **November 11 (owner report):** with BUG-128 closed, the refusal has not been seen since the 0.1.13 update, and the mini
+  player works in daily use. The owner's 10:55:36 screenshot shows it playing with its X and expand icon. That is the
+  normal state, not the refused one, so the cause is still unknown. Per the November 4 review, this is not closed just
+  because the refusal is gone. Revisit if the refusal or a stuck box comes back.
 - **Verification/fixing commit:** cause NOT RUN; none. The refusal cannot be reproduced by fixtures.
 
 ## BUG-132 — Window stays blank after time in the background until resized
@@ -515,7 +526,10 @@ Verification record (2026-11-07, Claude Code, worktree branch `claude/infallible
 
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 
-- **Severity/status:** Medium / Investigating (November 1 signed-in refusal recurrence). The default-off checkbox mitigation is implemented; reliable signed-in ad removal remains unresolved, separately from 0.1.9 delivery verification.
+- **Severity/status:** Medium / **Verified/Closed** 2026-11-11 on owner multi-day acceptance of the 0.1.13 `adSlots`-only
+  mitigation (see the November 11 bullet below). The refusal's exact cause was never established; the setting stays
+  experimental and off by default. If YouTube's refusal returns with the setting on, reopen this entry, not a new ID.
+- **Earlier status:** Investigating (November 1 signed-in refusal recurrence) until November 11.
 - **Current owner evidence, 2026-11-01 10:51–10:52 local:**
   `Screenshot 2026-11-01 105133.png` shows experimental removal unchecked and a
   sponsored pre-roll advancing at 0:02 / 0:15. `Screenshot 2026-11-01 105219.png`
@@ -569,6 +583,20 @@ Verification record (2026-11-07, Claude Code, worktree branch `claude/infallible
 - **First owner report on installed 0.1.13, 2026-11-04 (owner-confirmed):** no ads through multiple video selections, spinner about 4
   seconds at the start, then normal playback, no warning reported. Limits in the [candidate record](docs/RC-0-1-13-2026-11-04.md#publication-and-installation):
   short so far, checkmark state not stated, and no `full` control after the update, so it does not show the refusal was still active.
+- **Owner multi-day acceptance, 2026-11-11 (owner-confirmed, closes this entry):** asked in plain words, the owner reports for
+  ordinary signed-in use since the 0.1.13 update (November 4; 0.1.14–0.1.16 installed since): "Remove YouTube video ads
+  (experimental)" **ticked**; YouTube's ad-blocker warning **not seen once**; first use in the morning fine; playlists and the
+  mini player used a lot and working; taskbar minimize/restore fine; "Both other PCs have it on and signed into the same
+  account." The only remaining symptom is a few seconds of spinner and YouTube's "Experiencing interruptions?" popup at the start
+  of a video, as on November 4. Owner screenshots, outside the repo: 10:54:08, Shield panel over a signed-in watch page showing
+  On for youtube.com, Strict, third-party cookie blocking and the YouTube setting both ticked, "Blocked on this page 8", and
+  the tab's audio indicator; 10:55:36, the same video playing in the mini player at 0:11 on the YouTube home page with its X
+  and expand icon present and no ad visible. Build: the owner's About screenshot at 10:59:05 reads "Version 0.1.16 · Electron
+  45.3.0" with the installed-update line (updated to 0.1.16 on November 10 at 16:19:58, 0.1.15 kept), so this PC ran the
+  installed 0.1.16; the other PCs' builds were not checked. Limits: no `full` control was run, so this
+  does not show YouTube's enforcement was active on these days. PASS means no ad and no refusal seen in the owner's plays, not
+  that all ads are blocked. The automated canary passed for 0.1.16 (Strict 5/0/0) and stays the release check.
+  The accepted mitigation is `8475eba` (released in 0.1.13); see the fixing-commit line below for the earlier commits.
 - **YT-2a isolation tooling, 2026-11-01 (diagnostic, not a fix):** seven fixed
   source-only arms (`full`, three single-field, three single-surface), each with the
   same page hooks and gates; the checkbox stays the Off control. Terminal lines hold
@@ -759,7 +787,8 @@ Verification record (2026-11-07, Claude Code, worktree branch `claude/infallible
   control succeeded at 12:02, while normal launch offered an ad at 12:06. Next:
   verify the actual checkbox on with an explicit reload, then off/reload in this
   no-override run. Signed-in checkbox acceptance and BUG-128 closure remain pending.
-- **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`).
+- **Fixing commit(s):** `087fb28` (diagnostics `992f289`, `d797a58`, `37d566f`); `adSlots`-only mitigation `8475eba`
+  (0.1.13), accepted November 11; closure recorded in the ensuing docs commit.
 - **Owner report, October 31 12:11 local — final off/reload comparison PASS:**
   same normal-start window, experimental removal turned off and page reloaded;
   owner reports it starts with an ad. Screenshot `Screenshot 2026-10-31 121150.png`
@@ -1378,7 +1407,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-125 | Low | Fixed — awaiting verification (0.1.9) | Download history file is rewritten about once a second during transfers |
 | BUG-126 | Low | Fixed — awaiting verification (0.1.9) | Show in folder is offered for a moved or deleted file and fails generically |
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
-| BUG-128 | Medium | Investigating | Signed-in refusal recurs with experimental removal On; default-off mitigation remains implemented |
+| BUG-133 | Low | Investigating | YouTube mini player has no X while YouTube's refusal is showing (refusal not seen since 0.1.13) |
 | BUG-137 | Low | Investigating | Viewer save-history suite intermittently times out on the POST form click |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row

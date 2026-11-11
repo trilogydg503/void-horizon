@@ -4,11 +4,18 @@
 YouTube mitigation match their implementations. BUG-134's diagnostic probe exit status is now
 fixed: automatic runs report completed cycles and fail on incomplete runs, invalid layout,
 hidden pages or capture errors. Dark pixels alone remain diagnostic. Signed-in
-multi-day acceptance and installed taskbar checks remain pending.
+multi-day acceptance and installed taskbar checks are now done (owner, November 11; see below).
 [Findings, verification and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
+
+**November 11 — YouTube ad removal accepted (BUG-128 closed):** with **Remove YouTube video ads (experimental)**
+ticked and signed in on both PCs, the owner has seen no video ads and no ad-blocker warning since 0.1.13 (November 4),
+including first use in the morning, playlists, the mini player and taskbar minimize/restore. Expect a few seconds of
+spinner and YouTube's "Experiencing interruptions?" popup when a video starts. The setting stays off by default.
+This means no ad seen in the owner's plays, not that every ad is blocked.
+[Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
 **November 10 (evening) — latest daily app published: 0.1.16.** Electron runtime 45.3.0 only (Chromium
 156.0.8078.96; upstream fixes for webRequest redirect-loop crashes and hidden-window display on Windows). All required
@@ -1953,7 +1960,11 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
 ### Filter lists
 
-**YouTube compatibility — BUG-128 (Investigating; default-off mitigation implemented):**
+**YouTube compatibility — BUG-128 (Verified/Closed November 11 on owner multi-day acceptance):**
+since 0.1.13 the setting removes `adSlots` only. With it ticked and signed in on both PCs, the owner saw no video ads
+and no ad-blocker warning from November 4 to 11. A few seconds of spinner and YouTube's "Experiencing
+interruptions?" popup at the start of a video remain. The history below is kept as it was.
+
 November 1 owner comparison: with EasyList reported on, experimental removal Off
 shows a playing sponsored pre-roll; On shows YouTube's ad-blocker refusal. Strict
 and third-party cookie blocking are visibly on in both captures. The owner confirms

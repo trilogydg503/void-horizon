@@ -13,6 +13,17 @@ indicators. **BUG-053 Verified/Closed:** owner acceptance of the original sympto
 Exact running hashes/list versions and individual ad opportunities were not captured;
 this does not establish universal blocking or unsupported embedded/stitched coverage.
 
+## November 11: owner multi-day acceptance, BUG-128 closed
+
+From the 0.1.13 update (November 4) through 0.1.16, the owner used YouTube signed in on both PCs with **Remove
+YouTube video ads (experimental)** ticked. They saw no video ads and no ad-blocker warning, including first use in
+the morning, playlists, the mini player and taskbar minimize/restore. Each video still starts with a few seconds of
+spinner and YouTube's "Experiencing interruptions?" popup. Screenshots at 10:54 and 10:55, outside the repo, show
+Strict, both experimental boxes ticked, a playing watch page, and the mini player with its X. An About screenshot at
+10:59 shows installed 0.1.16 (Electron 45.3.0). No `full` control was run. **Owner-confirmed PASS:** no ad or refusal was seen in these
+plays; that does not mean every ad is blocked. The refusal's cause is still unknown, and the setting stays off by
+default. If the warning returns with the setting on, reopen BUG-128.
+
 ## November 1: refusal recurs with experimental removal On
 
 Owner supplies `Screenshot 2026-11-01 105133.png` (10:51, Off: sponsored pre-roll

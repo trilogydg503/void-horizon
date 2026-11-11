@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-10 — Claude Code: 0.1.15 published, installed and merged to main (current)
+## 2026-11-10 — Claude Code: 0.1.16 candidate gated on Electron 45.3.0, not published (current)
+
+- Electron 45.3.0 came out a few hours after 0.1.15; owner asked to upgrade and rerun the release gates. Branch
+  `claude/electron-symbol-version-c58ef4` (worktree): `368b96f` Electron 45.3.0 + version 0.1.16 (patch scripts
+  `electron_45_3_0.py`, `release_0_1_16_version.py`; lockfile by npm). Runtime only; no app source change. Not merged to
+  `main`, not pushed, **not signed or published**. This record is in the ensuing docs commit. Next free BUG-138.
+- 45.3.0: Chromium 156.0.8078.96, V8 15.6.75.50, Node unchanged; fixes webRequest redirect-loop renderer crashes and
+  hidden-window display on Windows; no CVEs listed.
+- PASS, all first run: `npm ci`; typecheck/lint/build; audit 0 (full and production); units 361/361; full `npm test` exit 0
+  (645 native PASS lines, real clipboard 12/12 restored, BUG-137 did not recur); youtube-regression 7/7; open-bugs 20/20 with
+  package 91/91 (83 modules + 13 assets); e2e-update 6/6; Strict canary 5/0/0. Artifacts and hashes:
+  `docs/RC-0-1-16-2026-11-10.md`.
+- Main checkout `C:\Void Horizon` still has Electron 45.2.3 in `node_modules`; after merging, run `npm ci` there.
+- Next (owner): publish from the worktree, update both PCs, check About reads "Version 0.1.16 · Electron 45.3.0". Then merge
+  to `main` when the owner asks.
+
+## 2026-11-10 — Claude Code: 0.1.15 published, installed and merged to main
 
 - Owner published 0.1.15 at 10:42 and reported "All updated!" (both PCs). Read-only checks: share signature PASS, 78/78 files
   match the manifest on the share, in the candidate and in this PC's install; `current` → `app-0.1.15`, `app-0.1.14` kept,

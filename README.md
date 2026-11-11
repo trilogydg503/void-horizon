@@ -10,6 +10,11 @@ multi-day acceptance and installed taskbar checks remain pending.
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 10 (evening) — 0.1.16 candidate gated, not yet published.** Electron runtime 45.3.0 only (Chromium
+156.0.8078.96; upstream fixes for webRequest redirect-loop crashes and hidden-window display on Windows). All required
+automated gates PASS on the first run, including the YouTube canary (5 PASS). Publishing is the owner's step.
+[Candidate and evidence](docs/RC-0-1-16-2026-11-10.md).
+
 **November 10 — latest daily app published: 0.1.15.** Electron runtime 45.2.3 (upstream Chromium/V8/PDFium
 and other backports) and Electron's atom mark beside the runtime version in About. All required automated gates PASS on the
 first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the other PC updated

@@ -1,6 +1,25 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-11 — Claude Code: BUG-128 closed on owner multi-day YouTube acceptance (current)
+## 2026-11-13 — Claude Code: 0.1.17 candidate gated on Electron 45.3.2, not published (current)
+
+- Owner asked to take Electron 45.3.2, refresh the share and rebuild the USB install kit on `E:`. 45.3.2 was on GitHub on
+  November 12 16:47 local, but not on npm until November 13 05:26; the owner chose to wait rather than take 45.3.1.
+- Branch `claude/electron-45-update-3702f7` (worktree) from `main` / `8cd47b7`: `ffb393d` Electron 45.3.2 + version 0.1.17
+  (patch scripts `electron_45_3_2.py`, `release_0_1_17_version.py`; lockfile by npm). Runtime only; no app source change.
+  Not merged to `main`, not pushed, **not signed or published**. This record is in the ensuing docs commit. Next free BUG-138.
+- 45.3.2: Chromium 156.0.8078.100; cookie-on-quit, DevTools Fetch crash and canvas font fixes. Includes 45.3.1's distrust
+  of eMudhra's revoked intermediates. No CVEs listed.
+- PASS, all first run: baseline on 45.3.0 (units 361/361); `npm ci`; typecheck/lint/build; audit 0 (full and production);
+  units 361/361; full `npm test` exit 0 (645 native PASS lines, real clipboard 12/12 restored); youtube-regression 7/7;
+  open-bugs 20/20 with package 91/91 (83 modules + 13 assets); e2e-update 6/6; Strict canary 5/0/0. Artifacts and hashes:
+  `docs/RC-0-1-17-2026-11-13.md`.
+- A source-tree Electron from `C:\Void Horizon` (started November 11 06:36) was running and was left alone.
+- Commit-message files: the worktree's `.git` is a file, and the session hook refuses writes into the main checkout's
+  `.git\worktrees\…`, so the message went in the session scratchpad and `git commit -F <that path>`.
+- Next (owner): publish from the worktree (command in the ledger). Then: agent verifies share and install read-only, renames
+  the 0.1.13 kit on `E:` aside and builds the 0.1.17 kit, checks it on the stick. Merge to `main` when the owner asks.
+
+## 2026-11-11 — Claude Code: BUG-128 closed on owner multi-day YouTube acceptance
 
 - Branch `claude/horizon-shield-youtube-ads-check-1a406c` (worktree) from `main` / `fd132a0`. Docs only; no source,
   test or list change. Not merged, not pushed. Next free BUG-138.

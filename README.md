@@ -17,6 +17,11 @@ spinner and YouTube's "Experiencing interruptions?" popup when a video starts. T
 This means no ad seen in the owner's plays, not that every ad is blocked.
 [Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
+**November 13 — 0.1.17 candidate gated, not yet published.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
+upstream fix for cookies set just before quitting not being saved; eMudhra's revoked certificate intermediates no longer
+trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Publishing is the
+owner's step. [Candidate and evidence](docs/RC-0-1-17-2026-11-13.md).
+
 **November 10 (evening) — latest daily app published: 0.1.16.** Electron runtime 45.3.0 only (Chromium
 156.0.8078.96; upstream fixes for webRequest redirect-loop crashes and hidden-window display on Windows). All required
 automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the

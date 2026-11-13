@@ -72,21 +72,25 @@ Run this in `C:\void horizon`, with a USB stick plugged in. Change `E:` to the s
 drive letter. The kit folder must not exist yet; the tool never overwrites one.
 
 ```powershell
-npm run release:kit -- --build-label=rc-0-1-13-2026-11-04 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
+npm run release:kit -- --build-label=rc-0-1-17-2026-11-13 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
 ```
 
-It prints the version (0.1.13 at the time of writing), the number of files, the
+Run it from the folder that holds that build label's `release\` package (for 0.1.17, the
+worktree `C:\Void Horizon\.claude\worktrees\electron-45-update-3702f7`, until it is merged).
+It prints the version (0.1.17 at the time of writing), the number of files, the
 bootstrap SHA-256 and the release key fingerprint. The kit is a little over 400 MB
-(the 0.1.13 release is 381 MB plus a 34 MB bootstrap). Building straight onto the root of
-a USB stick works since BUG-135 was fixed (November 7).
+(the 0.1.17 release is 382 MB plus a 34 MB bootstrap). Building straight onto the root of
+a USB stick works since BUG-135 was fixed (November 7). To replace an older kit, rename
+it first (for example `VOID HORIZON Install Kit (0.1.13, replaced 2026-11-13)`).
 
-**Current kit (built November 7, 2026):** `E:\VOID HORIZON Install Kit` on the owner's
-USB stick. VOID HORIZON 0.1.13, 78 files, bootstrap SHA-256
-`a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
+**Current kit (built November 13, 2026):** `E:\VOID HORIZON Install Kit` on the owner's
+USB stick. VOID HORIZON 0.1.17 (Electron 45.3.2), 78 files, bootstrap SHA-256
+`6bd0c87ab9687f465caa53e718e00c07b7ffd80d9e7c5aa51b0aa7ab5f7fb561`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
-after building: every file matches the signed release, and the kit's own starter
-authenticated its bootstrap. **Used November 7:** the other PC installed from it; About
-shows 0.1.13, the share, automatic checks on, and "up to date (the share offers 0.1.13)".
+after building: every file matches the signed release, the manifest and signature match
+the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC.
+The previous 0.1.13 kit (November 7, used that day on the other PC) was renamed beside it to
+`E:\VOID HORIZON Install Kit (0.1.13, replaced 2026-11-13)`; it still works but installs 0.1.13.
 Build a new kit after the next release is published.
 
 `--build-label` must be the package folder of the version on the share. For a later

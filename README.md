@@ -17,12 +17,13 @@ spinner and YouTube's "Experiencing interruptions?" popup when a video starts. T
 This means no ad seen in the owner's plays, not that every ad is blocked.
 [Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
-**November 13 — 0.1.17 candidate gated, not yet published.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
+**November 13 — latest daily app published: 0.1.17.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
 upstream fix for cookies set just before quitting not being saved; eMudhra's revoked certificate intermediates no longer
-trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Publishing is the
-owner's step. [Candidate and evidence](docs/RC-0-1-17-2026-11-13.md).
+trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's
+install verified; 0.1.16 is kept for rollback. A fresh 0.1.17 USB install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-17-2026-11-13.md).
 
-**November 10 (evening) — latest daily app published: 0.1.16.** Electron runtime 45.3.0 only (Chromium
+**November 10 (evening) — 0.1.16 published (now the rollback version).** Electron runtime 45.3.0 only (Chromium
 156.0.8078.96; upstream fixes for webRequest redirect-loop crashes and hidden-window display on Windows). All required
 automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the
 other PC updated (owner-reported). 0.1.15 is kept for rollback.
@@ -50,8 +51,8 @@ Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.13 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 7). BUG-135 fixed `npm run release:kit` for kit folders
+receive updates whenever the main PC publishes. A verified 0.1.17 kit is on the owner's USB stick
+(`E:\VOID HORIZON Install Kit`, built November 13; the 0.1.13 kit is renamed beside it). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

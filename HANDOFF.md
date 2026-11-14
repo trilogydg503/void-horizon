@@ -1,6 +1,32 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-13 — Claude Code: 0.1.17 published and installed; USB kit rebuilt on E: (current)
+## 2026-11-14 — Claude Code: Appearance (Dark/Light/Match Windows theme, force dark on light websites) (current)
+
+- Branch `claude/dark-light-mode-toggle-8ba6e1` (worktree) from `main` / `745266d` (0.1.17). Not merged, not pushed,
+  not released. Implementation `dac62f0`; this record is in the ensuing docs commit. Next free BUG-138; no new defect.
+- Owner asked for dark/light mode and a "Force Dark Mode on Light Websites" option. Owner chose **Dark** as the default
+  theme (this PC's Windows app mode is Light, so websites that follow `prefers-color-scheme` now get dark by default).
+- Delivered: **About → Appearance**: Theme (Dark default / Light / Match Windows) and **Force dark mode on light websites**
+  (off). Live in every window, no reload; private windows follow but cannot change. Preferences schema 8 (`theme`,
+  `forceDarkPages`). Light UI palette at the end of `browser.css` (high contrast unaffected). Module
+  `src/main/appearance.ts`; patch scripts `tools/patches/appearance_theme_force_dark.py` (+ `_tests.py`); new suites
+  `test/unit/appearance-preference.test.ts`, `test/appearance/run.ts` (`npm run test:appearance`, in `npm test`).
+- Mechanism (probe in the session scratchpad, recorded in `docs/ARCHITECTURE.md` → Appearance): `nativeTheme.themeSource`
+  for the theme; force dark via a main-process DevTools session per website tab (`Emulation.setAutoDarkModeOverride`).
+  Chromium's `WebContentsForceDark` switch does nothing in Electron 45.3.2. Rerun `test:appearance` on every runtime upgrade.
+- Doc discrepancy fixed: README "Saved preferences" still said schema 6 / eight choices (code was schema 7).
+- PASS (automated, Windows 11, Electron 45.3.2): baseline before changes (`npm ci`, typecheck/lint/build, units 361/361);
+  after: typecheck/lint/build, audit 0, units **364/364**, `test:appearance` **11/11** (first run, and again after the
+  final rebuild); RED: compiled override set to `{ enabled: false }` → fails at "an open light page turns dark live";
+  preferences 5, save-as 22, scheduled 7, app-update 9, accessibility exit 0 (18 per scale), shell 32, spike 87,
+  private 12, media 13, pdf-popups 22, youtube-player 14, sign-in 11. Both patch scripts replay with 0 applied.
+- NOT RUN: full `npm test` (real clipboard, launcher, install, etc.), packaged tests, YouTube canary, owner look at
+  real sites. Force dark not checked on PDF/document-viewer tabs or real-world sites; DevTools-session overhead not measured.
+- Next: owner look at the Light theme and force dark on real sites (`npm start` from this worktree), then decide whether to
+  prepare 0.1.18. Older builds treat schema 8 as newer (defaults for that run, file untouched), so avoid switching back
+  to 0.1.17 after changing these choices.
+
+## 2026-11-13 — Claude Code: 0.1.17 published and installed; USB kit rebuilt on E:
 
 - Owner published 0.1.17 at 06:08. Read-only checks: share signature PASS, 78/78 files match the manifest on the share, in
   the candidate and in this PC's install; `current` → `app-0.1.17`, `app-0.1.16` kept, `app-0.1.15` removed by the helper.

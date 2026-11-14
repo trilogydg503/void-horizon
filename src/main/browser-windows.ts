@@ -29,7 +29,7 @@ export class BrowserWindows {
     if (this.openingNormal) { const shell = await this.openingNormal; await shell.reveal(input); return shell; }
     if (this.normal && !this.normal.window.isDestroyed()) { await this.normal.reveal(input); return this.normal; }
     const shell = new BrowserShell(this.root, this.profile, this.status, this.stores.preferences,
-      this.stores.updater, this.stores.library, this.stores.savedSession, { schedule: this.stores.schedule, appUpdater: this.stores.appUpdater, openPrivate: () => this.openPrivate().then(() => undefined) });
+      this.stores.updater, this.stores.library, this.stores.savedSession, { schedule: this.stores.schedule, appUpdater: this.stores.appUpdater, openPrivate: (input) => this.openPrivate(input).then(() => undefined) });
     this.normal = shell;
     shell.window.once('closed', () => { if (this.normal === shell) this.normal = undefined; });
     const opening = shell.open(input).then(() => shell);
@@ -39,13 +39,14 @@ export class BrowserWindows {
     finally { this.openingNormal = undefined; }
   }
 
-  async openPrivate(): Promise<BrowserShell> {
+  /** `input` opens like a launch address (page-menu "Open link in private window"). */
+  async openPrivate(input?: string): Promise<BrowserShell> {
     // Includes pending cleanup so rapid opening cannot accumulate retired sessions.
     if (this.privateEntries.size >= 16) throw new Error('Sixteen private windows are already open or closing');
     const profile = createPrivateProfile(this.profile.pipeline.shieldEngine);
     this.profile.pipeline.copyProtectionTo(profile.pipeline);
     const shell = new BrowserShell(this.root, profile, this.status, undefined, undefined,
-      undefined, undefined, { openPrivate: () => this.openPrivate().then(() => undefined) });
+      undefined, undefined, { openPrivate: (input) => this.openPrivate(input).then(() => undefined) });
     let settled!: () => void;
     const closed = new Promise<void>((resolve) => { settled = resolve; });
     this.privateEntries.set(shell, closed);
@@ -61,7 +62,7 @@ export class BrowserWindows {
         this.pendingCleanup.delete(cleanup); this.privateEntries.delete(shell); settled();
       });
     });
-    try { await shell.open(); return shell; }
+    try { await shell.open(input); return shell; }
     catch (error: unknown) { if (!shell.window.isDestroyed()) shell.window.destroy(); await closed; throw error; }
   }
 

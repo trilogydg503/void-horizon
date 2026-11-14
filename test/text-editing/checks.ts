@@ -9,6 +9,7 @@ import type { DownloadState } from '../../src/shared/browser';
 import type { TextEditingBackend } from '../../src/main/text-editing';
 import type { EditAction } from '../../src/main/text-edit-policy';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
+import type { Tab } from '../../src/main/tabs';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { FixtureServer } from '../fixtures/server';
 import { listenLoopback } from '../fixtures/loopback';
@@ -47,10 +48,12 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   let clipboard = ''; let rich = '';
   const pending: Promise<unknown>[] = []; const actions: EditAction[] = [];
   const imageCopies: { contents: WebContents; x: number; y: number }[] = [];
+  const linkCopies: string[] = []; const linkedRequests: string[] = [];
   type Shown = { items: MenuItemConstructorOptions[]; options: PopupOptions; closed: boolean };
   let shown: Shown | undefined;
   const backend: TextEditingBackend = {
     copyImage: (contents, x, y) => { imageCopies.push({ contents, x, y }); },
+    copyText: (text) => { linkCopies.push(text); },
     execute: (contents, action) => {
       actions.push(action);
       const frame = contents.focusedFrame!;
@@ -69,14 +72,22 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   const drain = async (): Promise<void> => { await Promise.all(pending.splice(0)); await delay(30); };
   const click = async (label: string): Promise<void> => {
     const menu = shown!;
-    const item = shown!.items.find((item) => item.label === label)!;
+    // Submenu entries (More link options) are found too.
+    const item = shown!.items.flatMap((entry) => [entry, ...((entry.submenu as MenuItemConstructorOptions[] | undefined) ?? [])]).find((item) => item.label === label)!;
     assert.ok(item, `${label} missing from menu: ${menu.items.map((entry) => entry.label).join(' | ')}`); assert.equal(item.enabled, true, label);
     (item.click as () => void)(); await drain(); menu.closed = true; menu.options.callback?.();
   };
   const shield = HorizonShield.fromLists([{ name: 'Editing fixture', text: '||ads.localhost^' }]);
   const status = { state: 'active' as const, lists: [], detail: 'Editing fixture' };
   const profile = createNormalProfile(shield, `persist:editing-${process.pid}`);
-  const browser = new BrowserShell(root, profile, status, undefined, undefined, undefined, undefined, { editing: backend });
+  // The real private-window route for links: a private shell opens the link as its launch address.
+  const linkPrivate: { profile?: ReturnType<typeof createPrivateProfile>; browser?: BrowserShell } = {};
+  const browser = new BrowserShell(root, profile, status, undefined, undefined, undefined, undefined, { editing: backend,
+    openPrivate: async (input) => {
+      linkPrivate.profile = createPrivateProfile(shield);
+      linkPrivate.browser = new BrowserShell(root, linkPrivate.profile, status, undefined, undefined, undefined, undefined, { editing: backend });
+      await linkPrivate.browser.open(input);
+    } });
   // Owner request 2026-10-28: real image bytes for the page-menu Download image check.
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   const images = new Map([
@@ -101,6 +112,22 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
       response.end(`<!doctype html><meta charset="utf-8"><title>Image fixture</title><style>img{display:block;width:120px;height:120px;margin:8px}</style>
         <img id="gif" src="${origin('cdn')}/img/cat.gif" alt=""><img id="png" src="${origin('cdn')}/img/dot.png" alt="">
         <img id="jpeg" src="${origin('cdn')}/img/photo" alt=""><img id="ad" src="${origin('ads')}/img/dot.png" alt=""><p id="plain">Plain text</p>`);
+      return;
+    }
+    if (request.url === '/links') {
+      response.setHeader('content-type', 'text/html; charset=utf-8');
+      response.end(`<!doctype html><meta charset="utf-8"><title>Link fixture</title><style>a,p{display:block;margin:12px;font-size:20px}</style>
+        <a id="next" href="${origin()}/linked">Next page</a>
+        <a id="mail" href="mailto:someone@example.com">Mail link</a><p id="plain">Plain text</p>`);
+      return;
+    }
+    if (request.url === '/linked') {
+      linkedRequests.push(`${request.headers.host?.split(':')[0]} ${request.headers.referer ?? 'no-referrer'}`);
+      response.setHeader('content-type', 'text/html; charset=utf-8');
+      // Reports whether audible playback could start without the user (Audio is King).
+      response.end(`<!doctype html><meta charset="utf-8"><title>Linked page</title><audio src="${media.origin('cdn')}/tone.wav?t=link" loop preload="auto"></audio>
+        <img src="${origin('cdn')}/img/dot.png" alt=""><img src="${origin('ads')}/img/dot.png" alt="">
+        <script>document.querySelector('audio').play().then(() => { window.autoplay = 'played'; }, (error) => { window.autoplay = error.name; });</script>`);
       return;
     }
     if (request.url === '/owner') { response.setHeader('content-type', 'text/html; charset=utf-8'); response.end(OWNER_PAGE); return; }
@@ -341,12 +368,82 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await browser.tabs.closeTab(gallery.id);
     pass('Horizon Shield still blocks a Download image request for a blocked image; nothing reaches the server');
 
+    // Owner request 2026-11-14: right-clicked links open in a background tab or a private window, or copy.
+    const links = browser.tabs.createTab(profile);
+    await browser.tabs.navigate(links, `${origin()}/links`);
+    await wait(() => !links.contents.isLoading());
+    await focus(links.contents, links.contents.mainFrame, 'document.activeElement.blur()');
+    const linkMenu = async (id: string): Promise<Shown> => {
+      shown = undefined;
+      const [x, y] = await js<[number, number]>(links.contents, `(() => { const r = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return [Math.round(r.left + 8), Math.round(r.top + r.height / 2)]; })()`);
+      links.contents.sendInputEvent({ type: 'mouseDown', x, y, button: 'right', clickCount: 1 });
+      links.contents.sendInputEvent({ type: 'mouseUp', x, y, button: 'right', clickCount: 1 });
+      await wait(() => shown !== undefined); return shown!;
+    };
+    const labels = (items: MenuItemConstructorOptions[]): string[] => items.map((item) => item.label ?? item.type ?? '');
+    const submenu = (menu: Shown): MenuItemConstructorOptions[] => (menu.items.find((item) => item.label === 'More link options')?.submenu as MenuItemConstructorOptions[] | undefined) ?? [];
+    const nextMenu = await linkMenu('next');
+    assert.deepEqual(labels(nextMenu.items).slice(0, 3), ['Open link in new tab', 'More link options', 'separator']);
+    assert.deepEqual(labels(submenu(nextMenu)), ['Open link in private window', 'Copy link address']);
+    assert.ok([...nextMenu.items, ...submenu(nextMenu)].every((item) => !item.label?.includes('localhost')), 'link addresses never become menu labels');
+    assert.equal(labels((await linkMenu('plain')).items).includes('Open link in new tab'), false);
+    pass('a right-clicked link offers Open link in new tab, with private window and Copy link address under More link options; text does not');
+
+    const tabCount = browser.tabs.all.length; linkedRequests.length = 0; imageRequests.length = 0;
+    await linkMenu('next'); await click('Open link in new tab');
+    await wait(() => browser.tabs.all.length === tabCount + 1);
+    const opened = browser.tabs.all.at(-1)!;
+    await wait(async () => opened.contents.getURL() === `${origin()}/linked` && !opened.contents.isLoading()
+      && imageRequests.includes('cdn.localhost/img/dot.png') && await js<string | undefined>(opened.contents, 'window.autoplay') !== undefined);
+    // Top-level pages are documents: `||ads.localhost^` blocks the ad image, as on any other route.
+    assert.equal(imageRequests.some((request) => request.startsWith('ads.localhost')), false, 'Shield blocks the ad image in the background tab');
+    assert.equal(browser.tabs.active, links, 'the current page stays in front');
+    assert.equal(links.contents.isFocused(), true, 'keys stay with the page in front'); assert.equal(opened.contents.isFocused(), false, 'the hidden tab never keeps focus');
+    assert.equal(opened.contents.session, profile.session);
+    assert.deepEqual(linkedRequests, ['site.localhost no-referrer']);
+    assert.equal(await js(opened.contents, 'window.autoplay'), 'NotAllowedError'); assert.equal(opened.contents.isCurrentlyAudible(), false);
+    // Control: an ordinary background tab of the same page does autoplay, so the fixture detects it.
+    const control = browser.tabs.createTab(profile, { activate: false });
+    await browser.tabs.navigate(control, `${origin()}/linked`);
+    await wait(async () => !control.contents.isLoading() && await js<string | undefined>(control.contents, 'window.autoplay') !== undefined);
+    assert.equal(await js(control.contents, 'window.autoplay'), 'played', 'control tab autoplays');
+    await js(control.contents, "document.querySelector('audio').pause()"); await browser.tabs.closeTab(control.id);
+    // The control tab took focus (it has no focus guard: test-only route); give the page its focus back.
+    await focus(links.contents, links.contents.mainFrame, 'document.activeElement.blur()');
+    pass('Open link in new tab loads the link in a background tab of the same profile without a referrer; the page stays in front with keyboard focus and the new tab cannot start sound by itself; Shield blocks its ad image from the first request while allowed content loads');
+
+    await linkMenu('next'); await click('Copy link address');
+    assert.deepEqual(linkCopies, [`${origin()}/linked`]);
+    const mailMenu = await linkMenu('mail');
+    assert.equal(mailMenu.items[0]!.enabled, false); assert.deepEqual(submenu(mailMenu).map((item) => item.enabled), [false, true]);
+    await click('Copy link address'); assert.deepEqual(linkCopies, [`${origin()}/linked`, 'mailto:someone@example.com']);
+    pass('Copy link address goes through the clipboard seam; a mailto: link can be copied but never opens a tab or window');
+
+    await browser.tabs.closeTab(opened.id);
+
+    linkedRequests.length = 0; const beforePrivate = browser.tabs.all.length;
+    await linkMenu('next'); await click('Open link in private window');
+    const linkedPrivate = (): Tab | undefined => linkPrivate.browser?.tabs.active;
+    await wait(() => { const tab = linkedPrivate(); return tab !== undefined && tab.contents.getURL() === `${origin()}/linked` && !tab.contents.isLoading(); });
+    const privateLinked = linkedPrivate()!;
+    await js(privateLinked.contents, "document.querySelector('audio').pause()");
+    assert.equal(privateLinked.contents.session, linkPrivate.profile!.session); assert.notEqual(privateLinked.contents.session, profile.session);
+    assert.equal(privateLinked.contents.session.isPersistent(), false);
+    assert.equal(browser.tabs.all.length, beforePrivate); assert.deepEqual(linkedRequests, ['site.localhost no-referrer']);
+    const linkPrivateContents = [linkPrivate.browser!.ui.webContents, ...linkPrivate.browser!.tabs.all.map((tab) => tab.contents)];
+    linkPrivate.browser!.window.destroy(); await wait(() => linkPrivateContents.every((contents) => contents.isDestroyed()));
+    await disposePrivateProfile(linkPrivate.profile!); linkPrivate.profile = undefined;
+    await browser.tabs.closeTab(links.id);
+    pass('Open link in private window opens the link in a new private window with its own non-persistent session; the normal window gains no tab');
+
     const ticks = await js<number>(music.contents, 'window.editTicks'); await delay(350);
     assert.ok(await js<number>(music.contents, 'window.editTicks') > ticks); assert.equal(music.contents.isCurrentlyAudible(), true);
     assert.equal(await js(music.contents, "document.querySelector('audio').paused"), false);
     pass('started audio advances through all text editing, menus, navigation and private-window disposal');
   } finally {
     if (privateBrowser && !privateBrowser.window.isDestroyed()) privateBrowser.window.destroy();
+    if (linkPrivate.browser && !linkPrivate.browser.window.isDestroyed()) linkPrivate.browser.window.destroy();
+    if (linkPrivate.profile) { await wait(() => linkPrivate.browser!.tabs.all.every((tab) => tab.contents.isDestroyed())); await disposePrivateProfile(linkPrivate.profile); }
     if (!browser.window.isDestroyed()) browser.window.destroy();
     if (privateProfile) { await wait(() => privateBrowser!.tabs.all.every((tab) => tab.contents.isDestroyed())); await disposePrivateProfile(privateProfile); }
     app.off('web-contents-created', safety);

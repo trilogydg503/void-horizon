@@ -33,6 +33,7 @@ import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
 import { TextEditing, type TextEditingBackend } from './text-editing';
+import { isOpenableLink } from './text-edit-policy';
 
 const DEFAULT_MESSAGE = 'Development preview';
 type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share' | 'about';
@@ -79,7 +80,7 @@ export class BrowserShell {
   private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: () => Promise<void>; schedule?: FilterSchedule; appUpdater?: AppUpdater; editing?: TextEditingBackend } = {}) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: (input?: string) => Promise<void>; schedule?: FilterSchedule; appUpdater?: AppUpdater; editing?: TextEditingBackend } = {}) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
@@ -99,7 +100,9 @@ export class BrowserShell {
     // Transparent view so the Shield panel can float over the page while the UI is raised.
     this.ui.setBackgroundColor('#00000000');
     this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
-      || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing);
+      || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing,
+      { openTab: (url) => this.openLinkTab(url),
+        openPrivate: profile.kind === 'normal' && windows.openPrivate ? (url) => this.openLinkPrivate(url) : undefined });
     this.editing.attach(this.ui.webContents);
     this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); this.forgetHttpOffer(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
@@ -682,6 +685,42 @@ export class BrowserShell {
     };
     contents.on('render-process-gone', gone);
     contents.once('destroyed', () => contents.off('render-process-gone', gone));
+  }
+
+  /**
+   * Page-menu "Open link in new tab" (owner request 2026-11-14): a background tab in this window's profile,
+   * so Shield attaches before its first request. Its media waits for the user (Audio is King). No referrer.
+   */
+  private openLinkTab(url: string): void {
+    const source = this.tabs.active;
+    if (!source || this.closing || this.window.isDestroyed() || !isOpenableLink(url)) return;
+    const tab = this.tabs.createTab(this.profile, { activate: false, quiet: true });
+    // Chromium focuses a loading tab's new page widget, even hidden (measured on Electron 45.3.2). While this
+    // tab is hidden, focus goes back to the page whose menu opened it, so keys never reach a tab the user
+    // cannot see. A focus() inside Chromium's own focus notification does not take, so it waits one turn.
+    const keep = (): void => {
+      if (this.tabs.active === tab || !this.tabs.has(tab.id)) { tab.contents.off('focus', keep); return; }
+      setImmediate(() => {
+        if (this.tabs.active === source && !source.contents.isDestroyed() && !tab.contents.isDestroyed() && tab.contents.isFocused())
+          source.contents.focus();
+      });
+    };
+    tab.contents.on('focus', keep);
+    void this.tabs.navigate(tab, url).catch((error: unknown) => {
+      if (tab.contents.isDestroyed() || !this.tabs.all.includes(tab)) return;
+      this.navigationError(tab.id, error, url);
+    });
+  }
+
+  /** Page-menu "Open link in private window": a new private window opens the link as its launch address. */
+  private openLinkPrivate(url: string): void {
+    const source = this.tabs.active;
+    if (!this.windows.openPrivate || this.closing || this.window.isDestroyed() || !isOpenableLink(url)) return;
+    void this.windows.openPrivate(url).catch((error: unknown) => {
+      if (!source || this.window.isDestroyed() || !this.tabs.has(source.id)) return;
+      this.messages.set(source.id, error instanceof Error ? error.message : 'Private window could not open.');
+      this.publish();
+    });
   }
 
   private navigationError(id: number, error: unknown, url?: string): void {

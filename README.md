@@ -17,6 +17,11 @@ spinner and YouTube's "Experiencing interruptions?" popup when a video starts. T
 This means no ad seen in the owner's plays, not that every ad is blocked.
 [Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
+**November 14 — right-click a link (source only, not in a release yet).** Right-clicking a link on a website now
+offers **Open link in new tab** (opens behind the current page, which keeps keyboard focus) and a **More link options**
+submenu with **Open link in private window** and **Copy link address**. See **Links** under Downloads below. The
+installed 0.1.17 does not have it until the next release candidate is published.
+
 **November 13 — latest daily app published: 0.1.17.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
 upstream fix for cookies set just before quitting not being saved; eMudhra's revoked certificate intermediates no longer
 trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's
@@ -1138,7 +1143,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+Shift+V | Paste as plain text |
 | Ctrl+A / Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Select all / Undo / Redo |
 | Ctrl+Insert / Shift+Insert / Shift+Delete | Copy / Paste / Cut alternatives |
-| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; on a website image also Download image / Copy image |
+| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Copy link address) |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -1575,6 +1580,27 @@ page-made images (`data:`/`blob:`) are supported; the browser's own pages and th
 viewer show no image entries. There is no Open image in new tab or Copy image address yet.
 Limitation: no Referer is sent, so a site that refuses image
 requests without one fails visibly in the panel (Retry available).
+
+**Links:** right-click a link on a website.
+
+- **Open link in new tab** opens it in a new tab **behind** the current page, at the end of
+  the tab strip. The page you are on stays in front and keeps keyboard focus. The new tab uses
+  the same window and profile, so Horizon Shield is attached before its first request (a
+  private window's new tab stays private). Audio is King: like a restored tab, it does not
+  start sound by itself. Click play when you switch to it.
+- **More link options** → **Open link in private window** opens the link in a new private
+  window (not offered inside a private window).
+- **More link options** → **Copy link address** puts the link's address on the Windows
+  clipboard as plain text (also for `mailto:` links). In private windows the clipboard is
+  shared with Windows, as the menu says.
+
+Only `http`/`https` links open. `mailto:`, `javascript:`, `file:`, `.onion`/`.i2p` links and
+addresses with a user name or password show the open entries greyed out. The address
+never appears in the menu text. No Referer is sent, the same as typing the address.
+A plain filter rule such as `||ads.example^` does not block the page you open, only what that
+page loads, the same as clicking the link or typing the address. The browser's own pages and
+the document viewer show no link entries. Not yet: Save link as, Open link in new window,
+placing the new tab next to the current one.
 
 The panel shows the saved filename, source URL and initiating origin, received bytes,
 total size when supplied by the server, completion/cancellation/error state and controls:

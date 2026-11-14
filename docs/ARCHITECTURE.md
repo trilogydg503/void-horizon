@@ -125,6 +125,22 @@ the seam. Full source **764/764** and fresh Windows package **70/70** PASS. A se
 production-menu probe verifies real popup lifetime/native binding with clipboard
 method spies. [Verification](VERIFY-TEXT-EDITING-2026-10-18.md).
 
+**Link entries (2026-11-14).** `linkItems` in `text-edit-policy.ts` adds Open link in new tab
+and a "More link options" submenu (Open link in private window, Copy link address) for links
+on website pages. The menu controller gets a `LinkOpener` from BrowserShell, so pages never reach
+it, and checks the same queued-target rules as the edit entries. A new tab is
+`createTab({ activate: false, quiet: true })` in the same profile, then `navigate`. `quiet`
+applies the restored tabs' `document-user-activation-required` autoplay policy. The private window
+route is `BrowserWindows.openPrivate(input)` → `BrowserShell.open(input)`, the same as a
+launch address. Copy link address is the backend's `copyText` (`clipboard.writeText`). It is
+the second clipboard writer pinned by `hook-ownership.test.ts`. Measured on Electron 45.3.2:
+Chromium focuses a hidden tab's new page widget about 4 ms after `loadURL`. A `focus()` call
+made inside that `focus` event does not take, so BrowserShell gives focus back to the
+source page one `setImmediate` later, until the user activates the new tab. The native
+text-editing suite asserts this. Top-level documents are not blocked by plain network rules
+(no `$document`), on this route as on any other. The suite instead asserts that an ad image
+in the background tab never reaches the fixture server.
+
 ## Embedded-frame blob popup admission (BUG-087, 2026-10-18)
 
 `blob-popup.ts` separates candidate syntax from actual admission. The early

@@ -125,15 +125,18 @@ export class TabManager {
     return this.popupDecisions;
   }
 
-  /** Create an empty tab in a protected profile. Navigate it with `navigate`. */
-  createTab(profile: BrowsingProfile, { activate = true, restore }: { activate?: boolean; restore?: SavedTab } = {}): Tab {
+  /**
+   * Create an empty tab in a protected profile. Navigate it with `navigate`. A `quiet` tab (a link opened
+   * in the background) holds audible autoplay until the user acts in it, like a restored tab (Audio is King).
+   */
+  createTab(profile: BrowsingProfile, { activate = true, restore, quiet = false }: { activate?: boolean; restore?: SavedTab; quiet?: boolean } = {}): Tab {
     if (!isProtectedProfile(profile)) {
       throw new Error('Tabs may only use protected profiles');
     }
     const view = new WebContentsView({
       webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: profile.session,
         // After explicit opening, audible media needs activation (muted video is allowed).
-        ...(restore ? { autoplayPolicy: 'document-user-activation-required' as const } : {}),
+        ...(restore || quiet ? { autoplayPolicy: 'document-user-activation-required' as const } : {}),
       },
     });
     const tab = this.adopt(profile, view, undefined);

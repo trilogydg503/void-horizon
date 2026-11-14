@@ -32,6 +32,7 @@ import { ensurePdfExport, pdfExportSource } from './pdf-export';
 import { registerUiOwner } from './ui-ipc';
 import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
+import { currentTheme, forceDarkError, forceDarkPagesEnabled, onColorsChange, setForceDarkPages, setTheme, windowBackground } from './appearance';
 import { TextEditing, type TextEditingBackend } from './text-editing';
 
 const DEFAULT_MESSAGE = 'Development preview';
@@ -87,7 +88,7 @@ export class BrowserShell {
     this.closedTabs = new ClosedTabs(profile.kind === 'normal');
     this.inspector = new RequestInspector(profile.kind === 'private');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
-    this.window = new BaseWindow({ title: profile.kind === 'private' ? 'VOID HORIZON — Private window' : 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: '#080d12' });
+    this.window = new BaseWindow({ title: profile.kind === 'private' ? 'VOID HORIZON — Private window' : 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: windowBackground() });
     this.downloadOwner = this.window.id;
     const uiSession = session.fromPartition(`horizon-ui-${this.window.id}`);
     installUiProtocol(uiSession, root);
@@ -98,6 +99,9 @@ export class BrowserShell {
     this.window.contentView.addChildView(this.ui);
     // Transparent view so the Shield panel can float over the page while the UI is raised.
     this.ui.setBackgroundColor('#00000000');
+    // The native backdrop shows while the UI repaints; it follows the theme too.
+    const stopColors = onColorsChange(() => { if (!this.window.isDestroyed()) this.window.setBackgroundColor(windowBackground()); });
+    this.window.once('closed', stopColors);
     this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
       || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing);
     this.editing.attach(this.ui.webContents);
@@ -216,6 +220,7 @@ export class BrowserShell {
       lists: this.updater?.state ?? null, listSchedule: this.windows.schedule?.state ?? null, listCatalog: this.updater?.catalog ?? null,
       cookies: { available: this.profile.kind === 'normal' && this.preferences !== undefined, saved: this.preferences?.values.blockThirdPartyCookies ?? false, active: thirdPartyCookiesBlocked() },
       youtubeAds: { available: this.profile.kind === 'normal' && this.preferences !== undefined, enabled: this.profile.pipeline.removeYouTubeVideoAds },
+      appearance: { available: this.profile.kind === 'normal' && this.preferences !== undefined, theme: currentTheme(), forceDarkPages: forceDarkPagesEnabled(), error: forceDarkError() },
       aboutPanelOpen: panel === 'about', appUpdate: this.windows.appUpdater?.state ?? null,
       restore: { saved: this.savedSession?.persistent ?? false, notice: this.savedSession?.notice ?? '' },
       httpFallback: this.httpOffers.get(this.tabs.active?.id ?? 0) ?? null,
@@ -361,6 +366,12 @@ export class BrowserShell {
       case 'shield-panel': this.setPanel(command.open); break;
       case 'share-panel': this.shareNotice = ''; this.setPanel(command.open, 'share'); break;
       case 'about-panel': this.setPanel(command.open, 'about'); break;
+      case 'appearance-theme': case 'force-dark-pages':
+        if (!this.preferences || this.profile.kind !== 'normal' || this.openPanel() !== 'about') throw new Error('Appearance choices are not available');
+        // Live in every window; nothing reloads (Audio is King).
+        if (command.action === 'appearance-theme') { setTheme(command.theme); this.preferences.update({ theme: command.theme }); }
+        else { setForceDarkPages(command.enabled); this.preferences.update({ forceDarkPages: command.enabled }); }
+        break;
       case 'app-update-check': case 'app-update-checks': case 'app-update-restart': case 'app-update-rollback': case 'app-update-return': {
         const updater = this.windows.appUpdater;
         // Only from the open About panel of the normal window; the updater also checks its own state.

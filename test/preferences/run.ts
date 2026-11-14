@@ -99,7 +99,7 @@ async function run(): Promise<void> {
     await command(a.shell, { action: 'shield-panel', open: true });
     await command(a.shell, { action: 'shield-mode', mode: 'strict' });
     await command(a.shell, { action: 'shield-site', id: tab.id, enabled: false });
-    assert.deepEqual(saved(), { schema: 7, searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['site.localhost'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false, downloadFolder: null, removeYouTubeVideoAds: false });
+    assert.deepEqual(saved(), { schema: 8, searchProvider: 'bing', shieldMode: 'strict', siteExceptions: ['site.localhost'], askDownloadDestination: false, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false, downloadFolder: null, removeYouTubeVideoAds: false, theme: 'dark', forceDarkPages: false });
     await wait(async () => (await text(a.shell, 'mode-note')).includes('Saved for this profile.'));
     assert.match(await text(a.shell, 'panel-note'), /Site choices are saved for this profile\./);
     await command(a.shell, { action: 'shield-panel', open: false });

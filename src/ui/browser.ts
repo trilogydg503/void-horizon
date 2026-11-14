@@ -629,6 +629,24 @@ function electronMark(): SVGSVGElement {
   return svg;
 }
 
+/** Theme and dark pages apply live in every window; the normal window saves them. */
+function renderAppearance(appearance: BrowserState['appearance']): void {
+  const theme = element<HTMLSelectElement>('appearance-theme');
+  theme.value = appearance.theme;
+  theme.disabled = !appearance.available;
+  const box = element<HTMLInputElement>('force-dark');
+  box.checked = appearance.forceDarkPages;
+  box.disabled = !appearance.available;
+  element('appearance-note').textContent = (appearance.available ? '' : 'Chosen in the normal window; this window follows it. ')
+    + 'Sets VOID HORIZON\'s colours and tells websites which design you prefer. Sites that offer both switch without reloading.'
+    + (appearance.theme === 'system' ? ' Match Windows follows Settings → Personalization → Colors → app mode.' : '');
+  element('force-dark-status').textContent = appearance.error
+    ? `Could not apply to every tab (${appearance.error}). A tab that still looks light changes at its next page.`
+    : appearance.forceDarkPages
+      ? 'On. Websites without a dark design are shown dark by Chromium\'s automatic dark mode; sites with their own dark design keep it. Open tabs change without reloading. Some images and colours may look different; turn it off if a site is hard to read.'
+      : 'Off. Websites show their own colours.';
+}
+
 /** App updates: the main process decides and words every state; this shows it and offers its actions. */
 function renderAbout(state: BrowserState): void {
   const update = state.appUpdate;
@@ -640,6 +658,7 @@ function renderAbout(state: BrowserState): void {
   element('about-panel').hidden = !state.aboutPanelOpen;
   element<HTMLButtonElement>('reopen-closed-tab').disabled = !state.canReopenClosed;
   if (!state.aboutPanelOpen) return;
+  renderAppearance(state.appearance);
   const versionLine = element('about-version');
   if (update) {
     // Rebuilt only when the text changes or the mark is missing; the mark adds no text, so the line still reads
@@ -688,6 +707,13 @@ element('about-rollback').addEventListener('click', () => { void command({ actio
 element('about-return').addEventListener('click', () => { void command({ action: 'app-update-return' }); });
 element('about-checks').addEventListener('change', (event) => {
   void command({ action: 'app-update-checks', enabled: (event.target as HTMLInputElement).checked });
+});
+element('appearance-theme').addEventListener('change', (event) => {
+  const theme = (event.target as HTMLSelectElement).value;
+  if (theme === 'dark' || theme === 'light' || theme === 'system') void command({ action: 'appearance-theme', theme });
+});
+element('force-dark').addEventListener('change', (event) => {
+  void command({ action: 'force-dark-pages', enabled: (event.target as HTMLInputElement).checked });
 });
 
 let findTab: number | null = null;

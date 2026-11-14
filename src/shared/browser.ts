@@ -8,6 +8,9 @@ export const COMPLETION_CHANNEL = 'horizon:complete-address';
 export interface AddressCompletion { text: string; url: string }
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
+/** Browser theme: the trusted UI and websites' prefers-color-scheme follow it. */
+export type AppTheme = 'dark' | 'light' | 'system';
+export function isAppTheme(value: unknown): value is AppTheme { return value === 'dark' || value === 'light' || value === 'system'; }
 export type BrowserCommand =
   | { action: 'state' | 'new-private-window' | 'new-tab' | 'reopen-closed-tab' | 'back' | 'forward' | 'reload' | 'stop' | 'shield-lists-check' | 'shield-lists-revert' | 'history-clear' | 'fullscreen-toggle' | 'fullscreen-exit' | 'bookmark-import-choose' | 'bookmark-import-cancel' | 'bookmark-export' | 'download-clear-finished' }
   | { action: 'inspector-open'; open: boolean }
@@ -26,7 +29,8 @@ export type BrowserCommand =
   | { action: 'bookmark-folder-rename'; id: number; name: string }
   | { action: 'bookmark-folder-remove'; id: number }
   | { action: 'bookmark-move'; id: number; folderId: number }
-  | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies' | 'youtube-video-ads'; enabled: boolean }
+  | { action: 'download-ask' | 'shield-auto-update' | 'block-third-party-cookies' | 'youtube-video-ads' | 'force-dark-pages'; enabled: boolean }
+  | { action: 'appearance-theme'; theme: AppTheme }
   | { action: 'history-search'; query: string }
   | { action: 'page-find'; id: number; query: string; matchCase: boolean }
   | { action: 'page-find-next'; id: number; forward: boolean }
@@ -223,6 +227,8 @@ export interface BrowserState {
   cookies: { available: boolean; saved: boolean; active: boolean };
   /** "Remove YouTube video ads" (BUG-128): changeable in normal windows; private windows show their copy. */
   youtubeAds: { available: boolean; enabled: boolean };
+  /** Theme and "Force dark mode on light websites": changed in the normal window; every window follows. */
+  appearance: { available: boolean; theme: AppTheme; forceDarkPages: boolean; error: string };
   aboutPanelOpen: boolean;
   /** Null in private windows and windows without an app updater. */
   appUpdate: AppUpdateState | null;
@@ -254,6 +260,9 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'app-update-checks':
       if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: 'app-update-checks', enabled: record['enabled'] };
+      break;
+    case 'appearance-theme':
+      if (keys === 'action,theme' && isAppTheme(record['theme'])) return { action: 'appearance-theme', theme: record['theme'] };
       break;
     case 'about-panel':
       if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: 'about-panel', open: record['open'] };
@@ -291,7 +300,7 @@ export function parseCommand(value: unknown): BrowserCommand {
       if (keys === 'action,token' && typeof record['token'] === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(record['token']))
         return { action: 'bookmark-import-confirm', token: record['token'] };
       break;
-    case 'download-ask': case 'shield-auto-update': case 'block-third-party-cookies': case 'youtube-video-ads':
+    case 'download-ask': case 'shield-auto-update': case 'block-third-party-cookies': case 'youtube-video-ads': case 'force-dark-pages':
       if (keys === 'action,enabled' && typeof record['enabled'] === 'boolean') return { action: record['action'], enabled: record['enabled'] };
       break;
     case 'activate': case 'close': case 'download-cancel': case 'download-retry': case 'download-save-again': case 'download-reveal': case 'download-pause': case 'download-resume':

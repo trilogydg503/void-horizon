@@ -40,7 +40,7 @@ test('folder validation resolves a real writable directory without creating miss
 test('schema 5 migrates on save with a backup; Unicode download folder and reset survive restart', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'void-folder-prefs-')); const file = path.join(root, 'preferences.json');
   try {
-    const v5: Record<string, unknown> = { ...DEFAULT_PREFERENCES }; delete v5['downloadFolder']; delete v5['removeYouTubeVideoAds'];
+    const v5: Record<string, unknown> = { ...DEFAULT_PREFERENCES }; delete v5['downloadFolder']; delete v5['removeYouTubeVideoAds']; delete v5['theme']; delete v5['forceDarkPages'];
     fs.writeFileSync(file, JSON.stringify({ schema: 5, ...v5 })); const original = fs.readFileSync(file);
     const store = PreferenceStore.open(root);
     assert.equal(store.values.downloadFolder, null); assert.deepEqual(fs.readFileSync(file), original);
@@ -56,13 +56,13 @@ test('schema 5 migrates on save with a backup; Unicode download folder and reset
 test('invalid saved folders repair visibly, unavailable valid paths stay saved, and newer schemas stay untouched', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'void-folder-prefs-')); const file = path.join(root, 'preferences.json');
   try {
-    fs.writeFileSync(file, JSON.stringify({ schema: 7, ...DEFAULT_PREFERENCES, downloadFolder: '\\\\server\\share' }));
+    fs.writeFileSync(file, JSON.stringify({ schema: 8, ...DEFAULT_PREFERENCES, downloadFolder: '\\\\server\\share' }));
     const store = PreferenceStore.open(root);
     assert.equal(store.values.downloadFolder, null); assert.match(store.notice, /default download folder reset/);
     assert.throws(() => store.update({ downloadFolder: 'relative' }), /Invalid download folder/);
     const missing = 'Z:\\absent-drive-fixture'; store.update({ downloadFolder: missing });
     assert.equal(PreferenceStore.open(root).values.downloadFolder, missing);
-    fs.writeFileSync(file, JSON.stringify({ schema: 8, downloadFolder: missing })); const future = fs.readFileSync(file);
+    fs.writeFileSync(file, JSON.stringify({ schema: 9, downloadFolder: missing })); const future = fs.readFileSync(file);
     assert.equal(PreferenceStore.open(root).update({ downloadFolder: null }), false);
     assert.deepEqual(fs.readFileSync(file), future);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }

@@ -13,6 +13,7 @@ import { blobPopupCandidate, guardBlobPopup } from './blob-popup';
 import type { SavedTab } from './session-restore';
 import { attachFrameCosmetics } from './shield/frame-cosmetics';
 import { attachSignInIdentity } from './user-agent';
+import { attachForceDark } from './appearance';
 import { FullscreenController, FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
 
 /** webPreferences for every untrusted website view. Never weakened for compatibility. */
@@ -244,6 +245,7 @@ export class TabManager {
     websiteContents.add(contents);
     attachFrameCosmetics(contents);
     attachSignInIdentity(contents); // BUG-129
+    attachForceDark(contents); // Appearance: website tabs and popups, before their first navigation
     profile.permissions.track(contents);
     this.tabs.set(tab.id, tab);
     this.options.onContents?.(contents);

@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { app, BaseWindow, dialog, powerMonitor, session } from 'electron';
 import { applyThirdPartyCookiePolicy } from './cookie-policy';
+import { setForceDarkPages, setTheme } from './appearance';
 import { applyAppHardening } from './hardening';
 import { BookmarkStore } from './bookmarks';
 import { DownloadHistoryStore } from './download-history';
@@ -56,6 +57,9 @@ async function main(): Promise<void> {
   const cacheDir = path.join(app.getPath('userData'), 'filters');
   // Loaded before app ready (above), so turned-off lists are never parsed either.
   const preferences = preferenceStore!;
+  // Before any window or dialog: the UI, websites' color-scheme and dark pages follow the saved appearance.
+  setTheme(preferences.values.theme);
+  setForceDarkPages(preferences.values.forceDarkPages);
   const startup = await initializeShield(root, (error) => dialog.showMessageBoxSync({
     type: 'error', title: 'VOID HORIZON', message: 'Horizon Shield could not load its filter lists.',
     detail: `${error}\n\nIf you continue, ads and trackers will not be blocked in this session.`,

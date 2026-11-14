@@ -187,6 +187,14 @@ const PAGES: Record<string, PageBuilder> = {
 <audio id="a" src="${s.origin('cdn')}/tone.wav?t=${t}" loop preload="auto"></audio>
 <script>window.pageMarker = Math.random();</script>`,
   'cdn/page-tools-frame.html': () => '<!doctype html><p>horizon</p>',
+  // Appearance: plain light pages with no dark design, and one with its own dark design.
+  'site/appearance-light.html': (s, t) => `<!doctype html><meta charset="utf-8"><title>Light fixture</title>
+<body style="margin:0;background:#ffffff;color:#000000"><div style="height:100vh">light ${t}</div>
+<button id="popup" style="position:fixed;top:4px;left:4px" onclick="window.open('${s.origin('cdn')}/appearance-light.html?t=${t}-popup')">Popup</button></body>`,
+  'cdn/appearance-light.html': (_s, t) => `<!doctype html><meta charset="utf-8"><title>Light popup fixture</title>
+<body style="margin:0;background:#ffffff;color:#000000"><div style="height:100vh">light ${t}</div></body>`,
+  'site/appearance-aware.html': (_s, t) => `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Aware fixture</title>
+<style>body{margin:0;background:#ffffff}@media (prefers-color-scheme: dark){body{background:#123456}}</style><body><div style="height:100vh">aware ${t}</div></body>`,
   // BUG-129: stand-in for accounts.google.com (the sign-in suite maps cdn.localhost to a sign-in host).
   'cdn/signin.html': (s, t) => `<!doctype html><meta charset="utf-8"><title>Sign-in fixture</title>
 <script src="${s.origin('ads')}/ad.js?t=${t}"></script>

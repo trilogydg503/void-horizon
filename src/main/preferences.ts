@@ -9,6 +9,8 @@
  *   `preferences.backup.json`. A damaged file is copied aside before it is replaced.
  * - Recovery never turns protection off: the defaults are Balanced with no exceptions.
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
+ * - Schema 8 adds the browser theme (`theme`: dark, light or system; default dark) and "Force dark
+ *   mode on light websites" (`forceDarkPages`, off). Older files read as Dark and off.
  * - Schema 7 adds "Remove YouTube video ads" (`removeYouTubeVideoAds`, BUG-128). Older files
  *   read it as off: it used to follow EasyList, and YouTube refused playback for a signed-in account.
  * - Schema 6 adds the default download folder; older files keep the Windows default.
@@ -23,14 +25,14 @@
  *   writes schema 3 and backs up the original. Older builds leave schema 3 untouched.
  */
 import path from 'node:path';
-import { isListName, type SearchProvider, type ShieldMode, type ShieldStatus } from '../shared/browser';
+import { isAppTheme, isListName, type AppTheme, type SearchProvider, type ShieldMode, type ShieldStatus } from '../shared/browser';
 import { errorCode, readVersionedJson, setAside, writeJsonAtomic } from './json-file';
 import type { SiteExceptions } from './shield/exceptions';
 import type { EngineSet } from './shield/filter-updates';
 import { siteOf } from './shield/site';
 import { isDownloadFolderPath } from './download-folder';
 
-export const PREFERENCES_SCHEMA = 7;
+export const PREFERENCES_SCHEMA = 8;
 export const PREFERENCES_FILE = 'preferences.json';
 export const PREFERENCES_BACKUP = 'preferences.backup.json';
 // Enough for 1000 maximum-length site keys plus a Unicode folder and JSON overhead.
@@ -43,7 +45,8 @@ const KEYS_V3 = [...KEYS_V2, 'autoUpdateLists'];
 const KEYS_V4 = [...KEYS_V3, 'disabledLists'];
 const KEYS_V5 = [...KEYS_V4, 'blockThirdPartyCookies'];
 const KEYS_V6 = [...KEYS_V5, 'downloadFolder'];
-const KEYS = [...KEYS_V6, 'removeYouTubeVideoAds'];
+const KEYS_V7 = [...KEYS_V6, 'removeYouTubeVideoAds'];
+const KEYS = [...KEYS_V7, 'theme', 'forceDarkPages'];
 /** Matches the bundled catalog bound (baseline MAX_LISTS). */
 export const MAX_DISABLED_LISTS = 8;
 
@@ -64,14 +67,18 @@ export interface Preferences {
   readonly downloadFolder: string | null;
   /** Opt-in YouTube player-data ad removal (schema 7, BUG-128); off by default. */
   readonly removeYouTubeVideoAds: boolean;
+  /** Browser theme (schema 8): the UI and websites' prefers-color-scheme follow it. */
+  readonly theme: AppTheme;
+  /** Chromium's automatic dark mode for websites without a dark design (schema 8); off by default. */
+  readonly forceDarkPages: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, [], false, null, false);
+export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, [], false, null, false, 'dark', false);
 
 export type PreferencesOutcome = 'defaults' | 'loaded' | 'repaired' | 'restored-backup' | 'reset' | 'newer';
 
-function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean, disabledLists: readonly string[], blockThirdPartyCookies: boolean, downloadFolder: string | null, removeYouTubeVideoAds: boolean): Preferences {
-  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists, disabledLists: Object.freeze([...disabledLists]), blockThirdPartyCookies, downloadFolder, removeYouTubeVideoAds });
+function freeze(searchProvider: SearchProvider, shieldMode: ShieldMode, siteExceptions: readonly string[], askDownloadDestination: boolean, autoUpdateLists: boolean, disabledLists: readonly string[], blockThirdPartyCookies: boolean, downloadFolder: string | null, removeYouTubeVideoAds: boolean, theme: AppTheme, forceDarkPages: boolean): Preferences {
+  return Object.freeze({ searchProvider, shieldMode, siteExceptions: Object.freeze([...siteExceptions]), askDownloadDestination, autoUpdateLists, disabledLists: Object.freeze([...disabledLists]), blockThirdPartyCookies, downloadFolder, removeYouTubeVideoAds, theme, forceDarkPages });
 }
 
 /** A saved site must be exactly the key `siteOf` derives for it; anything else is dropped. */
@@ -97,7 +104,7 @@ function readPreferences(file: string): ReadResult {
 function parseRecord(record: Record<string, unknown>): Parsed {
   const problems: string[] = [];
   const legacy = record['schema'] === 1;
-  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : record['schema'] === 3 ? KEYS_V3 : record['schema'] === 4 ? KEYS_V4 : record['schema'] === 5 ? KEYS_V5 : record['schema'] === 6 ? KEYS_V6 : KEYS).includes(key)).length;
+  const unknown = Object.keys(record).filter((key) => !(legacy ? KEYS_V1 : record['schema'] === 2 ? KEYS_V2 : record['schema'] === 3 ? KEYS_V3 : record['schema'] === 4 ? KEYS_V4 : record['schema'] === 5 ? KEYS_V5 : record['schema'] === 6 ? KEYS_V6 : record['schema'] === 7 ? KEYS_V7 : KEYS).includes(key)).length;
   if (unknown > 0) problems.push(`${unknown} unknown setting(s) ignored`);
   const provider = record['searchProvider'];
   const searchProvider: SearchProvider = provider === 'duckduckgo' || provider === 'bing' ? provider : 'duckduckgo';
@@ -137,7 +144,11 @@ function parseRecord(record: Record<string, unknown>): Parsed {
   if (folder !== null && !isDownloadFolderPath(folder)) problems.push('default download folder reset to Windows Downloads/VOID HORIZON');
   const youtube = (record['schema'] as number) < 7 ? false : record['removeYouTubeVideoAds'];
   if (typeof youtube !== 'boolean') problems.push('YouTube video ad removal reset to off');
-  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort(), cookies === true, isDownloadFolderPath(folder) ? folder : null, youtube === true), problems };
+  const theme = (record['schema'] as number) < 8 ? 'dark' : record['theme'];
+  if (!isAppTheme(theme)) problems.push('theme reset to Dark');
+  const forceDark = (record['schema'] as number) < 8 ? false : record['forceDarkPages'];
+  if (typeof forceDark !== 'boolean') problems.push('force dark mode on light websites reset to off');
+  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort(), cookies === true, isDownloadFolderPath(folder) ? folder : null, youtube === true, isAppTheme(theme) ? theme : 'dark', forceDark === true), problems };
 }
 
 export class PreferenceStore {
@@ -203,10 +214,12 @@ export class PreferenceStore {
     if (typeof next.autoUpdateLists !== 'boolean') throw new Error('Invalid automatic update choice');
     if (typeof next.blockThirdPartyCookies !== 'boolean') throw new Error('Invalid third-party cookie choice');
     if (typeof next.removeYouTubeVideoAds !== 'boolean') throw new Error('Invalid YouTube video ad choice');
+    if (!isAppTheme(next.theme)) throw new Error('Invalid theme');
+    if (typeof next.forceDarkPages !== 'boolean') throw new Error('Invalid force-dark choice');
     if (next.downloadFolder !== null && !isDownloadFolderPath(next.downloadFolder)) throw new Error('Invalid download folder');
     if (!Array.isArray(next.disabledLists) || next.disabledLists.length > MAX_DISABLED_LISTS || !next.disabledLists.every(isListName)) throw new Error('Invalid filter list choice');
     const sites = [...new Set(next.siteExceptions)].filter(isSiteKey).sort().slice(0, MAX_SAVED_EXCEPTIONS);
-    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists, [...new Set(next.disabledLists)].sort(), next.blockThirdPartyCookies, next.downloadFolder, next.removeYouTubeVideoAds);
+    this.current = freeze(next.searchProvider, next.shieldMode, sites, next.askDownloadDestination, next.autoUpdateLists, [...new Set(next.disabledLists)].sort(), next.blockThirdPartyCookies, next.downloadFolder, next.removeYouTubeVideoAds, next.theme, next.forceDarkPages);
     return this.persist();
   }
 
@@ -215,7 +228,7 @@ export class PreferenceStore {
     try {
       // The file being replaced was valid: keep it as the last known-good copy.
       writeJsonAtomic(path.join(this.directory, PREFERENCES_FILE), { schema: PREFERENCES_SCHEMA, searchProvider: this.current.searchProvider,
-        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists, disabledLists: this.current.disabledLists, blockThirdPartyCookies: this.current.blockThirdPartyCookies, downloadFolder: this.current.downloadFolder, removeYouTubeVideoAds: this.current.removeYouTubeVideoAds },
+        shieldMode: this.current.shieldMode, siteExceptions: this.current.siteExceptions, askDownloadDestination: this.current.askDownloadDestination, autoUpdateLists: this.current.autoUpdateLists, disabledLists: this.current.disabledLists, blockThirdPartyCookies: this.current.blockThirdPartyCookies, downloadFolder: this.current.downloadFolder, removeYouTubeVideoAds: this.current.removeYouTubeVideoAds, theme: this.current.theme, forceDarkPages: this.current.forceDarkPages },
       this.onDiskValid ? path.join(this.directory, PREFERENCES_BACKUP) : undefined, MAX_PREFERENCES_BYTES);
       this.onDiskValid = true;
       this.writeError = '';

@@ -10,6 +10,12 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 14 — Appearance (in source, not released yet):** **About VOID HORIZON → Appearance** has a **Theme**
+choice (**Dark**, the default; **Light**; **Match Windows**) and **Force dark mode on light websites** (off by default).
+Both apply live in every window without reloading pages, and playing audio/video continues. With the default Dark
+theme, websites are told you prefer dark, so sites with their own dark design (YouTube's "device theme", for example)
+use it. Before, they followed Windows' app mode, which is Light on this PC. See [Appearance](#appearance).
+
 **November 11 — YouTube ad removal accepted (BUG-128 closed):** with **Remove YouTube video ads (experimental)**
 ticked and signed in on both PCs, the owner has seen no video ads and no ad-blocker warning since 0.1.13 (November 4),
 including first use in the morning, playlists, the mini player and taskbar minimize/restore. Expect a few seconds of
@@ -423,7 +429,7 @@ pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and
 the share is registered, 0.1.0 published and installed on both PCs, the second via USB;
 real version update/rollback remains). Click **VOID HORIZON** (top left) for
 **About VOID HORIZON**: version and Electron runtime version (with Electron's atom mark,
-drawn in the UI; no image file), update share, the automatic-check choice (every 6 hours,
+drawn in the UI; no image file), the [Appearance](#appearance) choices, update share, the automatic-check choice (every 6 hours,
 off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
 previous version**. After you use a previous version, automatic checks never re-download
 the version you left. If the version you switched back to is 0.1.2 or later, About shows
@@ -972,6 +978,7 @@ lists no patched release.
 | `npm run test:restore` | Real Electron dormant restore, explicit opening with Shield/cosmetics, media activation, close/Stay, damaged-file and failed-save notices, private isolation, after a build |
 | `npm run test:page-tools` | Native find/frame counts, shortcuts, same-origin/popup/private zoom isolation, media continuity, cleanup and minimum-window controls, after a build |
 | `npm run test:media` | Native fullscreen, local VP8/Opus and PCM playback, minimize/restore, ownership/refusal, popup/private/Stay/crash/destruction checks, after a build |
+| `npm run test:appearance` | Native Theme (Dark/Light/Match Windows) and Force dark mode on light websites: painted pixels of loopback light and dark-aware pages, live switching without reload, new tabs/cross-origin/popups, playing audio/video kept, private windows follow but cannot change, sessions detached when off, saved schema 8; fails if a runtime upgrade stops turning light pages dark, after a build |
 | `npm run test:import` | Isolated native-window import controls, actual worker parsing, hostile preview, confirmed/failed saves, Shield navigation, media continuity and private/owner isolation; file picker response is stubbed, after a build |
 | `npm run test:save-as` | Real Electron "Ask where to save": owner-bound dialog, chosen/cancelled/late answers, confirmed replace vs. numbered names, refused network/folder/missing paths, serialized dialogs, window close, private isolation, saved choice and audio continuity; the Save As response is stubbed, after a build |
 | `npm run test:viewer` | Document viewer: real transfers into the viewer cache with server-counted fetch-once (one-time link, POST), inert text/CSP, "Can't preview", Download/Open in app/Print/Ask mode with ZoneId=3, normal path for other types and gesture-less downloads, cache deletion, private isolation and audio continuity, plus document-toolbar geometry at 640–1280 px and PDF tab names (BUG-081/082); Save As, print and Windows open are stubbed, after a build |
@@ -1435,19 +1442,49 @@ never read or write these files.
   sync and editing bookmark titles remain unimplemented. Named folders and HTML
   export are available in source as described above; imports flatten to Unfiled.
 
+## Appearance
+
+Click **VOID HORIZON** (top left) → **About VOID HORIZON** → **Appearance**.
+
+- **Theme: Dark** (default), **Light** or **Match Windows**. It sets the browser's own colours
+  (tabs, toolbar, panels, new-tab page) and tells websites which design you prefer
+  (`prefers-color-scheme`). Sites that offer both designs switch at once, without reloading.
+  **Match Windows** follows Settings → Personalization → Colors → *Choose your app mode* and
+  changes when Windows does. Windows high-contrast themes still take priority over both.
+- **Force dark mode on light websites** (off by default). Websites that have no dark design are
+  shown dark by Chromium's own automatic dark mode. Sites with their own dark design keep it.
+  Open tabs change without reloading; new tabs, popups and private windows follow. Some images,
+  logos or colours can look different. If a site becomes hard to read, turn it off; the page
+  returns to its own colours at once.
+- Both choices are saved in the normal window and apply in every window. Private windows follow
+  them but cannot change them.
+- Neither changes Horizon Shield, any page's content or what is sent to websites, beyond the
+  colour-scheme preference that every browser reports.
+
+How force dark works: Electron has no setting for it, and Chromium's `WebContentsForceDark`
+switch has no effect in Electron (probe on 45.3.2). VOID HORIZON turns on Chromium's auto dark mode
+for each website tab through a main-process DevTools session (`Emulation.setAutoDarkModeOverride`).
+Pages cannot see or use that session. It is attached only while the setting is on, never to the
+browser's own interface, and detached when you turn it off. Details:
+[docs/ARCHITECTURE.md → Appearance](docs/ARCHITECTURE.md#appearance-theme-and-force-dark-2026-11-14).
+
 ## Saved preferences
 
-The normal profile saves eight explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
+The normal profile saves eleven explicit choices in `%APPDATA%\VOID HORIZON\preferences.json`:
 the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
 off for, **Ask where to save each file**, **Check lists automatically (daily)**, the
-**Filter lists** you turned off, **Block third-party cookies (experimental)** and the
-**default download folder**.
+**Filter lists** you turned off, **Block third-party cookies (experimental)**, the
+**default download folder**, **Remove YouTube video ads (experimental)**, the **Theme** and
+**Force dark mode on light websites**.
 Nothing is written until you change one of them. They are loaded at startup **before the
 first page loads**, so a restored site exception, Strict mode or list choice covers the
 very first request. The cookie choice applies at the next launch. Changing a choice never
 reloads a page.
 
-- The file is versioned (`"schema": 6`), at most 512 KiB and validated field by field.
+- The file is versioned (`"schema": 8`), at most 512 KiB and validated field by field.
+  - Schema 8 adds `theme` (`dark`, `light` or `system`) and `forceDarkPages`. Schema 1–7 files
+    load as Dark with force dark off and are not rewritten until you change a choice. Schema 7
+    added `removeYouTubeVideoAds` (off for older files).
   - Schema 1–5 keep the Windows default download folder. `downloadFolder` is a bounded
     absolute drive-letter path or `null` for the default; a valid unavailable drive
     stays saved and produces a visible download failure until you Change/Reset it.
@@ -1455,8 +1492,8 @@ reloads a page.
     schema 1–3 keep every filter list on.
   - Schema 1/2 also start automatic checks off; schema 1 starts Ask off, and schema 2
     preserves its Ask choice.
-  - Your next change writes schema 6 and keeps the original as the backup. Older builds
-    treat schema 6 as newer and leave it untouched, using defaults for that run. Avoid
+  - Your next change writes schema 8 and keeps the original as the backup. Older builds
+    (0.1.17 and earlier) treat schema 8 as newer and leave it untouched, using defaults for that run. Avoid
     reopening an older candidate after changing preferences in this build.
   - `disabledLists` holds at most eight list names such as `easyprivacy`; anything else
     is dropped and explained.

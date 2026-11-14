@@ -13,13 +13,13 @@ const V6 = { schema: 6, searchProvider: 'duckduckgo', shieldMode: 'balanced', si
   autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false, downloadFolder: null };
 
 test('defaults and schema-6 files read as off, without a notice or a rewrite; turning it on saves schema 7', () => {
-  assert.equal(PREFERENCES_SCHEMA, 7); assert.equal(DEFAULT_PREFERENCES.removeYouTubeVideoAds, false);
+  assert.ok(PREFERENCES_SCHEMA >= 7); assert.equal(DEFAULT_PREFERENCES.removeYouTubeVideoAds, false);
   const directory = folder(); const file = path.join(directory, 'preferences.json');
   fs.writeFileSync(file, JSON.stringify(V6)); const bytes = fs.readFileSync(file);
   const store = PreferenceStore.open(directory);
   assert.equal(store.values.removeYouTubeVideoAds, false); assert.equal(store.notice, ''); assert.deepEqual(fs.readFileSync(file), bytes);
   assert.equal(store.update({ removeYouTubeVideoAds: true }), true);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...V6, schema: 7, removeYouTubeVideoAds: true });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...V6, schema: 8, removeYouTubeVideoAds: true, theme: 'dark', forceDarkPages: false });
   assert.equal(PreferenceStore.open(directory).values.removeYouTubeVideoAds, true);
   assert.throws(() => store.update({ removeYouTubeVideoAds: 'on' as unknown as boolean }), /Invalid YouTube video ad choice/);
 });
@@ -36,7 +36,7 @@ test('a hostile saved value resets to off and is explained; a newer schema stays
   fs.writeFileSync(file, JSON.stringify({ ...V6, schema: 7, removeYouTubeVideoAds: 'true' }));
   const repaired = PreferenceStore.open(directory);
   assert.equal(repaired.values.removeYouTubeVideoAds, false); assert.match(repaired.notice, /YouTube video ad removal reset to off/);
-  const future = JSON.stringify({ schema: 8, removeYouTubeVideoAds: true });
+  const future = JSON.stringify({ schema: 9, removeYouTubeVideoAds: true });
   fs.writeFileSync(file, future);
   assert.equal(PreferenceStore.open(directory).values.removeYouTubeVideoAds, false);
   assert.equal(fs.readFileSync(file, 'utf8'), future);

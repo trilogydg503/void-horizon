@@ -4,6 +4,34 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Appearance: theme and force dark (2026-11-14)
+
+- **Module:** `src/main/appearance.ts`. Preferences schema 8 adds `theme` (`dark` default, `light`, `system`) and
+  `forceDarkPages` (off). `main.ts` applies both before any window or dialog. Commands `appearance-theme` and
+  `force-dark-pages` have exact shapes (`src/shared/browser.ts`) and are accepted only from the normal window while
+  About is open. Private windows follow the current choice and save nothing.
+- **Theme** sets `nativeTheme.themeSource`. That changes `prefers-color-scheme` for the trusted UI and every website
+  live (no reload). The trusted UI's light palette is one block at the end of `browser.css`, gated on
+  `(prefers-color-scheme: light) and (forced-colors: none)`, so Windows high-contrast keeps `accessibility.css`. The
+  native window backdrop follows `nativeTheme` `updated`. No new UI asset or CSP change.
+- **Force dark mechanism (probe 2026-11-14, Electron 45.3.2 / Chromium 156.0.8078.100, hidden windows, loopback
+  pages):** Electron 45 has no API. Chromium's `--enable-features=WebContentsForceDark` had **no effect** (white
+  stayed white under either theme); the Chrome-layer code that reads it is not in Electron. DevTools-protocol
+  `Emulation.setAutoDarkModeOverride({ enabled: true })` through `webContents.debugger` **works**: white became
+  #121212, it persisted across a cross-origin navigation (renderer swap), clearing it (`{}`) restored white at once,
+  and a page declaring `color-scheme: light dark` kept its own dark design under the Dark theme.
+- **Boundaries:** attached only from `TabManager.adopt` (website tabs and popups, before their first navigation),
+  never to the UI view. Only that one command is sent. The session is attached only while the setting is on and is
+  detached when it is turned off, unless something else attached first (test focus emulation), which is left in place.
+  A main-frame navigation re-applies if the session was lost (for example, detached by DevTools). Failures are shown
+  in About, never thrown at the page. Pages have no access to the session.
+- **Costs and limits:** an attached DevTools session per tab while on (light overhead; not measured). Chromium's
+  algorithm may recolour images/logos; that is upstream behaviour. Not verified: PDF viewer and document-viewer tabs
+  under force dark, back/forward-cache behaviour with an attached session, real-world sites.
+- **Runtime upgrades:** rerun `npm run test:appearance`. It reads painted pixels and fails if a light page stops
+  turning dark, or a dark-aware page loses its own design. RED check: with the compiled override changed to
+  `{ enabled: false }` it failed at "an open light page turns dark live" (painted rgb(255,255,255)).
+
 ## Cached document save records (BUG-122, 2026-10-28)
 
 `BrowserShell.saveViewerCopy()` now registers each successfully placed local copy

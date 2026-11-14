@@ -2,6 +2,11 @@
 
 ## 2026-11-14 — Claude Code: right-click link menu (current)
 
+- **Update:** owner tried it in a source preview and reported "the new options work well" (**owner-confirmed manual
+  PASS**, no screenshot). At the owner's request `main` was fast-forwarded to `0dd385b` (this update is in a further
+  docs commit on `main`). Not pushed, not released. Still NOT RUN: full `npm test`, package gate, YouTube canary. These
+  run with the next release candidate.
+
 - Branch `claude/link-context-menu` (in the main checkout `C:\Void Horizon`, not a worktree) from `main` / `745266d`.
   Implementation `29ea040`; this record is in the ensuing docs commit. Not merged, not pushed, not released. No new
   defect; next free BUG-138.

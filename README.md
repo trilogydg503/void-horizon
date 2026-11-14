@@ -17,7 +17,7 @@ spinner and YouTube's "Experiencing interruptions?" popup when a video starts. T
 This means no ad seen in the owner's plays, not that every ad is blocked.
 [Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
-**November 14 — right-click a link (source only, not in a release yet).** Right-clicking a link on a website now
+**November 14 — right-click a link (on `main`, owner-tested in a preview; not in a release yet).** Right-clicking a link on a website now
 offers **Open link in new tab** (opens behind the current page, which keeps keyboard focus) and a **More link options**
 submenu with **Open link in private window** and **Copy link address**. See **Links** under Downloads below. The
 installed 0.1.17 does not have it until the next release candidate is published.

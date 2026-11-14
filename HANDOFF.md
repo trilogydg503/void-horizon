@@ -26,7 +26,10 @@
   throwaway profile, never plain `npm start` (it shares the installed copy's `%APPDATA%\VOID HORIZON`, and a schema-8 save
   would leave 0.1.17 on defaults): `npm run build`, then
   `npx electron . "--user-data-dir=$env:TEMP\vh-preview-profile"` (verified: real profile timestamps unchanged).
-  Launched for the owner on 2026-11-14 with a scratchpad profile. Older builds treat schema 8 as newer (defaults for that run, file untouched), so avoid switching back
+  Launched for the owner on 2026-11-14 with a scratchpad profile.
+- **Owner-confirmed (manual), 2026-11-14:** after trying the preview the owner reported "they work well" (theme and force
+  dark) and closed the window themself (exit 0, no errors). Sites tried and the media check were not reported in detail.
+  The real profile stayed unchanged. Still to do before release: 0.1.18 gates (full `npm test`, packaged, YouTube canary). Older builds treat schema 8 as newer (defaults for that run, file untouched), so avoid switching back
   to 0.1.17 after changing these choices.
 
 ## 2026-11-13 — Claude Code: 0.1.17 published and installed; USB kit rebuilt on E:

@@ -38,3 +38,31 @@ export function imageItems(params: Pick<ContextMenuParams, 'mediaType' | 'srcURL
     { action: 'copyImage', label: 'Copy image', enabled: params.hasImageContents },
   ];
 }
+
+export type LinkAction = 'openLinkTab' | 'openLinkPrivate' | 'copyLink';
+/** `more` entries sit in the "More link options" submenu (owner request 2026-11-14, as in Brave). */
+export interface LinkItem { action: LinkAction; label: string; enabled: boolean; more?: true }
+/** Chromium's URL length limit: longer link addresses are neither opened nor copied. */
+export const LINK_URL_LIMIT = 2 * 1024 * 1024;
+
+/** A link the address bar would also open: http(s), no .onion/.i2p host, no embedded credentials. */
+export function isOpenableLink(raw: string): boolean {
+  if (raw.length > LINK_URL_LIMIT || !isWebUrl(raw)) return false;
+  try { const url = new URL(raw); return !url.username && !url.password; } catch { return false; }
+}
+
+/**
+ * Link entries for a link on a website page. The address never becomes a label; trusted UI and
+ * viewer pages get none. A private window opens links only in its own private tabs.
+ */
+export function linkItems(params: Pick<ContextMenuParams, 'linkURL'>, page: string,
+  options: { privateWindow: boolean; privateAvailable: boolean }): LinkItem[] {
+  const link = params.linkURL;
+  if (!link || !isWebUrl(page)) return [];
+  const open = isOpenableLink(link);
+  const items: LinkItem[] = [{ action: 'openLinkTab', label: 'Open link in new tab', enabled: open }];
+  if (!options.privateWindow && options.privateAvailable)
+    items.push({ action: 'openLinkPrivate', label: 'Open link in private window', enabled: open, more: true });
+  items.push({ action: 'copyLink', label: 'Copy link address', enabled: link.length <= LINK_URL_LIMIT, more: true });
+  return items;
+}

@@ -29,8 +29,45 @@
   Launched for the owner on 2026-11-14 with a scratchpad profile.
 - **Owner-confirmed (manual), 2026-11-14:** after trying the preview the owner reported "they work well" (theme and force
   dark) and closed the window themself (exit 0, no errors). Sites tried and the media check were not reported in detail.
-  The real profile stayed unchanged. Still to do before release: 0.1.18 gates (full `npm test`, packaged, YouTube canary). Older builds treat schema 8 as newer (defaults for that run, file untouched), so avoid switching back
-  to 0.1.17 after changing these choices.
+  The real profile stayed unchanged. Still to do before release: 0.1.18 gates (full `npm test`, packaged, YouTube canary).
+- Older builds treat schema 8 as newer (defaults for that run, file untouched), so avoid switching back to 0.1.17 after
+  changing these choices.
+
+## 2026-11-14 — Claude Code: right-click link menu
+
+- **Update:** owner tried it in a source preview and reported "the new options work well" (**owner-confirmed manual
+  PASS**, no screenshot). At the owner's request `main` was fast-forwarded to `0dd385b` (this update is in a further
+  docs commit on `main`). Not pushed, not released. Still NOT RUN: full `npm test`, package gate, YouTube canary. These
+  run with the next release candidate.
+
+- Branch `claude/link-context-menu` (in the main checkout `C:\Void Horizon`, not a worktree) from `main` / `745266d`.
+  Implementation `29ea040`; this record is in the ensuing docs commit. Not merged, not pushed, not released. No new
+  defect; next free BUG-138.
+- Correction to the entry below: `main` already holds the 0.1.17 commits (`745266d`), and the main checkout's
+  `node_modules` has Electron 45.3.2. The "unmerged" and "still Electron 45.3.0 there" lines are out of date.
+- Owner asked for "Open link in new tab" on a right-clicked link. Owner choices (asked in plain words): open **behind**
+  the current page; add **Copy link address** and **Open link in private window** in a **submenu like Brave**.
+  Menu: `Open link in new tab`, `More link options ▸ (Open link in private window, Copy link address)`, separator,
+  then image and edit entries. Private windows: the submenu has only Copy link address.
+- Files: `text-edit-policy.ts` (`linkItems`, `isOpenableLink`, `LINK_URL_LIMIT`), `text-editing.ts` (`LinkOpener`,
+  `copyText` backend seam, exported `nativeTextEditingBackend`), `browser-shell.ts` (`openLinkTab`, `openLinkPrivate`),
+  `tabs.ts` (`createTab({ quiet })` = restored-tab autoplay policy), `browser-windows.ts` (`openPrivate(input)`).
+  Patch script `tools/patches/link_context_menu.py` (replays 0 of 33 hunks).
+- Found and fixed during the work: Chromium focuses a hidden tab's new page widget about 4 ms after `loadURL`
+  (Electron 45.3.2), so the page lost keyboard focus. A `focus()` inside that `focus` event does not take, so
+  BrowserShell gives focus back one `setImmediate` later. RED: probe run showed the source page unfocused; the native
+  check now asserts it.
+- Test correction: a plain `||ads.localhost^` rule does not block a top-level page (document) on any route. The native
+  check now asserts that the background tab's ad image never reaches the server while the allowed image loads.
+- `hook-ownership.test.ts` now pins two clipboard writers (`browser-shell.ts` Share, `text-editing.ts` Copy link address).
+- PASS (automated, Windows, Electron 45.3.2): baseline typecheck/lint/build and units 361/361 before the change; after it
+  typecheck, lint, build, units **364/364**, `test:text-editing` **19/19**, real `test:clipboard` **13/13** (backup
+  restored and verified), `test:private` 12/12, `test:shell` 32/32, `test:restore` 9/9.
+- NOT RUN: full `npm test`, packaged/package gate (`test/packaged/native.ts` runs the updated text-editing checks), YouTube
+  canary, owner's hands-on check with a real mouse.
+- Next: owner tries it in a source preview with its own profile
+  (`npx electron . "--user-data-dir=<scratchpad>\vh-preview-profile"`), then merges to `main` when they ask; it ships with the
+  next release candidate (full gates).
 
 ## 2026-11-13 — Claude Code: 0.1.17 published and installed; USB kit rebuilt on E:
 

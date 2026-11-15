@@ -62,8 +62,8 @@ test('Windows opens only a saved viewer copy or a mailto: link, after an explici
   assert.deepEqual(shellSource.match(/openExternal\(.*\);/g), ['openExternal(mailtoLink(target.title, target.url));']);
 });
 
-test('only the trusted shell writes the clipboard, from main', () => {
-  assert.deepEqual(filesMatching(/\bclipboard\s*\.\s*write/), ['src/main/browser-shell.ts']);
+test('only main-process code writes the clipboard: Share copies and the page-menu Copy link address', () => {
+  assert.deepEqual(filesMatching(/\bclipboard\s*\.\s*write/), ['src/main/browser-shell.ts', 'src/main/text-editing.ts']);
 });
 
 test('list updates use only the update transport for network access', () => {

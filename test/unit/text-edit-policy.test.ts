@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { EditFlags } from 'electron';
-import { editItems, imageItems } from '../../src/main/text-edit-policy';
+import { editItems, imageItems, isOpenableLink, LINK_URL_LIMIT, linkItems } from '../../src/main/text-edit-policy';
 const flags: EditFlags = { canUndo: false, canRedo: false, canCut: false, canCopy: true, canPaste: false, canDelete: false, canSelectAll: true, canEditRichly: false };
 test('read-only native flags never enable Cut/Paste; noneditable selection exposes only Copy/Select all', () => {
   const readonly = editItems({ isEditable: true, editFlags: flags });
@@ -24,4 +24,23 @@ test('website images offer Download/Copy image; unsupported sources, other targe
   assert.equal(imageItems({ ...image, hasImageContents: false }, page)[1]!.enabled, false);
   assert.deepEqual(imageItems({ ...image, mediaType: 'none' }, page), []);
   for (const top of ['void://app/index.html', 'horizon-viewer://document/1', 'about:blank']) assert.deepEqual(imageItems(image, top), [], top);
+});
+test('website links open in a new tab, with private window and copy under More; unsafe targets never open', () => {
+  const page = 'https://site.example/post';
+  const normal = { privateWindow: false, privateAvailable: true };
+  assert.deepEqual(linkItems({ linkURL: 'https://other.example/a?b=1' }, page, normal).map((item) => [item.action, item.label, item.enabled, item.more ?? false]), [
+    ['openLinkTab', 'Open link in new tab', true, false],
+    ['openLinkPrivate', 'Open link in private window', true, true],
+    ['copyLink', 'Copy link address', true, true]]);
+  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: true, privateAvailable: true }).map((item) => item.action), ['openLinkTab', 'copyLink']);
+  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: false, privateAvailable: false }).map((item) => item.action), ['openLinkTab', 'copyLink']);
+  const huge = `https://site.example/${'a'.repeat(LINK_URL_LIMIT)}`;
+  for (const linkURL of ['mailto:someone@example.com', 'javascript:alert(1)', 'file:///C:/secret.txt', 'void://app/index.html', 'http://forum.i2p/', 'https://abc.onion/', 'https://user:pw@site.example/', huge]) {
+    const [tab, privateWindow, copy] = linkItems({ linkURL }, page, normal);
+    assert.equal(tab!.enabled, false, linkURL.slice(0, 40)); assert.equal(privateWindow!.enabled, false, linkURL.slice(0, 40));
+    assert.equal(copy!.enabled, linkURL !== huge, linkURL.slice(0, 40)); assert.equal(isOpenableLink(linkURL), false);
+  }
+  assert.deepEqual(linkItems({ linkURL: '' }, page, normal), []);
+  for (const top of ['void://app/index.html', 'horizon-viewer://document/1', 'about:blank']) assert.deepEqual(linkItems({ linkURL: 'https://other.example/' }, top, normal), [], top);
+  assert.ok(linkItems({ linkURL: 'https://other.example/' }, page, normal).every((item) => !item.label.includes('example')), 'addresses never become labels');
 });

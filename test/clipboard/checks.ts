@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 import http from 'node:http';
 import { clipboard, ClipboardItem, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
-import type { TextEditingBackend } from '../../src/main/text-editing';
+import { nativeTextEditingBackend, type TextEditingBackend } from '../../src/main/text-editing';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { FixtureServer } from '../fixtures/server';
@@ -44,10 +44,9 @@ const readText = async (): Promise<string> => lf(await within(clipboard.readText
 
 export async function clipboardChecks(root: string, pass: (label: string) => void): Promise<void> {
   const shown: { items: MenuItemConstructorOptions[]; options: PopupOptions }[] = [];
-  // Production execute (real WebContents edit commands); only the menu popup is a seam.
+  // Production backend (real WebContents edit commands and clipboard writes); only the menu popup is a seam.
   const backend: TextEditingBackend = {
-    execute: (contents, action) => { contents[action](); },
-    copyImage: (contents, x, y) => { contents.copyImageAt(x, y); },
+    ...nativeTextEditingBackend,
     present: (items, options) => { shown.push({ items, options }); return () => options.callback?.(); },
   };
   const shield = HorizonShield.fromLists([{ name: 'Clipboard fixture', text: '||ads.localhost^' }]);
@@ -64,6 +63,7 @@ export async function clipboardChecks(root: string, pass: (label: string) => voi
       <style>textarea,input,div[contenteditable]{display:block;width:360px;height:60px;margin:6px}</style>
       <textarea id="field"></textarea><input id="readonly" readonly value="Read only"><div id="rich" contenteditable></div>
       <p id="custom">Selected source text</p>
+      <p><a id="link" href="${origin()}/linked?q=Ω x">Link to copy</a></p>
       <script>document.getElementById('custom').addEventListener('copy', (e) => { e.clipboardData.setData('text/plain', 'Site-provided text'); e.preventDefault(); });</script>
       <iframe src="${origin('cdn')}/frame" width="420" height="120"></iframe>`);
   });
@@ -181,6 +181,20 @@ export async function clipboardChecks(root: string, pass: (label: string) => voi
     await key(ui, 'V', ['control']); await wait(async () => await address() === 'Address Ω text', 'address paste');
     await js(ui, "document.getElementById('address').value='';document.getElementById('address').blur()");
     pass('the address bar copies and pastes through the real clipboard');
+
+    // Owner request 2026-11-14: Copy link address writes the link's exact address.
+    await focus(page.contents, frame, 'document.activeElement.blur()');
+    const [lx, ly] = await js<[number, number]>(frame, "(() => { const r = document.getElementById('link').getBoundingClientRect(); return [Math.round(r.left + 8), Math.round(r.top + r.height / 2)]; })()");
+    await sentinel(); const menus = shown.length;
+    page.contents.sendInputEvent({ type: 'mouseDown', x: lx, y: ly, button: 'right', clickCount: 1 });
+    page.contents.sendInputEvent({ type: 'mouseUp', x: lx, y: ly, button: 'right', clickCount: 1 });
+    await wait(() => shown.length > menus, 'link menu');
+    const linkMenu = shown.at(-1)!;
+    const copyLink = linkMenu.items.flatMap((entry) => [entry, ...((entry.submenu as MenuItemConstructorOptions[] | undefined) ?? [])]).find((entry) => entry.label === 'Copy link address');
+    assert.ok(copyLink?.enabled, 'Copy link address missing or disabled'); (copyLink.click as () => void)(); linkMenu.options.callback?.();
+    const linkAddress = `${origin()}/linked?q=%CE%A9%20x`;
+    await copied(linkAddress); assert.equal(await externalRead(), linkAddress);
+    pass('Copy link address writes the exact encoded link address to the Windows clipboard; a separate PowerShell process reads it back');
 
     privateProfile = createPrivateProfile(shield);
     privateBrowser = new BrowserShell(root, privateProfile, status, undefined, undefined, undefined, undefined, { editing: backend });

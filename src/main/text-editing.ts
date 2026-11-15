@@ -1,16 +1,26 @@
-import { Menu, type BaseWindow, type ContextMenuParams, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
-import { editItems, imageItems, type EditAction } from './text-edit-policy';
+import { clipboard, Menu, type BaseWindow, type ContextMenuParams, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
+import { editItems, imageItems, linkItems, type EditAction, type LinkItem } from './text-edit-policy';
 
 /** Main-process-only seams. No IPC command, page bridge, clipboard polling or text logging. */
 export interface TextEditingBackend {
   execute(contents: WebContents, action: EditAction): void;
   /** Copies the image at a menu point: the only image action that touches the clipboard. */
   copyImage(contents: WebContents, x: number, y: number): void;
+  /** Writes a link address as plain text: the only link action that touches the clipboard. */
+  copyText(text: string): void;
   present(items: MenuItemConstructorOptions[], options: PopupOptions): () => void;
 }
-const nativeBackend: TextEditingBackend = {
+/** Where page-menu links open. Supplied by the window that owns the menu; pages never reach it. */
+export interface LinkOpener {
+  openTab(url: string): void;
+  /** Undefined in private windows and where private windows cannot open. */
+  openPrivate?: ((url: string) => void) | undefined;
+}
+export const nativeTextEditingBackend: TextEditingBackend = {
   execute: (contents, action) => { contents[action](); },
   copyImage: (contents, x, y) => { contents.copyImageAt(x, y); },
+  // Electron 44+: clipboard writes are asynchronous; a failed write changes nothing else.
+  copyText: (text) => { void clipboard.writeText(text).catch(() => undefined); },
   present: (items, options) => {
     const menu = Menu.buildFromTemplate(items); menu.popup(options);
     return () => { if (!options.window?.isDestroyed()) menu.closePopup(options.window); };
@@ -23,7 +33,8 @@ export class TextEditing {
   private current: Ticket | undefined;
   private disposed = false;
   constructor(private readonly owner: BaseWindow, private readonly active: (contents: WebContents) => boolean,
-    private readonly privateWindow: boolean, private readonly backend: TextEditingBackend = nativeBackend) {
+    private readonly privateWindow: boolean, private readonly backend: TextEditingBackend = nativeTextEditingBackend,
+    private readonly links?: LinkOpener) {
     owner.once('closed', () => this.dispose());
   }
   attach(contents: WebContents): void {
@@ -65,6 +76,19 @@ export class TextEditing {
     if (!this.valid(ticket)) return;
     const items: MenuItemConstructorOptions[] = [];
     if (this.privateWindow) items.push({ label: 'Private window: clipboard is shared with Windows', enabled: false }, { type: 'separator' });
+    // Owner request 2026-11-14: Brave-style link entries; the extras sit in a submenu.
+    const links = this.links ? linkItems(params, ticket.top.url,
+      { privateWindow: this.privateWindow, privateAvailable: this.links.openPrivate !== undefined }) : [];
+    const linkEntry = (item: LinkItem): MenuItemConstructorOptions => ({ label: item.label, enabled: item.enabled, click: () => {
+      if (this.current !== ticket || !item.enabled || !this.valid(ticket)) return;
+      if (item.action === 'copyLink') this.backend.copyText(params.linkURL);
+      else if (item.action === 'openLinkTab') this.links?.openTab(params.linkURL);
+      else this.links?.openPrivate?.(params.linkURL);
+    } });
+    for (const item of links) if (!item.more) items.push(linkEntry(item));
+    const more = links.filter((item) => item.more);
+    if (more.length) items.push({ label: 'More link options', submenu: more.map(linkEntry) });
+    if (links.length) items.push({ type: 'separator' });
     const images = imageItems(params, ticket.top.url);
     for (const item of images) items.push({ label: item.label, enabled: item.enabled, click: () => {
       if (this.current !== ticket || !item.enabled || !this.valid(ticket)) return;

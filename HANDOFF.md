@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-14 — Claude Code: Appearance (Dark/Light/Match Windows theme, force dark on light websites) (current)
+## 2026-11-16 — Claude Code: 0.1.18 candidate gated on Electron 45.3.3, not published (current)
+
+- Owner asked to take Electron 45.3.3 once on npm, run the release gates, refresh the share and the `E:` install kit.
+  45.3.3 reached npm 2026-11-16 05:55 UTC. Earlier session's untracked `electron_45_3_3.py` / `release_0_1_18_version.py`
+  in `C:\Void Horizon` (branch `claude/electron-45-3-3`, no commits) were copied unchanged into this worktree and used;
+  the originals and that branch are left as they were.
+- Branch `claude/dark-light-mode-toggle-8ba6e1` (worktree): `c2810fa` merges `main` (link menu) into Appearance; `107228b`
+  Electron 45.3.3 + version 0.1.18; `4bc6ee6` BUG-138 (packaged gate expected 71 native checks, link menu added four; test
+  runner only, Verified/Closed). Not merged to `main`, not pushed, **not signed or published**. This record is in the
+  ensuing docs commit. Next free BUG-139.
+- PASS: baseline on the merged tree; `npm ci`; typecheck/lint/build; audit 0; units 367/367; full `npm test` exit 0 (661
+  native PASS lines, real clipboard 13/13 restored); youtube-regression 7/7; open-bugs 20/20 with package 95/95 (84 modules
+  + 13 assets) after BUG-138; e2e-update 6/6; Strict canary 5/0/0. Hashes and commands: `docs/RC-0-1-18-2026-11-16.md`.
+- Schema 8: rolling back to 0.1.17 after changing Appearance choices runs 0.1.17 on default preferences (file untouched).
+- Next (owner): publish from this worktree (command in the ledger, passphrase typed by the owner). Then: agent verifies share
+  and install read-only, renames the 0.1.17 kit on `E:` aside (nothing deleted), builds and checks the 0.1.18 kit. Merge
+  this branch to `main` when the owner asks.
+
+## 2026-11-14 — Claude Code: Appearance (Dark/Light/Match Windows theme, force dark on light websites)
 
 - Branch `claude/dark-light-mode-toggle-8ba6e1` (worktree) from `main` / `745266d` (0.1.17). Not merged, not pushed,
   not released. Implementation `dac62f0`; this record is in the ensuing docs commit. Next free BUG-138; no new defect.

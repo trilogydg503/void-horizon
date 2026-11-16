@@ -10,6 +10,12 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 16 — 0.1.18 candidate gated, not yet published.** Appearance (below), the right-click link menu and Electron
+45.3.3 (Node.js 24.22.3; a DevTools-extension timing fix). All required automated gates PASS, including the YouTube canary
+(5 PASS); one package-gate count was stale and fixed (BUG-138, test only). Saved preferences become schema 8, so after you
+change Appearance choices, **Use previous version** (0.1.17) runs on default preferences until you return.
+[Candidate and evidence](docs/RC-0-1-18-2026-11-16.md).
+
 **November 14 — Appearance (in source, not released yet):** **About VOID HORIZON → Appearance** has a **Theme**
 choice (**Dark**, the default; **Light**; **Match Windows**) and **Force dark mode on light websites** (off by default).
 Both apply live in every window without reloading pages, and playing audio/video continues. With the default Dark

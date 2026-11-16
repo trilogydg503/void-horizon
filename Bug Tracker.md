@@ -6,7 +6,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-138 — Packaged gate expected 71 native checks after the link menu added four
 
-- **Severity/status:** Low (test gate; no product defect) / Fixed — awaiting verification (unchanged gate rerun).
+- **Severity/status:** Low (test gate; no product defect) / **Verified/Closed** 2026-11-16 (unchanged gate rerun).
 - **Discovered/environment:** 2026-11-16 05:19, 0.1.18 candidate gate `npm run test:open-bugs --
   --build-label=rc-0-1-18-2026-11-16 --repeat=10` on `107228b` (Electron 45.3.3), Windows 11, worktree
   `claude/dark-light-mode-toggle-8ba6e1`. Result 19/20; the `package` group failed (report
@@ -18,8 +18,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Same shape as BUG-117.
 - **Fix:** expect 75 (`test/packaged/run.ts`). Patch `tools/patches/BUG-138_packaged_native_count.py` (replays 0). The
   test runner isn't packaged, so the candidate's production files are unchanged.
-- **Verification:** pending: unchanged rerun of the open-bug gate on the same packages.
-- **Fixing commit(s):** pending.
+- **Verification:** unchanged rerun on the same packages at `4bc6ee6`: **20/20 groups**, packaged **95/95** (report
+  `test-results/open-bugs-owJJIC/report.json`).
+- **Fixing commit(s):** `4bc6ee6`.
+- **Lesson:** a change that adds stages to `test/packaged/native.ts` paths must raise the count in `test/packaged/run.ts`
+  in the same commit, or run the package gate before calling it done.
 
 ## BUG-137 — Viewer save-history suite intermittently times out on the POST form click
 

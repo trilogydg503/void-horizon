@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-16 — Claude Code: 0.1.18 published and installed; USB kit rebuilt on E: (current)
+## 2026-11-16 — Claude Code: bigger VOID HORIZON label with a glow (current)
+
+- Branch `claude/brand-pop` from `main` / `0e061be`, in the main checkout `C:\Void Horizon`. Implementation `ea54d52`;
+  this record is in the ensuing docs commit. Not merged, not pushed, not released. Next free BUG-139 (none allocated).
+- Owner asked for the top-left **VOID HORIZON** label to stand out more in Light (bigger letters or an outer glow), and
+  to see it first. Delivered both in `src/ui/browser.css`: 15px (was 12px), letter spacing 2.5px, mint glow in Dark;
+  deeper emerald `#06705e` with a mint outer glow in Light; 12px (was 10px) at 800px wide or narrower. Forced colours
+  untouched. Patch `tools/patches/brand_pop.py` (replays 0 of 3).
+- **Owner-confirmed (manual):** source preview with a scratchpad profile (`--user-data-dir`), owner screenshot in Light
+  with YouTube open: "much better!". Real profile not used.
+- PASS (automated, Windows 11, Electron 45.3.3): build, typecheck, lint, units 367/367, `test:accessibility` 18 PASS
+  per scale (exit 0), `test:appearance` 11/11 on the rerun. The first `test:appearance` run timed out at the start of
+  "media keeps playing", before any theme change; recorded under BUG-115 as a similar intermittent case.
+- NOT RUN: full `npm test`, package gate, YouTube canary (they run with the next release candidate).
+- Next: merge to `main` when the owner asks; ships with the next release (0.1.19) after the full gates.
+
+## 2026-11-16 — Claude Code: 0.1.18 published and installed; USB kit rebuilt on E:
 
 - Owner published 0.1.18 at 05:42 (`publishedAt` 13:42:30Z). Read-only checks: share signature PASS, 78/78 files match the
   manifest on the share, in the candidate and in this PC's install (`%LOCALAPPDATA%\Programs\VOID HORIZON`); `current` →

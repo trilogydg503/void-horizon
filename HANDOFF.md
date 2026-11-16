@@ -12,10 +12,14 @@
   decides whether to remove either. Other `E:` folders untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point
   to the new kit.
 - Left alone: `%LOCALAPPDATA%\VoidHorizonBootstrap-69117732…` (staging folder from the first install, 2026-10-24).
-- Branch still unmerged and unpushed; this record is in the ensuing docs commit. After merging, run `npm ci` in
-  `C:\Void Horizon` (its `node_modules` still has Electron 45.3.2). Next free BUG-139.
-- Next: the other PC updates via About → Check now (expect "Version 0.1.18 · Electron 45.3.3"). Merge to `main` when the
-  owner asks.
+- **Merged (owner asked, 2026-11-16):** `main` fast-forwarded from `10e6c87` to `923d345`
+  (`claude/dark-light-mode-toggle-8ba6e1`: Appearance, 0.1.18, Electron 45.3.3, BUG-138, release docs); this note is one
+  more docs commit on that branch, fast-forwarded into `main` the same way. Not pushed. The main checkout `C:\Void Horizon`
+  was switched from the commit-less branch `claude/electron-45-3-3` to `main` (its two untracked patch scripts were
+  byte-identical to the committed copies and are back in place from `main`; the empty branch is left for the owner to
+  delete). `npm ci` there: exit 0, 0 vulnerabilities, `npx electron --version` v45.3.3. No other gate was rerun on `main`;
+  it is the gated commit plus docs. Next free BUG-139.
+- Next: the other PC updates via About → Check now (expect "Version 0.1.18 · Electron 45.3.3").
 
 ## 2026-11-16 — Claude Code: 0.1.18 candidate gated on Electron 45.3.3, not published
 

@@ -3,7 +3,9 @@
 ## 2026-11-16 — Claude Code: bigger VOID HORIZON label with a glow (current)
 
 - Branch `claude/brand-pop` from `main` / `0e061be`, in the main checkout `C:\Void Horizon`. Implementation `ea54d52`;
-  this record is in the ensuing docs commit. Not merged, not pushed, not released. Next free BUG-139 (none allocated).
+  this record is in the ensuing docs commit. **Merged (owner asked, 2026-11-16):** `main` fast-forwarded from `0e061be`
+  to `df7bda1`; this merge note is one more docs commit on `main`. Branch kept. Not pushed, not released. Next free
+  BUG-139 (none allocated).
 - Owner asked for the top-left **VOID HORIZON** label to stand out more in Light (bigger letters or an outer glow), and
   to see it first. Delivered both in `src/ui/browser.css`: 15px (was 12px), letter spacing 2.5px, mint glow in Dark;
   deeper emerald `#06705e` with a mint outer glow in Light; 12px (was 10px) at 800px wide or narrower. Forced colours

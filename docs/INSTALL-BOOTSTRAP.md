@@ -52,13 +52,15 @@ release (414.8 MB kit, 84 files), bootstrap SHA-256
 PASS (all 78 files, manifest/signature equal to the share, starter equal to source, digest,
 `-ExtractOnly` authentication, installer bytes, seven bootstrap entries). Not yet used on another PC.
 
-**Previous kit (built November 13 from the published 0.1.17):** renamed on the stick to
+Both older kits below were **deleted from the stick on 2026-11-16 at the owner's request**; they are kept here as history.
+
+**Previous kit (built November 13 from the published 0.1.17):** was
 `E:\VOID HORIZON Install Kit (0.1.17, replaced 2026-11-16)`, from `rc-0-1-17-2026-11-13`
 (Electron 45.3.2). 78 files, bootstrap SHA-256
 `6bd0c87ab9687f465caa53e718e00c07b7ffd80d9e7c5aa51b0aa7ab5f7fb561`. Read-only check on the stick
 PASS when built. Never used on another PC.
 
-**Older kit (built November 7 from the published 0.1.13):** renamed on the stick to
+**Older kit (built November 7 from the published 0.1.13):** was
 `E:\VOID HORIZON Install Kit (0.1.13, replaced 2026-11-13)`, from `rc-0-1-13-2026-11-04`. 78 files, 381.0 MiB release, bootstrap
 SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the

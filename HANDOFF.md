@@ -8,16 +8,17 @@
   `docs/RC-0-1-18-2026-11-16.md`.
 - `E:\VOID HORIZON Install Kit` is now the 0.1.18 kit (bootstrap `2bb4b000…246d`), built with the documented
   `npm run release:kit` command from this worktree; read-only stick check PASS (see ledger). The 0.1.17 kit was renamed to
-  `E:\VOID HORIZON Install Kit (0.1.17, replaced 2026-11-16)`, not deleted; the 0.1.13 kit is still beside it. The owner
-  decides whether to remove either. Other `E:` folders untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point
+  `E:\VOID HORIZON Install Kit (0.1.17, replaced 2026-11-16)`. **At the owner's request, both older kits (0.1.17 and
+  0.1.13, 84 files each, about 414 MB each) were then permanently deleted from the stick**; only the 0.1.18 kit remains.
+  Other `E:` folders untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point
   to the new kit.
 - Left alone: `%LOCALAPPDATA%\VoidHorizonBootstrap-69117732…` (staging folder from the first install, 2026-10-24).
 - **Merged (owner asked, 2026-11-16):** `main` fast-forwarded from `10e6c87` to `923d345`
   (`claude/dark-light-mode-toggle-8ba6e1`: Appearance, 0.1.18, Electron 45.3.3, BUG-138, release docs); this note is one
   more docs commit on that branch, fast-forwarded into `main` the same way. Not pushed. The main checkout `C:\Void Horizon`
   was switched from the commit-less branch `claude/electron-45-3-3` to `main` (its two untracked patch scripts were
-  byte-identical to the committed copies and are back in place from `main`; the empty branch is left for the owner to
-  delete). `npm ci` there: exit 0, 0 vulnerabilities, `npx electron --version` v45.3.3. No other gate was rerun on `main`;
+  byte-identical to the committed copies and are back in place from `main`). At the owner's request the empty branch was
+  then deleted with `git branch -d` (it pointed at `10e6c87`, already in `main`). `npm ci` there: exit 0, 0 vulnerabilities, `npx electron --version` v45.3.3. No other gate was rerun on `main`;
   it is the gated commit plus docs. Next free BUG-139.
 - Next: the other PC updates via About → Check now (expect "Version 0.1.18 · Electron 45.3.3").
 

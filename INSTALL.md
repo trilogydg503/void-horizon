@@ -89,9 +89,8 @@ USB stick. VOID HORIZON 0.1.18 (Electron 45.3.3), 78 files, bootstrap SHA-256
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
 after building: every file matches the signed release, the manifest and signature match
 the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC.
-Older kits are renamed beside it, not deleted: `E:\VOID HORIZON Install Kit (0.1.17, replaced
-2026-11-16)` and `E:\VOID HORIZON Install Kit (0.1.13, replaced 2026-11-13)` (used November 7 on
-the other PC). They still work but install their own older version.
+The older 0.1.17 and 0.1.13 kits were deleted from the stick on 2026-11-16 at the owner's
+request; this is the only VOID HORIZON kit on `E:`.
 Build a new kit after the next release is published.
 
 `--build-label` must be the package folder of the version on the share. For a later

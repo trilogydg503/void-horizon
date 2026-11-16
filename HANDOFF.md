@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-16 — Claude Code: 0.1.18 candidate gated on Electron 45.3.3, not published (current)
+## 2026-11-16 — Claude Code: 0.1.18 published and installed; USB kit rebuilt on E: (current)
+
+- Owner published 0.1.18 at 05:42 (`publishedAt` 13:42:30Z). Read-only checks: share signature PASS, 78/78 files match the
+  manifest on the share, in the candidate and in this PC's install (`%LOCALAPPDATA%\Programs\VOID HORIZON`); `current` →
+  `app-0.1.18`, `app-0.1.17` kept, `app-0.1.16` removed by the helper. Other PC not yet reported. Ledger:
+  `docs/RC-0-1-18-2026-11-16.md`.
+- `E:\VOID HORIZON Install Kit` is now the 0.1.18 kit (bootstrap `2bb4b000…246d`), built with the documented
+  `npm run release:kit` command from this worktree; read-only stick check PASS (see ledger). The 0.1.17 kit was renamed to
+  `E:\VOID HORIZON Install Kit (0.1.17, replaced 2026-11-16)`, not deleted; the 0.1.13 kit is still beside it. The owner
+  decides whether to remove either. Other `E:` folders untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point
+  to the new kit.
+- Left alone: `%LOCALAPPDATA%\VoidHorizonBootstrap-69117732…` (staging folder from the first install, 2026-10-24).
+- Branch still unmerged and unpushed; this record is in the ensuing docs commit. After merging, run `npm ci` in
+  `C:\Void Horizon` (its `node_modules` still has Electron 45.3.2). Next free BUG-139.
+- Next: the other PC updates via About → Check now (expect "Version 0.1.18 · Electron 45.3.3"). Merge to `main` when the
+  owner asks.
+
+## 2026-11-16 — Claude Code: 0.1.18 candidate gated on Electron 45.3.3, not published
 
 - Owner asked to take Electron 45.3.3 once on npm, run the release gates, refresh the share and the `E:` install kit.
   45.3.3 reached npm 2026-11-16 05:55 UTC. Earlier session's untracked `electron_45_3_3.py` / `release_0_1_18_version.py`

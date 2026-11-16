@@ -10,13 +10,14 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 16 — 0.1.18 candidate gated, not yet published.** Appearance (below), the right-click link menu and Electron
+**November 16 — latest daily app published: 0.1.18.** Appearance (below), the right-click link menu and Electron
 45.3.3 (Node.js 24.22.3; a DevTools-extension timing fix). All required automated gates PASS, including the YouTube canary
-(5 PASS); one package-gate count was stale and fixed (BUG-138, test only). Saved preferences become schema 8, so after you
+(5 PASS); one package-gate count was stale and fixed (BUG-138, test only). Share and this PC's install verified; 0.1.17
+is kept for rollback. A fresh 0.1.18 USB install kit is on `E:`. Saved preferences become schema 8, so after you
 change Appearance choices, **Use previous version** (0.1.17) runs on default preferences until you return.
 [Candidate and evidence](docs/RC-0-1-18-2026-11-16.md).
 
-**November 14 — Appearance (in source, not released yet):** **About VOID HORIZON → Appearance** has a **Theme**
+**November 14 — Appearance (released in 0.1.18):** **About VOID HORIZON → Appearance** has a **Theme**
 choice (**Dark**, the default; **Light**; **Match Windows**) and **Force dark mode on light websites** (off by default).
 Both apply live in every window without reloading pages, and playing audio/video continues. With the default Dark
 theme, websites are told you prefer dark, so sites with their own dark design (YouTube's "device theme", for example)
@@ -29,12 +30,11 @@ spinner and YouTube's "Experiencing interruptions?" popup when a video starts. T
 This means no ad seen in the owner's plays, not that every ad is blocked.
 [Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
 
-**November 14 — right-click a link (on `main`, owner-tested in a preview; not in a release yet).** Right-clicking a link on a website now
+**November 14 — right-click a link (released in 0.1.18).** Right-clicking a link on a website now
 offers **Open link in new tab** (opens behind the current page, which keeps keyboard focus) and a **More link options**
-submenu with **Open link in private window** and **Copy link address**. See **Links** under Downloads below. The
-installed 0.1.17 does not have it until the next release candidate is published.
+submenu with **Open link in private window** and **Copy link address**. See **Links** under Downloads below.
 
-**November 13 — latest daily app published: 0.1.17.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
+**November 13 — daily app published: 0.1.17.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
 upstream fix for cookies set just before quitting not being saved; eMudhra's revoked certificate intermediates no longer
 trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's
 install verified; 0.1.16 is kept for rollback. A fresh 0.1.17 USB install kit is on `E:`.
@@ -68,8 +68,8 @@ Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.17 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 13; the 0.1.13 kit is renamed beside it). BUG-135 fixed `npm run release:kit` for kit folders
+receive updates whenever the main PC publishes. A verified 0.1.18 kit is on the owner's USB stick
+(`E:\VOID HORIZON Install Kit`, built November 16; the 0.1.17 and 0.1.13 kits are renamed beside it). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

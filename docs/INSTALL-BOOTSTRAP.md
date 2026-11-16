@@ -44,15 +44,21 @@ starter, a new authenticated bootstrap ZIP and a verified copy of the published 
 (`updates\latest.json`, its signature and `releases\<version>`). The device installs
 from the kit's copy and records the home share for later update checks.
 
-**Current kit (built November 13 from the published 0.1.17):** `E:\VOID HORIZON Install Kit`
-on the owner's USB stick, from `rc-0-1-17-2026-11-13` (Electron 45.3.2). 78 files, 381.6 MiB
-release, bootstrap SHA-256 `6bd0c87ab9687f465caa53e718e00c07b7ffd80d9e7c5aa51b0aa7ab5f7fb561`,
-key fingerprint `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only
-check on the stick PASS (all 78 files, manifest/signature equal to the share, starter equal to
-source, digest, `-ExtractOnly` authentication, installer bytes, no staging left). Not yet used
-on another PC.
+**Current kit (built November 16 from the published 0.1.18):** `E:\VOID HORIZON Install Kit`
+on the owner's USB stick, from `rc-0-1-18-2026-11-16` (Electron 45.3.3). 78 files, 381.6 MiB
+release (414.8 MB kit, 84 files), bootstrap SHA-256
+`2bb4b000c36856c40d14b662be7d7d69c8abdc96ac6b3295a01b025bf0bd246d`, key fingerprint
+`a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick
+PASS (all 78 files, manifest/signature equal to the share, starter equal to source, digest,
+`-ExtractOnly` authentication, installer bytes, seven bootstrap entries). Not yet used on another PC.
 
-**Previous kit (built November 7 from the published 0.1.13):** renamed on the stick to
+**Previous kit (built November 13 from the published 0.1.17):** renamed on the stick to
+`E:\VOID HORIZON Install Kit (0.1.17, replaced 2026-11-16)`, from `rc-0-1-17-2026-11-13`
+(Electron 45.3.2). 78 files, bootstrap SHA-256
+`6bd0c87ab9687f465caa53e718e00c07b7ffd80d9e7c5aa51b0aa7ab5f7fb561`. Read-only check on the stick
+PASS when built. Never used on another PC.
+
+**Older kit (built November 7 from the published 0.1.13):** renamed on the stick to
 `E:\VOID HORIZON Install Kit (0.1.13, replaced 2026-11-13)`, from `rc-0-1-13-2026-11-04`. 78 files, 381.0 MiB release, bootstrap
 SHA-256 `a15038710a3b1b78770bdccbd53f8a663e5f8d26e8b216bfa235a63c86cc9665`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the
@@ -105,7 +111,7 @@ media you control. Never put a kit on the update share or run one taken from it.
 Build a new kit after each publication (the output folder must not exist yet):
 
 ```powershell
-npm run release:kit -- --build-label=rc-0-1-17-2026-11-13 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
+npm run release:kit -- --build-label=rc-0-1-18-2026-11-16 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
 ```
 
 It reads only the published share, refuses a release not signed with the package's

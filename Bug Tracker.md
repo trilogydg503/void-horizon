@@ -2,7 +2,24 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-138**
+**Next free ID: BUG-139**
+
+## BUG-138 — Packaged gate expected 71 native checks after the link menu added four
+
+- **Severity/status:** Low (test gate; no product defect) / Fixed — awaiting verification (unchanged gate rerun).
+- **Discovered/environment:** 2026-11-16 05:19, 0.1.18 candidate gate `npm run test:open-bugs --
+  --build-label=rc-0-1-18-2026-11-16 --repeat=10` on `107228b` (Electron 45.3.3), Windows 11, worktree
+  `claude/dark-light-mode-toggle-8ba6e1`. Result 19/20; the `package` group failed (report
+  `test-results/open-bugs-xrL6je/report.json`, `package.log`).
+- **Expected/actual:** expected the packaged suite to pass. Actually all **75** packaged native checks passed, including
+  the four right-click link-menu stages, but `test/packaged/run.ts` asserted `native.passed === 71` (`75 !== 71`).
+- **Root cause:** the packaged fixture runs `textEditingChecks` (`test/packaged/native.ts`). The link menu (`29ea040`)
+  added four stages there without raising the hard-coded packaged count; its record listed the package gate as NOT RUN.
+  Same shape as BUG-117.
+- **Fix:** expect 75 (`test/packaged/run.ts`). Patch `tools/patches/BUG-138_packaged_native_count.py` (replays 0). The
+  test runner isn't packaged, so the candidate's production files are unchanged.
+- **Verification:** pending: unchanged rerun of the open-bug gate on the same packages.
+- **Fixing commit(s):** pending.
 
 ## BUG-137 — Viewer save-history suite intermittently times out on the POST form click
 

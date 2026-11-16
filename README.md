@@ -1471,6 +1471,9 @@ Click **VOID HORIZON** (top left) → **About VOID HORIZON** → **Appearance**.
   them but cannot change them.
 - Neither changes Horizon Shield, any page's content or what is sent to websites, beyond the
   colour-scheme preference that every browser reports.
+- The **VOID HORIZON** label (top left) is 15 px with a soft emerald glow in both themes (12 px
+  in windows 800 px wide or narrower). Windows high-contrast themes show it without the glow.
+  Not yet in a published build (source only, November 16).
 
 How force dark works: Electron has no setting for it, and Chromium's `WebContentsForceDark`
 switch has no effect in Electron (probe on 45.3.2). VOID HORIZON turns on Chromium's auto dark mode

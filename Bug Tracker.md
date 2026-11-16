@@ -1504,6 +1504,12 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 - **Fix so far (diagnostics only):** the fixture records `prepareStage` (not clicked → clicked → audio resumed → recording → loading clip → ready). On the unchanged 15 s timeout, the suite logs that stage, `mediaError`, document focus/visibility, video readyState and native window/contents focus. Patch `tools/patches/BUG-115_media_ready_evidence.py` (rerun 0 hunks).
 - **Verification:** after the change, media 13/13 and full source 868/868 with no recurrence; the evidence path is not yet exercised.
 - **Fixing commit(s):** diagnostics in the ensuing commit; no cause fix.
+- **Similar timeout in a different suite, 2026-11-16 (Electron 45.3.3, branch `claude/brand-pop`, label-CSS change only):**
+  the first `npm run test:appearance` timed out at the start of "media keeps playing". The suite was waiting for
+  `videoReady` or for playback after a native click on `media-lifecycle.html` (`test/appearance/run.ts`
+  lines 191/195), before any theme change. The unchanged rerun passed 11/11, Audio is King included. The owner had
+  just used a source preview with YouTube open. This suite logs no prepare-stage evidence, so it is not known which wait
+  stalled.
 
 ## BUG-114 — After the owner chooses "Use previous version", the app offers no way back to the kept newer version
 

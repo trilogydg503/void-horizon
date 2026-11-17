@@ -44,15 +44,19 @@ starter, a new authenticated bootstrap ZIP and a verified copy of the published 
 (`updates\latest.json`, its signature and `releases\<version>`). The device installs
 from the kit's copy and records the home share for later update checks.
 
-**Current kit (built November 16 from the published 0.1.18):** `E:\VOID HORIZON Install Kit`
-on the owner's USB stick, from `rc-0-1-18-2026-11-16` (Electron 45.3.3). 78 files, 381.6 MiB
-release (414.8 MB kit, 84 files), bootstrap SHA-256
-`2bb4b000c36856c40d14b662be7d7d69c8abdc96ac6b3295a01b025bf0bd246d`, key fingerprint
+**Current kit (built November 16, evening, from the published 0.1.19):** `E:\VOID HORIZON Install Kit`
+on the owner's USB stick, from `rc-0-1-19-2026-11-16` (Electron 45.3.3). 78 files, 381.6 MiB
+release (434.9 MB kit, 84 files), bootstrap SHA-256
+`2e00ba0b99ab8aa7f68915837fe175e0989884af94ce3a6ab1a02e08d6281bfe`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick
 PASS (all 78 files, manifest/signature equal to the share, starter equal to source, digest,
 `-ExtractOnly` authentication, installer bytes, seven bootstrap entries). Not yet used on another PC.
 
-Both older kits below were **deleted from the stick on 2026-11-16 at the owner's request**; they are kept here as history.
+**Previous kit (0.1.18, built November 16 morning):** bootstrap SHA-256
+`2bb4b000c36856c40d14b662be7d7d69c8abdc96ac6b3295a01b025bf0bd246d`; renamed on the stick to
+`E:\VOID HORIZON Install Kit (0.1.18, replaced 2026-11-16)`, not deleted.
+
+The two older kits below were **deleted from the stick on 2026-11-16 at the owner's request**; they are kept here as history.
 
 **Previous kit (built November 13 from the published 0.1.17):** was
 `E:\VOID HORIZON Install Kit (0.1.17, replaced 2026-11-16)`, from `rc-0-1-17-2026-11-13`

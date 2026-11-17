@@ -10,11 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 16 — 0.1.19 candidate ready to publish:** a bigger **VOID HORIZON** label with a soft emerald glow
-(see [Appearance](#appearance)); Electron 45.3.3 and everything else unchanged. All required automated gates PASS on the
-first run, including the YouTube canary (5 PASS). [Candidate, hashes and publish command](docs/RC-0-1-19-2026-11-16.md).
+**November 16 (evening) — latest daily app published: 0.1.19:** a bigger **VOID HORIZON** label with a soft emerald
+glow (see [Appearance](#appearance)); Electron 45.3.3 and everything else unchanged, so rolling back to 0.1.18 is safe.
+All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install
+verified; 0.1.18 is kept for rollback. A fresh 0.1.19 USB install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-19-2026-11-16.md).
 
-**November 16 — latest daily app published: 0.1.18.** Appearance (below), the right-click link menu and Electron
+**November 16 — published earlier that day: 0.1.18.** Appearance (below), the right-click link menu and Electron
 45.3.3 (Node.js 24.22.3; a DevTools-extension timing fix). All required automated gates PASS, including the YouTube canary
 (5 PASS); one package-gate count was stale and fixed (BUG-138, test only). Share and this PC's install verified; 0.1.17
 is kept for rollback. A fresh 0.1.18 USB install kit is on `E:`. Saved preferences become schema 8, so after you
@@ -72,8 +74,8 @@ Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.18 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 16; the older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
+receive updates whenever the main PC publishes. A verified 0.1.19 kit is on the owner's USB stick
+(`E:\VOID HORIZON Install Kit`, built November 16; the 0.1.18 kit was renamed aside, older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`
@@ -1477,7 +1479,7 @@ Click **VOID HORIZON** (top left) → **About VOID HORIZON** → **Appearance**.
   colour-scheme preference that every browser reports.
 - The **VOID HORIZON** label (top left) is 15 px with a soft emerald glow in both themes (12 px
   in windows 800 px wide or narrower). Windows high-contrast themes show it without the glow.
-  In the 0.1.19 candidate (not yet published, November 16).
+  Released in 0.1.19 (November 16).
 
 How force dark works: Electron has no setting for it, and Chromium's `WebContentsForceDark`
 switch has no effect in Electron (probe on 45.3.2). VOID HORIZON turns on Chromium's auto dark mode

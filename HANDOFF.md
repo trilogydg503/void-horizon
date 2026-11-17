@@ -1,6 +1,20 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-16 — Claude Code: 0.1.19 candidate gated, not published (current)
+## 2026-11-16 — Claude Code: 0.1.19 published and installed; USB kit rebuilt on E: (current)
+
+- Owner published 0.1.19 at 18:34 (`publishedAt` 02:34:24Z, November 17). This PC updated itself at once. Read-only checks:
+  share signature PASS, 78/78 files match the manifest on the share, in the candidate and in this PC's install; `current`
+  → `app-0.1.19`, `app-0.1.18` kept, `app-0.1.17` removed by the helper. Other PC not yet reported. Ledger:
+  `docs/RC-0-1-19-2026-11-16.md`.
+- `E:\VOID HORIZON Install Kit` is now the 0.1.19 kit (bootstrap `2e00ba0b…1bfe`), built with the documented
+  `npm run release:kit` command from `C:\Void Horizon`; read-only stick check PASS, 0 failures. The 0.1.18 kit was renamed
+  to `E:\VOID HORIZON Install Kit (0.1.18, replaced 2026-11-16)`, **not deleted**; the owner decides. Other `E:` folders
+  untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point to the new kit.
+- Branch `claude/release-0-1-19` (`3a60329` version, then docs commits) is **not merged to `main`**, not pushed.
+- Next: the other PC updates via About → Check now (expect "Version 0.1.19 · Electron 45.3.3"); merge to `main` when the
+  owner asks.
+
+## 2026-11-16 — Claude Code: 0.1.19 candidate gated, not published
 
 - Owner asked to release the label change. Branch `claude/release-0-1-19` from `main` / `def9174` in the main checkout
   `C:\Void Horizon`; version commit `3a60329` (patch `tools/patches/release_0_1_19_version.py`, lockfile by npm). Electron

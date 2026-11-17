@@ -1,6 +1,17 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-17 — Claude Code: 0.1.20 candidate gated on Electron 45.3.4, not published (current)
+## 2026-11-17 — Claude Code: 0.1.20 published and installed (current)
+
+- Owner published 0.1.20 at 12:31 (`publishedAt` 20:31:49Z). This PC updated itself at once. Read-only checks: share
+  signature PASS, 78/78 files match the manifest on the share, in the candidate and in this PC's install; `current` →
+  `app-0.1.20`, `app-0.1.19` kept, `app-0.1.18` removed by the helper; VOID HORIZON running from `current`. **Other PC:
+  owner reports About VOID HORIZON shows it updated** (exact text and screenshot not given). Ledger:
+  `docs/RC-0-1-20-2026-11-17.md`.
+- `E:` USB kit **not** rebuilt; it is still the 0.1.19 kit. Rebuild only if the owner asks.
+- Branch `claude/release-0-1-20` not merged, not pushed. Next free BUG-139.
+- Next: merge to `main` and/or rebuild the `E:` kit when the owner asks; recheck the `picomatch` advisory next release.
+
+## 2026-11-17 — Claude Code: 0.1.20 candidate gated on Electron 45.3.4, not published
 
 - Owner asked to take Electron 45.3.4 (npm `latest` 2026-11-17 19:08 UTC) and run the release gate. Branch
   `claude/release-0-1-20` from `main` / `b6eb6d0` in the main checkout `C:\Void Horizon`; `2d0d805` Electron 45.3.4 +

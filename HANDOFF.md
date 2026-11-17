@@ -17,9 +17,8 @@
 - Owner asked to delete the renamed 0.1.18 kit on `E:`; the agent's `Remove-Item` was refused by the session's path
   protection, and the owner deleted it by hand. Checked: it is gone; the 0.1.19 kit is intact (84 files, bootstrap digest
   unchanged) and is the only VOID HORIZON kit on `E:`.
-- Noticed and reported to the owner: two non-VOID HORIZON files at the root of `E:` (`profile-*.voidsync`, dated
-  2026-11-11) seen in the first listing this session are no longer there (not hidden, not in the stick's recycle bin).
-  The agent did not touch them; its only `E:` changes were the kit rename and the new kit folder.
+- Two non-VOID HORIZON files at the root of `E:` (`profile-*.voidsync`, dated 2026-11-11) disappeared during the
+  session; the owner confirmed they deleted them on purpose and did not need them. Resolved; nothing to follow up.
 - Next: no release work pending. Next free BUG-139.
 
 ## 2026-11-16 — Claude Code: 0.1.19 candidate gated, not published

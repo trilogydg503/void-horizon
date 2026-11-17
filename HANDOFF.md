@@ -13,7 +13,10 @@
 - **Merged (owner asked, 2026-11-16):** `main` fast-forwarded from `def9174` to `f114ee6` (branch
   `claude/release-0-1-19`: `3a60329` version, `9f2977f` and `f114ee6` docs); this merge note is one more docs commit on
   `main`. Branches `claude/release-0-1-19` and `claude/brand-pop` kept. Not pushed. Next free BUG-139.
-- Next: the other PC updates via About → Check now (expect "Version 0.1.19 · Electron 45.3.3").
+- **Other PC: owner reports About reads 0.1.19** (2026-11-16, no screenshot). Both PCs are on 0.1.19.
+- Owner asked to delete the renamed 0.1.18 kit on `E:`; the agent's `Remove-Item` was refused by the session's path
+  protection, so the owner was asked to delete it by hand. Check `E:\` before assuming it is gone.
+- Next: no release work pending. Next free BUG-139.
 
 ## 2026-11-16 — Claude Code: 0.1.19 candidate gated, not published
 

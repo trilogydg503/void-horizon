@@ -10,9 +10,10 @@
   `npm run release:kit` command from `C:\Void Horizon`; read-only stick check PASS, 0 failures. The 0.1.18 kit was renamed
   to `E:\VOID HORIZON Install Kit (0.1.18, replaced 2026-11-16)`, **not deleted**; the owner decides. Other `E:` folders
   untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point to the new kit.
-- Branch `claude/release-0-1-19` (`3a60329` version, then docs commits) is **not merged to `main`**, not pushed.
-- Next: the other PC updates via About → Check now (expect "Version 0.1.19 · Electron 45.3.3"); merge to `main` when the
-  owner asks.
+- **Merged (owner asked, 2026-11-16):** `main` fast-forwarded from `def9174` to `f114ee6` (branch
+  `claude/release-0-1-19`: `3a60329` version, `9f2977f` and `f114ee6` docs); this merge note is one more docs commit on
+  `main`. Branches `claude/release-0-1-19` and `claude/brand-pop` kept. Not pushed. Next free BUG-139.
+- Next: the other PC updates via About → Check now (expect "Version 0.1.19 · Electron 45.3.3").
 
 ## 2026-11-16 — Claude Code: 0.1.19 candidate gated, not published
 

@@ -1,6 +1,20 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-16 — Claude Code: bigger VOID HORIZON label with a glow (current)
+## 2026-11-16 — Claude Code: 0.1.19 candidate gated, not published (current)
+
+- Owner asked to release the label change. Branch `claude/release-0-1-19` from `main` / `def9174` in the main checkout
+  `C:\Void Horizon`; version commit `3a60329` (patch `tools/patches/release_0_1_19_version.py`, lockfile by npm). Electron
+  45.3.3 is still the newest on npm, so no runtime change. Not merged, not pushed, **not signed or published**. This record
+  is in the ensuing docs commit. Next free BUG-139 (none allocated).
+- PASS, all on the first run (owner off the PC, installed app and Brave closed): `npm ci`; typecheck/lint/build; units
+  367/367; audit 0 (full and production); full `npm test` exit 0 (661 native PASS lines, real clipboard 13/13 restored);
+  youtube-regression 7/7; open-bugs 20/20 with package 95/95 (84 modules + 13 assets); e2e-update 6/6; Strict canary
+  5/0/0. Hashes, commands and NOT RUN list: `docs/RC-0-1-19-2026-11-16.md`.
+- Doc discrepancy fixed: `docs/RC-CHECKLIST.md`'s current pointer still named 0.1.17; now names 0.1.19 and 0.1.18.
+- Next (owner): publish from `C:\Void Horizon` (command in the ledger, passphrase typed by the owner). Then: agent verifies
+  share and install read-only, rebuilds the `E:` USB kit if asked, and merges this branch to `main` when the owner asks.
+
+## 2026-11-16 — Claude Code: bigger VOID HORIZON label with a glow
 
 - Branch `claude/brand-pop` from `main` / `0e061be`, in the main checkout `C:\Void Horizon`. Implementation `ea54d52`;
   this record is in the ensuing docs commit. **Merged (owner asked, 2026-11-16):** `main` fast-forwarded from `0e061be`

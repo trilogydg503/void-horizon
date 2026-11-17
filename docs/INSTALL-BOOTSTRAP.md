@@ -44,8 +44,17 @@ starter, a new authenticated bootstrap ZIP and a verified copy of the published 
 (`updates\latest.json`, its signature and `releases\<version>`). The device installs
 from the kit's copy and records the home share for later update checks.
 
-**Current kit (built November 16, evening, from the published 0.1.19):** `E:\VOID HORIZON Install Kit`
-on the owner's USB stick, from `rc-0-1-19-2026-11-16` (Electron 45.3.3). 78 files, 381.6 MiB
+**Current kit (built November 17, from the published 0.1.20):** `E:\VOID HORIZON Install Kit`
+on the owner's USB stick, from `rc-0-1-20-2026-11-17` (Electron 45.3.4). 78 files, 381.5 MiB
+release (434.7 MB kit, 84 files), bootstrap SHA-256
+`6901aeff2df46ef912fb3baa93d2e0f13c53d70a07dcfbd761c18e44ba12426f`, key fingerprint
+`a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick
+PASS, 0 failures (all 78 files, manifest/signature equal to the share, starter equal to source, digest,
+launcher line, `-ExtractOnly` authentication, installer bytes, seven bootstrap entries). Not yet used on another PC.
+
+**Previous kit (0.1.19, built November 16 evening):** renamed on the stick to
+`E:\VOID HORIZON Install Kit (0.1.19, replaced 2026-11-17)`, not deleted; the owner decides.
+From `rc-0-1-19-2026-11-16` (Electron 45.3.3). 78 files, 381.6 MiB
 release (434.9 MB kit, 84 files), bootstrap SHA-256
 `2e00ba0b99ab8aa7f68915837fe175e0989884af94ce3a6ab1a02e08d6281bfe`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick
@@ -117,7 +126,7 @@ media you control. Never put a kit on the update share or run one taken from it.
 Build a new kit after each publication (the output folder must not exist yet):
 
 ```powershell
-npm run release:kit -- --build-label=rc-0-1-18-2026-11-16 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
+npm run release:kit -- --build-label=rc-0-1-20-2026-11-17 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
 ```
 
 It reads only the published share, refuses a release not signed with the package's

@@ -14,7 +14,7 @@ tracker blocking (**Horizon Shield**).
 no longer leak after removal); no app change. All required automated gates PASS on the first run, including the YouTube
 canary (5 PASS). A new advisory in `picomatch`, used only by the lint tool, makes the full `npm audit` report 9 high
 findings; the shipped app's audit is 0 (owner chose to note it and continue). Share and this PC's install verified; the
-other PC updated (owner-reported); 0.1.19 is kept for rollback. The USB kit on `E:` is still 0.1.19.
+other PC updated (owner-reported); 0.1.19 is kept for rollback. A fresh 0.1.20 USB install kit is on `E:`.
 [Candidate and evidence](docs/RC-0-1-20-2026-11-17.md).
 
 **November 16 (evening) — published: 0.1.19:** a bigger **VOID HORIZON** label with a soft emerald
@@ -81,8 +81,8 @@ Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.19 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 16; older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
+receive updates whenever the main PC publishes. A verified 0.1.20 kit is on the owner's USB stick
+(`E:\VOID HORIZON Install Kit`, built November 17; the 0.1.19 kit is renamed aside next to it, older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

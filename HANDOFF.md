@@ -7,9 +7,15 @@
   `app-0.1.20`, `app-0.1.19` kept, `app-0.1.18` removed by the helper; VOID HORIZON running from `current`. **Other PC:
   owner reports About VOID HORIZON shows it updated** (exact text and screenshot not given). Ledger:
   `docs/RC-0-1-20-2026-11-17.md`.
-- `E:` USB kit **not** rebuilt; it is still the 0.1.19 kit. Rebuild only if the owner asks.
-- Branch `claude/release-0-1-20` not merged, not pushed. Next free BUG-139.
-- Next: merge to `main` and/or rebuild the `E:` kit when the owner asks; recheck the `picomatch` advisory next release.
+- Owner asked to rebuild the USB kit and merge. `E:\VOID HORIZON Install Kit` is now the 0.1.20 kit (bootstrap
+  `6901aeff…426f`), built with the documented `npm run release:kit` command; read-only stick check PASS, 0 failures. The
+  0.1.19 kit was renamed to `E:\VOID HORIZON Install Kit (0.1.19, replaced 2026-11-17)`, **not deleted**; the owner
+  decides. Other `E:` folders untouched. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` (its build command still named the
+  0.1.18 label; fixed) and README point to the new kit.
+- **Merged (owner asked, 2026-11-17):** `main` fast-forwarded to branch `claude/release-0-1-20` (`2d0d805` version and
+  runtime, then docs commits; this record is part of the fast-forward). Branch kept. Not pushed. The main checkout's
+  `node_modules` already has Electron 45.3.4 (`npm ci` ran there during the gate). Next free BUG-139.
+- Next: no release work pending; recheck the `picomatch` advisory at the next release.
 
 ## 2026-11-17 — Claude Code: 0.1.20 candidate gated on Electron 45.3.4, not published
 

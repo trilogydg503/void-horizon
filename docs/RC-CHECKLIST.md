@@ -13,7 +13,7 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 Published/installed **0.1.20** (Electron 45.3.4, runtime only): see the [candidate ledger](RC-0-1-20-2026-11-17.md).
 All required automated gates PASS on the first run. Full `npm audit` reports 9 high, dev-only findings from one upstream
 `picomatch` advisory (no fix yet); production audit 0; owner accepted it for this candidate. Share and this PC's install
-verified; the other PC updated (owner-reported). 0.1.19 is the rollback version. The `E:` USB kit is still 0.1.19.
+verified; the other PC updated (owner-reported). 0.1.19 is the rollback version. USB install kit rebuilt from it on `E:` (0.1.19 kit renamed aside).
 
 ## Release pointer — November 16, 2026
 

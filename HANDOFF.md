@@ -1,6 +1,25 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-16 — Claude Code: 0.1.19 published and installed; USB kit rebuilt on E: (current)
+## 2026-11-17 — Claude Code: 0.1.20 candidate gated on Electron 45.3.4, not published (current)
+
+- Owner asked to take Electron 45.3.4 (npm `latest` 2026-11-17 19:08 UTC) and run the release gate. Branch
+  `claude/release-0-1-20` from `main` / `b6eb6d0` in the main checkout `C:\Void Horizon`; `2d0d805` Electron 45.3.4 +
+  version 0.1.20 (patch scripts `electron_45_3_4.py`, `release_0_1_20_version.py`, replay 0 each; lockfile by npm). Runtime
+  only. Not merged, not pushed, **not signed or published**. This record is in the ensuing docs commit. Next free BUG-139
+  (none allocated).
+- 45.3.4: one upstream fix, a leak of right-clicked elements after removal (#55503); no Chromium/Node/V8/CVE entries.
+- PASS, all first run (Brave closed by the owner): baseline on 45.3.3 (units 367/367); `npm ci`; typecheck/lint/build;
+  units 367/367; production audit 0; full `npm test` exit 0 (661 native PASS lines, real clipboard 13/13 restored);
+  youtube-regression 7/7; open-bugs 20/20 with package 95/95 (84 modules + 13 assets); e2e-update 6/6; Strict canary 5/0/0.
+  Ledger: `docs/RC-0-1-20-2026-11-17.md`.
+- **New, not a PASS:** full `npm audit` = 9 high, all GHSA-fc5q-39xc-vjpf (`picomatch` ReDoS, no patched version), reached
+  only via `typescript-eslint` (lint). `main`'s unchanged lockfile shows the same 9 today, so it predates the bump. Not in
+  the package. `npm audit fix --force` not run (breaking downgrade). **Owner chose: note it and carry on.** Recheck next
+  release. Not a product defect, so no BUG ID.
+- Next (owner): publish from `C:\Void Horizon` (command in the ledger, passphrase typed by the owner). Then: agent verifies
+  share and install read-only, rebuilds the `E:` USB kit if asked, merges this branch to `main` when the owner asks.
+
+## 2026-11-16 — Claude Code: 0.1.19 published and installed; USB kit rebuilt on E:
 
 - Owner published 0.1.19 at 18:34 (`publishedAt` 02:34:24Z, November 17). This PC updated itself at once. Read-only checks:
   share signature PASS, 78/78 files match the manifest on the share, in the candidate and in this PC's install; `current`

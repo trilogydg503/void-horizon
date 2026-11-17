@@ -10,6 +10,12 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 17 — 0.1.20 candidate gated, not yet published:** Electron 45.3.4 (one upstream fix: right-clicked page
+elements no longer leak after removal); no app change. All required automated gates PASS on the first run, including the
+YouTube canary (5 PASS). A new advisory in `picomatch`, used only by the lint tool, makes the full `npm audit` report 9
+high findings; the shipped app's audit is 0 (owner chose to note it and continue). Publishing is the owner's step.
+[Candidate and evidence](docs/RC-0-1-20-2026-11-17.md).
+
 **November 16 (evening) — latest daily app published: 0.1.19:** a bigger **VOID HORIZON** label with a soft emerald
 glow (see [Appearance](#appearance)); Electron 45.3.3 and everything else unchanged, so rolling back to 0.1.18 is safe.
 All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install

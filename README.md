@@ -75,7 +75,7 @@ Details: `Bug Tracker.md` BUG-129.
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
 receive updates whenever the main PC publishes. A verified 0.1.19 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 16; the 0.1.18 kit was renamed aside, older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
+(`E:\VOID HORIZON Install Kit`, built November 16; older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

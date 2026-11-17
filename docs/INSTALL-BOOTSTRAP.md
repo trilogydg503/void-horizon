@@ -54,7 +54,7 @@ PASS (all 78 files, manifest/signature equal to the share, starter equal to sour
 
 **Previous kit (0.1.18, built November 16 morning):** bootstrap SHA-256
 `2bb4b000c36856c40d14b662be7d7d69c8abdc96ac6b3295a01b025bf0bd246d`; renamed on the stick to
-`E:\VOID HORIZON Install Kit (0.1.18, replaced 2026-11-16)`, not deleted.
+`E:\VOID HORIZON Install Kit (0.1.18, replaced 2026-11-16)`, then deleted by the owner on 2026-11-16.
 
 The two older kits below were **deleted from the stick on 2026-11-16 at the owner's request**; they are kept here as history.
 

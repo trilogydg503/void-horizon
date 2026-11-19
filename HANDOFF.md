@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-19 — Claude Code: 0.1.21 candidate gated on Electron 45.4.1, not published (current)
+## 2026-11-19 — Claude Code: 0.1.21 published and installed; USB kit rebuilt on E: (current)
+
+- Owner published 0.1.21 at 07:22 (`publishedAt` 15:22:06Z). This PC updated itself at once. Read-only checks: share
+  signature PASS, 78/78 files match the manifest on the share, in the candidate and in this PC's install; `current` →
+  `app-0.1.21`, `app-0.1.20` kept, `app-0.1.19` removed by the helper. **No VOID HORIZON process was running at the
+  check**; asked the owner whether they closed it (see `owner-launches-installed-copy` / window-test memory: ask before
+  calling it a defect). Other PC not yet reported. Ledger: `docs/RC-0-1-21-2026-11-19.md`.
+- `E:\VOID HORIZON Install Kit` is now the 0.1.21 kit (bootstrap `fe3f90d5…94f5`), built with the documented
+  `npm run release:kit` command from `C:\Void Horizon`; read-only stick check PASS, 0 failures. The 0.1.20 kit was renamed
+  to `E:\VOID HORIZON Install Kit (0.1.20, replaced 2026-11-19)`, **not deleted**; the owner decides. The 0.1.19 kit the
+  previous entry called "renamed aside" was already gone from `E:` (not removed by the agent). Other `E:` folders untouched.
+  `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point to the new kit.
+- Branch `claude/release-0-1-21` not merged, not pushed. Next free BUG-139.
+- Next: the other PC updates via About → Check now (expect "Version 0.1.21 · Electron 45.4.1"); merge to `main` when the
+  owner asks.
+
+## 2026-11-19 — Claude Code: 0.1.21 candidate gated on Electron 45.4.1, not published
 
 - Owner asked whether Electron 45.4.1 (npm `latest` 2026-11-19 02:04 UTC) was worth taking now, and to run the gates if so.
   Advice: take it. Its only item is "Backported fixes from upstream ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8" (#55907),

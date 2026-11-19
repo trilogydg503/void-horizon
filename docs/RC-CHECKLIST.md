@@ -8,11 +8,12 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current candidate — November 19, 2026
+## Current release pointer — November 19, 2026
 
-Gated, **not published**: **0.1.21** (Electron 45.4.1, runtime only, upstream security backports): see the
+Published/installed **0.1.21** (Electron 45.4.1, runtime only, upstream security backports): see the
 [candidate ledger](RC-0-1-21-2026-11-19.md). All required automated gates PASS on the first run; full and production
-`npm audit` 0. Awaiting the owner's publish; 0.1.20 below stays the installed release until then.
+`npm audit` 0. Share and this PC's install verified; other PC not yet reported. 0.1.20 is the rollback version. USB install
+kit rebuilt from it on `E:` (0.1.20 kit renamed aside).
 
 ## Release pointer — November 17, 2026
 

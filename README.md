@@ -10,12 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 19 — candidate 0.1.21, gated, not yet published:** Electron 45.4.1 (upstream security backports for
+**November 19 — latest daily app published: 0.1.21:** Electron 45.4.1 (upstream security backports for
 ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8; same Chromium 156 and Node 24); no app change. All required automated gates
-PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Until the
-owner publishes it, 0.1.20 below is the installed version. [Candidate and evidence](docs/RC-0-1-21-2026-11-19.md).
+PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Share and
+this PC's install verified; 0.1.20 is kept for rollback. A fresh 0.1.21 USB install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-21-2026-11-19.md).
 
-**November 17 — latest daily app published: 0.1.20:** Electron 45.3.4 (one upstream fix: right-clicked page elements
+**November 17 — published: 0.1.20:** Electron 45.3.4 (one upstream fix: right-clicked page elements
 no longer leak after removal); no app change. All required automated gates PASS on the first run, including the YouTube
 canary (5 PASS). A new advisory in `picomatch`, used only by the lint tool, makes the full `npm audit` report 9 high
 findings; the shipped app's audit is 0 (owner chose to note it and continue). Share and this PC's install verified; the
@@ -86,8 +87,8 @@ Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.20 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 17; the 0.1.19 kit is renamed aside next to it, older kits were deleted at the owner's request). BUG-135 fixed `npm run release:kit` for kit folders
+receive updates whenever the main PC publishes. A verified 0.1.21 kit is on the owner's USB stick
+(`E:\VOID HORIZON Install Kit`, built November 19; the 0.1.20 kit is renamed aside next to it, older kits are gone from the stick). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

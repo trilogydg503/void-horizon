@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-17 — Claude Code: 0.1.20 published and installed (current)
+## 2026-11-19 — Claude Code: 0.1.21 candidate gated on Electron 45.4.1, not published (current)
+
+- Owner asked whether Electron 45.4.1 (npm `latest` 2026-11-19 02:04 UTC) was worth taking now, and to run the gates if so.
+  Advice: take it. Its only item is "Backported fixes from upstream ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8" (#55907),
+  with Chromium 156.0.8078.100 and Node 24.22.3 unchanged, so the risk is low. 45.4.0 is a tag only, never on npm.
+- Branch `claude/release-0-1-21` from `main` / `f90bfed` in the main checkout `C:\Void Horizon`; `f0e7d01` Electron 45.4.1 +
+  version 0.1.21 (patch scripts `electron_45_4_1.py`, `release_0_1_21_version.py`, replay 0 each; lockfile by npm). Runtime
+  only. Not merged, not pushed, **not signed or published**. This record is in the ensuing docs commit. Next free BUG-139
+  (none allocated).
+- PASS, all first run (owner approved the start and stayed off the PC; Brave and the installed app not running): baseline on
+  45.3.4 (units 367/367); `npm ci`; typecheck/lint/build; units 367/367; full and production audit **0** (the 0.1.20
+  `picomatch` note no longer shows; lockfile unchanged there, so the advisory data changed; reason not checked); full
+  `npm test` exit 0 (661 native PASS lines, real clipboard 13/13 restored); youtube-regression 7/7; open-bugs 20/20 with
+  package 95/95 (84 modules + 13 assets); e2e-update 6/6; Strict canary 5/0/0. Ledger: `docs/RC-0-1-21-2026-11-19.md`.
+- Next (owner): publish from `C:\Void Horizon` (command in the ledger, passphrase typed by the owner). Then: agent verifies
+  share and install read-only, rebuilds the `E:` USB kit if asked, merges this branch to `main` when the owner asks.
+
+## 2026-11-17 — Claude Code: 0.1.20 published and installed
 
 - Owner published 0.1.20 at 12:31 (`publishedAt` 20:31:49Z). This PC updated itself at once. Read-only checks: share
   signature PASS, 78/78 files match the manifest on the share, in the candidate and in this PC's install; `current` →

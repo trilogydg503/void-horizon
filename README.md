@@ -10,6 +10,11 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 19 — candidate 0.1.21, gated, not yet published:** Electron 45.4.1 (upstream security backports for
+ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8; same Chromium 156 and Node 24); no app change. All required automated gates
+PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Until the
+owner publishes it, 0.1.20 below is the installed version. [Candidate and evidence](docs/RC-0-1-21-2026-11-19.md).
+
 **November 17 — latest daily app published: 0.1.20:** Electron 45.3.4 (one upstream fix: right-clicked page elements
 no longer leak after removal); no app change. All required automated gates PASS on the first run, including the YouTube
 canary (5 PASS). A new advisory in `picomatch`, used only by the lint tool, makes the full `npm audit` report 9 high

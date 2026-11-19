@@ -12,7 +12,7 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 
 Published/installed **0.1.21** (Electron 45.4.1, runtime only, upstream security backports): see the
 [candidate ledger](RC-0-1-21-2026-11-19.md). All required automated gates PASS on the first run; full and production
-`npm audit` 0. Share and this PC's install verified; other PC not yet reported. 0.1.20 is the rollback version. USB install
+`npm audit` 0. Share and this PC's install verified; the other PC updated (owner-reported). 0.1.20 is the rollback version. USB install
 kit rebuilt from it on `E:` (0.1.20 kit renamed aside).
 
 ## Release pointer — November 17, 2026

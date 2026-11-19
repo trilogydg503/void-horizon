@@ -12,9 +12,14 @@
   to `E:\VOID HORIZON Install Kit (0.1.20, replaced 2026-11-19)`, **not deleted**; the owner decides. The 0.1.19 kit the
   previous entry called "renamed aside" was already gone from `E:` (not removed by the agent). Other `E:` folders untouched.
   `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md` and README point to the new kit.
-- Branch `claude/release-0-1-21` not merged, not pushed. Next free BUG-139.
-- Next: the other PC updates via About → Check now (expect "Version 0.1.21 · Electron 45.4.1"); merge to `main` when the
-  owner asks.
+- **Other PC: owner reports it shows as updated** (2026-11-19, exact About text and screenshot not given). Both PCs are on
+  0.1.21.
+- **Merged (owner asked, 2026-11-19):** `main` fast-forwarded from `f90bfed` to branch `claude/release-0-1-21` (`f0e7d01`
+  version and runtime, then docs commits; this record is part of the fast-forward). Branch kept. Not pushed. The main
+  checkout's `node_modules` already has Electron 45.4.1 (`npm ci` ran there during the gate). Next free BUG-139.
+- Still open: owner not yet asked/answered whether they closed the installed app after the 07:22 restart (it was not
+  running at the check). Not a defect unless the owner says they did not close it.
+- Next: no release work pending.
 
 ## 2026-11-19 — Claude Code: 0.1.21 candidate gated on Electron 45.4.1, not published
 

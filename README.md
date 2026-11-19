@@ -13,7 +13,8 @@ tracker blocking (**Horizon Shield**).
 **November 19 — latest daily app published: 0.1.21:** Electron 45.4.1 (upstream security backports for
 ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8; same Chromium 156 and Node 24); no app change. All required automated gates
 PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Share and
-this PC's install verified; 0.1.20 is kept for rollback. A fresh 0.1.21 USB install kit is on `E:`.
+this PC's install verified; the other PC updated (owner-reported); 0.1.20 is kept for rollback. A fresh 0.1.21 USB
+install kit is on `E:`.
 [Candidate and evidence](docs/RC-0-1-21-2026-11-19.md).
 
 **November 17 — published: 0.1.20:** Electron 45.3.4 (one upstream fix: right-clicked page elements

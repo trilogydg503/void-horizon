@@ -54,6 +54,8 @@ Host baseline in the same session (unchanged tree): `npm run typecheck` and `npm
   `c9f53dc`), and **Check lists automatically (daily)** is off by default (documented, README "Horizon Shield"). A new
   PC keeps 44-day-old lists until its owner presses **Check for list updates** or enables the daily check. Refreshing
   the bundled baseline is a separate owner decision (licence/provenance review in `assets/filters/PROVENANCE.json`).
+  **Same day:** the owner asked for the refresh. The bundled lists are now `202611232117` in source (branch
+  `claude/filter-baseline-2026-11-23`), and they reach fresh installs with the next release and kit. See HANDOFF.
 - About shows the raw reason code `(UNKNOWN)` for an unreachable share. It is documented in INSTALL.md
   Troubleshooting and the rest of the message is clear.
 - The private window opens exactly on top of the normal window.

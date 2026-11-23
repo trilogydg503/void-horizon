@@ -10,6 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 23 — bundled filter lists refreshed (in source, not yet released):** EasyList, EasyPrivacy and
+Fanboy's Annoyance List are now version `202611232117` (were `202610101521`/`202610101929`), fetched with
+`tools\update_baseline.py`, unmodified. Fresh installs get them with the next release and USB kit. Installed copies
+that check lists (daily or **Check for list updates**) already use their own newer downloads. Units 367 (366 PASS, 1
+NOT RUN: see HANDOFF), native strict/https/lists/youtube/youtube-variants PASS, youtube-regression 7/7, live YouTube
+canary on the bundled lists Balanced 5/0/0 and Strict 5/0/0.
+
 **November 23 — clean-Windows install test PASS:** the 0.1.21 USB kit installed and ran in Windows Sandbox (a
 Windows with no VOID HORIZON, Node, profile or share access). Shield blocked the fixture ads before they reached the
 server in normal and private windows, About reported the unreachable share honestly, close/relaunch/restore worked,
@@ -2062,6 +2069,12 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
   hashes and upstream commits are recorded. No subscriptions from list metadata
   are fetched.
+  Last refreshed **2026-11-23** (all three lists `202611232117`, upstream commit `6c1b7f58…`).
+  After a refresh, also run the YouTube canary on the bundled lists
+  (`-Lists Bundled`, Balanced and Strict), as CLAUDE.md requires after list updates.
+  A newer bundled list wins over an older download (`filter-cache.ts`), so the
+  "current cached lists" unit case reports NOT RUN until the PC downloads lists newer
+  than the bundled ones. That is expected, not a failure.
 
 ### Filter lists
 

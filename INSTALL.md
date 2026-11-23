@@ -68,32 +68,33 @@ launcher, the trusted starter, an authenticated bootstrap and a verified copy of
 release that is on the share right now. The other PC installs from the kit, so the
 install works even before it can reach the share.
 
-Run this in `C:\void horizon`, with a USB stick plugged in. Change `E:` to the stick's
-drive letter. The kit folder must not exist yet; the tool never overwrites one.
+Run this in `C:\void horizon`, with a USB stick plugged in. Change `F:` to the stick's
+drive letter (it has been both `E:` and `F:`). The kit folder must not exist yet; the tool never overwrites one.
+Run it in **PowerShell**: Git Bash mangles the `\\DESKTOP-HOME` backslashes and the tool refuses the share.
 
 ```powershell
-npm run release:kit -- --build-label=rc-0-1-21-2026-11-19 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="E:\VOID HORIZON Install Kit"
+npm run release:kit -- --build-label=rc-0-1-22-2026-11-23 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="F:\VOID HORIZON Install Kit"
 ```
 
-Run it from the folder that holds that build label's `release\` package (for 0.1.21, the
+Run it from the folder that holds that build label's `release\` package (for 0.1.22, the
 main checkout `C:\Void Horizon`).
-It prints the version (0.1.21 at the time of writing), the number of files, the
+It prints the version (0.1.22 at the time of writing), the number of files, the
 bootstrap SHA-256 and the release key fingerprint. The kit is a little over 400 MB
-(the 0.1.21 release is 382 MB plus a 34 MB bootstrap). Building straight onto the root of
+(the 0.1.22 release is 382 MB plus a 34 MB bootstrap). Building straight onto the root of
 a USB stick works since BUG-135 was fixed (November 7). To replace an older kit, rename
-it first (for example `VOID HORIZON Install Kit (0.1.20, replaced 2026-11-19)`).
+it first (for example `VOID HORIZON Install Kit (0.1.21, replaced 2026-11-23)`).
 
-**Current kit (built November 19, 2026):** `E:\VOID HORIZON Install Kit` on the owner's
-USB stick. VOID HORIZON 0.1.21 (Electron 45.4.1), 78 files, bootstrap SHA-256
-`fe3f90d576ac7302e2a054968b9a00ea6c8e84706d9908985fecba9aba4294f5`, key fingerprint
+**Current kit (built November 23, 2026):** `F:\VOID HORIZON Install Kit` on the owner's
+USB stick. VOID HORIZON 0.1.22 (Electron 45.4.1, filter lists of 2026-11-23), 78 files, bootstrap SHA-256
+`d071da3215bd0ef8aaa1976e54714b49ccbe0ea54d2af22604f96691d4ce6fa7`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
 after building: every file matches the signed release, the manifest and signature match
 the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC, but
-**installed and run successfully in Windows Sandbox (a clean Windows) on November 23**
-([evidence](docs/VERIFY-SANDBOX-2026-11-23.md)). The stick showed up as `F:` that day; use whatever
-letter Windows gives it.
-The 0.1.20 kit was renamed aside to `E:\VOID HORIZON Install Kit (0.1.20, replaced 2026-11-19)`
-and kept; the owner decides whether to delete it.
+**installed and run successfully in Windows Sandbox (a clean Windows) the same day**: the fresh install
+shows the 2026-11-23 bundled lists ([ledger](docs/RC-0-1-22-2026-11-23.md)).
+The 0.1.21 and 0.1.20 kits are renamed aside on the stick
+(`VOID HORIZON Install Kit (0.1.21, replaced 2026-11-23)`, `… (0.1.20, replaced 2026-11-19)`) and kept; the owner
+decides whether to delete them.
 Build a new kit after the next release is published.
 
 `--build-label` must be the package folder of the version on the share. For a later

@@ -10,10 +10,10 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 
 ## Current release pointer — November 23, 2026
 
-Candidate **0.1.22** (Electron 45.4.1; bundled filter lists refreshed to `202611232117`): see the
+Published/installed **0.1.22** (Electron 45.4.1; bundled filter lists refreshed to `202611232117`): see the
 [candidate ledger](RC-0-1-22-2026-11-23.md). All required automated gates PASS on the first run; full and production
-`npm audit` 0. **Not yet published**: the owner publishes with their passphrase. 0.1.21 remains the published version
-until then.
+`npm audit` 0. Share and this PC's install verified; other PC not yet reported. 0.1.21 is the rollback version. USB
+install kit rebuilt on `F:` (0.1.21 kit renamed aside) and installed cleanly in Windows Sandbox.
 
 ## Release pointer — November 19, 2026
 

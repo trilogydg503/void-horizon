@@ -1,6 +1,25 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-23 — Claude Code: 0.1.22 candidate gated (refreshed lists), not published (current)
+## 2026-11-23 — Claude Code: 0.1.22 published and installed; USB kit rebuilt on F: (current)
+
+- Owner published 0.1.22 at 14:09 (`publishedAt` 22:09:56Z). This PC updated itself at once (helper 14:10:09,
+  `updated 0.1.22 (previous 0.1.21)`, then removed `app-0.1.20`). Read-only checks: share signature PASS, 78/78 files match
+  the manifest on the share, in the candidate and in this PC's install, none extra; `current` → `app-0.1.22`. **No VOID
+  HORIZON process was running at the check**; owner asked whether they closed it (not a defect unless they did not).
+  Other PC not yet reported. Ledger: `docs/RC-0-1-22-2026-11-23.md`.
+- The test sandbox from earlier was stopped first, since it had the old kit mapped. Then on the stick (mounted as `F:`) the 0.1.21 kit was
+  renamed to `VOID HORIZON Install Kit (0.1.21, replaced 2026-11-23)` (**not deleted**; the 0.1.20 kit and other folders
+  untouched). New `F:\VOID HORIZON Install Kit` (0.1.22, bootstrap `d071da32…6fa7`) built with the documented command **in
+  PowerShell**: a Git Bash attempt was refused before writing anything, because Bash mangles `\\DESKTOP-HOME`. Read-only
+  stick check PASS, 0 failures. Windows Sandbox clean install of the new kit PASS (10 s; fixture ads blocked by server
+  log; the new tab names the 2026-11-23 bundled lists; no errors or dumps). `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md`,
+  README and `docs/RC-CHECKLIST.md` point to the new kit.
+- Branch `claude/release-0-1-22` (`62e8f40` version, then docs commits) is **not merged to `main`**; merge when the owner
+  asks. The main checkout `C:\Void Horizon` has that branch checked out; `node_modules` is unchanged (Electron 45.4.1). Not
+  pushed. Next free BUG-139.
+- Next: the other PC updates via About → Check now (expect "Version 0.1.22 · Electron 45.4.1", Shield lists 2026-11-23).
+
+## 2026-11-23 — Claude Code: 0.1.22 candidate gated (refreshed lists), not published
 
 - Owner: "merge it and bump it up". `main` fast-forwarded from `8763ef6` to `4c0edc3` (list refresh). Branch
   `claude/release-0-1-22` from `main`; `62e8f40` version 0.1.22 (patch `release_0_1_22_version.py`, replays 0; lockfile

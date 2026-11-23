@@ -10,10 +10,11 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 23 — 0.1.22 candidate gated, not yet published:** the refreshed bundled lists below plus the version
-bump; Electron 45.4.1 unchanged. Every required automated gate PASS on the first run (full `npm test` 661 native PASS
-lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0). Publish command and evidence:
-[candidate ledger](docs/RC-0-1-22-2026-11-23.md).
+**November 23 — latest daily app published: 0.1.22:** the refreshed bundled filter lists below; Electron 45.4.1
+unchanged. Every required automated gate PASS on the first run (full `npm test` 661 native PASS lines, package 95/95,
+open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0). Share and this PC's install verified; other PC not
+yet reported; 0.1.21 is kept for rollback. A fresh 0.1.22 USB install kit is on the stick (`F:` that day) and installed
+cleanly in Windows Sandbox. [Candidate and evidence](docs/RC-0-1-22-2026-11-23.md).
 
 **November 23 — bundled filter lists refreshed (in source, not yet released):** EasyList, EasyPrivacy and
 Fanboy's Annoyance List are now version `202611232117` (were `202610101521`/`202610101929`), fetched with
@@ -105,10 +106,10 @@ Details: `Bug Tracker.md` BUG-129.
 
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.21 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 19; the 0.1.20 kit is renamed aside next to it, older kits are gone from the stick).
-The stick mounted as `F:` on November 23; the drive letter depends on what else is plugged in. That kit passed a
-clean-Windows install test in Windows Sandbox on November 23 ([evidence](docs/VERIFY-SANDBOX-2026-11-23.md)). BUG-135 fixed `npm run release:kit` for kit folders
+receive updates whenever the main PC publishes. A verified 0.1.22 kit is on the owner's USB stick
+(`F:\VOID HORIZON Install Kit`, built November 23; the 0.1.21 and 0.1.20 kits are renamed aside next to it). The drive
+letter depends on what else is plugged in (it has been `E:` and `F:`). The kit passed a clean-Windows install test in
+Windows Sandbox the day it was built ([ledger](docs/RC-0-1-22-2026-11-23.md), [method](docs/VERIFY-SANDBOX-2026-11-23.md)). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

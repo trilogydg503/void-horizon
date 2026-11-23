@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-23 — Claude Code: bundled filter lists refreshed to 202611232117 (current)
+## 2026-11-23 — Claude Code: 0.1.22 candidate gated (refreshed lists), not published (current)
+
+- Owner: "merge it and bump it up". `main` fast-forwarded from `8763ef6` to `4c0edc3` (list refresh). Branch
+  `claude/release-0-1-22` from `main`; `62e8f40` version 0.1.22 (patch `release_0_1_22_version.py`, replays 0; lockfile
+  by npm). Electron 45.4.1 is still npm `latest`, so no runtime change. Not merged, not pushed, **not signed or published**.
+  This record is in the ensuing docs commit. Next free BUG-139 (none allocated).
+- PASS, all first run, 13:44–14:08 (Brave and the installed app not running): `npm ci`; typecheck/lint/build; units 366 +
+  1 NOT RUN (the cached-lists case: the 2026-11-22 downloads are older than the new bundled lists, so they are not in use;
+  expected); audits 0; full `npm test` exit 0 (661 native PASS lines, real clipboard 13/13 restored); youtube-regression
+  7/7; open-bugs 20/20 with package 95/95; e2e-update 6/6; Strict canary 5/0/0 on the bundled 202611232117 lists.
+  Ledger with hashes and commands: `docs/RC-0-1-22-2026-11-23.md`.
+- Next (owner): publish from `C:\Void Horizon` (command in the ledger, passphrase typed by the owner). Then: agent
+  verifies share and install read-only, rebuilds the USB kit if asked (stick was `F:`; rename the 0.1.21 kit aside, never
+  delete), repeats the Windows Sandbox clean install on the new kit, and merges this branch to `main` when the owner asks.
+
+## 2026-11-23 — Claude Code: bundled filter lists refreshed to 202611232117
 
 - Owner: "bump up the list now", after the sandbox test showed fresh installs browse on 2026-10-10 lists. Branch
   `claude/filter-baseline-2026-11-23` from `main` / `8763ef6`; implementation `0c75c6b` (lists, PROVENANCE, README,

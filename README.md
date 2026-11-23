@@ -10,6 +10,11 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 23 — 0.1.22 candidate gated, not yet published:** the refreshed bundled lists below plus the version
+bump; Electron 45.4.1 unchanged. Every required automated gate PASS on the first run (full `npm test` 661 native PASS
+lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0). Publish command and evidence:
+[candidate ledger](docs/RC-0-1-22-2026-11-23.md).
+
 **November 23 — bundled filter lists refreshed (in source, not yet released):** EasyList, EasyPrivacy and
 Fanboy's Annoyance List are now version `202611232117` (were `202610101521`/`202610101929`), fetched with
 `tools\update_baseline.py`, unmodified. Fresh installs get them with the next release and USB kit. Installed copies

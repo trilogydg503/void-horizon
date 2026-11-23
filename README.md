@@ -10,6 +10,11 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 23 — clean-Windows install test PASS:** the 0.1.21 USB kit installed and ran in Windows Sandbox (a
+Windows with no VOID HORIZON, Node, profile or share access). Shield blocked the fixture ads before they reached the
+server in normal and private windows, About reported the unreachable share honestly, close/relaunch/restore worked,
+and no crash or error was logged. No defect found. [Evidence](docs/VERIFY-SANDBOX-2026-11-23.md).
+
 **November 19 — latest daily app published: 0.1.21:** Electron 45.4.1 (upstream security backports for
 ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8; same Chromium 156 and Node 24); no app change. All required automated gates
 PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Share and
@@ -89,7 +94,9 @@ Details: `Bug Tracker.md` BUG-129.
 **Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
 kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
 receive updates whenever the main PC publishes. A verified 0.1.21 kit is on the owner's USB stick
-(`E:\VOID HORIZON Install Kit`, built November 19; the 0.1.20 kit is renamed aside next to it, older kits are gone from the stick). BUG-135 fixed `npm run release:kit` for kit folders
+(`E:\VOID HORIZON Install Kit`, built November 19; the 0.1.20 kit is renamed aside next to it, older kits are gone from the stick).
+The stick mounted as `F:` on November 23; the drive letter depends on what else is plugged in. That kit passed a
+clean-Windows install test in Windows Sandbox on November 23 ([evidence](docs/VERIFY-SANDBOX-2026-11-23.md)). BUG-135 fixed `npm run release:kit` for kit folders
 on a drive root and for arguments with spaces.
 
 **November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`

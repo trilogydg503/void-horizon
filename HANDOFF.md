@@ -1,6 +1,28 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-19 — Claude Code: 0.1.21 published and installed; USB kit rebuilt on E: (current)
+## 2026-11-23 — Claude Code: clean-Windows install test in Windows Sandbox (current)
+
+- Owner enabled Windows Sandbox, Virtual Machine Platform and Hyper-V on this PC and asked for a test run in whatever
+  fits best, to catch bugs. Chosen: install the owner's real 0.1.21 USB kit in Windows Sandbox (a fresh Windows with no
+  VOID HORIZON, Node, profile or share access), then use the installed copy. `wsb` CLI is available
+  (`%LOCALAPPDATA%\Microsoft\WindowsApps\wsb.exe`).
+- Branch `main`, HEAD `ccca031` before this docs commit; no source change. The USB stick mounted as **`F:`** today (docs
+  said `E:`). Only `F:\VOID HORIZON Install Kit` was mapped, read-only; nothing else on the stick was touched.
+- **All PASS (automated, in the guest), no defect, no BUG ID allocated (next free BUG-139):** kit launcher install in 30 s
+  (78 files, `current` junction, `install.json` checks on, Desktop + Start-menu shortcuts); launch from the shortcut;
+  second launch forwards a URL; Shield blocks same-origin and third-party fixture ads **by server log** in normal and
+  private windows; About shows 0.1.21 / Electron 45.4.1 and reports the unreachable share honestly after the 60 s check;
+  cnn.com loads with honest counts (13 page / 15 session); X-close leaves 0 processes, Start-menu relaunch restores
+  the tab unloaded; no app/Electron/node errors in the event log, no crash dumps. Ledger: `docs/VERIFY-SANDBOX-2026-11-23.md`.
+- Host baseline: typecheck, lint, build exit 0; units 367/367.
+- Two harness slips, both corrected and recorded in the ledger: `cmd /c` path quoting (run 1 installed nothing), and a
+  DPI-unaware screenshot that looked like an oversized window (the geometry probe showed it fits the work area).
+- Observation for the owner (not a defect): bundled EasyList/EasyPrivacy are still from 2026-10-10 and daily list checks
+  are off by default, so a new PC browses on 44-day-old lists until its owner checks for updates.
+- The sandbox harness lived in the session scratchpad and is not checked in. Next: if the owner wants this as a
+  repeatable release gate, check in a `tools\sandbox\` harness (kit path as a parameter) and add it to `docs/RC-CHECKLIST.md`.
+
+## 2026-11-19 — Claude Code: 0.1.21 published and installed; USB kit rebuilt on E:
 
 - Owner published 0.1.21 at 07:22 (`publishedAt` 15:22:06Z). This PC updated itself at once. Read-only checks: share
   signature PASS, 78/78 files match the manifest on the share, in the candidate and in this PC's install; `current` →

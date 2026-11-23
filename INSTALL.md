@@ -88,7 +88,10 @@ USB stick. VOID HORIZON 0.1.21 (Electron 45.4.1), 78 files, bootstrap SHA-256
 `fe3f90d576ac7302e2a054968b9a00ea6c8e84706d9908985fecba9aba4294f5`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
 after building: every file matches the signed release, the manifest and signature match
-the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC.
+the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC, but
+**installed and run successfully in Windows Sandbox (a clean Windows) on November 23**
+([evidence](docs/VERIFY-SANDBOX-2026-11-23.md)). The stick showed up as `F:` that day; use whatever
+letter Windows gives it.
 The 0.1.20 kit was renamed aside to `E:\VOID HORIZON Install Kit (0.1.20, replaced 2026-11-19)`
 and kept; the owner decides whether to delete it.
 Build a new kit after the next release is published.

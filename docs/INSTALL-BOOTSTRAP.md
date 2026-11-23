@@ -51,6 +51,9 @@ release (434.8 MB kit, 84 files), bootstrap SHA-256
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick
 PASS, 0 failures (all 78 files, manifest/signature equal to the share, starter equal to source, digest,
 launcher line, `-ExtractOnly` authentication, installer bytes, seven bootstrap entries). Not yet used on another PC.
+**Clean-Windows install PASS, November 23:** the stick (mounted as `F:`) was mapped read-only into Windows Sandbox,
+and the kit's own launcher installed 0.1.21 there in 30 s. The installed copy launched, blocked fixture ads and reported
+the unreachable share honestly. [VERIFY-SANDBOX-2026-11-23.md](VERIFY-SANDBOX-2026-11-23.md).
 
 **Previous kit (0.1.20, built November 17):** renamed on the stick to
 `E:\VOID HORIZON Install Kit (0.1.20, replaced 2026-11-19)`, not deleted; the owner decides. The

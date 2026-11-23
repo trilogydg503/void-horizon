@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-23 — Claude Code: clean-Windows install test in Windows Sandbox (current)
+## 2026-11-23 — Claude Code: bundled filter lists refreshed to 202611232117 (current)
+
+- Owner: "bump up the list now", after the sandbox test showed fresh installs browse on 2026-10-10 lists. Branch
+  `claude/filter-baseline-2026-11-23` from `main` / `8763ef6`; implementation `0c75c6b` (lists, PROVENANCE, README,
+  canary rows). This record is in the ensuing docs commit. Not merged, not pushed, **not released**. Next free BUG-139.
+- `python tools\update_baseline.py` (all three lists): EasyList 80,909 → 77,750 filter lines, EasyPrivacy 56,300 → 56,825,
+  Fanboy 49,308 → 49,570; all version `202611232117`, upstream commit `6c1b7f5888c5720f3a675974424da222b6420266`;
+  same URLs, same licence line, unmodified, no `!#include`.
+- PASS (automated, this PC, Electron 45.4.1): typecheck, lint, build; units 367 = **366 PASS + 1 NOT RUN** ("current
+  cached lists keep every YouTube case"): the owner's downloaded lists (2026-11-22) are older than the new bundled ones,
+  and `filter-cache.ts` lets a newer bundled list win, so no downloaded list is in use. Expected. It runs again once the
+  PC downloads newer lists. YouTube Layer 1 on the bundled lists PASS (every cited rule still present and matched).
+  Native `test:strict` 12, `test:https` 15, `test:lists` 8, `test:youtube` 12, `test:youtube-variants` 7 PASS lines, all
+  exit 0; `test:youtube-regression` 7/7. Live canary `-Lists Bundled -SkipBuild`: Balanced **5/0/0**, Strict **5/0/0**
+  (no ad seen in 5 plays each; not "all ads blocked"); rows in `docs/YOUTUBE-CANARY.md`.
+- NOT RUN: full `npm test`, package gate (`test/packaged` byte-compares the lists against the package, so the next
+  release candidate must be rebuilt), sandbox reinstall.
+- Next: merge to `main` when the owner asks. The lists reach fresh installs only through a release (0.1.22: version bump,
+  full gates, owner publishes) and a new USB kit. Installed copies with daily checks or **Check for list updates** already
+  run their own newer downloads.
+
+## 2026-11-23 — Claude Code: clean-Windows install test in Windows Sandbox
 
 - Owner enabled Windows Sandbox, Virtual Machine Platform and Hyper-V on this PC and asked for a test run in whatever
   fits best, to catch bugs. Chosen: install the owner's real 0.1.21 USB kit in Windows Sandbox (a fresh Windows with no

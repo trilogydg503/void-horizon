@@ -35,9 +35,10 @@ import { thirdPartyCookiesBlocked } from './cookie-policy';
 import { currentTheme, forceDarkError, forceDarkPagesEnabled, onColorsChange, setForceDarkPages, setTheme, windowBackground } from './appearance';
 import { TextEditing, type TextEditingBackend } from './text-editing';
 import { isOpenableLink } from './text-edit-policy';
+import type { SerialRequest } from './serial';
 
 const DEFAULT_MESSAGE = 'Development preview';
-type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share' | 'about';
+type PanelKind = 'shield' | 'downloads' | 'bookmarks' | 'history' | 'page-tools' | 'share' | 'about' | 'serial';
 /** Normal-profile bookmarks and history; private windows never receive them. */
 export interface Library { readonly bookmarks: BookmarkStore; readonly history: HistoryStore }
 
@@ -79,6 +80,9 @@ export class BrowserShell {
   private viewerSaving = false;
   private shareNotice = '';
   private shareQr: { url: string; qr: { size: number; path: string } | null } | undefined;
+  /** BUG-139: the Web Serial chooser shown in this window, if any. */
+  private serialRequest: SerialRequest | undefined;
+  private readonly unregisterSerial: () => void;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
     private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: (input?: string) => Promise<void>; schedule?: FilterSchedule; appUpdater?: AppUpdater; editing?: TextEditingBackend } = {}) {
@@ -120,6 +124,12 @@ export class BrowserShell {
     this.stopObserving = profile.pipeline.addObserver((event) => this.observe(event));
     this.stopModeObserving = profile.pipeline.addModeObserver(() => this.publish());
     this.stopPermissionObserving = profile.permissions.addObserver(() => this.schedulePublish());
+    this.unregisterSerial = profile.permissions.serial.register({
+      owns: (contents) => this.tabs.all.some((tab) => tab.contents === contents),
+      show: (request) => this.showSerial(request),
+      changed: (request) => { if (request === this.serialRequest) this.publish(); },
+      settled: (request) => this.serialSettled(request),
+    });
     this.stopSessionObserving = savedSession?.addObserver(() => this.publish());
     this.unregisterDownloads = profile.downloads.register(this.downloadOwner, { owns: (id) => this.tabs.has(id), changed: () => this.schedulePublish(), window: this.window,
       viewer: (item, contents) => this.openViewer(item, contents), viewerSave: (item, contents) => this.viewerSave(item, contents),
@@ -149,7 +159,7 @@ export class BrowserShell {
       this.bookmarkImporter?.dispose(); this.inspector.dispose();
       for (const token of this.viewerTabs.values()) this.profile.viewer.remove(token);
       this.viewerTabs.clear();
-      this.unregister(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); this.stopPermissionObserving(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
+      this.cancelSerial(); this.unregister(); this.unregisterSerial(); this.unregisterDownloads(); this.stopObserving(); this.stopModeObserving(); this.stopSessionObserving?.(); this.stopPermissionObserving(); clearTimeout(this.publishTimer); this.pageTools.dispose(); this.tabs.dispose();
       this.library?.history.flush(); this.savedSession?.flush();
       if (!this.ui.webContents.isDestroyed()) this.ui.webContents.close();
       uiSession.protocol.unhandle('void');
@@ -197,6 +207,7 @@ export class BrowserShell {
     return {
       revision: ++this.stateRevision, profile: this.profile.kind, privateWindowsAvailable: this.windows.openPrivate !== undefined,
       inspector: this.inspector.state(), permissions: this.profile.permissions.state(this.tabs.active?.contents),
+      serialChooser: panel === 'serial' && this.serialRequest?.open ? this.serialRequest.state() : null,
       fullscreen: this.tabs.fullscreen.state(),
       bookmarkImport: this.bookmarkImporter?.state() ?? null,
       pageTools: this.pageTools.state(this.tabs.active), pageToolsPanelOpen: panel === 'page-tools',
@@ -369,6 +380,14 @@ export class BrowserShell {
       case 'shield-panel': this.setPanel(command.open); break;
       case 'share-panel': this.shareNotice = ''; this.setPanel(command.open, 'share'); break;
       case 'about-panel': this.setPanel(command.open, 'about'); break;
+      case 'serial-choose': case 'serial-cancel': {
+        if (this.openPanel() !== 'serial' || !this.serialRequest || this.serialRequest.id !== command.request) throw new Error('Serial port chooser is closed');
+        const request = this.serialRequest;
+        // An unlisted port throws here and leaves the chooser open.
+        if (command.action === 'serial-choose') request.choose(command.port); else request.cancel();
+        if (!request.contents.isDestroyed() && request.contents === this.tabs.active?.contents) request.contents.focus();
+        break;
+      }
       case 'appearance-theme': case 'force-dark-pages':
         if (!this.preferences || this.profile.kind !== 'normal' || this.openPanel() !== 'about') throw new Error('Appearance choices are not available');
         // Live in every window; nothing reloads (Audio is King).
@@ -808,11 +827,30 @@ export class BrowserShell {
     };
   }
 
+  /** BUG-139: one chooser per window, and only for the active tab that asked. */
+  private showSerial(request: SerialRequest): boolean {
+    if (this.closing || this.window.isDestroyed() || this.serialRequest?.open || request.contents !== this.tabs.active?.contents) return false;
+    this.serialRequest = request;
+    this.setPanel(true, 'serial');
+    this.publish(); return true;
+  }
+  /** The request ended elsewhere (navigation, crash, closed tab): close its chooser. */
+  private serialSettled(request: SerialRequest): void {
+    if (request !== this.serialRequest) return;
+    this.serialRequest = undefined;
+    if (this.panel === 'serial') this.setPanel(false);
+    this.schedulePublish();
+  }
+  private cancelSerial(): void {
+    const request = this.serialRequest; this.serialRequest = undefined; request?.cancel();
+  }
+
   private openPanel(): PanelKind | undefined {
     if (this.window.isDestroyed()) { this.panel = undefined; this.inspector.close(); return undefined; }
     // A popup or new tab view added on top hides the panel; report what is actually visible.
     if (this.panel !== undefined && this.window.contentView.children.at(-1) !== this.ui) {
       if (this.panel === 'bookmarks') this.bookmarkImporter?.cancel(false);
+      if (this.panel === 'serial') this.cancelSerial();
       this.inspector.close(); this.panel = undefined;
     }
     return this.panel;
@@ -826,6 +864,7 @@ export class BrowserShell {
     if (this.openPanel() === next) return;
     if (this.panel === 'bookmarks' && next !== 'bookmarks') this.bookmarkImporter?.cancel(false);
     if (this.panel === 'page-tools') this.pageTools.cancel();
+    if (this.panel === 'serial' && next !== 'serial') this.cancelSerial();
     if (next !== 'shield') this.inspector.close();
     this.panel = next;
     if (open) {

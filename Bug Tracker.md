@@ -2,7 +2,49 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-139**
+**Next free ID: BUG-141**
+
+## BUG-140 — Permission suite intermittently gets NotFoundError for the embedded synthetic camera
+
+- **Severity/status:** Low (test harness; no product symptom known) / **Investigating**.
+- **Discovered/environment:** 2026-11-24, `npm run test:permissions`, Windows 11, Electron 45.4.1, this PC (CH340 USB
+  serial cable plugged in, Brave closed).
+- **Reproduction:** run `npm run test:permissions` a few times.
+- **Expected/actual:** stage 3 expects the embedded frame's `getUserMedia({video:true})` to be refused with
+  `NotAllowedError` before its camera grant. Sometimes it is `NotFoundError` ("no device"), and the stage fails.
+- **Evidence:** on branch `claude/web-serial-chooser`, 2 failures in 3 runs. On untouched `d6622cc` (0.1.22, throwaway
+  worktree, same `node_modules`), 1 failure in 3 runs with the same assertion. So it predates BUG-139 and is not caused
+  by it. Not recorded before today; the 0.1.20–0.1.22 gates passed it.
+- **Root cause:** unknown. The suite relies on `--use-fake-device-for-media-stream`. `NotFoundError` means Chromium found
+  no video device at that moment. Not established whether this is the fake device starting late or something on this PC.
+- **Fix:** none yet. Do not loosen the assertion: `NotFoundError` would hide a real allow/deny regression.
+- **Next:** time the first fake-device enumeration in that frame, and compare with the cable unplugged.
+
+## BUG-139 — Web Serial sites cannot connect: requestPort() always fails with "No port selected by the user"
+
+- **Severity/status:** Medium (compatibility; Brave works) / **Fixed — awaiting verification** (owner on the real site).
+- **Discovered/environment:** 2026-11-24, owner report with screenshots. `https://armel.github.io/uvstudio/#live` (UV
+  Studio 2.7.0, radio programmer and firmware flasher), installed 0.1.22, Electron 45.4.1. Brave shows "armel.github.io
+  wants to connect to a serial port" with `USB Serial (COM3)`. VOID HORIZON shows no chooser, and the site reports
+  "Connection error: Failed to execute 'requestPort' on 'Serial': No port selected by the user."
+- **Reproduction:** open the site, press Connect.
+- **Expected/actual:** a port chooser like Brave's, then a working connection. Actually the request is refused at once.
+- **Root cause:** two gaps. (1) Electron has no chooser: with no `select-serial-port` handler it cancels the request.
+  (2) Even with a chooser, `setDevicePermissionHandler(() => false)` (`src/main/permissions.ts`) blocks `port.open()`.
+  A probe with the owner's CH340 on COM3 got `NetworkError: Failed to open serial port`, and opened the port once the
+  handler admitted it. Serial was a documented "remains blocked" limitation, not a regression.
+- **Fix:** `src/main/serial.ts` (new) plus `tools/patches/BUG-139_web_serial_chooser.py` (37 hunks; replays 0). The trusted
+  **Connect a serial port** chooser shows the requesting origin and the live port list. Only top-level HTTPS/loopback
+  pages with a user gesture can ask. Cancel, navigation, close, crash, tab switch or another panel refuse the request. A
+  connected port is admitted for that origin, in memory, for the run. **Block all permissions** and private-window
+  disposal forget it. HID/USB stay blocked. Design: `docs/ARCHITECTURE.md` → "BUG-139 Web Serial chooser".
+- **Verification (2026-11-24, this PC):** automated PASS: typecheck, lint, build; `test:unit` 375/375 (8 new serial);
+  `test:serial` 7 PASS + 1 NOT RUN (no `--port`); with `--port=COM3` on the owner's cable **8/8**, including connect,
+  open/close at 38400 baud with nothing written, origin-scoped `getPorts`, private isolation, Block all → `NetworkError`.
+  `test:shell` 32 PASS, `test:accessibility` 18/18 at each scale. `test:permissions` 12/12 on a rerun; its intermittent
+  stage-3 failure is BUG-140 and also happens on the untouched build. **NOT RUN:** the owner pressing Connect / Flash on
+  UV Studio itself; the full `npm test` and package gates; a release.
+- **Fixing commit(s):** recorded in the next docs commit.
 
 ## BUG-138 — Packaged gate expected 71 native checks after the link menu added four
 

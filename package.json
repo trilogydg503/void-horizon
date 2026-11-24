@@ -55,6 +55,7 @@
     "test:scheduled": "electron out/test/scheduled/run.js",
     "test:lists": "electron out/test/lists/run.js",
     "test:permissions": "electron out/test/permissions/run.js",
+    "test:serial": "electron out/test/serial/run.js",
     "test:cookies": "node scripts/test-cookies.mjs",
     "test:library": "electron out/test/library/run.js",
     "test:bookmark-folders": "electron out/test/bookmark-folders/run.js",
@@ -82,7 +83,7 @@
     "bench:startup": "node out/test/perf/startup.js",
     "bench": "npm run build && npm run bench:runtime && npm run bench:startup",
     "launcher:desktop": "npm run setup:electron && npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-launcher.ps1",
-    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:beforeunload && npm run test:private && npm run test:downloads && npm run test:download-resume && npm run test:download-folder && npm run test:strict && npm run test:youtube && npm run test:youtube-player && npm run test:youtube-variants && npm run test:preferences && npm run test:updates && npm run test:scheduled && npm run test:lists && npm run test:permissions && npm run test:cookies && npm run test:library && npm run test:bookmark-folders && npm run test:autocomplete && npm run test:restore && npm run test:reopen && npm run test:page-tools && npm run test:media && npm run test:appearance && npm run test:import && npm run test:save-as && npm run test:viewer && npm run test:viewer-save-history && npm run test:pdf-popups && npm run test:blob-popups && npm run test:text-editing && npm run test:clipboard && npm run test:share && npm run test:accessibility && npm run test:inspector && npm run test:https && npm run test:router-login && npm run test:sign-in && npm run test:instance && npm run test:startup-cache && npm run test:sockets && npm run test:update-helper && npm run test:app-update && npm run test:launcher && npm run test:install",
+    "test": "npm run build && npm run test:unit && npm run test:spike && npm run test:shell && npm run test:beforeunload && npm run test:private && npm run test:downloads && npm run test:download-resume && npm run test:download-folder && npm run test:strict && npm run test:youtube && npm run test:youtube-player && npm run test:youtube-variants && npm run test:preferences && npm run test:updates && npm run test:scheduled && npm run test:lists && npm run test:permissions && npm run test:serial && npm run test:cookies && npm run test:library && npm run test:bookmark-folders && npm run test:autocomplete && npm run test:restore && npm run test:reopen && npm run test:page-tools && npm run test:media && npm run test:appearance && npm run test:import && npm run test:save-as && npm run test:viewer && npm run test:viewer-save-history && npm run test:pdf-popups && npm run test:blob-popups && npm run test:text-editing && npm run test:clipboard && npm run test:share && npm run test:accessibility && npm run test:inspector && npm run test:https && npm run test:router-login && npm run test:sign-in && npm run test:instance && npm run test:startup-cache && npm run test:sockets && npm run test:update-helper && npm run test:app-update && npm run test:launcher && npm run test:install",
     "start": "npm run build && electron ."
   },
   "dependencies": {

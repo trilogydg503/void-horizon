@@ -12,4 +12,15 @@
 #permission-choices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 #permission-choices select { max-width: 100%; width: 100%; }
 summary:focus-visible { outline: 2px solid #67e9d2; outline-offset: 2px; }
+/* BUG-139: Web Serial chooser. */
+#serial-panel { position: fixed; top: 132px; left: 50%; transform: translateX(-50%); width: 440px; max-width: calc(100vw - 16px); max-height: calc(100vh - 140px); overflow: auto; overflow-wrap: anywhere; background: #0f1a21; color: #e8f2f3; border: 1px solid #2d4147; border-radius: 10px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); font-size: 13px; }
+#serial-panel h2 { margin: 0; flex: 1; align-self: center; color: #6fe3c8; font-size: 16px; }
+#serial-panel label { display: block; margin: 10px 0 5px; }
+#serial-origin { font-weight: 600; line-height: 1.45; }
+#serial-ports { display: block; width: 100%; max-width: none; min-height: 100px; }
+#serial-panel p { line-height: 1.45; }
+@media (prefers-color-scheme: light) and (forced-colors: none) {
+  #serial-panel { background: #ffffff; color: #10202a; border-color: #c3d2d6; box-shadow: 0 14px 40px rgba(16, 32, 42, .18); }
+  #serial-panel h2 { color: #0a7f6c; }
+}
 @media (forced-colors: active) { summary:focus-visible { outline-color: Highlight; } }

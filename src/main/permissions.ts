@@ -2,12 +2,15 @@ import type { Session, WebContents } from 'electron';
 import { canPageFullscreen } from './fullscreen';
 import { permissionOrigin, type PermissionKind, type PermissionsState } from '../shared/permissions';
 import { PermissionStore } from './permission-store';
+import { SerialChooser } from './serial';
 
 /** Deny immediately unless the owner already chose Allow. No pending page callbacks. */
 export class PermissionController {
   private readonly contents = new Map<number, WebContents>();
   private readonly observers = new Set<() => void>();
   private disposed = false;
+  /** BUG-139: Web Serial chooser routing and this run's chosen ports. */
+  readonly serial: SerialChooser;
   constructor(private readonly session: Session, private readonly store = PermissionStore.open()) {
     session.setPermissionRequestHandler((contents, permission, callback, details) => {
       callback(this.decide(contents, permission, details.requestingUrl, details.isMainFrame,
@@ -17,7 +20,9 @@ export class PermissionController {
     session.setPermissionCheckHandler((contents, permission, origin, details) =>
       this.decide(contents, permission, details.requestingUrl ?? origin, details.isMainFrame,
         permissionKinds(permission, details.mediaType ? [details.mediaType] : undefined), details.securityOrigin, origin));
-    session.setDevicePermissionHandler(() => false);
+    this.serial = new SerialChooser(session, (contents) => this.serialOrigin(contents));
+    // HID and USB stay blocked. Serial admits only a port the owner chose for this origin this run (BUG-139).
+    session.setDevicePermissionHandler((details) => !this.disposed && details.deviceType === 'serial' && this.serial.allows(details.origin, details.device));
     session.setDisplayMediaRequestHandler((_request, callback) => callback({}));
   }
   track(contents: WebContents): void {
@@ -34,7 +39,8 @@ export class PermissionController {
   state(contents?: WebContents): PermissionsState {
     const origins = contents ? this.origins(contents) : [];
     return { top: this.top(contents), origins,
-      grants: this.store.entries, saved: this.store.persistent, canAllow: !this.disposed && this.store.canAllow, notice: this.store.notice };
+      grants: this.store.entries, saved: this.store.persistent, canAllow: !this.disposed && this.store.canAllow, notice: this.store.notice,
+      serialPorts: this.disposed ? 0 : this.serial.granted };
   }
   set(contents: WebContents, top: string, origin: string, kind: PermissionKind, allowed: boolean): void {
     if (this.disposed || this.contents.get(contents.id) !== contents || this.top(contents) !== top || !this.origins(contents).includes(origin)) throw new Error('Permission page changed');
@@ -46,15 +52,20 @@ export class PermissionController {
     if (this.disposed || !this.store.allows(top, origin, kind)) throw new Error('No such permission choice');
     this.store.set(top, origin, kind, false); this.changed();
   }
-  clear(): void { this.store.clear(); this.changed(); }
+  clear(): void { this.store.clear(); this.serial.clear(); this.changed(); }
   dispose(): void {
     if (this.contents.size) throw new Error('Close permission owners before disposal');
-    this.disposed = true; this.store.clear(); this.observers.clear();
+    this.disposed = true; this.store.clear(); this.serial.dispose(); this.observers.clear();
     // Keep deny handlers installed on Electron's retained ephemeral session.
   }
   private top(contents?: WebContents): string {
     try { return contents && !contents.isDestroyed() ? permissionOrigin(contents.mainFrame.origin) ?? '' : ''; }
     catch { return ''; } // Crashed/disposed frames can throw while contents still exists.
+  }
+  /** BUG-139: the tracked page's own origin when it may ask for a serial port. */
+  private serialOrigin(contents: WebContents): string | undefined {
+    if (this.disposed || contents.isDestroyed() || this.contents.get(contents.id) !== contents) return undefined;
+    return this.top(contents) || undefined;
   }
   private changed(): void { for (const observer of this.observers) observer(); }
   private origins(contents: WebContents): string[] {
@@ -71,6 +82,12 @@ export class PermissionController {
     if (permission === 'fullscreen') return canPageFullscreen(contents, main);
     // Preserve Chromium gesture gating for sanitized writes. Read remains explicit.
     if (permission === 'clipboard-sanitized-write') return contents !== null && this.contents.get(contents.id) === contents;
+    // BUG-139: Web Serial for top-level pages only. This lets the page ask; the chooser is the consent.
+    if (permission === 'serial') {
+      const origin = permissionOrigin(raw);
+      return !!origin && main && contents !== null && this.serialOrigin(contents) === origin
+        && (security === undefined || permissionOrigin(security) === origin) && (checkedOrigin === undefined || permissionOrigin(checkedOrigin) === origin);
+    }
     const origin = permissionOrigin(raw);
     if (!origin || !kinds.length || security !== undefined && permissionOrigin(security) !== origin || checkedOrigin !== undefined && permissionOrigin(checkedOrigin) !== origin) return false;
     if (!contents) {

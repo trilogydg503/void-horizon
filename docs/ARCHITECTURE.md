@@ -859,6 +859,48 @@ moves focus to the next visible control.
 - Unit: the IPC shape check is added to the existing permission unit test.
 - Accessibility: keyboard Block with visible focus recovery at 100–200%.
 
+## BUG-139 Web Serial chooser (Claude Code, 2026-11-24)
+
+**Why.** Electron has no serial chooser: without a `select-serial-port` handler every
+`navigator.serial.requestPort()` ends as "No port selected by the user". A probe on Electron 45.4.1 /
+Chromium 156.0.8078.100 with the owner's CH340 cable (COM3) also showed that after a chooser grant,
+`port.open()` asks the session's **device permission handler**. The handler is called with
+`{deviceType:'serial', origin:'https://x' (no slash), device:{device_instance_id, name}}`. With
+`() => false`, open fails with `NetworkError`. A permission **check** `'serial'` (with `isMainFrame`,
+`securityOrigin`) comes before `select-serial-port`. No permission **request** is made.
+
+**Design.** `src/main/serial.ts` `SerialChooser`, one per website session, owned by `PermissionController`:
+
+- Check `'serial'`: allowed only for a tracked tab's main frame whose origin is the page origin
+  (HTTPS or loopback). Embedded frames are denied even with `allow="serial"`. It does not map to a
+  saved `PermissionKind`; the chooser is the consent.
+- `select-serial-port`: `preventDefault()`, then route to the window that owns the contents
+  (`SerialOwner`). The window refuses unless the contents is its active tab and no chooser is open.
+  The request settles exactly once: Connect with a listed id, Cancel, main-frame cross-document
+  navigation, `render-process-gone` or `destroyed`. The window that showed it is remembered, because a
+  closing tab leaves `TabManager` before `destroyed` fires. `serial-port-added/removed` update only that
+  request's list (≤64 ports).
+- Grants: in memory, origin → `device:<DEVICE_INSTANCE_ID>` (or `token:<portId>` when Windows
+  gives no instance id). Capped at 64 origins × 16 ports, oldest dropped. Cleared by **Block all**
+  (`PermissionController.clear`), private-profile disposal and `serial-port-revoked`
+  (`port.forget()`). HID and USB keep the deny-all device handler.
+- The window shows it as panel kind `serial` (trusted UI raised over the page). Any other panel, tab
+  change or window close cancels it. IPC: `serial-choose {request, port}` / `serial-cancel {request}`.
+  Exact key sets; the port id must be listed in the live request, or the command throws and the chooser
+  stays open.
+- Labels are device text: control and format characters removed, bounded, rendered with `textContent`
+  only. The UI lives in the existing `permissions.ts` / `permissions.css` assets, so no protocol
+  route was added.
+
+**Limits.** A grant lasts for the run and covers the origin in every tab of that profile (Chromium
+persists it per origin; we don't). Open ports survive **Block all** until the page closes them.
+There is no per-site "always block serial" choice; Cancel is the refusal. Bluetooth-serial and
+virtual ports appear only if Windows lists them.
+
+**Verification.** Unit `test/unit/serial.test.ts` (8, fake session). Native `test:serial`: 7 PASS
+plus one hardware stage, NOT RUN without `--port`. With `--port=COM3` on the owner's cable: 8/8
+(connect, open/close, origin-scoped `getPorts`, private isolation, Block all → `NetworkError`).
+
 ## Phase 3l per-list Shield choices (Claude Code, 2026-10-11)
 
 **Model.** `FilterUpdater` keeps every approved `ListRecord` (bundled or verified

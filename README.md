@@ -1021,6 +1021,7 @@ lists no patched release.
 | `npm run test:lists` | Native Filter lists choices: provenance text, keyboard off/on, server-observed effect, refusals (last ads/tracker list, unknown names, closed panel, private windows), no download of lists that are off, Strict follow-up, audio continuity, restart before the first request and minimum-size controls, after a build |
 | `npm run test:cookies` | Two native launches over one fixture profile: default cookies reach a cross-site embed; the keyboard opt-in saves and says "after restart"; the next launch blocks embedded frame/subresource cookies at the server in normal and private sessions, keeps top-level cookies and truthfully reports opt-out until restart, after a build |
 | `npm run test:permissions` | Native camera/microphone requests with synthetic devices, checks/notification requests, embedded/popup scopes, revocation, normal storage, private cleanup, IPC refusals, Shield/audio and minimum-size keyboard controls; no owner clipboard/location/device access, after a build |
+| `npm run test:serial` | Native Web Serial chooser (BUG-139): real `requestPort()` with Cancel/Escape/panel/tab-switch/navigation/close/crash cancellation, refused stale/forged IPC, embedded and gesture-less requests, private windows and background audio. Lists real ports but connects none. Add a port to also connect it: `npx electron out/test/serial/run.js --port=COM3` opens and closes it at 38400 baud, writes nothing, then checks that Block all forgets it. After a build |
 | `npm run test:library` | Real Electron bookmarks/history: recorded visits, hostile titles, panels, Shield on opened entries, clear, restart, damaged file, private isolation, after a build |
 | `npm run test:bookmark-folders` | Native create/rename/move/delete and escaped HTML export, save/cancel/late dialog answers, private refusal and media; dialog answers stubbed |
 | `npm run test:reopen` | Native successful/Stay/Leave close, shortcut/menu reopen, private exclusion, Shield and audio continuity |
@@ -1642,12 +1643,35 @@ Embedded notifications are unsupported and remain blocked. Electron sometimes re
 notification checks without document identity; a self grant is honored only while an
 owned top-level page of that exact origin is open, including checks originating from
 workers. Background notifications after its last top-level page closes are denied.
-USB/HID/serial/Bluetooth/MIDI device choosers and screen capture remain unavailable and
-denied. Fullscreen retains active top-frame ownership; sanitized clipboard writes
+USB/HID/Bluetooth/MIDI device choosers and screen capture remain unavailable and
+denied; serial ports have their own chooser (below). Fullscreen retains active top-frame ownership; sanitized clipboard writes
 retain Chromium's gesture policy. Granting clipboard reads lets a website access its
 contents; no test reads or changes the owner's clipboard. Real devices, Windows privacy
 settings, notification delivery and the OS/network location provider remain unverified;
 Allow does not guarantee those services work.
+
+### Serial ports (Web Serial)
+
+Websites that talk to a USB serial cable, such as radio programmers and firmware
+flashers (for example UV Studio's **Connect** and **Flash Firmware**), call
+`navigator.serial.requestPort()`. VOID HORIZON then shows **Connect a serial port** over
+the page. It names the requesting origin and lists the ports Windows reports, for example
+`USB Serial (COM3) · USB 1A86:7523`. The list updates when you plug a cable in or out.
+Pick one and choose **Connect**, or **Cancel** / Escape / × to refuse. Connect stays off
+until you pick a port. (BUG-139: in 0.1.22 and earlier every request failed with "No port
+selected by the user"; the fix reaches installed copies with the next release.)
+
+- Only a top-level HTTPS page (or loopback) can ask. Embedded frames and pages without
+  a click or key press get no chooser.
+- The chooser closes and the request is refused if the tab navigates, closes or crashes,
+  or you switch tabs or open another panel.
+- A connected port can be reopened by that site until VOID HORIZON closes, or until a
+  private window closes. Other sites get nothing. Nothing is written to your profile.
+- **Horizon Shield → Site permissions → Block all permissions in this profile** forgets
+  chosen ports at once. A port that is already open stays open until the page closes it
+  or you close the tab.
+- Make sure no other program (another browser tab, CHIRP, a terminal) holds the port.
+  Windows lets only one program open a COM port at a time.
 
 ## Downloads
 
@@ -2297,6 +2321,11 @@ removed by the owner. Do not replace or regenerate the icon without approval.
 
 ## Troubleshooting
 
+- **A radio/firmware site says "No port selected by the user"**: you pressed Cancel, or
+  the chooser closed because the tab navigated or lost focus to another panel. Press the
+  site's Connect button again. If the list is empty, check that the cable shows up in
+  Device Manager → Ports (COM & LPT). If **Connect** works but the site then says it
+  cannot open the port, another program has it open; close that program.
 - **"Electron failed to install correctly"**: delete `node_modules\electron` and run
   `npm ci`, then `npm run setup:electron`.
 - **Spike shows FAIL or INCONCLUSIVE**: read the detail line under each check and

@@ -19,4 +19,11 @@ export const isPermissionOrigin = (raw: unknown): raw is string => permissionOri
 export interface PermissionGrant { top: string; origin: string; kind: PermissionKind }
 export interface PermissionsState {
   top: string; origins: string[]; grants: PermissionGrant[]; saved: boolean; canAllow: boolean; notice: string;
+  /** Serial ports chosen this run, all sites together; memory only, never saved. */
+  serialPorts: number;
 }
+/** BUG-139: Web Serial chooser for one pending navigator.serial.requestPort(). Names are device text. */
+export interface SerialPortChoice { id: string; name: string; detail: string }
+export interface SerialChooserState { request: number; origin: string; ports: SerialPortChoice[] }
+/** Electron port ids; the main process also checks the id against the pending request. */
+export const isSerialPortId = (value: unknown): value is string => typeof value === 'string' && /^[0-9A-Za-z_-]{1,128}$/.test(value);

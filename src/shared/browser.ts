@@ -1,5 +1,5 @@
 import type { InspectorState } from './inspector';
-import { isPermissionKind, isPermissionOrigin, type PermissionKind, type PermissionsState } from './permissions';
+import { isPermissionKind, isPermissionOrigin, isSerialPortId, type PermissionKind, type PermissionsState, type SerialChooserState } from './permissions';
 
 export const UI_URL = 'void://browser/index.html';
 export const COMMAND_CHANNEL = 'horizon:command';
@@ -40,6 +40,8 @@ export type BrowserCommand =
   | { action: 'permission-set'; id: number; top: string; origin: string; kind: PermissionKind; allowed: boolean }
   | { action: 'permission-revoke'; top: string; origin: string; kind: PermissionKind }
   | { action: 'about-panel'; open: boolean }
+  | { action: 'serial-choose'; request: number; port: string }
+  | { action: 'serial-cancel'; request: number }
   | { action: 'app-update-check' | 'app-update-restart' | 'app-update-rollback' | 'app-update-return' }
   | { action: 'app-update-checks'; enabled: boolean };
 /** A downloaded document shown from the local viewer cache (never fetched twice). */
@@ -193,6 +195,8 @@ export interface ShareState {
 }
 export interface BrowserState {
   permissions: PermissionsState;
+  /** BUG-139: the Web Serial port chooser for the active tab; null when none is open. */
+  serialChooser: SerialChooserState | null;
   profile: 'normal' | 'private';
   privateWindowsAvailable: boolean;
   /** Monotonic per-window snapshot order, in-memory only. */
@@ -263,6 +267,14 @@ export function parseCommand(value: unknown): BrowserCommand {
       break;
     case 'appearance-theme':
       if (keys === 'action,theme' && isAppTheme(record['theme'])) return { action: 'appearance-theme', theme: record['theme'] };
+      break;
+    case 'serial-choose':
+      if (keys === 'action,port,request' && Number.isSafeInteger(record['request']) && (record['request'] as number) > 0 && isSerialPortId(record['port']))
+        return { action: 'serial-choose', request: record['request'] as number, port: record['port'] };
+      break;
+    case 'serial-cancel':
+      if (keys === 'action,request' && Number.isSafeInteger(record['request']) && (record['request'] as number) > 0)
+        return { action: 'serial-cancel', request: record['request'] as number };
       break;
     case 'about-panel':
       if (keys === 'action,open' && typeof record['open'] === 'boolean') return { action: 'about-panel', open: record['open'] };

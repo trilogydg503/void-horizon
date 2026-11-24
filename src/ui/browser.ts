@@ -1,6 +1,6 @@
 import { renderInspector } from './inspector.js';
 import { AddressCompleter } from './address-completion.js';
-import { renderPermissions } from './permissions.js';
+import { renderPermissions, renderSerialChooser } from './permissions.js';
 import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
 
 type BrowserCommand = import('../shared/browser').BrowserCommand;
@@ -122,13 +122,14 @@ function render(state: BrowserState): void {
   renderShield(state, active);
   renderInspector(state.inspector);
   renderPermissions(state, command);
+  renderSerialChooser(state, command);
   renderDownloads(state);
   renderLibrary(state);
   renderPageTools(state);
   renderShare(state);
   renderAbout(state);
-  const panel = state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : state.share.open ? 'share' : state.aboutPanelOpen ? 'about' : undefined;
-  const initial = panel === 'shield' ? 'shield-close' : panel === 'history' ? 'history-search' : panel === 'page-tools' && state.pageTools.available ? 'page-find' : panel ? `${panel}-close` : undefined;
+  const panel = state.serialChooser ? 'serial' : state.panelOpen ? 'shield' : state.downloadsPanelOpen ? 'downloads' : state.bookmarksPanelOpen ? 'bookmarks' : state.historyPanelOpen ? 'history' : state.pageToolsPanelOpen ? 'page-tools' : state.share.open ? 'share' : state.aboutPanelOpen ? 'about' : undefined;
+  const initial = panel === 'serial' ? 'serial-ports' : panel === 'shield' ? 'shield-close' : panel === 'history' ? 'history-search' : panel === 'page-tools' && state.pageTools.available ? 'page-find' : panel ? `${panel}-close` : undefined;
   panelFocus.update(panel, initial, before, tabChanged || state.fullscreen.pageId !== null);
   if (!panel && before.inTabs && before.element && !before.element.isConnected) strip.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]')?.focus();
   for (const id of drafts.keys()) if (!state.tabs.some((tab) => tab.id === id)) drafts.delete(id);
@@ -218,7 +219,7 @@ function renderShield(state: BrowserState, active: TabView | undefined): void {
   element('prefs-notice').textContent = state.preferences.notice;
   element('prefs-notice').hidden = state.preferences.notice === '';
 
-  const anyPanel = state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen || state.pageToolsPanelOpen || state.aboutPanelOpen;
+  const anyPanel = state.serialChooser !== null || state.panelOpen || state.downloadsPanelOpen || state.bookmarksPanelOpen || state.historyPanelOpen || state.pageToolsPanelOpen || state.aboutPanelOpen;
   document.documentElement.classList.toggle('overlay', anyPanel);
   element('backdrop').hidden = !anyPanel;
   const panel = element('shield-panel');
@@ -279,6 +280,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || event.isComposing) return;
   if (event.target === address && addressCompletion.dismiss()) { event.preventDefault(); event.stopPropagation(); return; }
   addressCompletion.reset();
+  if (current?.serialChooser) { event.preventDefault(); void command({ action: 'serial-cancel', request: current.serialChooser.request }); return; }
   if (current?.pageToolsPanelOpen) { event.preventDefault(); void command({ action: 'page-tools-panel', open: false }); return; }
   if (current?.panelOpen || current?.downloadsPanelOpen || current?.bookmarksPanelOpen || current?.historyPanelOpen || current?.share.open || current?.aboutPanelOpen) { void command({ action: 'shield-panel', open: false }); return; }
   const id = current?.activeId;

@@ -10,10 +10,10 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 
 ## Current release pointer — November 24, 2026 (later)
 
-Candidate **0.1.24** (Electron 45.5.0, runtime only; Chromium 156.0.8078.109): see the
+Published/installed **0.1.24** (Electron 45.5.0, runtime only; Chromium 156.0.8078.109): see the
 [candidate ledger](RC-0-1-24-2026-11-24.md). All required automated gates PASS on the first run; full and production
-`npm audit` 0. **Not yet published**: the owner publishes with their passphrase. 0.1.23 remains the published version
-until then.
+`npm audit` 0. Share and this PC's install verified (78/78); owner reports all PCs read 45.5.0. 0.1.23 is the rollback
+version. Merged to `main`. The USB kit on the stick is still 0.1.22.
 
 ## Release pointer — November 24, 2026
 

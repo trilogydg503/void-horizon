@@ -1,6 +1,17 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-24 — Claude Code: 0.1.24 candidate gated (Electron 45.5.0), not published (current)
+## 2026-11-24 — Claude Code: 0.1.24 published, installed and merged to `main` (current)
+
+- Owner published 0.1.24 at 14:34 (`publishedAt` 22:34:11Z): "published, check it and merge to main. All PCs read
+  45.5.0". This PC updated itself (helper 14:34:23, `updated 0.1.24 (previous 0.1.23)`, then removed `app-0.1.22`).
+  Read-only checks: share signature PASS, 78/78 files match on the share, in the candidate and in this PC's install,
+  none extra; `current` → `app-0.1.24`. Ledger: `docs/RC-0-1-24-2026-11-24.md`.
+- `main` fast-forwarded `ecf8387` → this docs commit on `claude/release-0-1-24` (brings in the 0.1.23 publication
+  record, 0.1.24 bump and docs). Not pushed. Next free BUG-141; BUG-140 open.
+- NOT RUN: serial hardware stage / UV Studio on 45.5.0 (cable unplugged). USB kit still 0.1.22 (rebuild when asked;
+  rename it aside, never delete).
+
+## 2026-11-24 — Claude Code: 0.1.24 candidate gated (Electron 45.5.0), not published
 
 - Owner: "45.5.0 is now on NPM. Lets bump it up again". Branch `claude/release-0-1-24` from `claude/release-0-1-23` /
   `c89b792`; `ae830f4` Electron 45.5.0 + version 0.1.24 (patches `electron_45_5_0.py`, `release_0_1_24_version.py`,

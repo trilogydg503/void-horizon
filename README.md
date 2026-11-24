@@ -10,12 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**November 24, later — 0.1.24 candidate gated, not yet published:** Electron 45.5.0 (Chromium 156.0.8078.109,
+**November 24, later — latest daily app published: 0.1.24:** Electron 45.5.0 (Chromium 156.0.8078.109,
 renderer crash fixes including Web Audio); app source unchanged. Every required automated gate PASS on the first run
 (full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0).
-Publish command and evidence: [candidate ledger](docs/RC-0-1-24-2026-11-24.md).
+Share and this PC's install verified (78/78); the owner reports every PC on 45.5.0; 0.1.23 is kept for rollback.
+[Candidate and evidence](docs/RC-0-1-24-2026-11-24.md).
 
-**November 24 — latest daily app published: 0.1.23:** the Web Serial port chooser (BUG-139; owner flashed a
+**November 24 — published: 0.1.23:** the Web Serial port chooser (BUG-139; owner flashed a
 radio through UV Studio with it) plus the version bump; Electron 45.4.1 unchanged. Every required automated gate PASS on
 the first run (full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary
 5/0/0, audits 0). Share and this PC's install verified (78/78); 0.1.22 is kept for rollback.

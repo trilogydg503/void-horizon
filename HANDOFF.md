@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-24 — Claude Code: 0.1.23 published and installed (current)
+## 2026-11-24 — Claude Code: 0.1.24 candidate gated (Electron 45.5.0), not published (current)
+
+- Owner: "45.5.0 is now on NPM. Lets bump it up again". Branch `claude/release-0-1-24` from `claude/release-0-1-23` /
+  `c89b792`; `ae830f4` Electron 45.5.0 + version 0.1.24 (patches `electron_45_5_0.py`, `release_0_1_24_version.py`,
+  replay 0; lockfile by npm). Runtime only: Chromium 156.0.8078.109, Node 24.22.3 unchanged, four renderer/dialog/CSS
+  fixes, no CVEs listed, nothing on serial/permissions/sessions. Not merged, not pushed, **not signed or published**.
+  This record is in the ensuing docs commit. Next free BUG-141; BUG-140 still open (did not occur).
+- PASS, all first run, 14:05–14:29 (Brave and the installed app not running): `npm ci`; typecheck/lint; audits 0; full
+  `npm test` exit 0 (units 375/375, 668 native PASS lines, permissions 12/12, serial 7 + 1 NOT RUN, clipboard 13/13
+  restored); packages; youtube-regression 7/7; open-bugs 20/20 with package 95/95; e2e-update 6/6; Strict canary
+  5/0/0. Ledger with hashes and commands: `docs/RC-0-1-24-2026-11-24.md`.
+- NOT RUN: serial hardware stage on 45.5.0 (cable unplugged; `npm run test:serial -- --port=COM3`).
+- Next (owner): publish (command in the ledger). Then: agent verifies share and install read-only; USB kit when asked;
+  merge `claude/release-0-1-24` (which contains 0.1.23) to `main` when the owner asks (`main` still `ecf8387`).
+
+## 2026-11-24 — Claude Code: 0.1.23 published and installed
 
 - Owner published 0.1.23 at 14:01 (`publishedAt` 22:01:40Z) and this PC updated itself (helper 14:01:52,
   `updated 0.1.23 (previous 0.1.22)`, then removed `app-0.1.21`). Read-only checks: share signature PASS, 78/78 files

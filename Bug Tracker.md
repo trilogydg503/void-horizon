@@ -22,7 +22,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-139 — Web Serial sites cannot connect: requestPort() always fails with "No port selected by the user"
 
-- **Severity/status:** Medium (compatibility; Brave works) / **Fixed — awaiting verification** (owner on the real site).
+- **Severity/status:** Medium (compatibility; Brave works) / **Verified/Closed** 2026-11-24 (owner-confirmed on UV Studio).
 - **Discovered/environment:** 2026-11-24, owner report with screenshots. `https://armel.github.io/uvstudio/#live` (UV
   Studio 2.7.0, radio programmer and firmware flasher), installed 0.1.22, Electron 45.4.1. Brave shows "armel.github.io
   wants to connect to a serial port" with `USB Serial (COM3)`. VOID HORIZON shows no chooser, and the site reports
@@ -42,8 +42,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `test:serial` 7 PASS + 1 NOT RUN (no `--port`); with `--port=COM3` on the owner's cable **8/8**, including connect,
   open/close at 38400 baud with nothing written, origin-scoped `getPorts`, private isolation, Block all → `NetworkError`.
   `test:shell` 32 PASS, `test:accessibility` 18/18 at each scale. `test:permissions` 12/12 on a rerun; its intermittent
-  stage-3 failure is BUG-140 and also happens on the untouched build. **NOT RUN:** the owner pressing Connect / Flash on
-  UV Studio itself; the full `npm test` and package gates; a release.
+  stage-3 failure is BUG-140 and also happens on the untouched build.
+- **Owner-confirmed (2026-11-24):** source preview of `33619e7` on a throwaway profile. UV Studio "connected and flashed
+  fine" through the new chooser with the owner's cable and radio (owner's words; exact port and firmware not given). The
+  full `npm test` and package gates follow in the 0.1.23 candidate.
 - **Fixing commit(s):** `33619e7` (`fix: BUG-139 add a Web Serial port chooser`).
 
 ## BUG-138 — Packaged gate expected 71 native checks after the link menu added four

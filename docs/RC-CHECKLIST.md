@@ -13,7 +13,8 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 Published/installed **0.1.24** (Electron 45.5.0, runtime only; Chromium 156.0.8078.109): see the
 [candidate ledger](RC-0-1-24-2026-11-24.md). All required automated gates PASS on the first run; full and production
 `npm audit` 0. Share and this PC's install verified (78/78); owner reports all PCs read 45.5.0. 0.1.23 is the rollback
-version. Merged to `main`. The USB kit on the stick is still 0.1.22.
+version. Merged to `main`. USB install kit rebuilt on `F:` for 0.1.24 (0.1.22 kit renamed aside); read-only check
+PASS; Sandbox install NOT RUN.
 
 ## Release pointer — November 24, 2026
 

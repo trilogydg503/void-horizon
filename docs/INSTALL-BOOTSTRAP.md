@@ -44,8 +44,17 @@ starter, a new authenticated bootstrap ZIP and a verified copy of the published 
 (`updates\latest.json`, its signature and `releases\<version>`). The device installs
 from the kit's copy and records the home share for later update checks.
 
-**Current kit (built November 23, from the published 0.1.22):** `F:\VOID HORIZON Install Kit`
-on the owner's USB stick, from `rc-0-1-22-2026-11-23` (Electron 45.4.1, bundled lists `202611232117`). 78 files,
+**Current kit (built November 24, from the published 0.1.24):** `F:\VOID HORIZON Install Kit` on the owner's USB
+stick, from `rc-0-1-24-2026-11-24` (Electron 45.5.0, bundled lists `202611232117`). 78 files, 381.9 MiB release (415 MiB
+kit, 84 files), bootstrap SHA-256 `c17045218ebdb0260dadf9e5ff7953f770c04f4d96abaa01768eacb79e839890`, key fingerprint
+`a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick PASS, 0 failures:
+starter equals source; `latest.json` and signature equal the share's; ZIP digest in the launcher and README; README names
+0.1.24; signature PASS, only release folder 0.1.24, 78/78 files, none extra; the kit's own starter `-ExtractOnly`
+authenticated the bootstrap (seven entries, `install.ps1` equals `scripts\install-from-share.ps1`). Clean-Windows install
+NOT RUN for this kit. Not yet used on another PC. [RC-0-1-24-2026-11-24.md](RC-0-1-24-2026-11-24.md).
+
+**Previous kit (0.1.22, built November 23):** renamed on the stick to
+`VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)`, not deleted; the owner decides. From `rc-0-1-22-2026-11-23` (Electron 45.4.1, bundled lists `202611232117`). 78 files,
 381.5 MiB release (434.7 MB kit, 84 files), bootstrap SHA-256
 `d071da3215bd0ef8aaa1976e54714b49ccbe0ea54d2af22604f96691d4ce6fa7`, key fingerprint `a317a262…2038`, later updates
 `\\DESKTOP-HOME\VoidHorizonUpdates`. Read-only check on the stick PASS, 0 failures (same checks as below). **Clean-Windows

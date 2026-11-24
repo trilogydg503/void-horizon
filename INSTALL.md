@@ -78,23 +78,21 @@ npm run release:kit -- --build-label=rc-0-1-22-2026-11-23 --share="C:\VoidHorizo
 
 Run it from the folder that holds that build label's `release\` package (for 0.1.22, the
 main checkout `C:\Void Horizon`).
-It prints the version (0.1.22 at the time of writing), the number of files, the
+It prints the version (0.1.24 at the time of writing), the number of files, the
 bootstrap SHA-256 and the release key fingerprint. The kit is a little over 400 MB
-(the 0.1.22 release is 382 MB plus a 34 MB bootstrap). Building straight onto the root of
+(the 0.1.24 release is 382 MiB plus a 33 MiB bootstrap). Building straight onto the root of
 a USB stick works since BUG-135 was fixed (November 7). To replace an older kit, rename
-it first (for example `VOID HORIZON Install Kit (0.1.21, replaced 2026-11-23)`).
+it first (for example `VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)`).
 
-**Current kit (built November 23, 2026):** `F:\VOID HORIZON Install Kit` on the owner's
-USB stick. VOID HORIZON 0.1.22 (Electron 45.4.1, filter lists of 2026-11-23), 78 files, bootstrap SHA-256
-`d071da3215bd0ef8aaa1976e54714b49ccbe0ea54d2af22604f96691d4ce6fa7`, key fingerprint
+**Current kit (built November 24, 2026):** `F:\VOID HORIZON Install Kit` on the owner's
+USB stick. VOID HORIZON 0.1.24 (Electron 45.5.0, Web Serial chooser, filter lists of 2026-11-23), 78 files,
+bootstrap SHA-256 `c17045218ebdb0260dadf9e5ff7953f770c04f4d96abaa01768eacb79e839890`, key fingerprint
 `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
 after building: every file matches the signed release, the manifest and signature match
-the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC, but
-**installed and run successfully in Windows Sandbox (a clean Windows) the same day**: the fresh install
-shows the 2026-11-23 bundled lists ([ledger](docs/RC-0-1-22-2026-11-23.md)).
-The 0.1.21 and 0.1.20 kits are renamed aside on the stick
-(`VOID HORIZON Install Kit (0.1.21, replaced 2026-11-23)`, `… (0.1.20, replaced 2026-11-19)`) and kept; the owner
-decides whether to delete them.
+the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC or in Windows Sandbox
+([ledger](docs/RC-0-1-24-2026-11-24.md)).
+The 0.1.22 kit is renamed aside on the stick (`VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)`) and kept; the
+owner decides whether to delete it. The older 0.1.21 and 0.1.20 kits were no longer on the stick on November 24.
 Build a new kit after the next release is published.
 
 `--build-label` must be the package folder of the version on the share. For a later

@@ -1,6 +1,15 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-24 — Claude Code: 0.1.24 published, installed and merged to `main` (current)
+## 2026-11-24 — Claude Code: 0.1.24 USB kit rebuilt on F: (current)
+
+- Owner: "rebuild the USB kit on F: drive, stick is plugged in". No sandbox running. 0.1.22 kit renamed to
+  `F:\VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)` (not deleted; other folders untouched; the 0.1.21/0.1.20
+  kits were already gone). New `F:\VOID HORIZON Install Kit` (0.1.24, bootstrap `c1704521…9890`, 84 files) built in
+  PowerShell with the documented command. Read-only check PASS, 0 failures (including `-ExtractOnly` authentication).
+  NOT RUN: Windows Sandbox clean install of this kit. `INSTALL.md`, `docs/INSTALL-BOOTSTRAP.md`, README, checklist and
+  ledger updated. Committed on `claude/release-0-1-24` and fast-forwarded to `main`; not pushed.
+
+## 2026-11-24 — Claude Code: 0.1.24 published, installed and merged to `main`
 
 - Owner published 0.1.24 at 14:34 (`publishedAt` 22:34:11Z): "published, check it and merge to main. All PCs read
   45.5.0". This PC updated itself (helper 14:34:23, `updated 0.1.24 (previous 0.1.23)`, then removed `app-0.1.22`).

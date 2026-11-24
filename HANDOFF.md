@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-24 — Claude Code: 0.1.23 candidate gated (Web Serial chooser), not published (current)
+## 2026-11-24 — Claude Code: 0.1.23 published and installed (current)
+
+- Owner published 0.1.23 at 14:01 (`publishedAt` 22:01:40Z) and this PC updated itself (helper 14:01:52,
+  `updated 0.1.23 (previous 0.1.22)`, then removed `app-0.1.21`). Read-only checks: share signature PASS, 78/78 files
+  match the manifest on the share, in the candidate and in this PC's install, none extra; `current` → `app-0.1.23`.
+  No VOID HORIZON process was running at the check. NOT RUN: the chooser in the installed copy against the cable; other
+  PC. USB kit not rebuilt (stick still 0.1.22). Ledger: `docs/RC-0-1-23-2026-11-24.md`.
+- Owner then saw Electron **45.5.0** on npm: "bump it up again" → 0.1.24 (next entry, branch `claude/release-0-1-24`).
+  `claude/release-0-1-23` is still **not merged to `main`** (`main` at `ecf8387`).
+
+## 2026-11-24 — Claude Code: 0.1.23 candidate gated (Web Serial chooser), not published
 
 - Owner tried the source preview: "it connected and flashed fine, merge it and bump it up". BUG-139 closed
   (owner-confirmed, `ecf8387`). `main` fast-forwarded `4c0edc3` → `ecf8387` (this includes the 0.1.22 release docs and

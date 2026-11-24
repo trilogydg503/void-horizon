@@ -10,10 +10,10 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 
 ## Current release pointer — November 24, 2026
 
-Candidate **0.1.23** (Electron 45.4.1; Web Serial port chooser, BUG-139): see the
+Published/installed **0.1.23** (Electron 45.4.1; Web Serial port chooser, BUG-139): see the
 [candidate ledger](RC-0-1-23-2026-11-24.md). All required automated gates PASS on the first run; full and production
-`npm audit` 0. **Not yet published**: the owner publishes with their passphrase. 0.1.22 remains the published version
-until then.
+`npm audit` 0. Share and this PC's install verified (78/78); other PC not yet reported. 0.1.22 is the rollback
+version. The USB kit on the stick is still 0.1.22.
 
 ## Release pointer — November 23, 2026
 

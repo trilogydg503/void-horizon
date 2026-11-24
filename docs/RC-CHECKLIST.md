@@ -8,7 +8,14 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current release pointer — November 23, 2026
+## Current release pointer — November 24, 2026
+
+Candidate **0.1.23** (Electron 45.4.1; Web Serial port chooser, BUG-139): see the
+[candidate ledger](RC-0-1-23-2026-11-24.md). All required automated gates PASS on the first run; full and production
+`npm audit` 0. **Not yet published**: the owner publishes with their passphrase. 0.1.22 remains the published version
+until then.
+
+## Release pointer — November 23, 2026
 
 Published/installed **0.1.22** (Electron 45.4.1; bundled filter lists refreshed to `202611232117`): see the
 [candidate ledger](RC-0-1-22-2026-11-23.md). All required automated gates PASS on the first run; full and production

@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-24 — Claude Code: BUG-139 Web Serial chooser (UV Studio radio flashing) (current)
+## 2026-11-24 — Claude Code: 0.1.23 candidate gated (Web Serial chooser), not published (current)
+
+- Owner tried the source preview: "it connected and flashed fine, merge it and bump it up". BUG-139 closed
+  (owner-confirmed, `ecf8387`). `main` fast-forwarded `4c0edc3` → `ecf8387` (this includes the 0.1.22 release docs and
+  the serial work). Branch `claude/release-0-1-23` from `main`; `e443457` version 0.1.23 (patch
+  `release_0_1_23_version.py`, replays 0; lockfile by npm). Electron 45.4.1 is still npm `latest`. Not merged, not
+  pushed, **not signed or published**. This record is in the ensuing docs commit. Next free BUG-141; BUG-140 still open.
+- PASS, all first run, 10:50–11:14 (Brave and the installed app not running): `npm ci`; typecheck/lint; audits 0; full
+  `npm test` exit 0 (units 375/375, 668 native PASS lines, permissions 12/12, serial 7 + 1 NOT RUN, clipboard 13/13
+  restored); packages; youtube-regression 7/7; open-bugs 20/20 with package 95/95 (85 modules + 13 assets); e2e-update
+  6/6; Strict canary 5/0/0. Ledger with hashes and commands: `docs/RC-0-1-23-2026-11-24.md`.
+- NOT RUN: the chooser in the packaged candidate against the real cable (proven from source and by the owner's preview).
+- Next (owner): publish from `C:\Void Horizon` (command in the ledger, passphrase typed by the owner). Then: agent
+  verifies share and install read-only, rebuilds the USB kit if asked (rename the 0.1.22 kit aside, never delete), and
+  merges this branch to `main` when the owner asks. Worth asking the owner to press Connect on UV Studio once in the
+  installed 0.1.23.
+
+## 2026-11-24 — Claude Code: BUG-139 Web Serial chooser (UV Studio radio flashing)
 
 - Owner (two-way radio / GMRS hobby) wants `https://armel.github.io/uvstudio/#live` to connect like Brave does. VOID
   HORIZON 0.1.22 showed "Failed to execute 'requestPort' on 'Serial': No port selected by the user". Serial was a

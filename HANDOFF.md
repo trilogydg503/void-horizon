@@ -1,6 +1,34 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-23 — Claude Code: 0.1.22 published and installed; USB kit rebuilt on F: (current)
+## 2026-11-24 — Claude Code: BUG-139 Web Serial chooser (UV Studio radio flashing) (current)
+
+- Owner (two-way radio / GMRS hobby) wants `https://armel.github.io/uvstudio/#live` to connect like Brave does. VOID
+  HORIZON 0.1.22 showed "Failed to execute 'requestPort' on 'Serial': No port selected by the user". Serial was a
+  documented "remains blocked" limitation; logged as **BUG-139** (compatibility).
+- Branch `claude/web-serial-chooser` from `d6622cc` (published 0.1.22, branch `claude/release-0-1-22`, still not merged
+  to `main`). Implementation **`33619e7`**; this record is in the ensuing docs commit. Not merged, not pushed, not
+  released. Next free **BUG-141**.
+- Probe first (scratchpad, hidden window, Electron 45.4.1, owner's CH340 on **COM3**): the device permission handler
+  must admit the chosen port or `open()` fails with `NetworkError`. The handler receives
+  `{device_instance_id, name}` and an origin without a trailing slash. Design and limits:
+  `docs/ARCHITECTURE.md` → "BUG-139 Web Serial chooser". New `src/main/serial.ts`; the other edits are in
+  `tools/patches/BUG-139_web_serial_chooser.py`.
+- Two defects in my own first draft were caught by tests: listeners left on a destroyed tab (unit), and a dead chooser
+  left over the page when its tab closed, because `TabManager` drops the tab before `destroyed` (native). Fixed before
+  commit; the window that showed a request is now remembered.
+- PASS (automated, this PC): typecheck, lint, build; `test:unit` 375/375; `test:serial` 7 PASS + 1 NOT RUN; with
+  `--port=COM3` **8/8** (opens and closes at 38400 baud, writes nothing); `test:shell` 32; `test:accessibility` 18/18 per
+  scale; `test:permissions` 12/12 on a rerun. **BUG-140 (new, Investigating):** the permission suite's stage 3
+  intermittently gets `NotFoundError` from the synthetic camera, here 2/3 and on untouched `d6622cc` 1/3 (throwaway
+  worktree, removed afterwards). Pre-existing; don't loosen the assertion.
+- NOT RUN: owner pressing Connect / Flash Firmware on UV Studio; full `npm test`; package gate; release. Windows Sandbox
+  cannot help here: it has no USB passthrough, so the cable is invisible inside it.
+- Next: owner tries a source preview on a throwaway profile: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-serial-preview" "https://armel.github.io/uvstudio/#live"`.
+  Close Brave first if it holds COM3. Then press Connect and pick `USB Serial (COM3) · USB 1A86:7523`. If it connects,
+  close BUG-139 and, when the owner asks, merge and cut 0.1.23 (full gates, owner publishes).
+
+## 2026-11-23 — Claude Code: 0.1.22 published and installed; USB kit rebuilt on F:
 
 - Owner published 0.1.22 at 14:09 (`publishedAt` 22:09:56Z). This PC updated itself at once (helper 14:10:09,
   `updated 0.1.22 (previous 0.1.21)`, then removed `app-0.1.20`). Read-only checks: share signature PASS, 78/78 files match

@@ -44,7 +44,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `test:shell` 32 PASS, `test:accessibility` 18/18 at each scale. `test:permissions` 12/12 on a rerun; its intermittent
   stage-3 failure is BUG-140 and also happens on the untouched build. **NOT RUN:** the owner pressing Connect / Flash on
   UV Studio itself; the full `npm test` and package gates; a release.
-- **Fixing commit(s):** recorded in the next docs commit.
+- **Fixing commit(s):** `33619e7` (`fix: BUG-139 add a Web Serial port chooser`).
 
 ## BUG-138 — Packaged gate expected 71 native checks after the link menu added four
 

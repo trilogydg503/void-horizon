@@ -34,7 +34,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   updated for the new worker result), owner check on the sites from the report.
 - **Not fixed by this entry (separate work):** pre-roll video ads, fake download/play buttons that only `:has-text`
   procedural cosmetics or scriptlets hide, tab-unders, and ad domains missing from EasyList.
-- **Fixing commit(s):** pending (implementation commit follows this entry).
+- **Fixing commit(s):** `c9a7f28` (`fix: BUG-141 apply EasyList pop-up rules to pop-ups and new tabs`), branch
+  `claude/popup-rules`; not merged, not released.
 
 ## BUG-140 — Permission suite intermittently gets NotFoundError for the embedded synthetic camera
 

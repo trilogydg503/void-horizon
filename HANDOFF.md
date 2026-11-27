@@ -1,6 +1,34 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-24 — Claude Code: 0.1.24 USB kit rebuilt on F: (current)
+## 2026-11-27 — Claude Code: BUG-141 pop-up ad rules (current)
+
+- Owner: aggressive adult-site ads get through: click-anywhere pop-ups, misleading links/fake buttons, pre-roll video
+  ads. Started with pop-ups. Branch `claude/popup-rules` from `main` / `fd84438`; implementation **`c9a7f28`**; this
+  record is in the ensuing docs commit. Not merged, not pushed, **not released**. Next free **BUG-142**.
+- Root cause (BUG-141): Ghostery 2.20.1 drops every `$popup` filter, so the 2,978 pop-up rules in the bundled lists
+  (EasyList adult pop-up sections included) never ran, and any click could open an ad tab. Fix: rewritten pop-up
+  engine per Shield set (`src/main/shield/popup-filters.ts`), `PolicyPipeline.decidePopup`, TabManager refusal at open
+  plus a guard on a fresh pop-up's navigations/redirects. Patch `tools/patches/BUG-141_popup_rules.py` (32 hunks,
+  replays 0). Design, cost (≈30 ms per engine build, two at startup) and gaps: `docs/ARCHITECTURE.md` → "BUG-141 pop-up
+  rules". Caught during work: EasyList's three pattern-less "every third-party pop-up from these sites" rules (150+
+  streaming/adult sites) were skipped by the first draft; now carried and tested.
+- PASS (automated, this PC, Electron 45.5.0, test windows visible; owner warned in chat): baseline before changes
+  typecheck/lint/build, units 375/375. After: typecheck, lint, build; units **381/381**; new `npm run test:popups`
+  **11/11** (3 runs at 10 checks, 1 at 11); spike 87/0/0; blob-popups 8, pdf-popups 22, inspector 10, lists 8,
+  updates 6, strict 12, scheduled 7, private 12, shell 32, all exit 0. `test:popups` prints two BUG-131
+  `WidgetHost` lines per run while closing pop-up tabs (known upstream log; no failure).
+- NOT RUN: full `npm test`, package gate (`test/packaged/native.ts` worker assertion updated for `{ main, popups }`),
+  owner check on real sites.
+- Doc fix: Bug Tracker's open-bug summary table was missing BUG-140; row added with BUG-141.
+- Next: (1) owner tries a source preview on a throwaway profile against the sites from the report:
+  `npm run build`, then `npx electron . --user-data-dir="$env:TEMP\vh-popup-preview"`. If pop-ups stop, close
+  BUG-141 (owner-confirmed) and cut a release when asked. (2) Remaining owner asks, not started: fake buttons /
+  misleading links (EasyList's 287 `:has-text` procedural rules are dropped: `getExtendedRules: false`; Ghostery's
+  preload can evaluate them as selectors, needs an audit), pre-roll video ads (need example sites; likely list
+  coverage and scriptlets), more pop-up coverage (lists beyond easylist.to, e.g. uBlock/AdGuard: owner decision on
+  sources and licences; updater approves `easylist.to` only), tab-unders.
+
+## 2026-11-24 — Claude Code: 0.1.24 USB kit rebuilt on F:
 
 - Owner: "rebuild the USB kit on F: drive, stick is plugged in". No sandbox running. 0.1.22 kit renamed to
   `F:\VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)` (not deleted; other folders untouched; the 0.1.21/0.1.20

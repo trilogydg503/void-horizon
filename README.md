@@ -10,6 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 27 — pop-up ad rules now apply (BUG-141, in source, not yet released):** EasyList ships ~2,978
+pop-up rules (`$popup`, including its adult pop-up ad-server sections), but the filter engine dropped every one of them,
+so a click anywhere on a page could open an ad tab. Horizon Shield now applies them to clicked pop-ups, `target=_blank`
+links, blank pop-ups a script sends elsewhere, and redirect hops inside a fresh pop-up. Normal pop-ups (sign-in windows,
+real links) still open. Units 381/381, native `test:popups` 11/11 (new), spike 87/0/0. Reaches installed copies with
+the next release. Pre-roll video ads and fake download buttons are separate, not yet addressed (see "Horizon Shield").
+
 **November 24, later — latest daily app published: 0.1.24:** Electron 45.5.0 (Chromium 156.0.8078.109,
 renderer crash fixes including Web Audio); app source unchanged. Every required automated gate PASS on the first run
 (full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0).
@@ -912,7 +919,7 @@ Release acceptance also requires the remaining manual gates. Evidence is in
 - Private windows: toolbar / Ctrl+Shift+N, visible private badge/title, independent
   in-memory sessions and choices, protected popups, storage cleared after contents close
 - Popups: unsolicited ones denied; user-initiated ones open as tabs with `window.opener`
-  kept
+  kept, unless the active lists' `$popup` rules name the target (BUG-141; see "Horizon Shield")
 - Navigation policy: website tabs cannot navigate to `file:`, `chrome:` and similar
 - Optional third-party cookie blocking (experimental, off by default, applies at next
   launch, no per-site exceptions; see "Third-party cookies")
@@ -1052,6 +1059,7 @@ lists no patched release.
 | `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, no OS clipboard contents read or written |
 | `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
+| `npm run test:popups` | Native `$popup` rules (BUG-141) against real clicks on loopback fixtures: click-anywhere pop-unders, `target=_blank` ad links, blank-then-redirected and redirect-hop pop-ups never reach the fixture ad server; `third-party`/`domain=`/`@@` exceptions, real pop-ups still open with `window.opener`, subframes unaffected, site Off, private windows, counter; opens a visible test window, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
 | `npm run test:inspector` | Real network decisions, redaction/caps, pause/clear, ownership/private/disposal, native controls/geometry and audio continuity, after a build |
 | `npm run test:https` | HTTPS/WSS multi-origin fixtures: cold/new/restored/private/popup blocking, source context, service workers, cosmetics/exceptions, isolation, certificate refusal, bundled lists and audio continuity, after a build. Keeps a Chromium network log (deleted on pass); if a failure coincides with a proven Windows network change (Wi-Fi/IP change → `ERR_NETWORK_CHANGED`, BUG-066) it says so and reruns once |
@@ -2010,8 +2018,9 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
     Mode applies to all windows of the same profile; private profiles are independent.
     The normal profile saves it (see "Saved preferences"); the panel says
     **Saved for this profile** only while saving works. There is no global Off mode selector.
-  - **Blocked on this page:** network requests stopped by a filter rule since this tab
-    last started loading a page, each request counted once. **Blocked in this window:**
+  - **Blocked on this page:** network requests and pop-ups stopped by a filter rule since this tab
+    last started loading a page, each counted once (a refused pop-up counts on the page that tried
+    to open it). **Blocked in this window:**
     the same, for all of this window's tabs since launch. Hidden page elements and bytes
     are not counted, and nothing is estimated.
   - **Turn off for `<site>`** adds an explicit exception for the site (registrable
@@ -2036,6 +2045,19 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   stays top-frame only, and websites can override the frame's author-origin CSS.
   `$third-party`/`domain=`
   rules use the requesting document's origin.
+- **Pop-up rules (BUG-141):** the active lists' `$popup` rules (EasyList's pop-up sections,
+  ~2,978 rules on the 2026-11-23 lists, including the adult pop-up ad servers and "every
+  third-party pop-up from these sites" rules) are judged against the page that opens the pop-up.
+  A matching pop-up, `target=_blank` link or new tab is refused before anything opens or is sent.
+  A pop-up that opens blank and is then sent to a matching address, or that redirects into one
+  before showing its first page, is cancelled before that request and closed, and the opening tab
+  comes back. Refusing an ad pop-up does not use up the click, so a real link the same click opens
+  still opens. **Turn off for `<site>`** also lets that site's pop-ups through. Pop-up rules never
+  block ordinary page content. The request inspector lists these as `popup` entries.
+- What pop-up rules do not cover: ad domains the lists do not name yet; a page that sends
+  *itself* to an ad when its pop-up is refused ("tab-under"); pop-unders that only a site-specific
+  scriptlet stops (scriptlets are not run, see below). Unsolicited pop-ups (no click) were and
+  stay refused.
 - What it does not do (yet): `$redirect` rules block instead of substituting a
   harmless stub (Electron refuses the stub), so a few sites may break where a stub
   was intended. General downloaded scriptlets (`##+js`) and extended selectors

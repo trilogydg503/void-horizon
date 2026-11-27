@@ -10,3 +10,18 @@ export const ENGINE_OPTIONS = {
   enableMutationObserver: true,
   loadCSPFilters: true,
 } as const;
+
+/** BUG-141: the pop-up engine holds rewritten `$popup` rules only (`popup-filters.ts`); nothing cosmetic. */
+export const POPUP_ENGINE_OPTIONS = {
+  loadNetworkFilters: true,
+  loadCosmeticFilters: false,
+  loadGenericCosmeticsFilters: false,
+  enableMutationObserver: false,
+  loadCSPFilters: false,
+} as const;
+
+/** One worker-parsed list set: the main engine and its pop-up engine, both serialized. */
+export interface ParsedEngine {
+  readonly main: Uint8Array;
+  readonly popups: Uint8Array;
+}

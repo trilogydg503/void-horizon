@@ -1,6 +1,7 @@
 import { parse as parseDomain } from 'tldts';
-import { ENGINE_OPTIONS } from './engine-options';
+import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, type ParsedEngine } from './engine-options';
 import { ElectronBlocker, Request } from './ghostery';
+import { popupFilterText, popupRuleLabel } from './popup-filters';
 import { requestSource } from './source-context';
 
 /** A filter list's text plus where it came from (shown in Shield diagnostics). */
@@ -35,17 +36,20 @@ export class HorizonShield {
   private constructor(
     private readonly engine: ElectronBlocker,
     readonly lists: readonly string[],
+    /** BUG-141: the lists' `$popup` rules, rewritten (`popup-filters.ts`). Pop-up targets only. */
+    private readonly popups: ElectronBlocker,
   ) {}
 
   static fromLists(sources: readonly FilterListSource[]): HorizonShield {
     const text = sources.map((source) => source.text).join('\n');
     const engine = ElectronBlocker.parse(text, ENGINE_OPTIONS);
-    return new HorizonShield(engine, sources.map((source) => source.name));
+    const popups = ElectronBlocker.parse(popupFilterText(text).text, POPUP_ENGINE_OPTIONS);
+    return new HorizonShield(engine, sources.map((source) => source.name), popups);
   }
 
-  /** An engine parsed by the update worker with the same ENGINE_OPTIONS (byte-identical). */
-  static fromSerialized(bytes: Uint8Array, lists: readonly string[]): HorizonShield {
-    return new HorizonShield(ElectronBlocker.deserialize(bytes), [...lists]);
+  /** Engines parsed by the update worker with the same options (byte-identical). */
+  static fromSerialized(parsed: ParsedEngine, lists: readonly string[]): HorizonShield {
+    return new HorizonShield(ElectronBlocker.deserialize(parsed.main), [...lists], ElectronBlocker.deserialize(parsed.popups));
   }
 
   /** Network decision for one request. Top-level documents are never blocked by the engine. */
@@ -73,6 +77,17 @@ export class HorizonShield {
       return { action: 'block', rule };
     }
     return match ? { action: 'block', rule } : { action: 'allow' };
+  }
+
+  /**
+   * BUG-141: may a pop-up or new tab open `url`? Judged by the lists' `$popup` rules against the
+   * opener's top-level page, so `third-party` and `domain=` keep their list meaning. Web URLs only;
+   * the caller applies the scheme policy first.
+   */
+  decidePopup(url: string, openerUrl: string): ShieldDecision {
+    const request = Request.fromRawDetails({ url, sourceUrl: openerUrl, type: 'sub_frame' });
+    const { match, redirect, filter } = this.popups.match(request);
+    return match || redirect !== undefined ? { action: 'block', rule: popupRuleLabel(filter?.toString()) } : { action: 'allow' };
   }
 
   /** CSP injection for documents (engine `$csp` rules). */

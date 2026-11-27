@@ -2,7 +2,39 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-141**
+**Next free ID: BUG-142**
+
+## BUG-141 — EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs
+
+- **Severity/status:** High (blocking gap in Horizon Shield's flagship lists) / **Fixed — awaiting verification**
+  (automated PASS; owner check on real sites pending).
+- **Discovered/environment:** 2026-11-27, owner report: on adult sites, clicking the page opens a pop-up, plus
+  misleading links/fake buttons and pre-roll video ads get through. Installed 0.1.24, Electron 45.5.0, bundled lists
+  `202611232117`. Investigated from source (Claude Code).
+- **Reproduction:** on a page whose script calls `window.open(<ad server>)` from a document-wide click listener (or a
+  `target=_blank` link to an ad server), click anywhere.
+- **Expected/actual:** EasyList's `$popup` rules for that ad server refuse the pop-up. Actually it opened as a
+  foreground tab and loaded the ad.
+- **Root cause:** `@ghostery/adblocker` 2.20.1 has no `popup` content type. `NetworkFilter.parse` returns `null` for
+  an unknown type, so all 2,978 `$popup` lines in the bundled lists (EasyList's general, third-party, specific and
+  **adult** pop-up sections; 3 of them are "every third-party pop-up from these sites" rules covering 150+
+  streaming/adult sites) were silently dropped. `TabManager` admitted any gesture pop-up to any web address, and a
+  pop-up's document is a main frame, which the engine never blocks.
+- **Fix:** new `src/main/shield/popup-filters.ts` plus `tools/patches/BUG-141_popup_rules.py` (32 hunks; replays 0).
+  The lists' `$popup` rules are rewritten into a second, network-only engine per Shield set (startup and list-update
+  worker). `PolicyPipeline.decidePopup` judges a target against the opener's page, honours "Off for this site",
+  reports a `popup` decision and fails closed. `TabManager` refuses a matching pop-up/new tab before anything is
+  created, and cancels and closes a pop-up whose navigation or redirect matches before its first page. No new
+  `webRequest` listener. Design: `docs/ARCHITECTURE.md` → "BUG-141 pop-up rules".
+- **Verification (2026-11-27, this PC):** automated PASS: typecheck, lint, build; units **381/381** (6 new, including
+  the real bundled EasyList and the worker path); new native `npm run test:popups` **11/11** (fixture ad server never
+  receives click-anywhere, `target=_blank`, blank-then-assigned or redirect-hop pop-ups; negative control: with
+  "Off for this site" the same click reaches it); spike 87/0/0; blob-popups, pdf-popups, inspector, lists, updates,
+  strict, scheduled, private, shell exit 0 on the final code (8, 22, 10, 8, 6, 12, 7, 12, 32 PASS). NOT RUN: full `npm test`, package gate (the packaged worker assertion was
+  updated for the new worker result), owner check on the sites from the report.
+- **Not fixed by this entry (separate work):** pre-roll video ads, fake download/play buttons that only `:has-text`
+  procedural cosmetics or scriptlets hide, tab-unders, and ad domains missing from EasyList.
+- **Fixing commit(s):** pending (implementation commit follows this entry).
 
 ## BUG-140 — Permission suite intermittently gets NotFoundError for the embedded synthetic camera
 
@@ -1473,6 +1505,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-127 | Low | Fixed — awaiting verification (0.1.9) | Download history drops paths on network shares after restart |
 | BUG-133 | Low | Investigating | YouTube mini player has no X while YouTube's refusal is showing (refusal not seen since 0.1.13) |
 | BUG-137 | Low | Investigating | Viewer save-history suite intermittently times out on the POST form click |
+| BUG-140 | Low | Investigating | Permission suite intermittently gets NotFoundError for the embedded synthetic camera (row added 2026-11-27; it was missing) |
+| BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

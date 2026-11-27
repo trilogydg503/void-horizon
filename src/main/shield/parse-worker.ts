@@ -7,12 +7,19 @@
  */
 import { parentPort, workerData } from 'node:worker_threads';
 import { FiltersEngine } from '@ghostery/adblocker';
-import { ENGINE_OPTIONS } from './engine-options';
+import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, type ParsedEngine } from './engine-options';
+import { popupFilterText } from './popup-filters';
 
 const sets = workerData as readonly (readonly string[])[];
 try {
-  const engines = sets.map((texts) => FiltersEngine.parse(texts.join('\n'), ENGINE_OPTIONS).serialize());
-  parentPort?.postMessage({ ok: true, engines }, engines.map((bytes) => bytes.buffer as ArrayBuffer));
+  // BUG-141: each set also gets its pop-up engine, from the same text (popup-filters.ts).
+  const engines: ParsedEngine[] = sets.map((texts) => {
+    const text = texts.join('\n');
+    return { main: FiltersEngine.parse(text, ENGINE_OPTIONS).serialize(),
+      popups: FiltersEngine.parse(popupFilterText(text).text, POPUP_ENGINE_OPTIONS).serialize() };
+  });
+  parentPort?.postMessage({ ok: true, engines },
+    engines.flatMap((engine) => [engine.main.buffer as ArrayBuffer, engine.popups.buffer as ArrayBuffer]));
 } catch (error: unknown) {
   parentPort?.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
 }

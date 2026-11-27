@@ -70,7 +70,7 @@ export interface TabState {
   crashed?: boolean;
   /** Registrable site of the page; null for non-web pages. */
   site: string | null; shieldOff: boolean;
-  /** Network requests blocked by a rule since this tab last started loading a page. */
+  /** Network requests and pop-ups (BUG-141, counted on the opener) blocked by a rule since this tab last started loading a page. */
   blocked: number;
 }
 export interface ShieldListInfo { title: string; version: string; origin?: 'bundled' | 'downloaded' }

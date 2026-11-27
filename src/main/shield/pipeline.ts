@@ -23,6 +23,8 @@ export interface RequestDecisionEvent {
 export type RequestObserver = (event: RequestDecisionEvent) => void;
 
 const installed = new WeakMap<Session, PolicyPipeline>();
+/** BUG-141: pop-up decisions have no Chromium request id; negative ids never collide with real ones. */
+let popupSequence = 0;
 
 /**
  * The only owner of `session.webRequest` listeners.
@@ -181,6 +183,23 @@ export class PolicyPipeline {
     } catch {
       return {};
     }
+  }
+
+  /**
+   * BUG-141: must a pop-up or new tab to `url` be refused? The lists' `$popup` rules, judged against
+   * the opener's top-level page; "Off for this site" on the opener's site allows it. Observers see a
+   * 'popup' decision on the opener tab. An engine error refuses the pop-up (fail closed).
+   */
+  decidePopup(openerId: number, openerUrl: string, url: string): boolean {
+    let decision: RequestDecisionEvent['decision'];
+    try {
+      const site = this.exceptions.size === 0 ? undefined : siteOf(openerUrl);
+      decision = site !== undefined && this.exceptions.has(site) ? { action: 'exception', site } : this.shield.decidePopup(url, openerUrl);
+    } catch {
+      decision = { action: 'error-blocked' };
+    }
+    this.notify({ requestId: -(++popupSequence), webContentsId: openerId, url, resourceType: 'popup', decision, time: Date.now() });
+    return decision.action === 'block' || decision.action === 'error-blocked';
   }
 
   private onBeforeRequest(details: Electron.OnBeforeRequestListenerDetails): Electron.CallbackResponse {

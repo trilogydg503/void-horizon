@@ -51,9 +51,9 @@ test('only HTTPS easylist.to sources are approved', () => {
 
 test('worker-parsed engines are byte-identical to the main-thread engine', async () => {
   const text = bundledText(ROOT, 'easyprivacy');
-  const [bytes] = await parseOffThread([[text]]);
-  assert.ok(bytes);
-  assert.deepEqual(Buffer.from(bytes), Buffer.from(ElectronBlocker.parse(text, ENGINE_OPTIONS).serialize()));
+  const [parsed] = await parseOffThread([[text]]);
+  assert.ok(parsed);
+  assert.deepEqual(Buffer.from(parsed.main), Buffer.from(ElectronBlocker.parse(text, ENGINE_OPTIONS).serialize()));
 });
 
 test('a newer list is verified, parsed off-thread, stored atomically, applied and survives a restart', async () => {

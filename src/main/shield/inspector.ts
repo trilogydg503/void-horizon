@@ -4,7 +4,7 @@ import type { RequestDecisionEvent } from './pipeline';
 
 export const INSPECTOR_CAPACITY = 200;
 const WEB_PROTOCOLS = new Set(['http:', 'https:', 'ws:', 'wss:']);
-const TYPES = new Set(['mainFrame', 'subFrame', 'stylesheet', 'script', 'image', 'font', 'object', 'xhr', 'ping', 'cspReport', 'media', 'webSocket', 'other']);
+const TYPES = new Set(['mainFrame', 'subFrame', 'stylesheet', 'script', 'image', 'font', 'object', 'xhr', 'ping', 'cspReport', 'media', 'webSocket', 'popup', 'other']);
 
 /** Omit all userinfo, ports, subdomains, paths, queries and fragments, without guessing tokens. */
 export function inspectorTarget(raw: string): string {

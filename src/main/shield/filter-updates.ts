@@ -21,6 +21,7 @@ import { MAX_LIST_BYTES } from './baseline';
 import { BUNDLED_MANIFEST, type FilterCache, listHeader, type ListRecord, type Manifest, manifestFor } from './filter-cache';
 import { LIST_PURPOSE, selectLists } from './list-selection';
 import { parseOffThread } from './parse-off-thread';
+import type { ParsedEngine } from './engine-options';
 import { HorizonShield } from './shield';
 
 export const APPROVED_HOST = 'easylist.to';
@@ -142,7 +143,7 @@ export interface UpdaterOptions {
   /** Why Strict is unavailable at startup, kept when a set without Strict is rebuilt. */
   readonly strictError?: string;
   readonly limits?: Partial<UpdateLimits>;
-  readonly parse?: (sets: readonly (readonly string[])[]) => Promise<Uint8Array[]>;
+  readonly parse?: (sets: readonly (readonly string[])[]) => Promise<ParsedEngine[]>;
   readonly now?: () => Date;
   /** Approved lists the owner turned off; they are neither parsed nor downloaded. */
   readonly disabled?: readonly string[];
@@ -299,7 +300,7 @@ export class FilterUpdater {
     const strict = records.some((record) => record.strictOnly);
     const sets = strict ? [sourcesOf(records, false), sourcesOf(records, true)] : [sourcesOf(records, false)];
     const engines = await (this.options.parse ?? parseOffThread)(sets.map((set) => set.map((source) => source.text)));
-    const shields = engines.map((bytes, index) => HorizonShield.fromSerialized(bytes, sets[index]!.map((source) => source.name)));
+    const shields = engines.map((parsed, index) => HorizonShield.fromSerialized(parsed, sets[index]!.map((source) => source.name)));
     const set = enginesFromParsed(records, shields, this.options.strictError || chosen.strictError);
     const problem = compatibilityProblem(set, records.map((record) => record.name));
     if (problem) throw new UpdateError(`the new lists failed a compatibility check (${problem})`);

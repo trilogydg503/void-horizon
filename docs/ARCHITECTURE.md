@@ -4,6 +4,64 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## BUG-141 pop-up rules (Claude Code, 2026-11-27)
+
+**Gap found.** Ghostery 2.20.1's network option parser has no `popup` content type; an unknown
+type makes `NetworkFilter.parse` return `null`, so the whole line is dropped. EasyList's
+`*_popup.txt` sections (general, third-party, specific and adult pop-up ad servers) never ran:
+2,978 rules in the 2026-11-23 bundled lists (2,977 EasyList, 1 Fanboy). The pop-up gate was gesture
+plus scheme only, so any click let a page open one pop-up to any web address, and pop-up documents
+are main frames, which the engine never blocks.
+
+**Design.**
+
+- `shield/popup-filters.ts` (pure text) extracts `$popup` lines and rewrites each as a
+  `$subdocument` rule: the rule's own content types are dropped, other options (`third-party`,
+  `domain=`, `match-case`, `important`, `badfilter`, …) are kept, and lines with
+  `csp`/`redirect`/`removeparam`/… are skipped. A rule with no address pattern
+  (`$popup,third-party,domain=a|b`, "every third-party pop-up from these sites") is kept only
+  when it names a positive opener site. Why `subdocument`: Ghostery's `isThirdParty` returns
+  false for every `main_frame` request, which would disable `$popup,third-party`; `sub_frame`
+  has no special case. Probed: block, `3p`, `domain=`, `@@` exceptions, pattern-less rules and
+  serialization all behave as the lists intend.
+- Each `HorizonShield` holds a second, network-only engine (`POPUP_ENGINE_OPTIONS`) built from
+  the same list text: on the main thread at startup (`fromLists`) and in the parse worker for
+  list updates (`ParsedEngine { main, popups }`, both serialized and transferred). The rewritten
+  rules exist only there, so they can never block a real subframe (unit + native test).
+- `PolicyPipeline.decidePopup(openerId, openerUrl, url)` judges the target against the opener
+  tab's top-level page (as uBlock Origin does), honours "Off for this site" on the opener's site,
+  notifies observers with `resourceType: 'popup'` and a negative synthetic request id, and fails
+  closed on an engine error. No `webRequest` listener is added (hook-ownership unit test).
+- `TabManager.handleWindowOpen` asks it after the gesture and scheme checks: a match denies the
+  open (reason `shield`), so no contents are created and nothing is sent. The gesture is not
+  consumed, so a real `window.open`/link the same click performs is judged on its own.
+- An admitted non-blob pop-up carries `popupGuard` until it commits its first web page. Each
+  main-frame `will-frame-navigate` and `will-redirect` in that window is judged too (the target
+  already judged at open is skipped once). A match cancels the navigation before its request, the
+  pop-up closes after the event returns, and the opener tab is activated again. This covers
+  `window.open('about:blank')` followed by `w.location = ad`, and unlisted redirectors whose
+  302 lands on a listed ad server.
+- Counting: the Shield counter adds a refused pop-up once to the opener tab. The inspector shows
+  `popup` entries; the rule is shown with `popup` again instead of the internal type.
+
+**Cost.** Extracting and parsing the pop-up engine from all three bundled lists: median 30 ms
+(min 22, max 54, 7 runs, Node 24.19.0, this PC), about 106 KB serialized. Startup builds Balanced
+and Strict, so roughly twice that on the main thread before the first window.
+
+**Not covered.** Ad domains the lists do not name. Tab-unders (the page sends itself to an ad when
+its pop-up is refused). Pop-unders only a scriptlet stops (`##+js(nowoif)` style; scriptlets stay
+disabled and are not in EasyList anyway). `$popunder` (uBO-only, not in the bundled lists).
+Pop-ups from blob documents keep the BUG-087 policy and no guard. Keyboard-activated pop-ups go
+through the same handler but have no native test.
+
+**Verification (2026-11-27, this PC, Electron 45.5.0).** Units 381/381 (new
+`popup-filters.test.ts`: rewrite rules, bundled EasyList blocks ExoClick/ExoSrv/JuicyAds/HilltopAds
+pop-ups and third-party pop-ups from a pattern-less-listed adult site, allows ordinary targets, the
+worker-built engine agrees). Native `npm run test:popups` 11/11, three runs before the last case
+was added, one after: server-observed absence of the ad request for click-anywhere, `target=_blank`,
+blank-then-assigned and redirect-hop pop-ups; the "Off for this site" case is the negative control
+(same page and click, the fixture ad server receives the request). Spike 87/0/0.
+
 ## Appearance: theme and force dark (2026-11-14)
 
 - **Module:** `src/main/appearance.ts`. Preferences schema 8 adds `theme` (`dark` default, `light`, `system`) and
@@ -1595,7 +1653,8 @@ including one after a clean `npm ci`).
   history/bookmarks and dormant
   session restore are implemented (Phase 2c/2d below).
 - **Popup gesture model:** keyboard-activated popups and `noopener` links are not
-  covered by tests. Popups open as foreground tabs whatever the disposition.
+  covered by tests. Popups open as foreground tabs whatever the disposition. Since BUG-141
+  the lists' `$popup` rules also apply (see "BUG-141 pop-up rules" above).
 - **Private profile storage:** cookies, local storage, IndexedDB, Cache Storage and
   service workers individually verified gone by Phase 3i. Electron keeps the in-memory
   session object until app exit.

@@ -75,7 +75,7 @@ async function run(): Promise<void> {
   pass('bundled hash-verified Balanced and Strict initialize without downloads');
   stage = 'ASAR filter worker';
   const parsed = await parseOffThread([['||ads.localhost^']], 10000);
-  assert.equal(parsed.length, 1); assert.ok(parsed[0]!.length > 0);
+  assert.equal(parsed.length, 1); assert.ok(parsed[0]!.main.length > 0 && parsed[0]!.popups.length > 0);
   pass('production filter parser worker executes inside the package');
   const playerFixture = new PlayerFixture(); await playerFixture.start();
   installCosmeticIpc(isWebsiteTab, [playerFixture.origin()]);

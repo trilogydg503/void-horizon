@@ -74,6 +74,11 @@ export interface Tab {
   viewerGrantUrl: string;
   restore: SavedTab | undefined;
   restorePending: boolean;
+  /**
+   * BUG-141: set on a pop-up until it commits its first web page. Its navigations and redirects meet the
+   * lists' `$popup` rules, judged against the opener's page. `approved` is the target already judged at open.
+   */
+  popupGuard: { readonly openerId: number; readonly openerUrl: string; approved: string | undefined } | undefined;
 }
 
 export interface PopupDecision {
@@ -81,7 +86,7 @@ export interface PopupDecision {
   readonly url: string;
   readonly disposition: string;
   readonly allowed: boolean;
-  readonly reason: 'user-activation' | 'no-user-activation' | 'scheme';
+  readonly reason: 'user-activation' | 'no-user-activation' | 'scheme' | 'shield';
   readonly time: number;
 }
 
@@ -244,7 +249,7 @@ export class TabManager {
 
   private adopt(profile: BrowsingProfile, view: WebContentsView, openerId: number | undefined): Tab {
     const contents = view.webContents;
-    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, viewerGrant: 0, viewerGrantUrl: '', restore: undefined, restorePending: false };
+    const tab: Tab = { id: contents.id, profile, view, contents, openerId, lastUserActivation: 0, viewerGrant: 0, viewerGrantUrl: '', restore: undefined, restorePending: false, popupGuard: undefined };
     websiteContents.add(contents);
     attachFrameCosmetics(contents);
     attachSignInIdentity(contents); // BUG-129
@@ -268,6 +273,7 @@ export class TabManager {
     // A navigation/popup grant covers only that navigation becoming a download, not the page it commits.
     contents.on('did-navigate', (_event, url) => {
       tab.restore = undefined; tab.restorePending = false;
+      if (url !== '' && url !== 'about:blank') tab.popupGuard = undefined;
       if (!(url === 'about:blank' && tab.openerId !== undefined && tab.viewerGrantUrl === 'about:blank')) tab.viewerGrant = 0;
       changed();
     });
@@ -295,6 +301,8 @@ export class TabManager {
           || isPdfStreamNavigation(event.url, event.initiator?.url)
           || (isPdfViewerFrame(event.url) && this.options.allowPdfViewer?.(tab) === true);
       if (!allowed) event.preventDefault();
+      // BUG-141: a pop-up that has not committed a page yet meets `$popup` rules on each navigation.
+      else if (event.isMainFrame && this.blockPopupNavigation(tab, event.url)) event.preventDefault();
       // A gesture-opened loading popup can later navigate to its document. Bind its
       // one existing grant to that navigation; do not create a grant for other tabs.
       else if (event.isMainFrame && tab.openerId !== undefined && isBlankTab(tab)
@@ -305,6 +313,8 @@ export class TabManager {
     contents.on('will-redirect', (event) => {
       if (event.isMainFrame && !isAllowedTopLevelNavigation(event.url) && !isSameOriginBlob(event.url, event.initiator?.origin ?? contents.mainFrame.origin)) {
         event.preventDefault();
+      } else if (event.isMainFrame && this.blockPopupNavigation(tab, event.url)) {
+        event.preventDefault(); // BUG-141: an ad hop redirecting a fresh pop-up.
       }
     });
     contents.on('input-event', (_event, input) => {
@@ -337,6 +347,10 @@ export class TabManager {
       reason = 'no-user-activation';
     } else if ((!isAllowedPopupTarget(details.url) && !blob) || (blob && this.pendingBlobPopups.size >= 8)) {
       reason = 'scheme';
+    } else if (isWebUrl(details.url) && opener.profile.pipeline.decidePopup(opener.id, opener.contents.getURL(), details.url)) {
+      // BUG-141: the lists' `$popup` rules. Nothing is created and no request is sent. The gesture is
+      // kept, so a real link the same click opens afterwards still meets the rules on its own.
+      reason = 'shield';
     }
     const allowed = reason === 'user-activation';
     const record = (accepted: boolean): void => this.recordPopup({
@@ -361,6 +375,7 @@ export class TabManager {
             webPreferences: { ...WEBSITE_WEB_PREFERENCES, session: opener.profile.session } });
           const tab = this.adopt(opener.profile, view, opener.id);
           tab.viewerGrant = Date.now(); tab.viewerGrantUrl = details.url || 'about:blank';
+          if (!blob) tab.popupGuard = { openerId: opener.id, openerUrl: opener.contents.getURL(), approved: isWebUrl(details.url) ? details.url : undefined };
           this.activate(tab.id);
         };
         if (blob) {
@@ -372,6 +387,26 @@ export class TabManager {
         return guest;
       },
     };
+  }
+
+  /**
+   * BUG-141: true when a guarded pop-up's navigation or redirect to `url` meets a `$popup` rule. The
+   * caller cancels it before any request; the pop-up then closes and the opener tab comes back.
+   */
+  private blockPopupNavigation(tab: Tab, url: string): boolean {
+    const guard = tab.popupGuard;
+    if (guard === undefined || !isWebUrl(url)) return false;
+    if (guard.approved === url) { guard.approved = undefined; return false; }
+    if (!tab.profile.pipeline.decidePopup(guard.openerId, guard.openerUrl, url)) return false;
+    tab.popupGuard = undefined;
+    this.recordPopup({ openerId: guard.openerId, url, disposition: 'navigation', allowed: false, reason: 'shield', time: Date.now() });
+    // Leave Chromium's navigation callback before closing.
+    setImmediate(() => {
+      if (tab.contents.isDestroyed()) return;
+      if (this.activeId === tab.id && this.tabs.has(guard.openerId)) this.activate(guard.openerId, false);
+      tab.contents.close();
+    });
+    return true;
   }
 
   private recordPopup(decision: PopupDecision): void {

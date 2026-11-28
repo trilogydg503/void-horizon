@@ -1,6 +1,20 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 2 (uBlock filters list) (current)
+## 2026-11-28 — Claude Code: 0.1.25 candidate gated, not published (current)
+
+- Owner: "merge and run the release gate". `main` fast-forwarded to `29aec1e` (+ merge note `3629d2d`). Branch
+  `claude/release-0-1-25` from `main`; `08aeeb3` version 0.1.25 (patch `release_0_1_25_version.py`, replay 0; lockfile
+  by npm). Electron 45.5.0 unchanged (npm `latest`). Not merged, not pushed, **not signed or published**. This record
+  is in the ensuing docs commit. Next free BUG-144.
+- PASS: `npm ci`, typecheck/lint, audits 0/0, full `npm test` (units 420/420, 696 native PASS lines), builds,
+  youtube-regression 7/7, open-bugs 20/20 with package 95/95, e2e-update 6/6, Strict canary 5/0/0. Ledger:
+  `docs/RC-0-1-25-2026-11-28.md`.
+- The gate runner mis-quoted the canary path for `cmd.exe` (single quotes), so the first canary step never started
+  VOID HORIZON; rerun directly, PASS. Runner-only issue, recorded in the ledger.
+- Next (owner): publish (command in the ledger, passphrase typed by the owner). Then: agent verifies share and install
+  read-only, merges this branch to `main` when asked, USB kit if asked.
+
+## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 2 (uBlock filters list)
 
 - **Merged (owner asked, 2026-11-28):** `main` fast-forwarded from `fd84438` to `29aec1e` (branch
   `claude/filter-scriptlets`, which carries BUG-141, BUG-142 and BUG-143 from `claude/procedural-cosmetics`); this

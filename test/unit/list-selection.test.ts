@@ -44,25 +44,28 @@ async function setup(disabled: readonly string[] = []): Promise<{ updater: Filte
 test('selection keeps catalog order, ignores unknown names and never turns off every ads/tracker list', async () => {
   const { records } = await startup();
   assert.deepEqual(selectLists(records, ['easyprivacy', 'future-list']).disabled, ['easyprivacy']);
-  assert.deepEqual(selectLists(records, ['easyprivacy']).enabled.map((r) => r.name), ['easylist', 'fanboy-annoyance']);
-  const all = selectLists(records, ['easylist', 'easyprivacy', 'fanboy-annoyance']);
-  assert.deepEqual(all.enabled.map((r) => r.name), ['easylist', 'easyprivacy']); assert.deepEqual(all.disabled, ['fanboy-annoyance']);
+  assert.deepEqual(selectLists(records, ['easyprivacy']).enabled.map((r) => r.name), ['easylist', 'fanboy-annoyance', 'ublock-filters']);
+  const all = selectLists(records, ['easylist', 'easyprivacy', 'fanboy-annoyance', 'ublock-filters']);
+  assert.deepEqual(all.enabled.map((r) => r.name), ['easylist', 'easyprivacy', 'ublock-filters']); assert.deepEqual(all.disabled, ['fanboy-annoyance']);
   assert.match(all.notice, /would turn off every ads and tracker list/);
   assert.equal(all.strictError, "Fanboy's Annoyance List is turned off in Filter lists");
   assert.equal(selectLists(records).notice, ''); assert.equal(selectLists(records).strictError, '');
-  assert.deepEqual(records.map((r) => [r.license !== '', r.attribution]), records.map(() => [true, 'The EasyList authors (https://easylist.to/)']));
+  assert.deepEqual(records.map((r) => [r.name, r.license !== '', r.attribution]), [
+    ...['easylist', 'easyprivacy', 'fanboy-annoyance'].map((name) => [name, true, 'The EasyList authors (https://easylist.to/)']),
+    ['ublock-filters', true, 'The uBlock Origin uAssets contributors (https://github.com/uBlockOrigin/uAssets)']]);
+  assert.equal(records.find((r) => r.name === 'ublock-filters')?.license, 'GPL-3.0');
 });
 
 test('startup parses only lists that are on, before any request; a choice is not reported as a Strict failure', async () => {
   const off = await startup(['easyprivacy']);
   assert.equal(decide(off, TRACKER), 'allow'); assert.equal(decide(off, AD), 'block'); assert.equal(decide(off, FIRST_PARTY), 'allow');
-  assert.deepEqual(off.status.lists.map((l) => l.title), ['EasyList']); assert.deepEqual(off.disabled, ['easyprivacy']);
-  assert.equal(off.records.length, 3, 'every approved list stays listed');
+  assert.deepEqual(off.status.lists.map((l) => l.title), ['EasyList', 'uBlock filters']); assert.deepEqual(off.disabled, ['easyprivacy']);
+  assert.equal(off.records.length, 4, 'every approved list stays listed');
   assert.ok(off.strict); assert.equal(decide(off.strict, TRACKER), 'allow');
   const noStrict = await startup(['fanboy-annoyance']);
   assert.equal(noStrict.strict, undefined); assert.equal(noStrict.strictError, '');
   assert.equal(noStrict.status.strictError, "Fanboy's Annoyance List is turned off in Filter lists");
-  const guarded = await startup(['easylist', 'easyprivacy']);
+  const guarded = await startup(['easylist', 'easyprivacy', 'ublock-filters']);
   assert.equal(decide(guarded, AD), 'block'); assert.equal(decide(guarded, TRACKER), 'block'); assert.match(guarded.selectionNotice, /stay on/);
 });
 
@@ -75,10 +78,12 @@ test('turning a list off/on rebuilds off-thread, applies by reference, then save
   assert.deepEqual(states.map((s) => s.status), ['checking', 'applied']);
   assert.equal(decide(applied[0]!.balanced, TRACKER), 'allow'); assert.equal(decide(applied[0]!.balanced, AD), 'block');
   assert.equal(decide(applied[0]!.strict!, TRACKER), 'allow');
-  assert.deepEqual(applied[0]!.balanced.status.lists.map((l) => l.title), ['EasyList']);
+  assert.deepEqual(applied[0]!.balanced.status.lists.map((l) => l.title), ['EasyList', 'uBlock filters']);
   assert.deepEqual(saved, [['easyprivacy']]);
-  assert.deepEqual(updater.catalog.map((l) => `${l.name}:${l.enabled}:${l.origin}`), ['easylist:true:bundled', 'easyprivacy:false:bundled', 'fanboy-annoyance:true:bundled']);
+  assert.deepEqual(updater.catalog.map((l) => `${l.name}:${l.enabled}:${l.origin}`),
+    ['easylist:true:bundled', 'easyprivacy:false:bundled', 'fanboy-annoyance:true:bundled', 'ublock-filters:true:bundled']);
   assert.equal(updater.catalog[0]!.source, 'https://easylist.to/easylist/easylist.txt');
+  assert.equal(updater.catalog[3]!.source, 'https://ublockorigin.github.io/uAssets/filters/filters.min.txt');
   assert.equal((await updater.setListEnabled('easyprivacy', false)).status, 'applied', 'an unchanged choice is a no-op');
   assert.equal(applied.length, 1);
   await updater.setListEnabled('easyprivacy', true);
@@ -86,7 +91,7 @@ test('turning a list off/on rebuilds off-thread, applies by reference, then save
 });
 
 test('refusals throw before anything changes: last ads/tracker list, unknown list, busy updater', async () => {
-  const { updater, applied, saved } = await setup(['easyprivacy']);
+  const { updater, applied, saved } = await setup(['easyprivacy', 'ublock-filters']);
   assert.throws(() => updater.setListEnabled('easylist', false), /At least one ads or tracker list must stay on/);
   assert.throws(() => updater.setListEnabled('future-list', false), /Unknown filter list/);
   server.routes.clear(); server.serveBundled(ROOT);

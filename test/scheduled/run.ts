@@ -69,7 +69,7 @@ async function run(): Promise<void> {
     assert.equal((JSON.parse(fs.readFileSync(path.join(DATA, 'preferences.json'), 'utf8')) as { schema: number }).schema, PREFERENCES_SCHEMA);
     lists.serve('/easylist/easylist.txt', newerList(bundledText(ROOT, 'easylist'), '209912312359', ['||cdn.localhost^*/ordinary.js']));
     clock.advance(STARTUP_GRACE_MS - 1); assert.equal(lists.requests.length, 0); clock.advance(1); assert.equal(updater.state.status, 'checking');
-    await settle(); assert.equal(updater.state.status, 'updated', updater.state.detail); assert.equal(lists.requests.length, 3);
+    await settle(); assert.equal(updater.state.status, 'updated', updater.state.detail); assert.equal(lists.requests.length, 4, 'one request per approved list');
     assert.equal(normal.state().shield.mode, 'strict'); assert.equal(privateWindow.state().shield.lists[0]?.origin, 'bundled');
     assert.equal(await evaluate(media.contents, 'window.pageMarker'), marker); assert.ok(await evaluate<number>(media.contents, 'window.audioUpdates') > 0);
     assert.ok(media.contents.isCurrentlyAudible() && !await evaluate<boolean>(media.contents, "document.querySelector('audio').paused"), 'audio kept playing');

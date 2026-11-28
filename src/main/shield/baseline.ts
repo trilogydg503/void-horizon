@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isFilterListText } from './list-format';
 import type { FilterListSource } from './shield';
 
 export const MAX_LIST_BYTES = 16 * 1024 * 1024;
@@ -74,7 +75,7 @@ export async function loadBaseline(root: string, { maxBytes = MAX_LIST_BYTES, mo
       const actual = createHash('sha256').update(data).digest('hex');
       if (actual !== sha256) throw new Error(`${title}: SHA-256 mismatch; the bundled list is corrupt or was modified`);
       const content = new TextDecoder('utf-8', { fatal: true }).decode(data);
-      if (!content.startsWith('[Adblock Plus')) throw new Error(`${title}: not an Adblock Plus filter list`);
+      if (!isFilterListText(content)) throw new Error(`${title}: not a filter list`);
       sources.push({ name: title, text: content });
       lists.push({
         name: text(record, 'name', LIST_NAME), title, sha256, strictOnly,

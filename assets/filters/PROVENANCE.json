@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "fetchedAt": "2026-11-23T21:25:08Z",
+  "fetchedAt": "2026-11-28T16:43:08Z",
   "tool": "tools/update_baseline.py",
   "lists": [
     {
@@ -51,6 +51,24 @@
       "license": "GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user's option",
       "licenseUrl": "https://easylist.to/pages/licence.html",
       "attribution": "The EasyList authors (https://easylist.to/)"
+    },
+    {
+      "fetchedAt": "2026-11-28T16:43:08Z",
+      "name": "ublock-filters",
+      "title": "uBlock filters",
+      "file": "ublock-filters.txt",
+      "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+      "version": "202611281629",
+      "lastModified": "Sat, 28 Nov 2026 16:29:06 +0000",
+      "upstreamCommit": "",
+      "sha256": "ac73dfba4b4e5eda3b4e3596567f32ce9fce528d5535f5543fdd7f7ae1262726",
+      "bytes": 1944311,
+      "filterLines": 24165,
+      "license": "GPL-3.0",
+      "licenseUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE",
+      "attribution": "The uBlock Origin uAssets contributors (https://github.com/uBlockOrigin/uAssets)",
+      "licenseFile": "ublock-filters-LICENSE.txt",
+      "licenseSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
     }
   ]
 }

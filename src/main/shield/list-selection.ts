@@ -15,6 +15,7 @@ export const LIST_PURPOSE: Readonly<Record<string, string>> = Object.freeze({
   easylist: 'Ads',
   easyprivacy: 'Trackers',
   'fanboy-annoyance': 'Annoyances: social widgets, popups and cookie-banner hiding',
+  'ublock-filters': 'Ads, pop-ups and site scripts (uBlock Origin)',
 });
 
 export interface ListSelection {

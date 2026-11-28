@@ -33,6 +33,18 @@ export interface ScriptletPlan {
   readonly unsupported: number;
 }
 
+/**
+ * Sites where list scriptlets never run. uBlock filters carries YouTube scriptlet rules for more
+ * hosts than the two player origins; YouTube stays under the BUG-128 "Remove YouTube video ads"
+ * setting, so no list script reaches any YouTube site. Matched as the site or a subdomain of it.
+ */
+export const SCRIPTLET_EXCLUDED_SITES: readonly string[] = Object.freeze(['youtube.com', 'youtube-nocookie.com', 'youtubekids.com']);
+
+export function scriptletsExcluded(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  return SCRIPTLET_EXCLUDED_SITES.some((site) => host === site || host.endsWith(`.${site}`));
+}
+
 export const MAX_SCRIPTLET_CALLS = 128;
 export const MAX_SCRIPTLET_ARGS = 10;
 export const MAX_SCRIPTLET_ARG_LENGTH = 2048;

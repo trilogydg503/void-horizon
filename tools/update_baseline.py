@@ -36,14 +36,28 @@ MAX_BYTES = 16 * 1024 * 1024
 TIMEOUT_SECONDS = 60
 ATTEMPTS = 2
 MIN_FILTER_LINES = 10_000
-LICENSE = 'GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user\'s option'
-ATTRIBUTION = 'The EasyList authors (https://easylist.to/)'
-LICENSE_URL = 'https://easylist.to/pages/licence.html'
+EASYLIST = {
+    'license': 'GPL-3.0-or-later OR CC-BY-SA-3.0 (or later), at the user\'s option',
+    'licenseUrl': 'https://easylist.to/pages/licence.html',
+    'attribution': 'The EasyList authors (https://easylist.to/)',
+}
+# BUG-143 (owner decision 2026-11-28): uBlock filters for its scriptlet rules, Balanced and Strict.
+# Shipped unmodified as its own file, with the GPL text it is published under.
+UBLOCK = {
+    'license': 'GPL-3.0',
+    'licenseUrl': 'https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE',
+    'attribution': 'The uBlock Origin uAssets contributors (https://github.com/uBlockOrigin/uAssets)',
+    'format': 'ublock',
+    'licenseFile': 'ublock-filters-LICENSE.txt',
+    'licenseSource': 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/LICENSE',
+}
 LISTS = [
-    {'name': 'easylist', 'title': 'EasyList', 'url': 'https://easylist.to/easylist/easylist.txt'},
-    {'name': 'easyprivacy', 'title': 'EasyPrivacy', 'url': 'https://easylist.to/easylist/easyprivacy.txt'},
-    {'name': 'fanboy-annoyance', 'title': "Fanboy's Annoyance List", 'url': 'https://easylist.to/easylist/fanboy-annoyance.txt', 'mode': 'strict'},
+    {'name': 'easylist', 'title': 'EasyList', 'url': 'https://easylist.to/easylist/easylist.txt', **EASYLIST},
+    {'name': 'easyprivacy', 'title': 'EasyPrivacy', 'url': 'https://easylist.to/easylist/easyprivacy.txt', **EASYLIST},
+    {'name': 'fanboy-annoyance', 'title': "Fanboy's Annoyance List", 'url': 'https://easylist.to/easylist/fanboy-annoyance.txt', 'mode': 'strict', **EASYLIST},
+    {'name': 'ublock-filters', 'title': 'uBlock filters', 'url': 'https://ublockorigin.github.io/uAssets/filters/filters.min.txt', **UBLOCK},
 ]
+MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 
 class SameHostHttpsRedirects(urllib.request.HTTPRedirectHandler):
@@ -78,16 +92,30 @@ def header(text, key):
     return match.group(1).strip() if match else None
 
 
+def list_version(text, list_format):
+    """Same rule as src/main/shield/list-format.ts: `! Version:`; uBlock only: else `! Last modified:` in UTC."""
+    version = header(text, 'Version')
+    if version is not None or list_format != 'ublock':
+        return version if version is not None and re.fullmatch(r'\d{12}', version) else None
+    modified = header(text, 'Last modified') or ''
+    match = re.fullmatch(r'(?:[A-Z][a-z]{2}, )?(\d{1,2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}):(\d{2})(?::\d{2})? (?:\+0000|UTC|GMT)', modified)
+    if match is None or match.group(2) not in MONTHS:
+        return None
+    day, month, year, hour, minute = match.groups()
+    return f'{year}{MONTHS.index(month) + 1:02d}{int(day):02d}{hour}{minute}'
+
+
 def validate(spec, data):
     text = data.decode('utf-8')
-    if not text.startswith('[Adblock Plus'):
-        raise ValueError(f"{spec['name']}: missing Adblock Plus header")
+    expected_start = '! Title: ' if spec.get('format') == 'ublock' else '[Adblock Plus'
+    if not text.startswith(expected_start):
+        raise ValueError(f"{spec['name']}: missing {expected_start!r} header")
     title = header(text, 'Title')
     if title != spec['title']:
         raise ValueError(f"{spec['name']}: unexpected title {title!r}")
-    version = header(text, 'Version')
-    if version is None or not re.fullmatch(r'\d{12}', version):
-        raise ValueError(f"{spec['name']}: missing or malformed version {version!r}")
+    version = list_version(text, spec.get('format'))
+    if version is None:
+        raise ValueError(f"{spec['name']}: missing or malformed version")
     filter_lines = sum(
         1 for line in text.splitlines()
         if line.strip() and not line.startswith('!') and not line.startswith('[')
@@ -107,9 +135,10 @@ def validate(spec, data):
         'sha256': hashlib.sha256(data).hexdigest(),
         'bytes': len(data),
         'filterLines': filter_lines,
-        'license': LICENSE,
-        'licenseUrl': LICENSE_URL,
-        'attribution': ATTRIBUTION,
+        'license': spec['license'],
+        'licenseUrl': spec['licenseUrl'],
+        'attribution': spec['attribution'],
+        **({'licenseFile': spec['licenseFile']} if 'licenseFile' in spec else {}),
     }
 
 
@@ -124,6 +153,7 @@ def main():
     parser.add_argument('--list', choices=[spec['name'] for spec in LISTS], help='Refresh one approved list, preserving the others byte-for-byte')
     selected = parser.parse_args().list
     downloaded = []
+    licences = []
     previous = {}
     if selected and (OUT / 'PROVENANCE.json').exists():
         old = json.loads((OUT / 'PROVENANCE.json').read_text(encoding='utf-8'))
@@ -139,14 +169,28 @@ def main():
                 data = (OUT / entry['file']).read_bytes()
                 if hashlib.sha256(data).hexdigest() != entry['sha256']:
                     raise ValueError('Existing baseline is corrupt; refusing partial refresh')
+                if 'licenseFile' in entry:
+                    notice = (OUT / entry['licenseFile']).read_bytes()
+                    if entry.get('licenseFile') != spec.get('licenseFile') or hashlib.sha256(notice).hexdigest() != entry.get('licenseSha256'):
+                        raise ValueError('Existing licence text is missing or modified; refusing partial refresh')
                 downloaded.append((entry, data))
             continue
         data = fetch(spec['url'])
-        downloaded.append((validate(spec, data), data))
+        entry = validate(spec, data)
         print(f"validated {spec['title']}: {len(data)} bytes")
+        if 'licenseFile' in spec:
+            notice = fetch(spec['licenseSource'])
+            head = notice[:400].decode('utf-8', 'replace')
+            if 'GNU GENERAL PUBLIC LICENSE' not in head or 'Version 3' not in head:
+                raise ValueError(f"{spec['name']}: licence text is not the GPL version 3")
+            entry['licenseSha256'] = hashlib.sha256(notice).hexdigest()
+            licences.append((spec['licenseFile'], notice))
+        downloaded.append((entry, data))
     OUT.mkdir(parents=True, exist_ok=True)
     for entry, data in downloaded:
         write_atomic(OUT / entry['file'], data)
+    for file, notice in licences:
+        write_atomic(OUT / file, notice)
     provenance = {
         'schema': 1,
         'fetchedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),

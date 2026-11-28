@@ -3,8 +3,9 @@
  *
  * Policy (same rules as tools/update_baseline.py):
  * - Only the approved sources recorded in the bundled PROVENANCE.json, over HTTPS on
- *   `easylist.to`. Redirects are followed one hop at a time and only to HTTPS on the
- *   same host (at most 3). No subscriptions named inside list metadata are fetched.
+ *   `easylist.to` or (uBlock filters, BUG-143) `ublockorigin.github.io`. Redirects are followed
+ *   one hop at a time and only to HTTPS on the list's own host (at most 3). No subscriptions
+ *   named inside list metadata are fetched (uBlock's `!#include` is already merged upstream).
  * - Bounded size (streamed; aborted past the cap), a per-attempt timeout and limited
  *   retries with backoff for network errors and 5xx responses only.
  * - Strict UTF-8, Adblock Plus header, expected title, 12-digit version, a minimum
@@ -19,12 +20,14 @@
 import type { ListCatalogEntry, ListUpdateState, ShieldListInfo, ShieldStatus } from '../../shared/browser';
 import { MAX_LIST_BYTES } from './baseline';
 import { BUNDLED_MANIFEST, type FilterCache, listHeader, type ListRecord, type Manifest, manifestFor } from './filter-cache';
+import { formatProblem, listVersion } from './list-format';
 import { LIST_PURPOSE, selectLists } from './list-selection';
 import { parseOffThread } from './parse-off-thread';
 import type { ParsedEngine } from './engine-options';
 import { HorizonShield } from './shield';
 
-export const APPROVED_HOST = 'easylist.to';
+/** List hosts the updater may fetch from; each list stays on its own recorded host. */
+export const APPROVED_HOSTS: ReadonlySet<string> = new Set(['easylist.to', 'ublockorigin.github.io']);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 /** One network hop. The transport never follows redirects itself. */
@@ -56,11 +59,12 @@ export interface EngineSet {
 
 class UpdateError extends Error {}
 
-/** An approved list URL: HTTPS, the approved host, default port, no credentials. */
-export function approvedListUrl(raw: string): URL {
+/** An approved list URL: HTTPS, an approved host (and `host` when given), default port, no credentials. */
+export function approvedListUrl(raw: string, host?: string): URL {
   let url: URL;
   try { url = new URL(raw); } catch { throw new UpdateError('invalid source address'); }
-  if (url.protocol !== 'https:' || url.hostname !== APPROVED_HOST || url.port !== '' || url.username !== '' || url.password !== '')
+  if (url.protocol !== 'https:' || !APPROVED_HOSTS.has(url.hostname) || (host !== undefined && url.hostname !== host) ||
+      url.port !== '' || url.username !== '' || url.password !== '')
     throw new UpdateError(`refused source ${url.protocol}//${url.host}`);
   return url;
 }
@@ -185,7 +189,8 @@ export class FilterUpdater {
   /** Download, verify, parse off-thread, store, then apply. Any failure keeps current lists. */
   async check(): Promise<ListUpdateState> {
     if (!this.current.available || this.current.status === 'checking') return this.state;
-    this.set({ status: 'checking', operation: 'check', detail: `Checking ${APPROVED_HOST} for newer lists…` });
+    const hosts = [...new Set(this.records.filter((record) => !this.disabled.includes(record.name)).map((record) => new URL(record.url).hostname))];
+    this.set({ status: 'checking', operation: 'check', detail: `Checking ${hosts.join(' and ')} for newer lists…` });
     try {
       const downloaded = new Map<string, Uint8Array>();
       const changed: ListRecord[] = [];
@@ -195,7 +200,7 @@ export class FilterUpdater {
         if (this.disabled.includes(record.name)) { next.push(record); continue; }
         const data = await this.download(record);
         const text = this.validate(record, data);
-        const version = listHeader(text, 'Version')!;
+        const version = listVersion(text)!;
         if (version > record.version) {
           const updated: ListRecord = { ...record, version, text, origin: 'downloaded', sha256: '' };
           downloaded.set(record.name, data); changed.push(updated); next.push(updated);
@@ -310,10 +315,11 @@ export class FilterUpdater {
   private validate(record: ListRecord, data: Uint8Array): string {
     let text: string;
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(data); } catch { throw new UpdateError(`${record.title}: not valid UTF-8`); }
-    if (!text.startsWith('[Adblock Plus')) throw new UpdateError(`${record.title}: not an Adblock Plus filter list`);
+    const problem = formatProblem(text, record.text);
+    if (problem !== undefined) throw new UpdateError(`${record.title}: ${problem}`);
     if (listHeader(text, 'Title') !== record.title) throw new UpdateError(`${record.title}: unexpected list title`);
-    const version = listHeader(text, 'Version');
-    if (version === undefined || !/^\d{12}$/.test(version)) throw new UpdateError(`${record.title}: missing or malformed version`);
+    const version = listVersion(text);
+    if (version === undefined) throw new UpdateError(`${record.title}: missing or malformed version`);
     if (version < record.version) throw new UpdateError(`${record.title}: the server offered an older version than the one in use`);
     const lines = filterLines(text);
     if (lines < this.limits.minFilterLines) throw new UpdateError(`${record.title}: only ${lines} filter lines`);
@@ -345,7 +351,7 @@ export class FilterUpdater {
         if (hop >= this.limits.maxRedirects) throw new UpdateError(`${title}: too many redirects`);
         let target: URL;
         try { target = new URL(response.location ?? '', url); } catch { throw new UpdateError(`${title}: invalid redirect`); }
-        try { url = approvedListUrl(target.href); } catch { throw new UpdateError(`${title}: refused redirect to ${target.protocol}//${target.host}`); }
+        try { url = approvedListUrl(target.href, start.hostname); } catch { throw new UpdateError(`${title}: refused redirect to ${target.protocol}//${target.host}`); }
         continue;
       }
       if (response.status >= 500) { response.cancel(); throw new Error(`HTTP ${response.status}`); }

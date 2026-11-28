@@ -78,7 +78,14 @@ try {
   const provenance = JSON.parse(await fs.readFile(path.join(root, 'assets/filters/PROVENANCE.json'), 'utf8'));
   await copy('assets/filters/PROVENANCE.json');
   await copy('assets/filters/NOTICE.md');
-  for (const list of provenance.lists) await copy(`assets/filters/${list.file}`);
+  for (const list of provenance.lists) {
+    await copy(`assets/filters/${list.file}`);
+    // BUG-143: a list published under its own licence text (uBlock filters, GPL-3.0) ships with it.
+    if (list.licenseFile !== undefined) {
+      if (!/^[a-z0-9][a-z0-9-]{0,63}-LICENSE\.txt$/.test(list.licenseFile)) throw new Error(`Unsafe licence file name: ${list.licenseFile}`);
+      await copy(`assets/filters/${list.licenseFile}`);
+    }
+  }
   if (fixture) {
     await copy('out/test/packaged/native.js');
     await copy('out/test/packaged/daily-features.js');
@@ -140,7 +147,7 @@ try {
   });
   const appDir = paths[0];
   await fs.cp(path.join(root, 'assets/filters'), path.join(appDir, 'resources/filter-notices'), { recursive: true,
-    filter: async (file) => (await fs.lstat(file)).isDirectory() || /\/(NOTICE\.md|PROVENANCE\.json)$/.test(file.replaceAll('\\', '/')) });
+    filter: async (file) => (await fs.lstat(file)).isDirectory() || /\/(NOTICE\.md|PROVENANCE\.json|[a-z0-9-]+-LICENSE\.txt)$/.test(file.replaceAll('\\', '/')) });
   await flipFuses(path.join(appDir, `${pkg.productName}.exe`), {
     version: FuseVersion.V1,
     [FuseV1Options.RunAsNode]: false,

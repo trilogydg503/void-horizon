@@ -14,6 +14,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MAX_LIST_BYTES } from './baseline';
+import { formatProblem, listHeader, listVersion } from './list-format';
+
+export { listHeader };
 
 export const MANIFEST = 'manifest.json';
 export const PREVIOUS_MANIFEST = 'manifest.previous.json';
@@ -41,12 +44,6 @@ export interface ManifestEntry { readonly name: string; readonly version: string
 export interface Manifest { readonly schema: 1; readonly updatedAt: string; readonly lists: readonly ManifestEntry[] }
 
 export const BUNDLED_MANIFEST: Manifest = Object.freeze({ schema: 1, updatedAt: '', lists: Object.freeze([]) });
-
-/** `! Key: value` from a list header. */
-export function listHeader(text: string, key: string): string | undefined {
-  const match = new RegExp(`^! ${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: (.+?)\\r?$`, 'm').exec(text.slice(0, 8192));
-  return match?.[1]?.trim();
-}
 
 function errorText(error: unknown): string {
   return (error as NodeJS.ErrnoException).code ?? (error instanceof Error ? error.message : String(error));
@@ -91,7 +88,7 @@ export class FilterCache {
     const data = fs.readFileSync(file);
     if (createHash('sha256').update(data).digest('hex') !== entry.sha256) throw new Error(`${bundled.title}: cached file failed its SHA-256 check`);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(data);
-    if (!text.startsWith('[Adblock Plus') || listHeader(text, 'Title') !== bundled.title || listHeader(text, 'Version') !== entry.version)
+    if (formatProblem(text, bundled.text) !== undefined || listHeader(text, 'Title') !== bundled.title || listVersion(text) !== entry.version)
       throw new Error(`${bundled.title}: cached file header does not match`);
     return { ...bundled, version: entry.version, sha256: entry.sha256, origin: 'downloaded', text };
   }

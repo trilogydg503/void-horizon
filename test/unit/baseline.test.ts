@@ -34,7 +34,7 @@ test('bundled baseline verifies offline and blocks real-world trackers, not firs
   const startup = await initializeShield(ROOT, () => assert.fail('a valid baseline must not ask to browse unprotected'));
   assert.ok(startup);
   assert.equal(startup.status.state, 'active');
-  assert.deepEqual(startup.status.lists.map((list) => list.title), ['EasyList', 'EasyPrivacy']);
+  assert.deepEqual(startup.status.lists.map((list) => list.title), ['EasyList', 'EasyPrivacy', 'uBlock filters']);
   for (const list of startup.status.lists) assert.match(list.version, /^\d{12}$/);
   assert.equal(startup.shield.decide(request('https://www.googletagmanager.com/gtag/js?id=G-1', 'script')).action, 'block');
   assert.equal(startup.shield.decide(request('https://securepubads.g.doubleclick.net/tag/js/gpt.js', 'script')).action, 'block');
@@ -43,7 +43,7 @@ test('bundled baseline verifies offline and blocks real-world trackers, not firs
   assert.equal(startup.status.mode, 'balanced');
   assert.equal(startup.status.strictAvailable, true);
   assert.ok(startup.strict);
-  assert.deepEqual(startup.strict.status.lists.map((list) => list.title), ['EasyList', 'EasyPrivacy', "Fanboy's Annoyance List"]);
+  assert.deepEqual(startup.strict.status.lists.map((list) => list.title), ['EasyList', 'EasyPrivacy', "Fanboy's Annoyance List", 'uBlock filters']);
   const annoyance = request('https://news.example/newsletterpopup.js', 'script');
   assert.equal(startup.shield.decide(annoyance).action, 'allow');
   assert.equal(startup.strict.shield.decide(annoyance).action, 'block');
@@ -83,7 +83,7 @@ test('missing provenance, oversized lists and non-lists are explicit errors', as
   assert.match(oversized.ok ? '' : oversized.error, /exceeds/);
   const html = '<html>not a list</html>';
   const notList = await loadBaseline(fixtureRoot(html, { sha256: createHash('sha256').update(html).digest('hex') }));
-  assert.match(notList.ok ? '' : notList.error, /not an Adblock Plus filter list/);
+  assert.match(notList.ok ? '' : notList.error, /not a filter list/);
 });
 
 test('corrupt optional Strict filters preserve Balanced protection and explain unavailability', async () => {

@@ -107,7 +107,7 @@ async function run(): Promise<void> {
     const first = await launch('lists-a'); open.push(first.shell);
     const { shell } = first;
     assert.deepEqual(shell.state().listCatalog?.map((list) => `${list.name}:${list.enabled}:${list.origin}:${list.strictOnly}`),
-      ['easylist:true:bundled:false', 'easyprivacy:true:bundled:false', 'fanboy-annoyance:true:bundled:true']);
+      ['easylist:true:bundled:false', 'easyprivacy:true:bundled:false', 'fanboy-annoyance:true:bundled:true', 'ublock-filters:true:bundled:false']);
     await command(shell, { action: 'shield-panel', open: true });
     await command(shell, { action: 'shield-lists-check' }); await settled(shell);
     assert.equal(shell.state().lists?.status, 'updated', shell.state().lists?.detail);
@@ -131,11 +131,14 @@ async function run(): Promise<void> {
     pass('Filter lists shows purpose, version, origin, approved source, license and attribution as plain text');
 
     stage = 'keyboard turn off';
+    // BUG-143: uBlock filters is also an ads list. Off first, so EasyList becomes the last ads/tracker list
+    // once EasyPrivacy is off, and the guard below is exercised as before.
+    await choose(shell, 'ublock-filters', false);
     ui(shell).focus(); await evaluate(ui(shell), "document.getElementById('list-easyprivacy').focus()");
     ui(shell).sendInputEvent({ type: 'keyDown', keyCode: 'Space' }); ui(shell).sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
     await wait(() => enabled(shell, 'easyprivacy') === false && shell.state().lists?.status === 'applied', 60000);
     assert.match(shell.state().lists?.detail ?? '', /^EasyPrivacy is off\. New requests use the change now; pages already open are not reloaded\.$/);
-    assert.deepEqual(savedLists(), ['easyprivacy']);
+    assert.deepEqual(savedLists(), ['easyprivacy', 'ublock-filters']);
     await wait(async () => evaluate<boolean>(ui(shell), "document.getElementById('list-easylist').disabled && !document.getElementById('list-easyprivacy').checked"));
     assert.deepEqual(shell.state().shield.lists.map((list) => list.title), ['EasyList']);
     await command(shell, { action: 'shield-panel', open: false });
@@ -153,7 +156,7 @@ async function run(): Promise<void> {
     await assert.rejects(command(shell, { action: 'shield-list-enabled', name: 'easylist', enabled: false }));
     await assert.rejects(command(shell, { action: 'shield-list-enabled', name: 'future-list', enabled: false }));
     await assert.rejects(command(shell, { action: 'shield-list-enabled', name: 'easyprivacy', enabled: true, source: 'https://evil.example/list.txt' }));
-    assert.equal(enabled(shell, 'easylist'), true); assert.deepEqual(savedLists(), ['easyprivacy']);
+    assert.equal(enabled(shell, 'easylist'), true); assert.deepEqual(savedLists(), ['easyprivacy', 'ublock-filters']);
     await command(shell, { action: 'shield-panel', open: false });
     await assert.rejects(command(shell, { action: 'shield-list-enabled', name: 'easyprivacy', enabled: true }), 'panel must be open');
     lists.requests.length = 0;
@@ -171,7 +174,7 @@ async function run(): Promise<void> {
     await wait(async () => /Strict unavailable: Fanboy's Annoyance List is turned off in Filter lists\./.test(await text(shell, 'mode-note')));
     assert.equal(first.preferences.values.shieldMode, 'strict', 'the saved Strict choice is kept');
     await choose(shell, 'fanboy-annoyance', true);
-    assert.equal(shell.state().shield.mode, 'strict'); assert.deepEqual(savedLists(), ['easyprivacy']);
+    assert.equal(shell.state().shield.mode, 'strict'); assert.deepEqual(savedLists(), ['easyprivacy', 'ublock-filters']);
     await command(shell, { action: 'shield-mode', mode: 'balanced' });
     pass('turning annoyances off makes Strict unavailable with a reason; turning them on restores the saved Strict choice');
 
@@ -209,6 +212,8 @@ async function run(): Promise<void> {
     assert.ok(sent('restart', 'ordinary.js')); assert.equal(sent('restart', 'ad_header.js'), false);
     await command(second.shell, { action: 'shield-panel', open: true });
     await choose(second.shell, 'easyprivacy', true);
+    assert.deepEqual(savedLists(), ['ublock-filters']);
+    await choose(second.shell, 'ublock-filters', true);
     assert.deepEqual(savedLists(), []);
     await command(second.shell, { action: 'shield-panel', open: false });
     await command(second.shell, { action: 'new-tab' });

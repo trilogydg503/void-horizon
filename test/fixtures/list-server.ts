@@ -1,7 +1,8 @@
 /**
- * Test-only filter-list server. Production code accepts only https://easylist.to; tests
- * keep that policy intact and swap only the transport, which maps the approved URL to
- * this loopback server and maps redirect locations back. No production TLS changes.
+ * Test-only filter-list server. Production code accepts only https://easylist.to and (BUG-143)
+ * https://ublockorigin.github.io; tests keep that policy intact and swap only the transport, which
+ * maps the approved URLs to this loopback server and maps redirect locations back. A URL the
+ * transport cannot map is refused, so a test never reaches the internet. No production TLS changes.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -11,6 +12,10 @@ import type { Hop, Transport } from '../../src/main/shield/filter-updates';
 
 export type Route = (req: http.IncomingMessage, res: http.ServerResponse) => void;
 const APPROVED = 'https://easylist.to';
+/** BUG-143: uBlock filters' host, served under this path prefix. */
+const UBLOCK = 'https://ublockorigin.github.io';
+const UBLOCK_PREFIX = '/ublockorigin.github.io';
+export const UBLOCK_LIST_PATH = `${UBLOCK_PREFIX}/uAssets/filters/filters.min.txt`;
 
 export class ListServer {
   readonly routes = new Map<string, Route>();
@@ -33,10 +38,15 @@ export class ListServer {
 
   get origin(): string { return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`; }
 
-  /** Approved URL to loopback; anything else is left alone (and refused by policy first). */
-  toLocal(url: string): string { return url.startsWith(`${APPROVED}/`) ? this.origin + url.slice(APPROVED.length) : url; }
+  /** Approved URL to loopback; anything else throws (the policy refuses it before any fetch). */
+  toLocal(url: string): string {
+    if (url.startsWith(`${UBLOCK}/`)) return this.origin + UBLOCK_PREFIX + url.slice(UBLOCK.length);
+    if (url.startsWith(`${APPROVED}/`)) return this.origin + url.slice(APPROVED.length);
+    throw new Error(`test list transport refuses ${url}: only approved list hosts map to loopback`);
+  }
   /** Loopback redirect targets back to the approved host, so the policy judges real URLs. */
   toApproved(location: string | undefined): string | undefined {
+    if (location?.startsWith(`${this.origin}${UBLOCK_PREFIX}/`)) return UBLOCK + location.slice(this.origin.length + UBLOCK_PREFIX.length);
     return location?.startsWith(this.origin) ? APPROVED + location.slice(this.origin.length) : location;
   }
 
@@ -52,6 +62,7 @@ export class ListServer {
   serveBundled(root: string): void {
     for (const name of ['easylist', 'easyprivacy', 'fanboy-annoyance'])
       this.serve(`/easylist/${name}.txt`, fs.readFileSync(path.join(root, 'assets/filters', `${name}.txt`)));
+    this.serve(UBLOCK_LIST_PATH, fs.readFileSync(path.join(root, 'assets/filters', 'ublock-filters.txt')));
   }
 }
 

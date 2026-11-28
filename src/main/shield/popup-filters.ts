@@ -69,11 +69,15 @@ function namesOpenerSite(option: string): boolean {
 /** Every usable `$popup` rule in `text`, rewritten for the pop-up engine. */
 export function popupFilterText(text: string): PopupFilterText {
   const rules: string[] = [];
+  const lines: string[] = [];
   for (const line of text.split('\n')) {
     const rule = popupRule(line);
-    if (rule !== undefined) rules.push(rule);
+    if (rule !== undefined) { rules.push(rule); lines.push(rule); continue; }
+    // BUG-143: keep uBlock's `!#if` structure so a conditional `$popup` rule keeps its condition.
+    const directive = line.trim();
+    if (directive.startsWith('!#if ') || directive === '!#else' || directive === '!#endif') lines.push(directive);
   }
-  return { text: rules.join('\n'), count: rules.length };
+  return { text: lines.join('\n'), count: rules.length };
 }
 
 /** Shows an engine rule in list terms: the internal pop-up type reads as `popup` again. */

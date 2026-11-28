@@ -1,9 +1,9 @@
 import { parse as parseDomain } from 'tldts';
-import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, type ParsedEngine } from './engine-options';
+import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, SHIELD_ENV, type ParsedEngine } from './engine-options';
 import { ElectronBlocker, Request } from './ghostery';
 import { popupFilterText, popupRuleLabel } from './popup-filters';
 import { boundProceduralRules, proceduralFilterText, type ProceduralRules } from './procedural';
-import { planScriptlets, type ParsedScript, type ScriptletPlan } from './scriptlets';
+import { planScriptlets, scriptletsExcluded, type ParsedScript, type ScriptletPlan } from './scriptlets';
 import { requestSource } from './source-context';
 
 /** A filter list's text plus where it came from (shown in Shield diagnostics). */
@@ -40,7 +40,12 @@ export class HorizonShield {
     readonly lists: readonly string[],
     /** BUG-141: the lists' `$popup` rules, rewritten (`popup-filters.ts`). Pop-up targets only. */
     private readonly popups: ElectronBlocker,
-  ) {}
+  ) {
+    // BUG-143: `!#if` conditions are evaluated against an environment that is not serialized.
+    const env = new Map(SHIELD_ENV);
+    engine.updateEnv(env);
+    popups.updateEnv(env);
+  }
 
   static fromLists(sources: readonly FilterListSource[]): HorizonShield {
     const text = sources.map((source) => source.text).join('\n');
@@ -157,6 +162,7 @@ export class HorizonShield {
    */
   scriptletsFor(url: string): ScriptletPlan {
     const parsed = parseDomain(url);
+    if (scriptletsExcluded(parsed.hostname ?? '')) return { calls: [], unsupported: 0 };
     const { matches } = this.engine.matchCosmeticFilters({
       url,
       hostname: parsed.hostname ?? '',

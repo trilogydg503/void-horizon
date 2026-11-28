@@ -23,11 +23,16 @@ async function bundledRecords(): Promise<readonly ListRecord[]> {
   return startup.bundled;
 }
 
-/** Balanced outcomes for one variant, keyed by case id. */
+/**
+ * Balanced outcomes for one variant, keyed by case id. uBlock filters (BUG-143) is left out: it
+ * blocks several of the same endpoints with its own rules, which would hide what the EasyList
+ * part of each variant does. Real canary runs keep it, like production.
+ */
 async function balanced(variantId: string): Promise<Map<string, CaseOutcome>> {
   const variant = bug128Variant(variantId);
   assert.ok(variant);
-  const coverage = evaluateCoverage(`variant ${variantId}`, variantRecords(await bundledRecords(), variant));
+  const easyListFamily = (await bundledRecords()).filter((record) => record.name !== 'ublock-filters');
+  const coverage = evaluateCoverage(`variant ${variantId}`, variantRecords(easyListFamily, variant));
   return new Map(coverage.modes[0]!.outcomes.map((outcome) => [outcome.id, outcome]));
 }
 

@@ -158,7 +158,7 @@ async function run(): Promise<void> {
     stage = 'restart';
     lists.serve('/easylist/easylist.txt', UPDATED);
     const restarted = await launch('updates-b'); open.push(restarted.shell);
-    assert.deepEqual(restarted.shell.state().shield.lists.map((list) => list.origin), ['downloaded', 'bundled']);
+    assert.deepEqual(restarted.shell.state().shield.lists.map((list) => list.origin), ['downloaded', 'bundled', 'bundled']);
     await load(restarted.shell, 'restart');
     assert.equal(sent('restart', 'ordinary.js'), false);
     pass('a restart uses the verified downloaded lists before the first request');
@@ -167,7 +167,7 @@ async function run(): Promise<void> {
     await command(restarted.shell, { action: 'shield-panel', open: true });
     await click(restarted.shell, 'lists-revert');
     await wait(() => restarted.shell.state().lists?.status === 'reverted', 30000);
-    assert.deepEqual(restarted.shell.state().shield.lists.map((list) => list.origin), ['bundled', 'bundled']);
+    assert.deepEqual(restarted.shell.state().shield.lists.map((list) => list.origin), ['bundled', 'bundled', 'bundled']);
     await command(restarted.shell, { action: 'shield-panel', open: false });
     await load(restarted.shell, 'reverted');
     assert.ok(sent('reverted', 'ordinary.js')); assert.equal(sent('reverted', 'ad_header.js'), false);

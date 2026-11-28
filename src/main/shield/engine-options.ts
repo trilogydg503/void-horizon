@@ -11,7 +11,19 @@ export const ENGINE_OPTIONS = {
   loadCSPFilters: true,
   /** BUG-142: keep procedural rules (`#?#`, `:has-text`, ...); hide-only, applied by `procedural-preload.ts`. */
   loadExtendedSelectors: true,
+  /** BUG-143: honour `!#if` blocks (uBlock filters) with `SHIELD_ENV`; the EasyList family has none. */
+  loadPreprocessors: true,
 } as const;
+
+/**
+ * BUG-143: the `!#if` environment. VOID HORIZON is Chromium on the desktop and is not uBlock
+ * Origin (Lite): no HTML filtering, no Safari/Firefox/mobile rules. Unknown names read false.
+ * Applied after every parse and deserialize (`HorizonShield`), since the env is not serialized.
+ */
+export const SHIELD_ENV: ReadonlyArray<readonly [string, boolean]> = Object.freeze([
+  ['env_chromium', true], ['env_firefox', false], ['env_safari', false], ['env_mobile', false],
+  ['cap_html_filtering', false], ['cap_ipaddress', false], ['ext_ubol', false],
+]);
 
 /** BUG-141: the pop-up engine holds rewritten `$popup` rules only (`popup-filters.ts`); nothing cosmetic. */
 export const POPUP_ENGINE_OPTIONS = {
@@ -20,6 +32,8 @@ export const POPUP_ENGINE_OPTIONS = {
   loadGenericCosmeticsFilters: false,
   enableMutationObserver: false,
   loadCSPFilters: false,
+  /** BUG-143: `popupFilterText` keeps `!#if` lines, so conditional `$popup` rules keep their condition. */
+  loadPreprocessors: true,
 } as const;
 
 /** One worker-parsed list set: the main engine and its pop-up engine, both serialized. */

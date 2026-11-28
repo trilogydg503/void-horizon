@@ -9,6 +9,8 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { FilterCache, type ListRecord } from '../../src/main/shield/filter-cache';
 import { initializeShield } from '../../src/main/shield/startup';
+import { HorizonShield } from '../../src/main/shield/shield';
+import { isPlayerOrigin } from '../../src/main/shield/youtube-policy';
 import { installPlayerPruning } from '../../src/main/shield/youtube-preload';
 import { COSMETIC_CASES, KEPT_PLAYER_FIELDS, NETWORK_CASES, PRUNED_ENDPOINTS, PRUNED_PLAYER_FIELDS } from '../youtube-coverage/cases';
 import { describeFailures, evaluateCoverage, ownerFilterCacheDir, type SetCoverage } from '../youtube-coverage/coverage';
@@ -48,15 +50,25 @@ test('bundled baseline: Balanced and Strict block YouTube ad endpoints, allow pl
   const coverage = evaluateCoverage('bundled', await bundledRecords());
   report.bundled = coverage; writeReport();
   assertCovered(coverage);
-  // The bundled engine attributes each block to the exact cited rule.
-  for (const mode of coverage.modes) {
+  // The cases cite EasyList-family rules. uBlock filters (BUG-143) blocks several of the same
+  // endpoints with its own rules and wins the attribution in the full set, which must still
+  // pass every case (above); exact attribution is checked on the EasyList family alone.
+  const cited = evaluateCoverage('bundled EasyList family', (await bundledRecords()).filter((record) => record.name !== 'ublock-filters'));
+  assertCovered(cited);
+  assert.ok(coverage.youtubeScriptletRules > 0, 'uBlock filters carries YouTube scriptlet rules');
+  assert.ok(isPlayerOrigin('https://www.youtube.com/watch?v=x'), 'list scriptlets are never sent to YouTube player pages (BUG-128)');
+  const full = HorizonShield.fromLists((await bundledRecords()).filter((record) => !record.strictOnly).map((record) => ({ name: record.title, text: record.text })));
+  for (const host of ['www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'tv.youtube.com', 'www.youtube-nocookie.com', 'www.youtubekids.com'])
+    assert.deepEqual(full.scriptletsFor(`https://${host}/watch?v=x`), { calls: [], unsupported: 0 }, `no list scriptlets on ${host}`);
+  assert.ok(full.scriptletsFor('https://www.pornhub.com/').calls.length > 0, 'uBlock filters scriptlets do reach other sites');
+  for (const mode of cited.modes) {
     for (const outcome of mode.outcomes.filter((item) => item.kind === 'network' && item.expected === 'block')) {
       assert.equal(outcome.ruleChanged, false, `${mode.mode} ${outcome.id}: matched ${String(outcome.rule)}`);
       assert.equal(outcome.list, NETWORK_CASES.find((item) => item.id === outcome.id)?.list, outcome.id);
     }
-    assert.equal(mode.droppedScripts, 0, 'bundled lists produce no YouTube scriptlets');
+    assert.equal(mode.droppedScripts, 0, 'the EasyList family produces no YouTube scriptlets');
   }
-  assert.equal(coverage.youtubeScriptletRules, 0);
+  assert.equal(cited.youtubeScriptletRules, 0);
 });
 
 test('current cached lists keep every YouTube case', async (t) => {

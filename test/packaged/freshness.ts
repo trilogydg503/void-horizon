@@ -25,11 +25,15 @@ export function productionFiles(root: string): string[] {
     'assets/filters/PROVENANCE.json', 'assets/filters/NOTICE.md');
   // Present once the owner has run release:keygen (docs/UPDATES.md).
   if (fs.existsSync(path.join(root, 'assets/update/release-public-key.pem'))) files.push('assets/update/release-public-key.pem');
-  const provenance = JSON.parse(fs.readFileSync(path.join(root, 'assets/filters/PROVENANCE.json'), 'utf8')) as { lists?: { file?: unknown }[] };
+  const provenance = JSON.parse(fs.readFileSync(path.join(root, 'assets/filters/PROVENANCE.json'), 'utf8')) as { lists?: { file?: unknown; licenseFile?: unknown }[] };
   assert.ok(Array.isArray(provenance.lists) && provenance.lists.length > 0, 'Missing bundled filter inventory');
   for (const list of provenance.lists) {
     assert.ok(typeof list.file === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*\.txt$/.test(list.file), 'Unsafe bundled filter filename');
     files.push(`assets/filters/${list.file}`);
+    if (list.licenseFile !== undefined) {
+      assert.ok(typeof list.licenseFile === 'string' && /^[a-z0-9][a-z0-9-]{0,63}-LICENSE\.txt$/.test(list.licenseFile), 'Unsafe bundled licence filename');
+      files.push(`assets/filters/${list.licenseFile}`);
+    }
   }
   assert.equal(new Set(files).size, files.length, 'Duplicate application/filter inventory');
   return files.sort();

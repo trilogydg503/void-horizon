@@ -11,7 +11,7 @@ import vm from 'node:vm';
 import { SCRIPTLET_CHANNEL } from '../../src/main/shield/cosmetics';
 import { parseOffThread } from '../../src/main/shield/parse-off-thread';
 import { pageCalls, runScriptlets, SCRIPTLET_PRELOAD_CHANNEL, type PageScriptletCall } from '../../src/main/shield/scriptlet-preload';
-import { canonicalScriptlet, MAX_SCRIPTLET_ARG_LENGTH, MAX_SCRIPTLET_CALLS, planScriptlets } from '../../src/main/shield/scriptlets';
+import { canonicalScriptlet, MAX_SCRIPTLET_ARG_LENGTH, MAX_SCRIPTLET_CALLS, planScriptlets, scriptletsExcluded } from '../../src/main/shield/scriptlets';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { bundledText } from '../fixtures/list-server';
 
@@ -27,6 +27,13 @@ test('canonicalScriptlet maps uBlock Origin names and aliases, with or without .
   for (const name of ['json-prune', 'trusted-set-constant', 'noeval', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '']) {
     assert.equal(canonicalScriptlet(name), undefined, name);
   }
+});
+
+test('BUG-143: list scriptlets skip the whole YouTube family and nothing that only looks like it', () => {
+  for (const host of ['youtube.com', 'www.youtube.com', 'music.youtube.com', 'TV.YouTube.com', 'www.youtube.com.', 'youtube-nocookie.com',
+    'www.youtube-nocookie.com', 'youtubekids.com', 'www.youtubekids.com']) assert.equal(scriptletsExcluded(host), true, host);
+  for (const host of ['ssyoutube.com', 'youtube.com.evil.example', 'notyoutube.com', 'youtubetomp3.cc', 'nsfwyoutube.com', 'example.com', ''])
+    assert.equal(scriptletsExcluded(host), false, host);
 });
 
 test('planScriptlets keeps implemented names once, bounds arguments and counts the rest', () => {

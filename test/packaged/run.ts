@@ -64,6 +64,10 @@ async function run(): Promise<void> {
     if (item.license === 'MPL-2.0') { assert.ok(item.preferredSource?.startsWith('https://github.com/')); assert.ok(notice.includes(item.preferredSource!)); }
   }
   for (const file of ['LICENSE', 'LICENSES.chromium.html', 'resources/filter-notices/NOTICE.md', 'resources/filter-notices/PROVENANCE.json']) assert.ok(fs.statSync(path.join(directory, file)).size > 0);
+  // BUG-143: every list licence text named by provenance (uBlock filters: GPL-3.0) sits beside the notices.
+  const filterProvenance = JSON.parse(fs.readFileSync(path.join(directory, 'resources/filter-notices/PROVENANCE.json'), 'utf8')) as { lists: { licenseFile?: string }[] };
+  for (const list of filterProvenance.lists.filter((item) => item.licenseFile !== undefined))
+    assert.ok(fs.readFileSync(path.join(directory, 'resources/filter-notices', list.licenseFile!), 'utf8').includes('GNU GENERAL PUBLIC LICENSE'), `Missing ${list.licenseFile!}`);
   pass('full dependency license texts, source archives, runtime notices and filter provenance are shipped');
   assert.ok(fs.readFileSync(path.join(directory, 'resources/update-helper.ps1')).equals(fs.readFileSync(path.join(ROOT, 'scripts/update-helper.ps1'))), 'Stale or missing restart helper');
   pass('the app-update restart helper ships beside the archive and byte-matches its source');

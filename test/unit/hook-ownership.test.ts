@@ -47,6 +47,10 @@ test('the Ghostery package is imported only through shield/ghostery.ts', () => {
   assert.deepEqual(filesMatching(/from '@ghostery\/adblocker-electron'/), ['src/main/shield/ghostery.ts']);
 });
 
+test('the procedural matcher is imported only by the procedural preload (BUG-142)', () => {
+  assert.deepEqual(filesMatching(/from '@ghostery\/adblocker-extended-selectors'/), ['src/main/shield/procedural-preload.ts']);
+});
+
 test('the core engine is used only by the off-thread list parser', () => {
   assert.deepEqual(filesMatching(/from '@ghostery\/adblocker'/), ['src/main/shield/parse-worker.ts']);
 });

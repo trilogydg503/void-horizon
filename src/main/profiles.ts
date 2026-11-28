@@ -79,6 +79,8 @@ function protect(kind: ProfileKind, partition: string, shield: HorizonShield, pe
   const pipeline = PolicyPipeline.install(session, shield);
   session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH });
   session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/youtube-preload.js') });
+  // BUG-142: procedural cosmetics (bundled with Ghostery's matcher by scripts/bundle-preloads.mjs).
+  session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/procedural-preload.js') });
   const viewer = DocumentViewer.install(session, partition.toLowerCase().replace(/[^a-z0-9-]/g, '-'));
   const profile: BrowsingProfile = { kind, partition, session, pipeline, permissions, downloads: DownloadManager.install(session, kind), viewer };
   protectedProfiles.add(profile);

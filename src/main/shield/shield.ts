@@ -2,6 +2,7 @@ import { parse as parseDomain } from 'tldts';
 import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, type ParsedEngine } from './engine-options';
 import { ElectronBlocker, Request } from './ghostery';
 import { popupFilterText, popupRuleLabel } from './popup-filters';
+import { boundProceduralRules, proceduralFilterText, type ProceduralRules } from './procedural';
 import { requestSource } from './source-context';
 
 /** A filter list's text plus where it came from (shown in Shield diagnostics). */
@@ -42,7 +43,8 @@ export class HorizonShield {
 
   static fromLists(sources: readonly FilterListSource[]): HorizonShield {
     const text = sources.map((source) => source.text).join('\n');
-    const engine = ElectronBlocker.parse(text, ENGINE_OPTIONS);
+    // BUG-142: `#?#` procedural rules in the form Ghostery parses (`procedural.ts`).
+    const engine = ElectronBlocker.parse(proceduralFilterText(text), ENGINE_OPTIONS);
     const popups = ElectronBlocker.parse(popupFilterText(text).text, POPUP_ENGINE_OPTIONS);
     return new HorizonShield(engine, sources.map((source) => source.name), popups);
   }
@@ -115,7 +117,9 @@ export class HorizonShield {
       ids: dom ? [...dom.ids] : undefined,
       getBaseRules: firstRun,
       getInjectionRules: firstRun,
-      getExtendedRules: false,
+      // BUG-142: procedural rules are all hostname rules; this adds their `[marker]` hiding CSS.
+      // The procedural preload sets the markers (`proceduralRulesFor`).
+      getExtendedRules: firstRun,
       getRulesFromHostname: firstRun,
       getRulesFromDOM: !firstRun,
     });
@@ -123,5 +127,25 @@ export class HorizonShield {
       return { styles: '', droppedScripts: 0 };
     }
     return { styles, droppedScripts: scripts.length };
+  }
+
+  /**
+   * BUG-142: hide-only procedural rules for a top-level page, for the procedural preload to mark
+   * matching elements. Their hiding CSS already comes with `cosmeticsFor`. Rules with an action
+   * (`:remove()`, `:style()`, ...) are skipped (`procedural.ts`).
+   */
+  proceduralRulesFor(url: string): ProceduralRules {
+    const parsed = parseDomain(url);
+    const { active, extended } = this.engine.getCosmeticsFilters({
+      url,
+      hostname: parsed.hostname ?? '',
+      domain: parsed.domain ?? '',
+      getBaseRules: false,
+      getInjectionRules: false,
+      getExtendedRules: true,
+      getRulesFromHostname: true,
+      getRulesFromDOM: false,
+    });
+    return active ? boundProceduralRules(extended) : { rules: [], skipped: 0 };
   }
 }

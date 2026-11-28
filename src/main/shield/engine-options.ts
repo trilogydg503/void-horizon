@@ -9,6 +9,8 @@ export const ENGINE_OPTIONS = {
   loadGenericCosmeticsFilters: true,
   enableMutationObserver: true,
   loadCSPFilters: true,
+  /** BUG-142: keep procedural rules (`#?#`, `:has-text`, ...); hide-only, applied by `procedural-preload.ts`. */
+  loadExtendedSelectors: true,
 } as const;
 
 /** BUG-141: the pop-up engine holds rewritten `$popup` rules only (`popup-filters.ts`); nothing cosmetic. */

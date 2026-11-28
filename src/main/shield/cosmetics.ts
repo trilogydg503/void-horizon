@@ -8,6 +8,8 @@ import type { DomFeatures } from './shield';
 
 const MAX_FEATURES = 4096;
 const MAX_FEATURE_LENGTH = 1024;
+/** BUG-142: the procedural preload's channel (must equal `PROCEDURAL_PRELOAD_CHANNEL`, unit-tested). */
+export const PROCEDURAL_CHANNEL = 'horizon:procedural-cosmetics';
 
 let installed = false;
 
@@ -120,6 +122,16 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
 
   ipcMain.handle(COSMETIC_CHANNELS.isMutationObserverEnabled, (event: IpcMainInvokeEvent) => {
     return trustedTopFrameUrl(event, isWebsiteTab) !== undefined;
+  });
+
+  // BUG-142: hide-only procedural rules for the page's procedural preload. Same trust checks as
+  // the cosmetic handler: website tab, top frame, its real URL, "Off for this site" honoured.
+  ipcMain.handle(PROCEDURAL_CHANNEL, (event: IpcMainInvokeEvent) => {
+    const url = trustedTopFrameUrl(event, isWebsiteTab);
+    if (url === undefined) return [];
+    const pipeline = PolicyPipeline.forSession(event.sender.session);
+    if (pipeline === undefined || pipeline.exceptions.has(siteOf(url))) return [];
+    return pipeline.shieldEngine.proceduralRulesFor(url).rules;
   });
 }
 

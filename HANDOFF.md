@@ -10,11 +10,10 @@
   uBlock filters list"; Bug Tracker BUG-143.
 - PASS (automated, this PC): typecheck, lint, build, units **420/420**, 15 native suites exit 0 (counts in BUG-143).
   Patch replays from a clean HEAD copy byte for byte.
-- **Next, needs the owner:** the YouTube canary (list change; opens a visible muted window; ask first):
-  `powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1"`.
-  uBO adds YouTube network/cosmetic rules (BUG-128 refusal risk). If it fails, the obvious lever is not weakening
-  Shield but deciding with the owner whether uBlock filters' YouTube rules should be held back like its scriptlets.
-- Then: full `npm test`, package gate, and an owner check on real sites (preview: `npm run build`, then
+- YouTube canary (owner asked for it; automated; bundled lists with uBlock filters): Balanced **PASS 5/0/0**,
+  Strict **PASS 5/0/0**, no refusal signals (`docs/YOUTUBE-CANARY.md`). uBO's YouTube network/cosmetic rules did
+  not bring back BUG-128's refusal in these plays.
+- Next: full `npm test`, package gate, and an owner check on real sites (preview: `npm run build`, then
   `npx electron . --user-data-dir="$env:TEMP\vh-shield-preview"`).
 
 ## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 1 (engine)

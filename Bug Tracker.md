@@ -50,9 +50,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   scheduled 7, lists 8. Effect on the bundled list: 9,657 `##+js` rules, 7,175 (74%) run; pornhub 6 calls,
   spankbang 4, xvideos 7, xhamster 3; YouTube 0. Startup parse +142 ms Balanced, +88 ms Strict (both engines).
   YouTube Layer 1 still covers every case; exact rule attribution is now checked on the EasyList family alone,
-  because uBO blocks some of the same endpoints with its own rules. NOT RUN: **YouTube canary** (required after
-  a list change; opens a visible muted window, so it needs the owner's go-ahead), full `npm test`, package gate, owner
-  check on real sites.
+  because uBO blocks some of the same endpoints with its own rules. **YouTube canary (automated, owner asked for
+  it, 2026-11-28 17:24/17:30, bundled lists incl. uBlock filters `202611281629`):** Balanced **PASS 5/0/0**, Strict
+  **PASS 5/0/0** (no ad seen in 5 plays of ~61 s each; no refusal signals). PASS means no ad seen in these plays,
+  not that all ads are blocked. The Strict row says `46f209a+dirty` only because the Balanced run had just
+  appended its row to `docs/YOUTUBE-CANARY.md`. NOT RUN: full `npm test`, package gate, owner check on real sites.
 - **Not fixed by this entry:** other scriptlets (`no-fetch-if`, `json-prune`, `trusted-*`, `rpnt`, …: counted and
   ignored), subframes, ABP `#$#` snippets, AdGuard `#%#` scriptlets. uBlock filters has no update compatibility
   probe (EasyList and EasyPrivacy have one). uBO's YouTube network/cosmetic rules do apply; only the canary can say

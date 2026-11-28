@@ -2,6 +2,10 @@
 
 ## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 2 (uBlock filters list) (current)
 
+- **Merged (owner asked, 2026-11-28):** `main` fast-forwarded from `fd84438` to `29aec1e` (branch
+  `claude/filter-scriptlets`, which carries BUG-141, BUG-142 and BUG-143 from `claude/procedural-cosmetics`); this
+  note is one more docs commit on `main`. Branches kept. Not pushed. Next: 0.1.25 release gate.
+
 - Part 2 implementation **`c4f6a70`** on `claude/filter-scriptlets` (after part 1 `74e8b0d` and its docs `a900b48`);
   this record is in the ensuing docs commit. Not merged, not pushed, not released. Next free **BUG-144**.
 - What changed: `uBlock filters` bundled (`202611281629`, GPL-3.0 text shipped), on in Balanced and Strict, updatable

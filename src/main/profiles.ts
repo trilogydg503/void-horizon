@@ -81,6 +81,8 @@ function protect(kind: ProfileKind, partition: string, shield: HorizonShield, pe
   session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/youtube-preload.js') });
   // BUG-142: procedural cosmetics (bundled with Ghostery's matcher by scripts/bundle-preloads.mjs).
   session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/procedural-preload.js') });
+  // BUG-143: VOID HORIZON's fixed scriptlets, selected by the lists' ##+js rules.
+  session.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'shield/scriptlet-preload.js') });
   const viewer = DocumentViewer.install(session, partition.toLowerCase().replace(/[^a-z0-9-]/g, '-'));
   const profile: BrowsingProfile = { kind, partition, session, pipeline, permissions, downloads: DownloadManager.install(session, kind), viewer };
   protectedProfiles.add(profile);

@@ -3,6 +3,7 @@ import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, type ParsedEngine } from './engin
 import { ElectronBlocker, Request } from './ghostery';
 import { popupFilterText, popupRuleLabel } from './popup-filters';
 import { boundProceduralRules, proceduralFilterText, type ProceduralRules } from './procedural';
+import { planScriptlets, type ParsedScript, type ScriptletPlan } from './scriptlets';
 import { requestSource } from './source-context';
 
 /** A filter list's text plus where it came from (shown in Shield diagnostics). */
@@ -147,5 +148,30 @@ export class HorizonShield {
       getRulesFromDOM: false,
     });
     return active ? boundProceduralRules(extended) : { rules: [], skipped: 0 };
+  }
+
+  /**
+   * BUG-143: the fixed scriptlets this page's lists select (`site##+js(name, args)`), with their
+   * `#@#+js` exceptions applied by the engine. Only names VOID HORIZON implements are kept
+   * (`scriptlets.ts`); list text never becomes code.
+   */
+  scriptletsFor(url: string): ScriptletPlan {
+    const parsed = parseDomain(url);
+    const { matches } = this.engine.matchCosmeticFilters({
+      url,
+      hostname: parsed.hostname ?? '',
+      domain: parsed.domain ?? '',
+      getRulesFromHostname: true,
+      getRulesFromDOM: false,
+      getInjectionRules: true,
+      getExtendedRules: false,
+    });
+    const scripts: ParsedScript[] = [];
+    for (const { filter, exception } of matches) {
+      if (filter === undefined || exception !== undefined || !filter.isScriptInject()) continue;
+      const script = filter.parseScript();
+      if (script !== undefined) scripts.push(script);
+    }
+    return planScriptlets(scripts);
   }
 }

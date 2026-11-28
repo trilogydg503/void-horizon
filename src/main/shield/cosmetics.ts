@@ -5,11 +5,14 @@ import { COSMETIC_CHANNELS } from './ghostery';
 import { PolicyPipeline } from './pipeline';
 import { siteOf } from './site';
 import type { DomFeatures } from './shield';
+import type { ScriptletCall } from './scriptlets';
 
 const MAX_FEATURES = 4096;
 const MAX_FEATURE_LENGTH = 1024;
 /** BUG-142: the procedural preload's channel (must equal `PROCEDURAL_PRELOAD_CHANNEL`, unit-tested). */
 export const PROCEDURAL_CHANNEL = 'horizon:procedural-cosmetics';
+/** BUG-143: the scriptlet preload's synchronous channel (must equal `SCRIPTLET_PRELOAD_CHANNEL`, unit-tested). */
+export const SCRIPTLET_CHANNEL = 'horizon:scriptlets';
 
 let installed = false;
 
@@ -132,6 +135,25 @@ export function installCosmeticIpc(isWebsiteTab: (contents: WebContents) => bool
     const pipeline = PolicyPipeline.forSession(event.sender.session);
     if (pipeline === undefined || pipeline.exceptions.has(siteOf(url))) return [];
     return pipeline.shieldEngine.proceduralRulesFor(url).rules;
+  });
+
+  // BUG-143: the fixed scriptlets this page's lists select. Synchronous, so the preload installs
+  // them before page scripts run. Same trust checks as the cosmetic handler. Never on YouTube
+  // player pages: ads there follow the separate "Remove YouTube video ads" choice (BUG-128).
+  ipcMain.on(SCRIPTLET_CHANNEL, (event: IpcMainEvent) => {
+    let reply: readonly ScriptletCall[] = [];
+    try {
+      const url = trustedTopFrameUrl(event, isWebsiteTab);
+      if (url === undefined || isPlayerOrigin(url, fixturePlayerOrigins)) return;
+      const pipeline = PolicyPipeline.forSession(event.sender.session);
+      if (pipeline === undefined || pipeline.protectionStatus?.state === 'unprotected' ||
+          pipeline.exceptions.has(siteOf(url))) return;
+      reply = pipeline.shieldEngine.scriptletsFor(url).calls;
+    } catch {
+      reply = [];
+    } finally {
+      event.returnValue = reply;
+    }
   });
 }
 

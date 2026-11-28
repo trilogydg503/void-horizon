@@ -8,7 +8,16 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current release pointer — November 24, 2026 (later)
+## Current release pointer — November 28, 2026
+
+Published/installed **0.1.25** (Electron 45.5.0 unchanged; BUG-141 pop-up rules, BUG-142 procedural hiding, BUG-143
+filter scripts and the bundled uBlock filters list): see the [candidate ledger](RC-0-1-25-2026-11-28.md). All required
+automated gates PASS (the Strict canary step rerun after a gate-runner quoting error, see the ledger); full and
+production `npm audit` 0. Share and this PC's install verified (79/79); owner reports both PCs on 0.1.25. 0.1.24 is the
+rollback version. Merged to `main`. USB install kit rebuilt on `D:` for 0.1.25 (0.1.24 kit renamed aside); read-only
+check PASS; Sandbox install NOT RUN.
+
+## Release pointer — November 24, 2026 (later)
 
 Published/installed **0.1.24** (Electron 45.5.0, runtime only; Chromium 156.0.8078.109): see the
 [candidate ledger](RC-0-1-24-2026-11-24.md). All required automated gates PASS on the first run; full and production

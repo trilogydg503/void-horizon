@@ -1,6 +1,18 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-28 — Claude Code: 0.1.25 candidate gated, not published (current)
+## 2026-11-28 — Claude Code: 0.1.25 published, merged, USB kit rebuilt on D: (current)
+
+- Owner published 0.1.25 (`publishedAt` 21:02:18Z, 13:02 local) and reports About on both PCs reads 0.1.25. Read-only
+  checks: share signature PASS, 79/79 files match on the share, in the candidate and in this PC's install; `current` →
+  `app-0.1.25`, `app-0.1.24` kept, `app-0.1.23` removed by the helper.
+- **Merged (owner asked):** `main` fast-forwarded `3629d2d` → `8cd6628` (`claude/release-0-1-25`); this record is one
+  more docs commit on `main`. Branches kept. Not pushed. Next free BUG-144.
+- USB kit: the stick was `D:` (not `F:`). 0.1.24 kit renamed to `D:\VOID HORIZON Install Kit (0.1.24, replaced
+  2026-11-28)`, **not deleted**; owner decides. New `D:\VOID HORIZON Install Kit` (0.1.25, bootstrap `de6b0996…07c9`);
+  read-only stick check PASS, 0 failures. Sandbox/other-PC install NOT RUN. Ledger: `docs/RC-0-1-25-2026-11-28.md`.
+- Next: nothing pending for 0.1.25. Open limits: BUG-143's unsupported scriptlets (~26%), no uBlock update probe.
+
+## 2026-11-28 — Claude Code: 0.1.25 candidate gated, not published
 
 - Owner: "merge and run the release gate". `main` fast-forwarded to `29aec1e` (+ merge note `3629d2d`). Branch
   `claude/release-0-1-25` from `main`; `08aeeb3` version 0.1.25 (patch `release_0_1_25_version.py`, replay 0; lockfile

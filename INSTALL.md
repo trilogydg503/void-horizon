@@ -84,13 +84,13 @@ bootstrap SHA-256 and the release key fingerprint. The kit is a little over 400 
 a USB stick works since BUG-135 was fixed (November 7). To replace an older kit, rename
 it first (for example `VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)`).
 
-**Current kit (built November 24, 2026):** `F:\VOID HORIZON Install Kit` on the owner's
-USB stick. VOID HORIZON 0.1.24 (Electron 45.5.0, Web Serial chooser, filter lists of 2026-11-23), 78 files,
-bootstrap SHA-256 `c17045218ebdb0260dadf9e5ff7953f770c04f4d96abaa01768eacb79e839890`, key fingerprint
-`a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
+**Current kit (built November 28, 2026):** `D:\VOID HORIZON Install Kit` on the owner's
+USB stick (its drive letter changes between plugs). VOID HORIZON 0.1.25 (Electron 45.5.0, filter scripts and the
+uBlock filters list), 79 files, bootstrap SHA-256 `de6b099670d24e13ca9155899f898a6dd46940fe423e2368eaab2590c82d07c9`,
+key fingerprint `a317a262…2038`, later updates `\\DESKTOP-HOME\VoidHorizonUpdates`. Checked on the stick
 after building: every file matches the signed release, the manifest and signature match
 the share, and the kit's own starter authenticated its bootstrap. Not yet used on another PC or in Windows Sandbox
-([ledger](docs/RC-0-1-24-2026-11-24.md)).
+([ledger](docs/RC-0-1-25-2026-11-28.md)). The 0.1.24 kit beside it was renamed, not deleted.
 The 0.1.22 kit is renamed aside on the stick (`VOID HORIZON Install Kit (0.1.22, replaced 2026-11-24)`) and kept; the
 owner decides whether to delete it. The older 0.1.21 and 0.1.20 kits were no longer on the stick on November 24.
 Build a new kit after the next release is published.

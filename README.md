@@ -24,11 +24,13 @@ links, blank pop-ups a script sends elsewhere, and redirect hops inside a fresh 
 real links) still open. Units 381/381, native `test:popups` 11/11 (new), spike 87/0/0. Reaches installed copies with
 the next release. Pre-roll video ads and fake download buttons are separate, not yet addressed (see "Horizon Shield").
 
-**November 28 — 0.1.25 candidate gated, not yet published:** filter scripts and the bundled uBlock filters list
+**November 28 — latest daily app published: 0.1.25:** filter scripts and the bundled uBlock filters list
 (BUG-143), the lists' procedural hiding rules (BUG-142) and pop-up rules (BUG-141); Electron 45.5.0 unchanged. Every
 required automated gate PASS (full `npm test` 696 native PASS lines and units 420/420, package 95/95, open bugs 20/20,
 update E2E 6/6, Strict canary 5/0/0, audits 0). Owner-confirmed on a preview: adult-site ads no longer slip in, YouTube
-works. Publishing is the owner's step. [Candidate and evidence](docs/RC-0-1-25-2026-11-28.md).
+works. Share and this PC's install verified (79/79); the owner reports both PCs on 0.1.25; 0.1.24 is kept for
+rollback. Merged to `main`. A fresh 0.1.25 USB install kit is on the stick (`D:`), checked read-only.
+[Candidate and evidence](docs/RC-0-1-25-2026-11-28.md).
 
 **November 24, later — latest daily app published: 0.1.24:** Electron 45.5.0 (Chromium 156.0.8078.109,
 renderer crash fixes including Web Audio); app source unchanged. Every required automated gate PASS on the first run

@@ -2,7 +2,40 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-143**
+**Next free ID: BUG-144**
+
+## BUG-143 — List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock
+
+- **Severity/status:** Medium (owner feature request plus a gap: EasyPrivacy's ~34 scriptlet rules were parsed and
+  dropped) / **Fixed — awaiting verification** (automated PASS; owner check on real sites pending).
+- **Discovered/environment:** 2026-11-28, owner: "Let's try the scripts method" for aggressive adult-site ads. Owner
+  chose the uBlock filters list as the rule source and scriptlets in Balanced and Strict. Source 0.1.24, Electron 45.5.0.
+- **Reproduction:** a site with `site##+js(nowoif)` in its lists opens an unlisted ad pop-up on click; an
+  `acs`/`aopr` anti-adblock or pop-under script runs unhindered.
+- **Expected/actual:** the selected scriptlet runs before page scripts. Actually scriptlets were deliberately off (no
+  resources loaded, engine script bodies dropped), so every `##+js` rule was ignored.
+- **Evidence:** bundled lists: EasyList 0 scriptlet rules, EasyPrivacy ~34, Fanboy 1 (ABP `#$#`, not supported).
+  uBlock filters (`filters.min.txt`, 2026-11-28): 9,572 scriptlet rules, 972 on adult-looking sites.
+- **Root cause:** design choice from Phase 1b (never execute downloaded scriptlet code), with no safe alternative yet.
+- **Fix (part 1, engine):** `tools/patches/BUG-143_filter_scriptlets.py` (8 hunks; replays 0) plus new
+  `src/main/shield/scriptlets.ts` and `src/main/shield/scriptlet-preload.ts`. Lists select one of VOID HORIZON's own
+  fixed scriptlets by name with string arguments: `aopr`, `aopw`, `acs`, `set`, `nowoif`, `nostif`, `nosiif`, `aeld`,
+  `rmnt` (74% of uBlock's scriptlet rules, ~86% on adult sites). The code is authored here from uBlock Origin's
+  documented behaviour, ships in the app, and is never downloaded or built from list text. A synchronous preload
+  request installs them in the page's main world before page scripts. Top frame only; never on YouTube player origins
+  (BUG-128's opt-in governs YouTube); "Off for this site" and `#@#+js` exceptions honoured. Part 2 (bundled, updatable
+  uBlock filters list) follows in its own commit.
+- **Verification (2026-11-28, this PC):** automated PASS: typecheck, lint, build; units **407/407** (14 new: name map,
+  bounds, real EasyPrivacy through both engine paths, exceptions/scope, page runtime against stand-in globals,
+  self-containment when recompiled from source); new native `npm run test:scriptlets` **10/10** (each scriptlet in real
+  Chromium, before the first script; nowoif's refused pop-up never reaches the fixture server; other host, YouTube
+  player origin, site Off and private window). RED check: with the preload registration removed from `out/` the suite
+  fails at "listed site". `scriptletsFor` costs ~11 µs per page (18 µs with uBlock filters loaded). NOT RUN: full
+  `npm test`, package gate, owner check on real sites.
+- **Not fixed by this entry:** other scriptlets (`no-fetch-if`, `json-prune`, `trusted-*`, `rpnt`, …: counted and
+  ignored), subframes, ABP `#$#` snippets, AdGuard `#%#` scriptlets.
+- **Fixing commit(s):** part 1 `74e8b0d` (`feat: BUG-143 run list scriptlet rules with VOID HORIZON's own fixed
+  scriptlets`), branch `claude/filter-scriptlets`; not merged, not released. Part 2 (uBlock filters list): pending.
 
 ## BUG-142 — Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied
 
@@ -1542,6 +1575,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-140 | Low | Investigating | Permission suite intermittently gets NotFoundError for the embedded synthetic camera (row added 2026-11-27; it was missing) |
 | BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
+| BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

@@ -4,6 +4,45 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## BUG-143 filter-list scriptlets (Claude Code, 2026-11-28)
+
+**Owner decisions:** scriptlets on, in Balanced and Strict; rule source uBlock Origin's "uBlock
+filters" (GPL-3.0, shipped unmodified as a separate list file; part 2). Bundled lists alone carry
+almost none (EasyList 0, EasyPrivacy ~34, Fanboy 1 ABP snippet).
+
+**Trust model.** A list chooses a scriptlet *name* and passes *strings*. The code that runs is a
+fixed set authored for VOID HORIZON from uBlock Origin's documented behaviour (no uBO code copied),
+compiled into the app: `aopr`, `aopw`, `acs`, `set`, `nowoif`, `nostif`, `nosiif`, `aeld`, `rmnt`
+(+ uBO aliases, `.js` optional). Nothing is downloaded, evaluated or assembled from list text; no
+Ghostery resources are loaded, and `cosmeticsFor` still drops any engine script body. `set` only
+accepts constants from a fixed table (no arbitrary values). Scriptlets run in the page's main world,
+so they have exactly the page's privileges: no Node, no IPC, no file access.
+
+**Flow.**
+
+- `HorizonShield.scriptletsFor(url)` uses Ghostery's `matchCosmeticFilters` (hostname rules,
+  injection rules on). The engine applies `#@#+js(...)` and `#@#+js()` exceptions; non-excepted
+  script rules go through `planScriptlets`: implemented names only, ≤ 10 args of ≤ 2,048 chars,
+  ≤ 128 calls, de-duplicated; the rest are counted as unsupported.
+- `cosmetics.ts` answers `horizon:scriptlets` **synchronously** (`ipcMain.on` + `returnValue`,
+  always set in `finally`) with the cosmetic trust checks: registered website tab, top frame, real
+  frame URL, Shield not unprotected, "Off for this site" honoured. Never on YouTube player origins:
+  ad handling there stays the separate "Remove YouTube video ads" opt-in (BUG-128); uBO's YouTube
+  scriptlets would otherwise re-enable it silently.
+- `shield/scriptlet-preload.ts` (sandboxed frame preload, top frame, HTTP(S)) calls
+  `contextBridge.executeInMainWorld({ func: runScriptlets, args: [calls] })` before page scripts.
+  `runScriptlets` is self-contained (unit test recompiles it from source in a fresh `vm`). Each
+  call runs in its own `try`; non-configurable properties are left alone. Wrappers are `Proxy`s,
+  so `Function.prototype.toString` still reports native code.
+
+**Cost.** `scriptletsFor` ≈ 11 µs per page on EasyList+EasyPrivacy, 18 µs with uBlock filters
+added (2,000 calls, Node 24.19.0, this PC). One synchronous IPC per top-level document.
+
+**Not covered.** Other scriptlets (`no-fetch-if`, `no-xhr-if`, `json-prune`, `rpnt`, `nano-*`,
+`noeval-if`, `trusted-*`, …; ~26% of uBO's rules) are ignored, not approximated. Subframes (frame
+preloads run only in top frames here). ABP `#$#` snippets and AdGuard `#%#` scriptlets. `acs` sees
+`document.currentScript` only (inline or `src`), so callbacks from timers/events never match.
+
 ## Engine choice review and BUG-142 procedural cosmetics (Claude Code, 2026-11-28)
 
 **Owner question:** add Brave's engine (`adblock-rs`), AdGuard's `@adguard/tsurlfilter` or
@@ -1689,7 +1728,8 @@ including one after a clean `npm ci`).
   `initiatorOrigin`, then the referrer. Verified by the `source-context` spike scenario.
   Remaining: `$csp` injection still goes through Ghostery's referrer-based
   `onHeadersReceived` (document responses only).
-- **Downloaded scriptlets:** disabled. **Extended (procedural) selectors:** hide-only, top
+- **Downloaded scriptlets:** never run. Since BUG-143, list rules select VOID HORIZON's own fixed
+  scriptlets by name (see "BUG-143 filter-list scriptlets"). **Extended (procedural) selectors:** hide-only, top
   frame, since BUG-142 (see "Engine choice review and BUG-142 procedural cosmetics"). The local YouTube
   continuation supports a fixed, reviewed player-data behavior independently; it
   does not execute engine/downloaded script bodies or arbitrary path expressions.

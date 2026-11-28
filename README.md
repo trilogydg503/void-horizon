@@ -1066,6 +1066,7 @@ lists no patched release.
 | `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, no OS clipboard contents read or written |
 | `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
+| `npm run test:scriptlets` | Native filter scripts (BUG-143) on loopback fixtures: each built-in script acts before the page's first script; a refused `nowoif` pop-up never reaches the fixture server; other host, YouTube player origin, site Off and private windows; opens a visible test window, after a build |
 | `npm run test:procedural` | Native procedural cosmetics (BUG-142) on loopback fixtures: `:has-text`, regex text, nested `:has`, `:upward` hide their elements, late DOM/text changes are caught, `:remove()` is not applied, no page-world leaks, other hosts/site Off/private windows; opens a visible test window, after a build |
 | `npm run test:popups` | Native `$popup` rules (BUG-141) against real clicks on loopback fixtures: click-anywhere pop-unders, `target=_blank` ad links, blank-then-redirected and redirect-hop pop-ups never reach the fixture ad server; `third-party`/`domain=`/`@@` exceptions, real pop-ups still open with `window.opener`, subframes unaffected, site Off, private windows, counter; opens a visible test window, after a build |
 | `npm run test:accessibility` | Isolated native keyboard, panel/tab focus, minimum-window geometry, accessibility-tree names and emulated contrast/reduced motion at 100/125/150/175/200% device scales, after a build |
@@ -2068,8 +2069,17 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   stay refused.
 - What it does not do (yet): `$redirect` rules block instead of substituting a
   harmless stub (Electron refuses the stub), so a few sites may break where a stub
-  was intended. General downloaded scriptlets (`##+js`) are not run. The fixed local
-  player-data support below is separate.
+  was intended. Downloaded scriptlet code is never run; see filter scripts below. The
+  fixed local player-data support below is separate.
+- **Filter scripts (BUG-143):** a list's `site##+js(name, …)` rule can switch on one of
+  VOID HORIZON's own built-in scripts on that site, before the page's own scripts run:
+  refuse matching pop-ups (`nowoif`), stop a named script or timer (`aopr`, `aopw`, `acs`,
+  `nostif`, `nosiif`), skip a click listener (`aeld`), fix a value (`set`, fixed values only),
+  or remove matching text (`rmnt`). The list picks the script and gives it text; the code
+  itself ships in the app and is never downloaded. Other script names in the lists are
+  ignored. Top-level page only; never on YouTube player pages (**Remove YouTube video ads**
+  stays the only switch there). **Turn off for `<site>`** turns them off too. With the
+  bundled EasyList lists alone this affects few sites; the uBlock filters list adds most.
 - **Procedural hiding rules (BUG-142):** the lists' `#?#` rules that hide by text or
   structure (`:has-text(Sponsored)`, `:upward`, `:xpath`; ~289 in EasyList, ~401 in Fanboy's
   Annoyance list for Strict, all site-specific) now hide their elements, including ones a page

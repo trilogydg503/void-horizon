@@ -1,6 +1,26 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-28 — Claude Code: engine question answered; BUG-142 procedural cosmetics (current)
+## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 1 (engine) (current)
+
+- Owner: "Let's try the scripts method". Asked and answered: rule source **uBlock filters** (GPL-3.0), scripts in
+  **Balanced and Strict**. Bundled lists alone carry almost no scriptlet rules (EasyList 0, EasyPrivacy ~34).
+- Branch `claude/filter-scriptlets` from `claude/procedural-cosmetics` / `c47c76a` (contains BUG-141 and BUG-142).
+  Part 1 implementation **`74e8b0d`**; this record is in the ensuing docs commit. Not merged, not pushed, not released.
+  Next free **BUG-144**.
+- Design and trust model: `docs/ARCHITECTURE.md` → "BUG-143 filter-list scriptlets". Nine fixed scriptlets authored here
+  (no uBO code), selected by name with string args; synchronous preload request; `executeInMainWorld` before page
+  scripts; top frame; never on YouTube player origins.
+- PASS (automated, this PC, Electron 45.5.0, test windows visible; owner warned in chat): typecheck, lint, build; units
+  **407/407**; new `test:scriptlets` **10/10** on 3 runs (RED without the preload: fails at "listed site"). Native
+  exit 0: spike 87/0/0, strict 12, youtube 12, player 14, variants 7, private 12, popups 11, procedural 7, inspector 10,
+  shell 32, media 13, lists 8, updates 6.
+- NOT RUN: full `npm test`, package gate, owner check.
+- Next: part 2, the bundled and updatable uBlock filters list (`filters.min.txt` from `ublockorigin.github.io`; no
+  `[Adblock Plus` header or 12-digit version, so loader/updater/tool need a per-list format; `!#if` needs
+  `loadPreprocessors` with an `env_chromium` environment on every engine; GPL text shipped; measured startup cost
+  ≈ +230 ms main thread for both engines). After it lands: YouTube canary (list update; warn the owner first).
+
+## 2026-11-28 — Claude Code: engine question answered; BUG-142 procedural cosmetics
 
 - Owner: "add Brave Adblock (adblock-rs), AdGuard TSUrlFilter? uBlock Lite more work? What's the recommendation… Let's
   continue." Answer (evidence in `docs/ARCHITECTURE.md` → "Engine choice review…"): **stay on Ghostery**. `adblock-rs`

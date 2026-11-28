@@ -13,8 +13,10 @@
 - YouTube canary (owner asked for it; automated; bundled lists with uBlock filters): Balanced **PASS 5/0/0**,
   Strict **PASS 5/0/0**, no refusal signals (`docs/YOUTUBE-CANARY.md`). uBO's YouTube network/cosmetic rules did
   not bring back BUG-128's refusal in these plays.
-- Next: full `npm test`, package gate, and an owner check on real sites (preview: `npm run build`, then
-  `npx electron . --user-data-dir="$env:TEMP\vh-shield-preview"`).
+- Owner-confirmed on the preview build: "Those ads aren't slipping in now on the adult site. Youtube works great."
+- Full `npm test` at `d87301a`: exit 0 (units 420/420, 51 suites, 696 PASS lines, 0 FAIL; serial real-port NOT RUN
+  as designed).
+- Next: package gate, then merge/release decisions (owner). BUG-141/142/143 stay "awaiting verification" until shipped.
 
 ## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 1 (engine)
 

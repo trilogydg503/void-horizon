@@ -2065,7 +2065,7 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   block ordinary page content. The request inspector lists these as `popup` entries.
 - What pop-up rules do not cover: ad domains the lists do not name yet; a page that sends
   *itself* to an ad when its pop-up is refused ("tab-under"); pop-unders that only a site-specific
-  scriptlet stops (scriptlets are not run, see below). Unsolicited pop-ups (no click) were and
+  script stops, unless the lists carry one VOID HORIZON runs (filter scripts, below). Unsolicited pop-ups (no click) were and
   stay refused.
 - What it does not do (yet): `$redirect` rules block instead of substituting a
   harmless stub (Electron refuses the stub), so a few sites may break where a stub
@@ -2077,9 +2077,15 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   `nostif`, `nosiif`), skip a click listener (`aeld`), fix a value (`set`, fixed values only),
   or remove matching text (`rmnt`). The list picks the script and gives it text; the code
   itself ships in the app and is never downloaded. Other script names in the lists are
-  ignored. Top-level page only; never on YouTube player pages (**Remove YouTube video ads**
-  stays the only switch there). **Turn off for `<site>`** turns them off too. With the
-  bundled EasyList lists alone this affects few sites; the uBlock filters list adds most.
+  ignored. Top-level page only; never on any YouTube site (`youtube.com` and its subdomains,
+  `youtube-nocookie.com`, `youtubekids.com`: **Remove YouTube video ads** stays the only
+  switch there). **Turn off for `<site>`** turns them off too.
+- **uBlock filters list (BUG-143):** bundled and on in Balanced and Strict, next to EasyList
+  and EasyPrivacy. It supplies most of the filter-script rules (about 9,700; VOID HORIZON
+  runs the ~74% that use its nine scripts) plus its own blocking and hiding rules. Shown in
+  **Filter lists** as "Ads, pop-ups and site scripts (uBlock Origin)"; it can be turned off
+  there, and it updates with the others. Its `!#if` sections are read as desktop Chromium.
+  Starting VOID HORIZON takes about 0.2 s longer with it (measured: both engines, this PC).
 - **Procedural hiding rules (BUG-142):** the lists' `#?#` rules that hide by text or
   structure (`:has-text(Sponsored)`, `:upward`, `:xpath`; ~289 in EasyList, ~401 in Fanboy's
   Annoyance list for Strict, all site-specific) now hide their elements, including ones a page
@@ -2109,14 +2115,17 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 - **List updates:** open the Shield panel and click **Check for list updates**, or
   explicitly enable **Check lists automatically (daily)** (off by default; see below).
   - The browser downloads the approved lists named in `assets\filters\PROVENANCE.json`
-    (EasyList, EasyPrivacy, Fanboy's Annoyance List) from `https://easylist.to`. It uses
+    (EasyList, EasyPrivacy, Fanboy's Annoyance List) from `https://easylist.to`, and
+    uBlock filters (BUG-143) from `https://ublockorigin.github.io`. It uses
     Windows' certificates and proxy settings in a separate in-memory session with no
     cookies. No browsing data is sent; the server sees an ordinary download from your
     IP address. Background checks run only after you opt in. Startup uses local rules;
     the scheduler waits at least one minute before a due check.
-  - Each list must be valid UTF-8 and at most 16 MiB. It needs the Adblock Plus header,
-    the expected title and a version no older than the one in use, plus at least 10,000
-    filter lines. Redirects are allowed only to HTTPS on `easylist.to`. Each try times out
+  - Each list must be valid UTF-8 and at most 16 MiB. It needs the same header format as
+    the copy it replaces (EasyList family: the Adblock Plus header and its `! Version:`;
+    uBlock filters: `! Title:` first, versioned by its `! Last modified:` time in UTC), the
+    expected title and a version no older than the one in use, plus at least 10,000
+    filter lines. Redirects are allowed only to HTTPS on the list's own host. Each try times out
     after 60 s, with one retry for network errors and server errors. Subscriptions
     named inside a list are never followed, and list content is never run as code.
   - All lists must pass, or nothing changes. New engines are built in a background
@@ -2154,12 +2163,14 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
 
   Then commit `assets\filters\*` together. Never hand-edit a list; its hash check
   would fail and Shield would refuse to start protected.
-  The maintainer tool refreshes all three approved sources by default. To refresh
-  only the optional list while preserving the others byte-for-byte, use
-  `python tools\update_baseline.py --list fanboy-annoyance`. Per-list fetch times,
-  hashes and upstream commits are recorded. No subscriptions from list metadata
-  are fetched.
-  Last refreshed **2026-11-23** (all three lists `202611232117`, upstream commit `6c1b7f58…`).
+  The maintainer tool refreshes all four approved sources by default. To refresh
+  one list while preserving the others byte-for-byte, use
+  `python tools\update_baseline.py --list fanboy-annoyance` (or `--list ublock-filters`).
+  Per-list fetch times, hashes and upstream commits are recorded. For uBlock filters it
+  also fetches the GPL-3.0 text to `assets\filters\ublock-filters-LICENSE.txt` and records
+  its hash. No subscriptions from list metadata are fetched.
+  Last refreshed **2026-11-23** (EasyList family `202611232117`, upstream commit `6c1b7f58…`);
+  uBlock filters added **2026-11-28** (`202611281629`).
   After a refresh, also run the YouTube canary on the bundled lists
   (`-Lists Bundled`, Balanced and Strict), as CLAUDE.md requires after list updates.
   A newer bundled list wins over an older download (`filter-cache.ts`), so the
@@ -2947,8 +2958,11 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 Ghostery adblocker packages are MPL-2.0 and are used unmodified from npm. EasyList,
 EasyPrivacy and Fanboy's Annoyance List are bundled unmodified under their dual licence
 (GPLv3+ or CC BY-SA 3.0+),
-attributed to "The EasyList authors (https://easylist.to/)". See
-`assets\filters\NOTICE.md`. Review the licence choice before any public release.
+attributed to "The EasyList authors (https://easylist.to/)". uBlock filters (BUG-143) is
+bundled unmodified under GPL-3.0, attributed to "The uBlock Origin uAssets contributors",
+with the full licence text beside it (`assets\filters\ublock-filters-LICENSE.txt`; in a
+build, also `resources\filter-notices\`). Only the list (data) is shipped; no uBlock Origin
+code is. See `assets\filters\NOTICE.md`. Review the licence choice before any public release.
 Keep Electron's Chromium runtime current and review dependency advisories before
 release. Phase 2b declares Ghostery's core engine, `@ghostery/adblocker` 2.20.1
 (MPL-2.0), as a direct dependency. It was already installed as a dependency of the

@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 1 (engine) (current)
+## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 2 (uBlock filters list) (current)
+
+- Part 2 implementation **`c4f6a70`** on `claude/filter-scriptlets` (after part 1 `74e8b0d` and its docs `a900b48`);
+  this record is in the ensuing docs commit. Not merged, not pushed, not released. Next free **BUG-144**.
+- What changed: `uBlock filters` bundled (`202611281629`, GPL-3.0 text shipped), on in Balanced and Strict, updatable
+  from `ublockorigin.github.io`; per-list header format (`list-format.ts`); `!#if` evaluated as desktop Chromium;
+  list scriptlets skip the whole YouTube family. Details: `docs/ARCHITECTURE.md` → "Part 2: the bundled, updatable
+  uBlock filters list"; Bug Tracker BUG-143.
+- PASS (automated, this PC): typecheck, lint, build, units **420/420**, 15 native suites exit 0 (counts in BUG-143).
+  Patch replays from a clean HEAD copy byte for byte.
+- **Next, needs the owner:** the YouTube canary (list change; opens a visible muted window; ask first):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\canary\Invoke-YouTubeCanary.ps1"`.
+  uBO adds YouTube network/cosmetic rules (BUG-128 refusal risk). If it fails, the obvious lever is not weakening
+  Shield but deciding with the owner whether uBlock filters' YouTube rules should be held back like its scriptlets.
+- Then: full `npm test`, package gate, and an owner check on real sites (preview: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-shield-preview"`).
+
+## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 1 (engine)
 
 - Owner: "Let's try the scripts method". Asked and answered: rule source **uBlock filters** (GPL-3.0), scripts in
   **Balanced and Strict**. Bundled lists alone carry almost no scriptlet rules (EasyList 0, EasyPrivacy ~34).

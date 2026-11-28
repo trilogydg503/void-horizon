@@ -32,10 +32,34 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   player origin, site Off and private window). RED check: with the preload registration removed from `out/` the suite
   fails at "listed site". `scriptletsFor` costs ~11 µs per page (18 µs with uBlock filters loaded). NOT RUN: full
   `npm test`, package gate, owner check on real sites.
+- **Fix (part 2, uBlock filters list):** `tools/patches/BUG-143_ublock_filters_list.py` (71 hunks; replays 0; a
+  clean-HEAD copy reproduces the tree byte for byte) plus new `src/main/shield/list-format.ts`. `uBlock filters`
+  (`202611281629`, GPL-3.0, unmodified, licence text beside it) is bundled, on in Balanced and Strict, shown in
+  Filter lists, and updated from `ublockorigin.github.io` (redirects stay on the list's own host). Its version is
+  its `! Last modified:` time in UTC; each list must keep its header format, so an EasyList file without
+  `! Version:` is still refused. `!#if` blocks are evaluated as desktop Chromium on every engine (parsed,
+  deserialized, pop-up). List scriptlets now skip the whole YouTube family (`youtube.com` and subdomains,
+  `youtube-nocookie.com`, `youtubekids.com`); before this they were held back only on the two player origins, but
+  uBO has scriptlet rules for `music.`/`tv.youtube.com` too. Found while testing: the test list server let
+  unmapped list URLs through, so one earlier unit run probably fetched the real uBlock list (public GET, no profile
+  data). It now maps both hosts to loopback and refuses anything else.
+- **Verification part 2 (2026-11-28, this PC, Electron 45.5.0, test windows visible):** automated PASS: typecheck,
+  lint, build; units **420/420** (new: list-format 4, list-env 4, uBlock update/restart, format change, dateless
+  uBlock, cross-host redirect, YouTube-family exclusion). Native exit 0: spike 87/0/0, strict 12, youtube 12, player
+  14, variants 7, private 12, popups 11, procedural 7, scriptlets 10, inspector 10, shell 32, media 13, updates 6,
+  scheduled 7, lists 8. Effect on the bundled list: 9,657 `##+js` rules, 7,175 (74%) run; pornhub 6 calls,
+  spankbang 4, xvideos 7, xhamster 3; YouTube 0. Startup parse +142 ms Balanced, +88 ms Strict (both engines).
+  YouTube Layer 1 still covers every case; exact rule attribution is now checked on the EasyList family alone,
+  because uBO blocks some of the same endpoints with its own rules. NOT RUN: **YouTube canary** (required after
+  a list change; opens a visible muted window, so it needs the owner's go-ahead), full `npm test`, package gate, owner
+  check on real sites.
 - **Not fixed by this entry:** other scriptlets (`no-fetch-if`, `json-prune`, `trusted-*`, `rpnt`, …: counted and
-  ignored), subframes, ABP `#$#` snippets, AdGuard `#%#` scriptlets.
+  ignored), subframes, ABP `#$#` snippets, AdGuard `#%#` scriptlets. uBlock filters has no update compatibility
+  probe (EasyList and EasyPrivacy have one). uBO's YouTube network/cosmetic rules do apply; only the canary can say
+  whether YouTube still accepts that (BUG-128).
 - **Fixing commit(s):** part 1 `74e8b0d` (`feat: BUG-143 run list scriptlet rules with VOID HORIZON's own fixed
-  scriptlets`), branch `claude/filter-scriptlets`; not merged, not released. Part 2 (uBlock filters list): pending.
+  scriptlets`); part 2 `c4f6a70` (`feat: BUG-143 bundle and update the uBlock filters list in Balanced and
+  Strict`). Branch `claude/filter-scriptlets`; not merged, not released.
 
 ## BUG-142 — Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied
 

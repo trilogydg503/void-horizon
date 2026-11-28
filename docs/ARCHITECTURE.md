@@ -28,7 +28,10 @@ so they have exactly the page's privileges: no Node, no IPC, no file access.
   always set in `finally`) with the cosmetic trust checks: registered website tab, top frame, real
   frame URL, Shield not unprotected, "Off for this site" honoured. Never on YouTube player origins:
   ad handling there stays the separate "Remove YouTube video ads" opt-in (BUG-128); uBO's YouTube
-  scriptlets would otherwise re-enable it silently.
+  scriptlets would otherwise re-enable it silently. Part 2 widened this: `scriptletsFor` itself
+  returns nothing for the whole YouTube family (`SCRIPTLET_EXCLUDED_SITES`: `youtube.com` and
+  subdomains such as `music.`/`tv.`, `youtube-nocookie.com`, `youtubekids.com`), because uBO
+  carries scriptlet rules for those hosts too.
 - `shield/scriptlet-preload.ts` (sandboxed frame preload, top frame, HTTP(S)) calls
   `contextBridge.executeInMainWorld({ func: runScriptlets, args: [calls] })` before page scripts.
   `runScriptlets` is self-contained (unit test recompiles it from source in a fresh `vm`). Each
@@ -42,6 +45,39 @@ added (2,000 calls, Node 24.19.0, this PC). One synchronous IPC per top-level do
 `noeval-if`, `trusted-*`, …; ~26% of uBO's rules) are ignored, not approximated. Subframes (frame
 preloads run only in top frames here). ABP `#$#` snippets and AdGuard `#%#` scriptlets. `acs` sees
 `document.currentScript` only (inline or `src`), so callbacks from timers/events never match.
+
+### Part 2: the bundled, updatable uBlock filters list
+
+- **Source:** `https://ublockorigin.github.io/uAssets/filters/filters.min.txt`, the published,
+  already merged `filters.txt` (no `!#include` left to follow). GPL-3.0; shipped unmodified as
+  `assets/filters/ublock-filters.txt` with the licence text `ublock-filters-LICENSE.txt` (its
+  SHA-256 in `PROVENANCE.json` as `licenseSha256`, `licenseFile` naming it). Packaging copies the
+  licence into the asar and `resources/filter-notices/`; the freshness and package gates require it.
+- **Modes:** not `strict`-only, so Balanced and Strict both load it. It counts as an ads/tracker
+  list for the "at least one must stay on" guard. The owner can turn it off in Filter lists.
+- **Header format (`list-format.ts`):** `adblock-plus` (`[Adblock Plus` first, `! Version:`
+  required) or `ublock` (`! Title:` first; `! Version:` if present, else `! Last modified:` in UTC
+  as `YYYYMMDDHHMM`). A download or cached copy must keep the format of the copy it replaces
+  (`formatProblem`), so an EasyList file without `! Version:` is still refused instead of being
+  dated by its header. `tools/update_baseline.py` uses the same rule (a unit test checks both
+  agree on every bundled list).
+- **Updater:** `APPROVED_HOSTS` = `easylist.to`, `ublockorigin.github.io`; every redirect hop must
+  stay on the starting list's own host. The test list server maps both hosts to loopback and
+  throws for anything else, so tests cannot reach the internet. uBlock filters has no
+  compatibility probe yet (EasyList/EasyPrivacy keep theirs).
+- **`!#if`:** `loadPreprocessors: true` on the main and pop-up engines; `SHIELD_ENV` (`env_chromium`
+  true; `env_firefox`, `env_safari`, `env_mobile`, `cap_html_filtering`, `cap_ipaddress`,
+  `ext_ubol` false; unknown names false) is applied in the `HorizonShield` constructor, since the
+  environment is not serialized with the engine. `popupFilterText` keeps the directive lines so a
+  conditional `$popup` rule keeps its condition. The EasyList family has no `!#if` lines.
+- **Cost (this PC, Node 24.19.0, main + pop-up engine parse):** Balanced 225 → 367 ms, Strict
+  314 → 402 ms; serialized main engine 5.0 → 6.6 MiB (Balanced), 7.1 → 8.8 MiB (Strict).
+  Startup builds both on the main thread, so first launch is about 0.23 s slower; updates parse
+  off-thread as before.
+- **Effect:** 9,657 `##+js` rules, 7,175 (74%) use an implemented scriptlet. Adult-site samples:
+  pornhub 6 calls, spankbang 4, xvideos 7, xhamster 3 (6 unsupported). YouTube family: 0 by design.
+  uBO's YouTube *network* and *cosmetic* rules do apply (as EasyList's do); the YouTube canary is
+  the check for BUG-128's refusal.
 
 ## Engine choice review and BUG-142 procedural cosmetics (Claude Code, 2026-11-28)
 

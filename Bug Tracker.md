@@ -2,7 +2,40 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-142**
+**Next free ID: BUG-143**
+
+## BUG-142 — Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied
+
+- **Severity/status:** Medium (cosmetic gap in the flagship lists; network blocking unaffected) / **Fixed — awaiting
+  verification** (automated PASS; owner check on real sites pending).
+- **Discovered/environment:** 2026-11-28, Claude Code, while answering the owner's engine question (Brave adblock-rs,
+  AdGuard TSUrlFilter, uBO Lite) and following up BUG-141's "fake buttons / misleading links" note. Source 0.1.24,
+  Electron 45.5.0, bundled lists `202611232117`.
+- **Reproduction:** open a site with an EasyList `#?#` rule, e.g. `discord.com#?#.wrapper__0d616:has-text(Get Reward)`;
+  the element stays visible. In code: `HorizonShield.fromLists(easylist).proceduralRulesFor(...)` had nothing to return.
+- **Expected/actual:** the 289 EasyList and 401 Fanboy procedural rules hide their elements on their sites. Actually
+  none ran.
+- **Root cause:** three layers. (1) Ghostery 2.20.1's `detectFilterType` returns `NOT_SUPPORTED` for every `#?#` line
+  (ABP/AdGuard form; uBO's `##` form of the same rule is parsed). (2) `loadExtendedSelectors` defaults to `false`, which
+  drops extended rules even in `##` form. (3) VOID HORIZON asked for `getExtendedRules: false`, and Ghostery's Electron
+  preload has no procedural matcher anyway (an earlier HANDOFF note assumed it had).
+- **Fix:** `tools/patches/BUG-142_procedural_cosmetics.py` (14 hunks; replays 0) plus new `src/main/shield/procedural.ts`,
+  `src/main/shield/procedural-preload.ts`, `scripts/bundle-preloads.mjs`. Lines with `#?#` / `#@?#` and a domain-list
+  prefix are rewritten to `##` / `#@#` for the main engine (startup and worker), `loadExtendedSelectors: true`, the
+  marker CSS rides with the cosmetic stylesheet, and a new sandboxed frame preload marks matching elements with
+  Ghostery's own matcher (bundled at build time). Hide-only: action rules (`:remove()`, `:style()`) are not sent.
+  Design: `docs/ARCHITECTURE.md` → "Engine choice review and BUG-142 procedural cosmetics".
+- **Verification (2026-11-28, this PC):** see the HANDOFF entry of the same date for the run list. Automated PASS:
+  typecheck, lint, build; units **393/393** (12 new: rewrite, bounds, real bundled EasyList/Fanboy through the startup
+  and worker engines, exception/scoping, bundle self-containment, channel, page helpers); new native
+  `npm run test:procedural` **7/7** (`:has-text`, regex text, nested `:has`, `:upward`, late DOM/text changes, action
+  rule not applied, no page-world leaks, other host untouched, "Off for this site", private window). RED check: with the
+  preload registration removed from the build output the suite fails at "first load". NOT RUN: full `npm test`, package
+  gate, owner check on real sites.
+- **Not fixed by this entry:** action rules, generic procedural rules (none bundled), subframes, scriptlets, lists
+  beyond easylist.to.
+- **Fixing commit(s):** `93c94d9` (`fix: BUG-142 apply the lists' procedural (#?# :has-text) hiding rules`), branch
+  `claude/procedural-cosmetics`; not merged, not released.
 
 ## BUG-141 — EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs
 
@@ -1508,6 +1541,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-137 | Low | Investigating | Viewer save-history suite intermittently times out on the POST form click |
 | BUG-140 | Low | Investigating | Permission suite intermittently gets NotFoundError for the embedded synthetic camera (row added 2026-11-27; it was missing) |
 | BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
+| BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

@@ -1,6 +1,39 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-27 — Claude Code: BUG-141 pop-up ad rules (current)
+## 2026-11-28 — Claude Code: engine question answered; BUG-142 procedural cosmetics (current)
+
+- Owner: "add Brave Adblock (adblock-rs), AdGuard TSUrlFilter? uBlock Lite more work? What's the recommendation… Let's
+  continue." Answer (evidence in `docs/ARCHITECTURE.md` → "Engine choice review…"): **stay on Ghostery**. `adblock-rs`
+  0.13.6 is MPL-2.0 but compiles Rust at `postinstall` (no prebuilt; no Rust on this PC). `@adguard/tsurlfilter` 6.1.0 is
+  **GPL-3.0-only** (owner licensing decision). uBO Lite needs `declarativeNetRequest`, which Electron's extension docs
+  don't list, and extensions can't load into private (in-memory) sessions. Electron has no built-in engine.
+- Then continued with the gap that Ghostery already supports: **BUG-142**. All 690 `#?#` procedural rules (EasyList 289,
+  Fanboy 401) were dropped. Correction: the BUG-141 entry below says Ghostery's preload could evaluate `:has-text`; it
+  can't (it ignores the reply, no matcher).
+- Branch `claude/procedural-cosmetics` from `claude/popup-rules` / `dca9e3f` (so it contains BUG-141). Implementation
+  **`93c94d9`**; this record is in the ensuing docs commit. Not merged, not pushed, **not released**.
+  Next free **BUG-143**.
+- Fix: rewrite `#?#`→`##` / `#@?#`→`#@#` (domain-list prefix only) for the main engine in both parse paths,
+  `loadExtendedSelectors: true`, marker CSS with the cosmetic stylesheet, new channel `horizon:procedural-cosmetics`
+  in `cosmetics.ts`, new sandboxed frame preload `shield/procedural-preload.ts` using Ghostery's matcher, which
+  `scripts/bundle-preloads.mjs` inlines at build (`npm run build` now runs it). `@ghostery/adblocker-extended-selectors`
+  2.20.1 pinned as a direct dependency (was already shipped transitively; MPL source link already recorded). Patch
+  `tools/patches/BUG-142_procedural_cosmetics.py` (14 hunks, replays 0).
+- PASS (automated, this PC, Electron 45.5.0, test windows visible; owner warned in chat): baseline before changes
+  typecheck/lint/build, units 381/381. After: typecheck, lint, build; units **393/393**; new `npm run test:procedural`
+  **7/7** (RED check: with the preload registration removed from `out/`, it fails at "first load"). Native exit 0:
+  spike 87/0/0, strict 12, youtube 12, youtube-player 14, youtube-variants 7, lists 8, updates 6, scheduled 7,
+  private 12, popups 11, inspector 10, shell 32; `test:procedural` 7/7 on three runs in total.
+- NOT RUN: full `npm test`, package gate (`test/packaged` counts modules from `out/`, so it byte-checks the bundle with
+  no edit), owner check on real sites.
+- Next: (1) owner source preview on a throwaway profile covers BUG-141 and BUG-142 together: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-shield-preview"`. For BUG-142, try `https://www.ign.com/` in Strict
+  or a listed site from the lists. (2) Bigger levers for the owner's adult-site ads, each an owner decision: extra
+  lists (uBlock filters / AdGuard lists: check licences; the updater approves `easylist.to` only), and an audited
+  scriptlet subset (`nowoif` for pop-unders, pre-roll). (3) Ghostery 2.20.3 bump (regex speed-up only) at the next
+  maintenance pass.
+
+## 2026-11-27 — Claude Code: BUG-141 pop-up ad rules
 
 - Owner: aggressive adult-site ads get through: click-anywhere pop-ups, misleading links/fake buttons, pre-roll video
   ads. Started with pop-ups. Branch `claude/popup-rules` from `main` / `fd84438`; implementation **`c9a7f28`**; this

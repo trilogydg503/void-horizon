@@ -4,6 +4,67 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Engine choice review and BUG-142 procedural cosmetics (Claude Code, 2026-11-28)
+
+**Owner question:** add Brave's engine (`adblock-rs`), AdGuard's `@adguard/tsurlfilter` or
+uBlock Origin Lite next to Ghostery? Checked 2026-11-28 with `npm view` and the Electron docs:
+
+| Candidate | Facts | Verdict |
+| --- | --- | --- |
+| `adblock-rs` 0.13.6 (Brave) | MPL-2.0. No prebuilt binary: `postinstall` compiles Rust (`cargo build --release`), and this PC has no Rust toolchain. Native `.node` module: needs asar unpacking and new package gates. Same EasyList data as Ghostery; Brave's edge comes from its lists, scriptlet injection and browser integration, not the matcher. | Not now: build toolchain on every build machine plus a second engine, for little gain |
+| `@adguard/tsurlfilter` 6.1.0 | **GPL-3.0-only** (its `@adguard/scriptlets` dependency too); VOID HORIZON is `UNLICENSED`. Pure TypeScript, Node ≥22; built around AdGuard's extension runtime. | Owner licensing decision first; not added |
+| uBlock Origin Lite | MV3 extension built on `declarativeNetRequest`. Electron's extension docs do not list that API ("not a goal… to be perfectly compatible"), extensions cannot load into in-memory sessions (private windows), and an extension's `chrome.webRequest` loses to Electron's own `webRequest` (our single pipeline). | Not feasible in Electron |
+
+Electron itself ships no ad-block engine; any of these would be a library or extension wired
+in by us, like Ghostery. **Decision:** keep Ghostery as the single engine and close the gaps
+it already supports. Ghostery 2.20.3 (2026-10-28) only optimizes regex matching; not needed
+for this work.
+
+**BUG-142 gap.** EasyList (289 lines) and Fanboy's Annoyance list (401 lines) write procedural
+rules in ABP's `#?#` form (`site#?#.card:has-text(Sponsored)`, `:upward`, `:xpath`). Ghostery's
+`detectFilterType` returns `NOT_SUPPORTED` for every `#?#` line, and `loadExtendedSelectors`
+defaults to `false`, so all of them were dropped. The previous handoff's note that "Ghostery's
+preload can evaluate them" was wrong: `@ghostery/adblocker-electron-preload` ignores the
+reply and has no matcher.
+
+**Design.**
+
+- `shield/procedural.ts`: `proceduralFilterText` rewrites `#?#` → `##` and `#@?#` → `#@#`
+  only when the prefix is a plain domain list (network rules and AdGuard `[$…]` modifiers are
+  untouched). Used by `HorizonShield.fromLists` and the parse worker. `ENGINE_OPTIONS` gains
+  `loadExtendedSelectors: true` (shared, so both engine paths agree; unit-tested).
+- Ghostery turns each hiding rule into a marker attribute plus `[marker] { display: none
+  !important }`. `cosmeticsFor` now asks for extended rules on the first (hostname) run, so
+  that CSS rides with the normal cosmetic stylesheet (`insertCSS`, user origin).
+- `HorizonShield.proceduralRulesFor(url)` returns hide-only `{ ast, attribute }` rules for the
+  page. `boundProceduralRules` drops action rules (`:remove()`, `:style()`, …), refuses
+  markers that are not `^[a-z][a-z0-9-]{0,63}$`, and caps a reply at 512 rules / 256 KB.
+- `cosmetics.ts` answers `horizon:procedural-cosmetics` with the same trust checks as the
+  cosmetic channel: registered website tab, top frame, its real URL, "Off for this site"
+  honoured, engine `active`.
+- `shield/procedural-preload.ts` (frame preload, sandboxed, isolated world, top frame and
+  HTTP(S) only) asks once, then marks matches with Ghostery's own matcher
+  (`@ghostery/adblocker-extended-selectors`, MPL-2.0, zero dependencies, no `eval`). A
+  `MutationObserver` (childList/subtree/characterData, not attributes, so marking never
+  re-triggers it) schedules re-scans at least 100 ms apart and at most every 20× the last
+  pass's cost (≈5% CPU ceiling, up to 2 s).
+- Sandboxed preloads can only `require` `electron`, so `scripts/bundle-preloads.mjs` (run by
+  `npm run build`) inlines the matcher's five unmodified CommonJS files into the compiled
+  preload. It refuses a licence change or any non-relative dependency. Its MPL source link is
+  already in `assets/licenses/MPL-SOURCES.json` (the package was a shipped transitive dependency;
+  now pinned directly at 2.20.1). Packaging copies it with the rest of `out/src/main`.
+
+**Cost.** Engine parse on the bundled lists (median of 7, Node 24.19.0, this PC, measured while
+native suites ran, so noisy): Balanced 195 → 200 ms, Strict 427 → 442 ms; the rewrite alone
+5.5 / 14.7 ms. Serialized engine +26 KB / +54 KB. Per page: one extra IPC round trip and a
+hostname lookup; matching runs only on sites that have procedural rules.
+
+**Not covered.** Action rules (`:remove()`, `:style()`, `:remove-attr()`): skipped, Shield hides
+only. Generic procedural rules (none in the bundled lists) and subframes (Ghostery's DOM
+discovery is top-frame only too). `:-abp-has` / `:-abp-contains` (Ghostery has no support; not
+in the bundled lists' `#?#` lines). Scriptlets stay disabled. Hiding happens after the matcher
+runs, so a matching element can show briefly; it was downloaded anyway (cosmetic, not network).
+
 ## BUG-141 pop-up rules (Claude Code, 2026-11-27)
 
 **Gap found.** Ghostery 2.20.1's network option parser has no `popup` content type; an unknown
@@ -1628,7 +1689,8 @@ including one after a clean `npm ci`).
   `initiatorOrigin`, then the referrer. Verified by the `source-context` spike scenario.
   Remaining: `$csp` injection still goes through Ghostery's referrer-based
   `onHeadersReceived` (document responses only).
-- **Downloaded scriptlets and extended selectors:** disabled. The local YouTube
+- **Downloaded scriptlets:** disabled. **Extended (procedural) selectors:** hide-only, top
+  frame, since BUG-142 (see "Engine choice review and BUG-142 procedural cosmetics"). The local YouTube
   continuation supports a fixed, reviewed player-data behavior independently; it
   does not execute engine/downloaded script bodies or arbitrary path expressions.
 - **`contextIsolation`** is set in configuration. Its effect is verified only indirectly

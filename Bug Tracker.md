@@ -57,7 +57,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   appended its row to `docs/YOUTUBE-CANARY.md`. **Owner-confirmed (2026-11-28, preview build):** "Those ads aren't
   slipping in now on the adult site. Youtube works great." **Full `npm test` (automated, 2026-11-28, at `d87301a`):**
   exit 0. Units 420/420, spike 87/0/0, all 51 suites passed (696 PASS lines), 0 FAIL. Serial "connect a real port"
-  NOT RUN as designed (no `--port`). NOT RUN: package gate.
+  NOT RUN as designed (no `--port`). **Serial with the owner's radio (automated, owner asked for it):**
+  `test:serial --port=COM4` **8 PASS, 0 NOT RUN** (open/close at 38400 baud, nothing written). **Package gate
+  (automated, label `filter-scriptlets-2026-11-28`, production + fixture):** `test:packaged` **95 PASS**, 0 FAIL,
+  exit 0; ASAR byte-matches 91 compiled modules and 15 curated assets; `resources\filter-notices\` carries
+  `NOTICE.md`, `PROVENANCE.json` and `ublock-filters-LICENSE.txt`; the filter parser worker runs inside the package.
 - **Not fixed by this entry:** other scriptlets (`no-fetch-if`, `json-prune`, `trusted-*`, `rpnt`, …: counted and
   ignored), subframes, ABP `#$#` snippets, AdGuard `#%#` scriptlets. uBlock filters has no update compatibility
   probe (EasyList and EasyPrivacy have one). uBO's YouTube network/cosmetic rules do apply; only the canary can say

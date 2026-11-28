@@ -16,7 +16,10 @@
 - Owner-confirmed on the preview build: "Those ads aren't slipping in now on the adult site. Youtube works great."
 - Full `npm test` at `d87301a`: exit 0 (units 420/420, 51 suites, 696 PASS lines, 0 FAIL; serial real-port NOT RUN
   as designed).
-- Next: package gate, then merge/release decisions (owner). BUG-141/142/143 stay "awaiting verification" until shipped.
+- Serial with the owner's radio: `test:serial --port=COM4` 8 PASS (the cable is on COM4 now, not COM3).
+- Package gate, label `filter-scriptlets-2026-11-28` (production + fixture under `release\`): 95 PASS, exit 0; the
+  uBlock GPL text ships in `resources\filter-notices\`.
+- Next: merge/release decisions (owner). BUG-141/142/143 stay "awaiting verification" until shipped.
 
 ## 2026-11-28 — Claude Code: BUG-143 filter scripts, part 1 (engine)
 

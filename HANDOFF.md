@@ -1,6 +1,31 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-28 — Claude Code: 0.1.25 published, merged, USB kit rebuilt on D: (current)
+## 2026-11-29 — Claude Code: address bar Paste and go (current)
+
+- Owner: "Give me a paste and go option for pasting links". Branch `claude/paste-and-go` from `main` / `1269845`.
+  Implementation **`76d2d83`**; this record is in the ensuing docs commit. Not merged, not pushed, not released.
+  No defect found; next free **BUG-144**.
+- Behavior: right-click / Shift+F10 in the address bar shows **Paste and go** after Paste. Clipboard plain text is
+  cleaned like Chrome's omnibox (wrapped links join up) and submitted exactly like Enter in the current tab. Website
+  fields, Find and other browser fields don't offer it. Greyed out when Chromium says there is nothing to paste. Over
+  4,096 characters: tab message. No keyboard shortcut (Ctrl+Shift+V stays plain-text paste).
+- Design (`docs/ARCHITECTURE.md` → "Paste and go"): `AddressBar` passed to `TextEditing`; the menu waits for a fixed
+  `document.activeElement?.id === 'address'` query in the trusted UI. `readText` backend seam (the only clipboard reader,
+  pinned in `hook-ownership.test.ts`). New one-way main→UI channel `horizon:paste-and-go`; the UI's `go()` is shared
+  with Enter. `ADDRESS_INPUT_LIMIT` constant in `shared/browser.ts`. Patches `tools/patches/paste_and_go.py` (20 hunks)
+  and `paste_and_go_tests.py` (8 hunks), both replay 0.
+- PASS (automated, this PC, Electron 45.5.0, test windows visible; owner warned in chat): baseline before changes
+  typecheck/lint/build and units 420/420. After: typecheck, lint, build; units **423/423**; `test:text-editing`
+  **21/21** (2 new: wrapped link opens, draft replaced; not on website/Find fields, `.onion` and over-long refused);
+  real `test:clipboard` **14/14** (1 new: link written by PowerShell opens; clipboard unchanged; backup restored and
+  verified); shell 32, autocomplete 11, spike 87/0/0.
+- NOT RUN: full `npm test`, package gate, owner check on the real menu (a physical right-click: the suites use
+  Shift+F10 and a menu seam).
+- Next: owner tries it on a source preview with a throwaway profile: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-paste-preview"`, copy a link, right-click the address bar,
+  Paste and go. Then merge/release when asked.
+
+## 2026-11-28 — Claude Code: 0.1.25 published, merged, USB kit rebuilt on D:
 
 - Owner published 0.1.25 (`publishedAt` 21:02:18Z, 13:02 local) and reports About on both PCs reads 0.1.25. Read-only
   checks: share signature PASS, 79/79 files match on the share, in the candidate and in this PC's install; `current` →

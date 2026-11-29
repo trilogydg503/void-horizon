@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { listenLoopback } from '../fixtures/loopback';
-import { app, shell as electronShell, type WebContents } from 'electron';
+import { app, dialog, shell as electronShell, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
 import { disableNativeOcclusionForTests } from '../harness';
@@ -71,6 +71,16 @@ async function run(): Promise<void> {
   let revealCalls = 0;
   const originalReveal = electronShell.showItemInFolder.bind(electronShell);
   electronShell.showItemInFolder = () => { revealCalls++; };
+  // Open is stubbed: no Windows app or program runs. The confirmation's answer is scripted.
+  const opened: string[] = []; let openFailure = '';
+  const originalOpen = electronShell.openPath.bind(electronShell);
+  electronShell.openPath = (file: string) => { opened.push(file); return Promise.resolve(openFailure); };
+  const prompts: Electron.MessageBoxOptions[] = []; let promptAnswer = 0;
+  const originalMessageBox = dialog.showMessageBox.bind(dialog);
+  dialog.showMessageBox = (...args: unknown[]) => {
+    assert.equal(args[0], browser.window); prompts.push(args[1] as Electron.MessageBoxOptions);
+    return Promise.resolve({ response: promptAnswer, checkboxChecked: false });
+  };
   try {
     await browser.open(`${origin}/page`); await other.open();
     const tab = browser.tabs.active!;
@@ -88,7 +98,7 @@ async function run(): Promise<void> {
     assert.equal(completed.initiator, origin + '/');
     assert.equal(completed.source, origin + '/hostile');
     assert.ok(completed.name.endsWith('.exe')); assert.doesNotMatch(completed.name, /[<>:"/\\|?*]/);
-    assert.equal(revealCalls, 0);
+    assert.equal(revealCalls, 0); assert.equal(opened.length + prompts.length, 0);
     pass('website download completes with sanitized filename, redacted source and real initiating origin; no auto-open');
 
     await command({ action: 'downloads-panel', open: true });
@@ -105,6 +115,29 @@ async function run(): Promise<void> {
     await assert.rejects(other.command({ action: 'download-reveal', id: completed.id }), /does not belong/);
     await assert.rejects(other.command({ action: 'download-retry', id: completed.id }), /does not belong/);
     pass('cancel, retry and reveal reject another window’s download IDs');
+
+    stage = 'open program';
+    await assert.rejects(other.command({ action: 'download-open', id: completed.id }), /Open Downloads first/);
+    await other.command({ action: 'downloads-panel', open: true });
+    await assert.rejects(other.command({ action: 'download-open', id: completed.id }), /does not belong/);
+    assert.equal(opened.length + prompts.length, 0);
+    pass('Open needs the Downloads panel and rejects another window’s download IDs');
+    const openButton = `document.querySelector('[data-id="${completed.id}"] [data-action=download-open]')`;
+    assert.equal(await evaluate(ui, `${openButton}.hidden`), false);
+    await evaluate(ui, `${openButton}.click()`);
+    await wait(() => prompts.length === 1);
+    await delay(200);
+    assert.equal(opened.length, 0);
+    assert.deepEqual(prompts[0]!.buttons, ['Cancel', 'Open']); assert.equal(prompts[0]!.defaultId, 0); assert.equal(prompts[0]!.cancelId, 0);
+    assert.ok(prompts[0]!.message.includes(completed.name));
+    assert.match(prompts[0]!.detail ?? '', /run a program/); assert.doesNotMatch(prompts[0]!.detail ?? '', /fake-secret/);
+    pass('Open on a downloaded program asks first; Cancel, the default, opens nothing');
+    promptAnswer = 1;
+    await evaluate(ui, `${openButton}.click()`);
+    await wait(() => opened.length === 1);
+    assert.equal(opened[0], completed.path); assert.equal(prompts.length, 2);
+    promptAnswer = 0;
+    pass('confirming Open hands exactly that saved file to Windows');
 
     const oldContent = fs.readFileSync(completed.path);
     tab.contents.downloadURL(origin + '/hostile');
@@ -210,6 +243,27 @@ async function run(): Promise<void> {
     await assert.rejects(browser.command({ action: 'download-retry', id: blobDownload.id }), /download it again from the page/);
     pass('BUG-047: page-generated downloads are marked unretryable and Retry explains where to get them again');
 
+    stage = 'open ordinary file';
+    await command({ action: 'downloads-panel', open: true });
+    const blobOpen = `document.querySelector('[data-id="${blobDownload.id}"] [data-action=download-open]')`;
+    const blobRow = (): DownloadState => downloads().find((record) => record.id === blobDownload.id)!;
+    await wait(async () => evaluate(ui, `!!${blobOpen} && !${blobOpen}.hidden`));
+    const promptsBefore = prompts.length;
+    await evaluate(ui, `${blobOpen}.click()`);
+    await wait(() => opened.length === 2);
+    assert.equal(opened[1], blobDownload.path); assert.equal(prompts.length, promptsBefore);
+    pass('Open on an ordinary file asks Windows directly, without a program warning');
+    openFailure = 'Fixture open refusal';
+    await evaluate(ui, `${blobOpen}.click()`);
+    await wait(() => blobRow().detail === 'Windows could not open it: Fixture open refusal');
+    openFailure = '';
+    fs.renameSync(blobDownload.path, blobDownload.path + '.moved');
+    await evaluate(ui, `${blobOpen}.click()`);
+    await wait(() => blobRow().path === '');
+    assert.match(blobRow().detail, /moved, renamed or deleted/); assert.equal(opened.length, 3);
+    await wait(async () => evaluate(ui, `${blobOpen}.hidden && document.querySelector('[data-id="${blobDownload.id}"] [data-action=download-reveal]').hidden`));
+    pass('a Windows refusal is shown on the row; a moved file is explained and Open is withdrawn');
+
     stage = 'background audio';
     const audio = browser.tabs.createTab(profile, { activate: false });
     await browser.tabs.navigate(audio, `${mediaFixture.origin('site')}/media.html?t=downloads-audio`);
@@ -235,7 +289,7 @@ async function run(): Promise<void> {
     assert.equal(profile.session.listenerCount('will-download'), 1);
     pass('window disposal cancels active transfers and forgets records without accumulating session handlers');
   } catch (error: unknown) { console.error(`Failure during ${stage}:`, error); throw error; } finally {
-    electronShell.showItemInFolder = originalReveal;
+    electronShell.showItemInFolder = originalReveal; electronShell.openPath = originalOpen; dialog.showMessageBox = originalMessageBox;
     if (!browser.window.isDestroyed()) browser.window.destroy();
     if (!other.window.isDestroyed()) other.window.destroy();
     server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve()));

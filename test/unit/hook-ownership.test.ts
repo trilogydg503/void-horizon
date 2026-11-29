@@ -59,8 +59,12 @@ test('only the trusted UI and document viewer protocols serve local pages', () =
   assert.deepEqual(filesMatching(/protocol\s*\.\s*handle\s*\(/), ['src/main/document-viewer.ts', 'src/main/ui-protocol.ts']);
 });
 
-test('Windows opens only a saved viewer copy or a mailto: link, after an explicit command', () => {
-  assert.deepEqual(filesMatching(/\bshell\s*\.\s*openPath\s*\(/), ['src/main/browser-shell.ts']);
+test('Windows opens only a saved viewer copy, a completed download or a mailto: link, after an explicit command', () => {
+  assert.deepEqual(filesMatching(/\bshell\s*\.\s*openPath\s*\(/), ['src/main/browser-shell.ts', 'src/main/downloads.ts']);
+  const downloadSource = fs.readFileSync(path.join(SRC, 'main/downloads.ts'), 'utf8');
+  assert.deepEqual(downloadSource.match(/shell\.openPath\([^)]*\)/g), ['shell.openPath(file)']);
+  const programCheck = downloadSource.indexOf('if (opensAsProgram(file))');
+  assert.ok(programCheck > 0 && programCheck < downloadSource.indexOf('shell.openPath(file)'));
   assert.deepEqual(filesMatching(/\bopenExternal\s*\(/), ['src/main/browser-shell.ts']);
   const shellSource = fs.readFileSync(path.join(SRC, 'main/browser-shell.ts'), 'utf8');
   assert.deepEqual(shellSource.match(/openExternal\(.*\);/g), ['openExternal(mailtoLink(target.title, target.url));']);

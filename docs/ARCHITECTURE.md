@@ -274,6 +274,42 @@ unavailable; a retained save-failed file follows `retainedAvailable()`; a row th
 changed owner or path during the check is refused (BUG-126). No path is checked
 until the owner clicks.
 
+### Downloads → Open (2026-11-29, owner request)
+
+A completed row (status `completed`, not choosing, path recorded) shows **Open**
+before Show in folder. `save-failed` retained bytes are not offered: they are not
+placed yet. The trusted UI sends `{ action: 'download-open', id }` (same id-only
+validator as the other download actions; no path ever comes from the renderer).
+BrowserShell refuses it unless that window's Downloads panel is open, then calls
+`DownloadManager.open(owner, id)`:
+
+1. `owned()` binds the row to the window; the row must still be completed with the
+   same path before and after the asynchronous file check, as for Reveal (BUG-126).
+   Missing → path cleared with the moved explanation; unreachable root → path kept,
+   "not available right now".
+2. `opensAsProgram(file)` (`src/main/download-open.ts`, pure, unit-tested) matches
+   the extension after the last dot, case-insensitive, ignoring trailing dots and
+   spaces as Windows does, against a fixed list built from Windows' high-risk
+   attachment types and Chromium's dangerous Windows download types, plus Python,
+   `.rdp`, `.wsb` and disk images (`.iso`/`.img`/`.vhd`/`.vhdx` can carry programs
+   past the Internet marking). A match shows `dialog.showMessageBox`, modal to the
+   window, buttons Cancel/Open with Cancel as default and cancel id, naming the file
+   (control/format characters stripped) and its redacted source. While it is open the
+   window's `dialogs` slot is taken, so Save As and folder pickers queue behind it
+   (`pump()` runs after). Only response 1 continues, and the row is checked again.
+3. `shell.openPath(file)`: Windows' default verb. Windows' own checks for
+   `ZoneId=3` files (SmartScreen / security warning) are expected to apply but are
+   not verified by any test here; the owner's manual check covers that. A returned
+   error string goes to the row's detail.
+
+`openPath` is now called from two files: `browser-shell.ts` (viewer Open in app) and
+`downloads.ts`. `hook-ownership.test.ts` pins both, pins the single
+`shell.openPath(file)` call in `downloads.ts`, and checks the program test comes
+before it. Gaps: the list is a list (an unlisted runnable type opens without the
+question); a file swapped on disk between the click and Windows opening it is
+opened as found (local, same-user race); the packaged gate does not exercise Open
+(the native suite does, with `openPath` and the dialog stubbed).
+
 ## Local bookmark address completion (2026-10-25)
 
 October 28: normal-profile folders use bookmark schema 2 only after an edit; schema

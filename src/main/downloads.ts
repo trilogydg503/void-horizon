@@ -4,6 +4,7 @@ import { app, dialog, shell, type BaseWindow, type DownloadItem, type SaveDialog
 import type { DownloadState } from '../shared/browser';
 import { chosenDestination, destinationKind, downloadKind, downloadSource, pageSource, placeDownload, reserveDownload, safeDownloadName } from './download-path';
 import { errorCode } from './json-file';
+import { openPromptName, opensAsProgram } from './download-open';
 import { chosenDownloadFolder, isDownloadFolderPath } from './download-folder';
 import { isWebUrl } from './navigation-policy';
 import type { DownloadHistoryStore } from './download-history';
@@ -40,7 +41,7 @@ function fileId(file: string): bigint | undefined {
 }
 
 const MOVED = 'The file is no longer at its saved location; it was moved, renamed or deleted.';
-const UNREACHABLE = 'The drive or network share holding this file is not available right now. Try Show in folder again once it is connected.';
+const UNREACHABLE = 'The drive or network share holding this file is not available right now. Try again once it is connected.';
 /** A recorded file is there, gone (its drive or share answers without it), or unreachable right now. */
 async function recordedFile(file: string): Promise<'file' | 'missing' | 'unavailable'> {
   try { return (await fs.promises.lstat(file)).isFile() ? 'file' : 'missing'; } catch (error: unknown) {
@@ -348,6 +349,41 @@ export class DownloadManager {
     else if (entry.state.status === 'save-failed') this.retainedAvailable(entry);
     else { entry.state.path = ''; entry.state.detail = MOVED; }
     this.owners.get(owner)?.changed();
+  }
+
+  /**
+   * Downloads → Open, only after the owner's click: Windows opens the completed file with its default app.
+   * Programs, scripts, shortcuts, installers and disk images ask first (Cancel is the default). A moved or
+   * offline file is explained as for Show in folder. Windows' own checks for Internet-marked files are expected to follow.
+   */
+  async open(owner: number, id: number): Promise<void> {
+    const entry = this.owned(owner, id); const file = entry.state.path;
+    const current = (): boolean => this.entries.get(id) === entry && entry.owner === owner && entry.state.path === file && entry.state.status === 'completed' && !entry.state.choosing;
+    if (!file || !current()) throw new Error('The completed file is no longer available');
+    const found = await recordedFile(file);
+    // The row can change, be cleared, or lose its window while Windows answers.
+    if (!current()) throw new Error('The completed file is no longer available');
+    if (found !== 'file') {
+      if (found === 'unavailable') entry.state.detail = UNREACHABLE;
+      else { entry.state.path = ''; entry.state.detail = MOVED; }
+      this.owners.get(owner)?.changed(); return;
+    }
+    if (opensAsProgram(file)) {
+      const handlers = this.folderOwner(owner);
+      this.dialogs.add(owner);
+      let response: number;
+      try {
+        ({ response } = await dialog.showMessageBox(handlers.window, {
+          type: 'warning', title: 'Open this file?', buttons: ['Cancel', 'Open'], defaultId: 0, cancelId: 0, noLink: true,
+          message: `Open ${openPromptName(file)}?`,
+          detail: `This kind of file can run a program on this PC: programs, installers, scripts, shortcuts and disk images. Only open it if you trust where it came from.\n\nSource: ${entry.state.source}`,
+        }));
+      } finally { this.dialogs.delete(owner); this.pump(owner); }
+      if (response !== 1 || handlers.window.isDestroyed()) return;
+      if (!current()) throw new Error('The completed file is no longer available');
+    }
+    const failure = await shell.openPath(file);
+    if (failure && current()) { entry.state.detail = `Windows could not open it: ${failure}`; this.owners.get(owner)?.changed(); }
   }
 
   /** Opens the next Save As dialog for a window; dialogs never stack. */

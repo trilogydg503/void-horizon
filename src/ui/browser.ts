@@ -391,7 +391,7 @@ function renderDownloads(state: BrowserState): void {
       }
       const meter = document.createElement('progress'); meter.setAttribute('aria-label', 'Downloaded bytes'); row.append(meter);
       const actions = document.createElement('div'); actions.className = 'panel-row';
-      for (const [action, label] of [['download-pause', 'Pause'], ['download-resume', 'Resume'], ['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-save-again', 'Save again…'], ['download-reveal', 'Show in folder']] as const) {
+      for (const [action, label] of [['download-pause', 'Pause'], ['download-resume', 'Resume'], ['download-cancel', 'Cancel'], ['download-retry', 'Retry'], ['download-save-again', 'Save again…'], ['download-open', 'Open'], ['download-reveal', 'Show in folder']] as const) {
         const button = document.createElement('button'); button.dataset['action'] = action; button.textContent = label;
         button.onclick = () => { void command({ action, id: download.id }); }; actions.append(button);
       }
@@ -412,6 +412,7 @@ function renderDownloads(state: BrowserState): void {
     retry.hidden = !!download.active || download.status === 'completed' || download.status === 'save-failed' || !download.retryable; retry.disabled = download.retryPending;
     const saveAgain = row.querySelector<HTMLButtonElement>('[data-action="download-save-again"]')!;
     saveAgain.hidden = download.status !== 'save-failed'; saveAgain.disabled = download.choosing;
+    row.querySelector<HTMLButtonElement>('[data-action="download-open"]')!.hidden = download.status !== 'completed' || download.choosing || !download.path;
     const reveal = row.querySelector<HTMLButtonElement>('[data-action="download-reveal"]')!;
     reveal.hidden = download.status !== 'completed' && download.status !== 'save-failed' || download.choosing || !download.path;
     reveal.textContent = download.status === 'save-failed' ? 'Show retained file' : 'Show in folder';

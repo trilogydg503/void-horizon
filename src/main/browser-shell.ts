@@ -466,6 +466,9 @@ export class BrowserShell {
         if (!tab) throw new Error('Retry needs a tab');
         this.profile.downloads.retry(this.downloadOwner, command.id, tab.contents); break;
       case 'download-reveal': await this.profile.downloads.reveal(this.downloadOwner, command.id); break;
+      case 'download-open':
+        if (this.openPanel() !== 'downloads' || this.closing || this.window.isDestroyed()) throw new Error('Open Downloads first');
+        await this.profile.downloads.open(this.downloadOwner, command.id); break;
       case 'download-save-again':
         if (this.openPanel() !== 'downloads' || this.closing || this.window.isDestroyed()) throw new Error('Open Downloads first');
         this.profile.downloads.saveAgain(this.downloadOwner, command.id); break;

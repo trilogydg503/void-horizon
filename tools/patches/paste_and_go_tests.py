@@ -174,6 +174,11 @@ HUNKS = [
     (CLIPBOARD,
      "    privateProfile = createPrivateProfile(shield);\n",
      CLIPBOARD_STAGE + "    privateProfile = createPrivateProfile(shield);\n"),
+
+    # The packaged companion runs textEditingChecks too: two new stages, 75 -> 77.
+    ('test/packaged/run.ts',
+     "  assert.equal(native.passed, 75);\n",
+     "  assert.equal(native.passed, 77);\n"),
 ]
 
 if __name__ == '__main__':

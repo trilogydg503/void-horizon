@@ -82,7 +82,7 @@ async function run(): Promise<void> {
   const native = JSON.parse(fs.readFileSync(path.join(DATA, 'native-results.json'), 'utf8')) as { passed: number; versions: { electron: string; chrome: string; node: string } };
   // BUG-122 adds seven cached-document-save checks to the 64 existing native checks; the right-click link
   // menu adds four text-editing stages (BUG-138).
-  assert.equal(native.passed, 75);
+  assert.equal(native.passed, 77);
   assert.equal(native.versions.electron, pkg.devDependencies.electron, 'Executed packaged runtime must match the exact Electron pin');
   fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
   const passed = results.length + instance.passed + native.passed + startupCache.checks.length;

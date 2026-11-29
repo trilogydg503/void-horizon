@@ -2,6 +2,17 @@
 
 ## 2026-11-29 — Claude Code: address bar Paste and go (current)
 
+- **Later the same day:** owner-confirmed on the throwaway-profile preview: "paste and go works". Owner then asked
+  to "run the other tests and merge to main".
+  - Full `npm test` at `21111da`: exit 0, 51 suites, 699 PASS lines, 0 FAIL, units 423/423, spike 87/0/0; serial
+    "connect a real port" NOT RUN as designed.
+  - First package gate (label `paste-and-go-2026-11-29`) failed only on the companion count: `native.passed` 77 vs
+    expected 75. `test/packaged/native.ts` runs `textEditingChecks`, which gained two stages. Fixed in **`93e110d`**
+    (hunk added to `paste_and_go_tests.py`, now 9 hunks, replays 0).
+  - Second gate, fresh label `paste-and-go-2026-11-29b` (production + fixture): `test:packaged` **97 PASS**, exit 0,
+    with both Paste and go stages inside the package. The first label's folders are kept in `release\`.
+  - **Merged:** `main` fast-forwarded to this docs commit on `claude/paste-and-go`. Branch kept. Not pushed, not
+    released. Next: include it in the next release when the owner asks.
 - Owner: "Give me a paste and go option for pasting links". Branch `claude/paste-and-go` from `main` / `1269845`.
   Implementation **`76d2d83`**; this record is in the ensuing docs commit. Not merged, not pushed, not released.
   No defect found; next free **BUG-144**.

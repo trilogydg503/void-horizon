@@ -1,6 +1,36 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-29 — Claude Code: address bar Paste and go (current)
+## 2026-11-29 — Claude Code: Downloads → Open (current)
+
+- Owner: "the ability to open a download from the downloads menu, next to the show in folder spot". Also: Paste and
+  go is merged to `main` but not in the installed app (installed copy is 0.1.25; both arrive with the next release).
+- Branch `claude/open-download` from `main` / `c45cf04`. Implementation **`7ba9bf3`**; this record is in the ensuing
+  docs commit. Not merged, not pushed, not released. No defect found; Bug Tracker unchanged; next free **BUG-144**.
+- Behavior: finished rows show **Open** before Show in folder (not for active, choosing or save-failed rows). Main
+  re-checks the file (moved → explained and Open/Show withdrawn; offline drive → "not available right now"), then
+  `shell.openPath`. Programs/installers/scripts/shortcuts/disk images (`src/main/download-open.ts`, fixed list, e.g.
+  exe, msi, bat, ps1, py, lnk, url, iso, vhdx, wsb, rdp) first get a modal VOID HORIZON question, Cancel default,
+  naming the file and its source. Windows' refusal text shows on the row. Needs the Downloads panel open and the
+  owning window. Offline message made generic ("Try again once it is connected") for Show in folder and Open.
+- Design: `docs/ARCHITECTURE.md` → "Downloads → Open". `openPath` now pinned to `browser-shell.ts` and `downloads.ts`
+  in `hook-ownership.test.ts` (single `shell.openPath(file)` call, after the program check). The question takes the
+  window's `dialogs` slot so Save As/folder pickers queue behind it. Patches `tools/patches/open_download.py`
+  (8 hunks) and `open_download_tests.py` (7 hunks); both replay 0, and a clean-clone replay matches the tree
+  (ignoring CR, which the clone's checkout changes on every file).
+- PASS (automated, this PC, Electron 45.5.0, test windows visible; owner warned in chat): baseline before changes
+  typecheck/lint/build, units 423/423. After: typecheck, lint, build; units **427/427** (4 new); `test:downloads`
+  **20/20** (5 new; `openPath` and the question stubbed, nothing opened). RED: with the program check removed from
+  `out/`, `test:downloads` fails at "open program"; rebuilt clean. Exit 0: download-resume 6, download-folder 11,
+  viewer-save-history 7, viewer 26, shell 32, spike 87/0/0, accessibility.
+- NOT RUN: full `npm test`, package gate (it doesn't exercise Open; counts unchanged), owner check. Not verified by
+  any test: that Windows shows its own SmartScreen/security warning for an Internet-marked program after our question.
+- Next: owner tries it on a source preview with a throwaway profile: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-open-preview"`. Download a `.txt` or `.pdf` → Ctrl+J → Open (opens in
+  its app). Download a small installer you trust → Open → VOID HORIZON asks (Cancel default); answer Open and note
+  whether Windows also warns. Then: full `npm test`, package gate, merge, and a 0.1.26 release carrying Paste and go
+  and Open when asked.
+
+## 2026-11-29 — Claude Code: address bar Paste and go
 
 - **Later the same day:** owner-confirmed on the throwaway-profile preview: "paste and go works". Owner then asked
   to "run the other tests and merge to main".

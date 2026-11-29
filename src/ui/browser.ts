@@ -297,11 +297,15 @@ element('cookie-block').addEventListener('change', (event) => {
 element('auto-update').addEventListener('change', (event) => {
   void command({ action: 'shield-auto-update', enabled: (event.target as HTMLInputElement).checked });
 });
-element('navigation').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const input = addressCompletion.navigationInput(); addressCompletion.reset(); editing = false;
+/** Enter and Paste and go submit the same way; the tab's typed draft is dropped. */
+function go(input: string): void {
+  addressCompletion.reset(); editing = false;
   if (current?.activeId) drafts.delete(current.activeId);
   void command({ action: 'navigate', input });
+}
+element('navigation').addEventListener('submit', (event) => {
+  event.preventDefault();
+  go(addressCompletion.navigationInput());
 });
 for (const action of ['back', 'forward', 'reload', 'stop', 'new-tab', 'new-private-window'] as const)
   element(action).addEventListener('click', () => { void command({ action }); });
@@ -763,4 +767,5 @@ for (const direction of ['in', 'out', 'reset'] as const) element(`page-zoom-${di
 });
 
 horizon.subscribe(render);
+horizon.onPasteAndGo((text) => { address.value = text; go(text); });
 void command({ action: 'state' });

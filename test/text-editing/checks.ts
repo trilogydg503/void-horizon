@@ -54,6 +54,7 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   const backend: TextEditingBackend = {
     copyImage: (contents, x, y) => { imageCopies.push({ contents, x, y }); },
     copyText: (text) => { linkCopies.push(text); },
+    readText: () => Promise.resolve(clipboard),
     execute: (contents, action) => {
       actions.push(action);
       const frame = contents.focusedFrame!;
@@ -302,6 +303,41 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await menu(ui); await click('Cut'); assert.equal(await js(ui, "document.getElementById('address').value"), '');
     await menu(ui); await click('Paste'); assert.equal(await js(ui, "document.getElementById('address').value"), 'Editable address Ω');
     pass('new-tab Select all excludes browser control labels while welcome text and address editing remain copyable');
+
+    // Owner request 2026-11-29: address bar Paste and go. The link wraps across lines, as copied from an email.
+    const pasteTab = browser.tabs.active!;
+    const pasted = `${origin()}/page?pasted=1`;
+    clipboard = ` ${origin()}/page?\r\n   pasted=1 \n`;
+    await focus(ui, ui.mainFrame, "document.getElementById('address').value='typed draft';document.getElementById('address').focus()");
+    await js(ui, "document.getElementById('address').dispatchEvent(new Event('input',{bubbles:true}))");
+    const addressMenu = await menu(ui);
+    const addressLabels = addressMenu.items.map((item) => item.label ?? item.type);
+    assert.equal(addressLabels[addressLabels.indexOf('Paste') + 1], 'Paste and go');
+    assert.ok(addressMenu.items.every((item) => !item.label?.includes('localhost')), 'clipboard text never becomes a label');
+    await click('Paste and go');
+    await wait(() => pasteTab.contents.getURL() === pasted && !pasteTab.contents.isLoading());
+    await wait(async () => await js<string>(ui, "document.getElementById('address').value") === pasted);
+    assert.equal(browser.tabs.active, pasteTab);
+    pass('address bar Paste and go joins a wrapped link, opens it in the current tab and shows its address instead of the typed draft');
+
+    await focus(pasteTab.contents, pasteTab.contents.mainFrame, "document.getElementById('field').focus()");
+    assert.equal((await menu(pasteTab.contents)).items.some((item) => item.label === 'Paste and go'), false, 'website field');
+    await browser.command({ action: 'page-tools-panel', open: true });
+    await focus(ui, ui.mainFrame, "document.getElementById('page-find').focus()");
+    const findMenu = await menu(ui);
+    assert.equal(findMenu.items.some((item) => item.label === 'Paste'), true);
+    assert.equal(findMenu.items.some((item) => item.label === 'Paste and go'), false, 'find field');
+    await browser.command({ action: 'page-tools-panel', open: false });
+    clipboard = 'hidden.onion/path';
+    await focus(ui, ui.mainFrame, "document.getElementById('address').focus();document.getElementById('address').select()");
+    await menu(ui); await click('Paste and go');
+    await wait(() => browser.state().message.includes('.onion and .i2p'));
+    clipboard = `${origin()}/page?${'x'.repeat(5000)}`;
+    await focus(ui, ui.mainFrame, "document.getElementById('address').focus();document.getElementById('address').select()");
+    await menu(ui); await click('Paste and go');
+    await wait(() => browser.state().message.includes('too long'));
+    assert.equal(pasteTab.contents.getURL(), pasted);
+    pass('Paste and go is offered only on the address bar (not website or find fields); .onion and over-long text are refused with a message and the tab stays put');
 
     privateProfile = createPrivateProfile(shield);
     privateBrowser = new BrowserShell(root, privateProfile, status, undefined, undefined, undefined, undefined, { editing: backend });

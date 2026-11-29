@@ -196,6 +196,18 @@ export async function clipboardChecks(root: string, pass: (label: string) => voi
     await copied(linkAddress); assert.equal(await externalRead(), linkAddress);
     pass('Copy link address writes the exact encoded link address to the Windows clipboard; a separate PowerShell process reads it back');
 
+    // Owner request 2026-11-29: address bar Paste and go reads the real clipboard as plain text.
+    const goTab = browser.tabs.createTab(profile);
+    await wait(() => browser.tabs.active === goTab, 'Paste and go tab');
+    const goAddress = `${origin()}/page?go=%CE%A9`;
+    await externalWrite(goAddress);
+    await focus(ui, ui.mainFrame, "document.getElementById('address').value='';document.getElementById('address').focus()");
+    await menu(ui, 'Paste and go');
+    await wait(() => goTab.contents.getURL() === goAddress && !goTab.contents.isLoading(), 'Paste and go navigation');
+    assert.equal(await externalRead(), goAddress, 'Paste and go leaves the clipboard as it was');
+    await browser.tabs.closeTab(goTab.id);
+    pass('address bar Paste and go opens a link copied by a separate Windows process; the clipboard keeps it');
+
     privateProfile = createPrivateProfile(shield);
     privateBrowser = new BrowserShell(root, privateProfile, status, undefined, undefined, undefined, undefined, { editing: backend });
     await privateBrowser.open(`${origin()}/page`); privateBrowser.window.show(); privateBrowser.window.focus();

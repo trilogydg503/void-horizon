@@ -10,6 +10,10 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 29 — Paste and go (in source, not yet released):** right-click the address bar (or press Shift+F10 in it)
+and choose **Paste and go** to open a copied link, or search for copied text, in one step. See **Address bar** under
+Downloads below.
+
 **November 28 — text-based hiding rules now apply (BUG-142, in source, not yet released):** EasyList and Fanboy
 ship ~690 rules that hide page parts by their text (e.g. a card containing "Sponsored"), written as `#?#…:has-text(…)`.
 The engine silently dropped all of them. Horizon Shield now applies them, hide-only, with Ghostery's own matcher. Engine
@@ -1072,7 +1076,7 @@ lists no patched release.
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
 | `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, no OS clipboard contents read or written |
-| `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar, private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
+| `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar (including Paste and go), private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:scriptlets` | Native filter scripts (BUG-143) on loopback fixtures: each built-in script acts before the page's first script; a refused `nowoif` pop-up never reaches the fixture server; other host, YouTube player origin, site Off and private windows; opens a visible test window, after a build |
 | `npm run test:procedural` | Native procedural cosmetics (BUG-142) on loopback fixtures: `:has-text`, regex text, nested `:has`, `:upward` hide their elements, late DOM/text changes are caught, `:remove()` is not applied, no page-world leaks, other hosts/site Off/private windows; opens a visible test window, after a build |
@@ -1234,7 +1238,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+Shift+V | Paste as plain text |
 | Ctrl+A / Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Select all / Undo / Redo |
 | Ctrl+Insert / Shift+Insert / Shift+Delete | Copy / Paste / Cut alternatives |
-| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Copy link address) |
+| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; in the address bar also Paste and go; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Copy link address) |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -1748,6 +1752,16 @@ A plain filter rule such as `||ads.example^` does not block the page you open, o
 page loads, the same as clicking the link or typing the address. The browser's own pages and
 the document viewer show no link entries. Not yet: Save link as, Open link in new window,
 placing the new tab next to the current one.
+
+**Address bar:** right-click the address bar (or press Shift+F10 or the context-menu key in it) and
+choose **Paste and go**, just below **Paste**. It reads the clipboard as plain text, puts it in the
+address bar and submits it, exactly as if you pasted and pressed Enter, in the current tab: a web
+address opens (HTTPS first, as typed), other text searches with your search provider, and `.onion`/
+`.i2p` text is refused with the usual message. A link that wrapped across lines (for example from an
+email) joins back up, as in Chrome. Anything you had typed in the address bar is replaced. The entry is
+greyed out when the clipboard has nothing to paste, and only the address bar offers it (not website
+fields or Find). Text longer than 4,096 characters is refused with a message. The clipboard text never
+appears in the menu and is not logged. No keyboard shortcut: Ctrl+Shift+V stays "paste as plain text".
 
 The panel shows the saved filename, source URL and initiating origin, received bytes,
 total size when supplied by the server, completion/cancellation/error state and controls:

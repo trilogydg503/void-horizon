@@ -333,7 +333,7 @@ owned by BrowserShell. Native menus use default runtime cursor positioning.
 
 Production dispatches WebContents Copy/Cut/Paste/Plain text/Select all/Undo/Redo;
 no clipboard strings pass through UI IPC and no clipboard read/poll/storage is
-added. Private context menus and the indicator disclose the shared Windows
+added (2026-11-29 exception: the address bar's Paste and go, below). Private context menus and the indicator disclose the shared Windows
 clipboard. Website clipboard-read origin controls remain independent and deny by
 default. Explicit native Paste does not grant a site persistent API read access.
 
@@ -362,6 +362,24 @@ source page one `setImmediate` later, until the user activates the new tab. The 
 text-editing suite asserts this. Top-level documents are not blocked by plain network rules
 (no `$document`), on this route as on any other. The suite instead asserts that an ad image
 in the background tab never reaches the fixture server.
+
+**Paste and go (2026-11-29, owner request).** The address bar's menu adds "Paste and go" right
+after Paste. BrowserShell gives `TextEditing` an `AddressBar` (`contents` = the trusted UI,
+`focused()`, `go(text)`). Chromium's context-menu parameters do not say which field was
+right-clicked, so for an editable menu in the trusted UI the controller asks the UI with a fixed
+script (`document.activeElement?.id === 'address'`) and shows the menu when the answer arrives.
+The waiting ticket is dropped by a newer menu, a navigation, a renderer crash or a close. A
+failed answer shows the plain menu. Website contents and non-editable selections never ask.
+Clicking runs the backend's `readText` (`clipboard.readText`, the only clipboard reader, pinned by
+`hook-ownership.test.ts`) only after the usual ticket checks. `addressPasteText` cleans the text
+as Chromium's omnibox does: whitespace runs holding a line break vanish, other runs become one
+space, ends are trimmed. Text over `ADDRESS_INPUT_LIMIT` (4,096, the same bound `parseCommand`
+puts on `navigate`) becomes a tab message. Otherwise main sends the text to the trusted UI on the
+one-way `horizon:paste-and-go` channel (the preload checks type and length). The UI puts it in the
+field and runs the same `go()` as Enter, so the typed draft is dropped and `resolveAddress` applies
+(HTTPS, search, `.onion`/`.i2p` refusal, control characters). Pages get no new bridge, and the text
+is never logged or used as a label. The label is static. Clipboard availability comes from
+Chromium's `canPaste`, so the entry can be enabled with non-text formats and then do nothing.
 
 ## Embedded-frame blob popup admission (BUG-087, 2026-10-18)
 

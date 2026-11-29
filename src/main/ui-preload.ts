@@ -10,5 +10,11 @@ const bridge: BrowserBridge = {
     ipcRenderer.on('horizon:state', handler);
     return () => ipcRenderer.removeListener('horizon:state', handler);
   },
+  onPasteAndGo: (listener) => {
+    // ADDRESS_INPUT_LIMIT in shared/browser.ts.
+    const handler = (_event: Electron.IpcRendererEvent, text: unknown): void => { if (typeof text === 'string' && text.length <= 4096) listener(text); };
+    ipcRenderer.on('horizon:paste-and-go', handler);
+    return () => ipcRenderer.removeListener('horizon:paste-and-go', handler);
+  },
 };
 contextBridge.exposeInMainWorld('horizon', bridge);

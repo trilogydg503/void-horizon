@@ -22,6 +22,15 @@ export function editItems(params: Pick<ContextMenuParams, 'isEditable' | 'editFl
   return items;
 }
 
+/**
+ * Address bar Paste and go text, cleaned as Chromium's omnibox cleans a paste: whitespace runs that hold a
+ * line break are removed (a link wrapped across lines joins up), other runs become one space, and the ends
+ * are trimmed. Other control characters stay, so the address parser refuses them as it does typed input.
+ */
+export function addressPasteText(raw: string): string {
+  return raw.replace(/\s*[\r\n\u2028\u2029]\s*/g, '').replace(/\s+/g, ' ').trim();
+}
+
 export type ImageAction = 'downloadImage' | 'copyImage';
 export interface ImageItem { action: ImageAction; label: string; enabled: boolean }
 

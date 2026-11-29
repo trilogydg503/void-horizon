@@ -13,6 +13,7 @@ function setup(privateWindow = false): { owner: EventEmitter; contents: EventEmi
   const backend: TextEditingBackend = { execute: (_contents, action) => { calls.push(action); },
     copyImage: (_contents, x, y) => { calls.push(`copyImage ${x},${y}`); },
     copyText: (text) => { calls.push(`copyText ${text}`); },
+    readText: () => { calls.push('readText'); return Promise.resolve(''); },
     present: (next, options: PopupOptions) => { items = next; return () => options.callback?.(); } };
   const editor = new TextEditing(owner as unknown as BaseWindow, () => active, privateWindow, backend,
     { openTab: (url) => { calls.push(`tab ${url}`); }, openPrivate: (url) => { calls.push(`private ${url}`); } });
@@ -85,4 +86,59 @@ test('private windows offer no private-window link entry; image links keep both 
     'Download image', 'Copy image', 'separator', 'Copy', 'separator', 'Select all']);
   assert.deepEqual((f.menu()[3]!.submenu as MenuItemConstructorOptions[]).map((item) => item.label), ['Copy link address']);
   f.owner.emit('closed');
+});
+test('Paste and go: only the focused address field, cleaned clipboard text, stale menus dropped (owner request 2026-11-29)', async () => {
+  const owner = Object.assign(new EventEmitter(), { isDestroyed: () => false });
+  const top = { url: 'void://browser/index.html', detached: false, top: undefined as unknown };
+  top.top = top;
+  const page = { url: 'https://site.example/', detached: false, top: undefined as unknown };
+  page.top = page;
+  const make = (frame: typeof top): EventEmitter => Object.assign(new EventEmitter(), { mainFrame: frame, focusedFrame: frame, isDestroyed: () => false, isFocused: () => true });
+  const ui = make(top); const site = make(page);
+  let items: MenuItemConstructorOptions[] = []; let shown = 0; let reads = 0; let asked = 0;
+  let clip = ' https://site.example/a\r\n   b \n'; let focused: boolean | Error = true; const went: string[] = [];
+  const backend: TextEditingBackend = { execute: () => undefined, copyImage: () => undefined, copyText: () => undefined,
+    readText: () => { reads++; return Promise.resolve(clip); },
+    present: (next, options: PopupOptions) => { items = next; shown++; return () => options.callback?.(); } };
+  const editor = new TextEditing(owner as unknown as BaseWindow, () => true, false, backend, undefined,
+    { contents: ui as unknown as WebContents, focused: () => { asked++; return focused instanceof Error ? Promise.reject(focused) : Promise.resolve(focused); },
+      go: (text) => { went.push(text); } });
+  editor.attach(ui as unknown as WebContents); editor.attach(site as unknown as WebContents);
+  const flags = { canUndo: false, canRedo: false, canCut: true, canCopy: true, canPaste: true, canSelectAll: true };
+  const at = (frame: typeof top, editFlags = flags): ContextMenuParams => ({ frame, isEditable: true, menuSourceType: 'mouse', editFlags }) as unknown as ContextMenuParams;
+  const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+  const entry = (): MenuItemConstructorOptions | undefined => items.find((item) => item.label === 'Paste and go');
+
+  ui.emit('context-menu', {}, at(top)); assert.equal(shown, 0, 'the menu waits for the focus answer'); await settle();
+  assert.deepEqual(items.map((item) => item.label ?? item.type), ['Undo', 'Redo', 'separator', 'Cut', 'Copy', 'Paste', 'Paste and go', 'Paste as plain text', 'separator', 'Select all']);
+  (entry()!.click as () => void)(); await settle();
+  assert.deepEqual(went, ['https://site.example/ab'], 'a wrapped link joins up; ends are trimmed');
+
+  clip = ' \r\n\t '; ui.emit('context-menu', {}, at(top)); await settle(); (entry()!.click as () => void)(); await settle();
+  assert.equal(went.length, 1, 'blank clipboard text goes nowhere');
+
+  ui.emit('context-menu', {}, at(top, { ...flags, canPaste: false })); await settle();
+  assert.equal(entry()?.enabled, false, 'nothing to paste: shown but disabled');
+  const disabledReads = reads; (entry()!.click as () => void)(); await settle(); assert.equal(reads, disabledReads);
+
+  focused = false; ui.emit('context-menu', {}, at(top)); await settle();
+  assert.equal(items.some((item) => item.label === 'Paste'), true); assert.equal(entry(), undefined, 'another browser field');
+  focused = new Error('UI gone'); ui.emit('context-menu', {}, at(top)); await settle();
+  assert.equal(entry(), undefined, 'a failed focus answer shows the plain menu');
+
+  focused = true; const asks = asked;
+  site.emit('context-menu', {}, at(page)); await settle();
+  assert.equal(asked, asks, 'website menus never ask the browser UI'); assert.equal(entry(), undefined);
+  ui.emit('context-menu', {}, { ...at(top), isEditable: false }); await settle();
+  assert.equal(asked, asks, 'a non-editable selection never asks'); assert.equal(entry(), undefined);
+
+  const before = shown;
+  ui.emit('context-menu', {}, at(top)); ui.emit('did-start-navigation'); await settle();
+  assert.equal(shown, before, 'a navigation while the answer is pending drops the menu');
+
+  clip = 'https://site.example/c'; ui.emit('context-menu', {}, at(top)); await settle();
+  const stale = entry()!.click as () => void; const staleReads = reads;
+  ui.emit('did-start-navigation'); stale(); await settle();
+  assert.equal(reads, staleReads, 'a stale entry never reads the clipboard'); assert.equal(went.length, 1);
+  owner.emit('closed');
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { EditFlags } from 'electron';
-import { editItems, imageItems, isOpenableLink, LINK_URL_LIMIT, linkItems } from '../../src/main/text-edit-policy';
+import { addressPasteText, editItems, imageItems, isOpenableLink, LINK_URL_LIMIT, linkItems } from '../../src/main/text-edit-policy';
 const flags: EditFlags = { canUndo: false, canRedo: false, canCut: false, canCopy: true, canPaste: false, canDelete: false, canSelectAll: true, canEditRichly: false };
 test('read-only native flags never enable Cut/Paste; noneditable selection exposes only Copy/Select all', () => {
   const readonly = editItems({ isEditable: true, editFlags: flags });
@@ -43,4 +43,11 @@ test('website links open in a new tab, with private window and copy under More; 
   assert.deepEqual(linkItems({ linkURL: '' }, page, normal), []);
   for (const top of ['void://app/index.html', 'horizon-viewer://document/1', 'about:blank']) assert.deepEqual(linkItems({ linkURL: 'https://other.example/' }, top, normal), [], top);
   assert.ok(linkItems({ linkURL: 'https://other.example/' }, page, normal).every((item) => !item.label.includes('example')), 'addresses never become labels');
+});
+test('Paste and go text joins wrapped links, collapses spaces and keeps other control characters for the parser', () => {
+  assert.equal(addressPasteText('  https://site.example/a\r\n   b/c \n'), 'https://site.example/ab/c');
+  assert.equal(addressPasteText('two\twords   here'), 'two words here');
+  assert.equal(addressPasteText('line\u2028break'), 'linebreak');
+  assert.equal(addressPasteText(' \r\n\t '), '');
+  assert.equal(addressPasteText('nul\u0000inside'), 'nul\u0000inside');
 });

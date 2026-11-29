@@ -5,6 +5,10 @@ export const UI_URL = 'void://browser/index.html';
 export const COMMAND_CHANNEL = 'horizon:command';
 export const STATE_CHANNEL = 'horizon:state';
 export const COMPLETION_CHANNEL = 'horizon:complete-address';
+/** Main to trusted UI only: cleaned clipboard text for the address bar's Paste and go. */
+export const PASTE_AND_GO_CHANNEL = 'horizon:paste-and-go';
+/** Longest address-bar input the UI may submit, typed or pasted. */
+export const ADDRESS_INPUT_LIMIT = 4096;
 export interface AddressCompletion { text: string; url: string }
 export type ShieldMode = 'balanced' | 'strict';
 export type SearchProvider = 'duckduckgo' | 'bing';
@@ -242,6 +246,8 @@ export interface BrowserBridge {
   completeAddress(input: string): Promise<AddressCompletion | null>;
   command(command: BrowserCommand): Promise<BrowserState>;
   subscribe(listener: (state: BrowserState) => void): () => void;
+  /** Address bar Paste and go: main sends text the UI submits like Enter. */
+  onPasteAndGo(listener: (text: string) => void): () => void;
 }
 
 export function parseCommand(value: unknown): BrowserCommand {
@@ -322,7 +328,7 @@ export function parseCommand(value: unknown): BrowserCommand {
         return { action: record['action'], id: record['id'] as number };
       break;
     case 'navigate':
-      if (keys === 'action,input' && typeof record['input'] === 'string' && record['input'].length <= 4096)
+      if (keys === 'action,input' && typeof record['input'] === 'string' && record['input'].length <= ADDRESS_INPUT_LIMIT)
         return { action: 'navigate', input: record['input'] };
       break;
     case 'shield-mode':

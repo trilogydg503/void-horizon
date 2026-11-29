@@ -70,6 +70,10 @@ test('only main-process code writes the clipboard: Share copies and the page-men
   assert.deepEqual(filesMatching(/\bclipboard\s*\.\s*write/), ['src/main/browser-shell.ts', 'src/main/text-editing.ts']);
 });
 
+test('only the address bar Paste and go reads the clipboard, in main-process code', () => {
+  assert.deepEqual(filesMatching(/\bclipboard\s*\.\s*read/), ['src/main/text-editing.ts']);
+});
+
 test('list updates use only the update transport for network access', () => {
   assert.deepEqual(filesMatching(/\bnet\s*\.\s*(request|fetch)\s*\(/), ['src/main/shield/update-transport.ts']);
 });

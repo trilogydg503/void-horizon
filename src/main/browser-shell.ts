@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BaseWindow, WebContentsView, clipboard, dialog, session, shell, type DownloadItem, type Input, type WebContents } from 'electron';
-import { STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShareState, type ShieldStatus, type ViewerTabState } from '../shared/browser';
+import { ADDRESS_INPUT_LIMIT, PASTE_AND_GO_CHANNEL, STATE_CHANNEL, UI_URL, type BrowserCommand, type BrowserState, type LibraryState, type SearchProvider, type ShareState, type ShieldStatus, type ViewerTabState } from '../shared/browser';
 import { cleanShareUrl, mailtoLink, qrPath, shareableUrl, shareTitle } from './page-share';
 import { resolveAddress } from './address';
 import { httpFallbackFor } from './local-http';
@@ -110,7 +110,8 @@ export class BrowserShell {
     this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
       || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing,
       { openTab: (url) => this.openLinkTab(url),
-        openPrivate: profile.kind === 'normal' && windows.openPrivate ? (url) => this.openLinkPrivate(url) : undefined });
+        openPrivate: profile.kind === 'normal' && windows.openPrivate ? (url) => this.openLinkPrivate(url) : undefined },
+      { contents: this.ui.webContents, focused: () => this.addressFocused(), go: (text) => this.pasteAndGo(text) });
     this.editing.attach(this.ui.webContents);
     this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); this.forgetHttpOffer(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
       onVisit: (tab, url) => this.library?.history.record(tab.id, url), onTitle: (tab, title) => this.library?.history.title(tab.id, title),
@@ -873,6 +874,26 @@ export class BrowserShell {
     } else {
       this.window.contentView.addChildView(this.ui, 0);
     }
+  }
+
+  /** Is the trusted UI's address field focused? A fixed script; no page input is evaluated. */
+  private async addressFocused(): Promise<boolean> {
+    if (this.ui.webContents.isDestroyed()) return false;
+    return await this.ui.webContents.executeJavaScript("document.activeElement?.id === 'address'") === true;
+  }
+
+  /**
+   * Address bar Paste and go: the UI puts the text in the field and submits it like Enter, so the same
+   * address parsing (HTTPS, search, .onion/.i2p refusal) and draft handling apply.
+   */
+  private pasteAndGo(text: string): void {
+    if (this.closing || this.window.isDestroyed() || this.ui.webContents.isDestroyed()) return;
+    if (text.length > ADDRESS_INPUT_LIMIT) {
+      const tab = this.tabs.active;
+      if (tab) { this.messages.set(tab.id, 'The copied text is too long for the address bar.'); this.publish(); }
+      return;
+    }
+    this.ui.webContents.send(PASTE_AND_GO_CHANNEL, text);
   }
 
   private focusAddress(): void {

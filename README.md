@@ -10,6 +10,11 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**November 29 — 0.1.26 candidate gated, not yet published:** address bar **Paste and go** and Downloads **Open**;
+Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full
+`npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6, Strict canary
+5/0/0, audits 0). Publishing is the owner's step. [Candidate and evidence](docs/RC-0-1-26-2026-11-29.md).
+
 **November 29 — Open a download (in source, not yet released):** a finished download in the Downloads panel
 (Ctrl+J) now has **Open** next to **Show in folder**. It opens the file with its usual Windows app. Programs, installers,
 scripts, shortcuts and disk images ask first, and Cancel is the default. See **Downloads** below.

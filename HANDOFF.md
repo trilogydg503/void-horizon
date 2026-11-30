@@ -1,6 +1,29 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-29 — Claude Code: Downloads → Open (current)
+## 2026-11-29 — Claude Code: 0.1.26 candidate gated, not published (current)
+
+- Owner: "ok good to go. run the package gate, merge to main. Cut 0.1.26 and refresh the install kit". No hands-on
+  result for Downloads → Open was reported; not recorded as an owner PASS.
+- Feature package gate, label `open-download-2026-11-29` at `d75342f`: `test:packaged` **97 PASS**, exit 0.
+- **Merged:** `main` fast-forwarded `c45cf04` → `d75342f` (`claude/open-download`). Branch kept. Not pushed.
+- Branch `claude/release-0-1-26` from `main` / `d75342f`; **`ef22ca6`** version 0.1.26 (patch
+  `release_0_1_26_version.py`, replay 0; lockfile by npm). Electron 45.5.0 unchanged (npm `latest`). This record is in
+  the ensuing docs commit. Not merged, not pushed, **not signed or published**. Next free BUG-144.
+- PASS, all first run, 16:54–17:21 (Brave and the installed app not running): `npm ci`; typecheck/lint; audits 0/0;
+  full `npm test` exit 0 (units 427/427, 704 native PASS lines, clipboard 14/14 restored, serial 7 + 1 NOT RUN);
+  builds; youtube-regression 7/7; open-bugs 20/20 with package 97/97; e2e-update 6/6; Strict canary 5/0/0. Ledger:
+  `docs/RC-0-1-26-2026-11-29.md`. The gate runner now starts the canary through PowerShell directly (0.1.25's `cmd.exe`
+  quoting problem did not recur).
+- **USB kit: not rebuilt yet.** `npm run release:kit` copies `latest.json` and its signature from the share, so it
+  waits for publication. Stick is `D:` today; 0.1.25 kit at `D:\VOID HORIZON Install Kit`, 0.1.24 kit still renamed
+  aside beside it (owner decides).
+- Next (owner): publish (command in the ledger, passphrase typed by the owner). Then (agent): verify share and install
+  read-only; merge `claude/release-0-1-26` to `main`; rename the 0.1.25 kit to
+  `D:\VOID HORIZON Install Kit (0.1.25, replaced 2026-11-29)` and build the 0.1.26 kit with
+  `npm run release:kit -- --build-label=rc-0-1-26-2026-11-29 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="D:\VOID HORIZON Install Kit"`,
+  then the read-only stick check.
+
+## 2026-11-29 — Claude Code: Downloads → Open
 
 - Owner: "the ability to open a download from the downloads menu, next to the show in folder spot". Also: Paste and
   go is merged to `main` but not in the installed app (installed copy is 0.1.25; both arrive with the next release).

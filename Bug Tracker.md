@@ -2,7 +2,36 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-144**
+**Next free ID: BUG-145**
+
+## BUG-144 — Build tooling resolves newly advised cross-spawn, glob and minimatch versions
+
+- **Severity/status:** Medium (development/release tooling only; nothing ships in the package) / **Fixed — awaiting
+  verification** (the rerun 0.1.26 gate exercises packaging/asar with the new glob/minimatch).
+- **Discovered/environment:** 2026-12-02, Windows 11, Node 24.19.0/npm 11.17.0, `claude/release-0-1-26` at `b8dbdc8`
+  (0.1.26 on Electron 45.6.0), during the dependency check for the Electron bump. The 2026-11-29 gate recorded 0/0.
+- **Reproduction:** `npm ci`, then `npm audit`: 12 vulnerabilities (11 high, 1 critical). `npm audit --omit=dev`: 0.
+- **Expected/actual:** release tooling audit clean, as at every earlier gate; advisories published after 11-29 now flag
+  the resolved tooling versions.
+- **Evidence:** [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) cross-spawn <7.1.0 (critical,
+  command injection on Windows when spawning batch files; resolved 7.0.6 via eslint and `@electron/packager` →
+  `@malept/cross-spawn-promise`). [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) glob
+  13.0.5–14.0.5 (high). [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) and
+  [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75) minimatch ≤11.0.7 (high). The Electron
+  45.6.0 lockfile change touched only the electron entries, so the bump did not introduce these.
+- **Root cause/affected files:** `package.json` `overrides` (BUG-130's exact pins glob 14.0.3 / minimatch 11.0.3) and
+  `package-lock.json` (cross-spawn 7.0.6 within its consumers' ranges).
+- **Fix:** raise the exact overrides to glob **14.0.7** / minimatch **11.0.10** (its dependencies move inside their ranges:
+  `@isaacs/nonrecursive-glob-match` 1.0.3 → 1.1.0, same author, BlueOak-1.0.0; brace-expansion 5.0.12 → 5.1.2) and refresh cross-spawn to
+  **7.1.2** inside the existing `^7.0.6` / `^7.0.1` ranges (no new override). No `npm audit fix --force`, no toolchain
+  major changes; direct pins unchanged. Patch `tools/patches/BUG-144_build_tool_audit.py` (2 hunks; replay 0).
+  Lockfile changes: exactly those five packages.
+- **Verification (2026-12-02, this PC, automated):** `npm audit` **0** (exit 0) and `npm audit --omit=dev` **0**;
+  `npm ls` shows glob 14.0.7 / minimatch 11.0.10 (overridden) and cross-spawn 7.1.2 on every path. Typecheck, lint,
+  build PASS; units **427/427**. Lint still covers `src` (92), `test` (193), `scripts`, `tools` and skips
+  `out`/`node_modules`/`release` (2,675 files; most of the rest are old worktree copies under `.claude\worktrees`, which
+  the config never ignored — pre-existing, unchanged). Packaging with the new tooling: pending the gate.
 
 ## BUG-143 — List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock
 

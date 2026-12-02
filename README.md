@@ -10,10 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**December 2 — 0.1.27 candidate on Electron 45.6.0, not yet published:** Chromium 156.0.8078.114, Node.js 24.23.0;
+**December 2 — latest daily app published: 0.1.27 on Electron 45.6.0:** Chromium 156.0.8078.114, Node.js 24.23.0;
 build tooling past new audit advisories (BUG-144); app features as 0.1.26. Every required automated gate PASS on the
 first run (full `npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6,
-Strict canary 5/0/0, audits 0). Publishing is the owner's step. [Candidate and evidence](docs/RC-0-1-27-2026-12-02.md).
+Strict canary 5/0/0, audits 0). Share and this PC's install verified (79/79); owner reports the PCs on 45.6.0; 0.1.26
+is kept for rollback. USB install kit on `D:` rebuilt for 0.1.27 and checked.
+[Candidate and evidence](docs/RC-0-1-27-2026-12-02.md). `npm run lint` no longer lints Claude Code's `.claude`
+folder (worktree copies); project source, tests, scripts and tools are linted as before.
 
 **November 29 — 0.1.26 published (17:25 local):** address bar **Paste and go** and Downloads **Open**;
 Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full

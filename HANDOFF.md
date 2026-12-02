@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-02 — Claude Code: 0.1.27 candidate (Electron 45.6.0) gated, not published (current)
+## 2026-12-02 — Claude Code: 0.1.27 published, verified; lint ignores .claude; USB kit rebuilt (current)
+
+- Owner: "Ok published! Computers read the new update of 45.6.0. Also … exclude that folder … And then refresh the
+  install kit on D: drive".
+- **Published 0.1.27** (`publishedAt` 2026-12-02T17:20:57Z, 09:20 local). Read-only checks PASS: share signature with
+  the repo key via the app's `verifySignedManifest`; 79/79 files match on the share, in the candidate and in this PC's
+  install (`current` → `app-0.1.27`; helper: `updated 0.1.27 (previous 0.1.26)`, `removed app-0.1.25`). Log
+  `test-results/rc-0-1-27-published-check.log`.
+- **Lint:** `.claude/**` added to `eslint.config.mjs` ignores, commit **`b8d8307`** (patch
+  `tools/patches/eslint_ignore_claude_worktrees.py`, replay 0). Files 2,675 → 317 (only the 2,358 `.claude` worktree
+  copies dropped; src 92, test 193, scripts 15, tools 16 unchanged); 0 errors; 104 s → 13 s. Not in the package.
+- **USB kit on `D:`** (removable stick): 0.1.25 kit renamed to `D:\VOID HORIZON Install Kit (0.1.25, replaced
+  2026-12-02)`, not deleted; 0.1.24 kit from 11-28 also still there (owner decides). New `D:\VOID HORIZON Install Kit`
+  (0.1.27, bootstrap `7df65d32…a538`); read-only stick check PASS, 12 checks, 0 failures (first run exposed a bug in my
+  check script, fixed and rerun in full). Other folders on the stick untouched.
+- Branch `claude/release-0-1-27`; latest implementation commit `b8d8307`; this record is in the ensuing docs commit.
+  **Not merged** — `main` is still `d75342f` (0.1.26's release commits, 45.6.0, BUG-144, 0.1.27 and the lint change
+  are all only on release branches). Not pushed. Next free BUG-145.
+- NOT RUN: Sandbox/other-PC install from the kit; the 45.6.0 Windows dark-mode menu underline fix by eye.
+- Next: merge `claude/release-0-1-27` to `main` (fast-forward from `d75342f`) when the owner asks.
+
+## 2026-12-02 — Claude Code: 0.1.27 candidate (Electron 45.6.0) gated (published later; see above)
 
 - **Correction:** 0.1.26 / Electron 45.5.0 **was published on 2026-11-29 17:25** (share `latest.json`; the
   `rc-0-1-26-2026-11-29` build). Earlier entries below that call it "not published" / "superseded, never published"

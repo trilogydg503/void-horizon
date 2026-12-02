@@ -8,7 +8,21 @@ Authenticated installation and opt-in signed updates are implemented and tested;
 real home-share/device acceptance (U5) remains. Windows Authenticode signing is
 separate. No public distribution or profile sync is implied (see `docs/RELEASE.md`).
 
-## Current release pointer — November 28, 2026
+## Current release pointer — December 2, 2026
+
+Published/installed **0.1.27** (Electron 45.6.0, Chromium 156.0.8078.114, Node.js 24.23.0; BUG-144 build tooling;
+app features as 0.1.26): see the [candidate ledger](RC-0-1-27-2026-12-02.md). All required automated gates PASS on the
+first run; full and production `npm audit` 0. Share and this PC's install verified (79/79); owner reports the PCs on
+45.6.0. 0.1.26 is the rollback version. Not yet merged to `main`. USB install kit rebuilt on `D:` for 0.1.27 (0.1.25
+kit renamed aside); read-only check PASS; Sandbox install NOT RUN.
+
+## Release pointer — November 29, 2026
+
+Published **0.1.26** (Electron 45.5.0; address bar Paste and go, Downloads Open): see the
+[candidate ledger](RC-0-1-26-2026-11-29.md). Published by the owner right after the gate; no agent share/install check
+and no USB kit were made for it.
+
+## Release pointer — November 28, 2026
 
 Published/installed **0.1.25** (Electron 45.5.0 unchanged; BUG-141 pop-up rules, BUG-142 procedural hiding, BUG-143
 filter scripts and the bundled uBlock filters list): see the [candidate ledger](RC-0-1-25-2026-11-28.md). All required

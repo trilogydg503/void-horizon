@@ -10,9 +10,11 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**December 2 — 0.1.26 moves to Electron 45.6.0 (gate rerun pending):** Chromium 156.0.8078.114, Node.js 24.23.0.
-Typecheck, lint, build and units 427/427 PASS on 45.6.0; the full candidate gate has not been rerun yet, so the
-November 29 build below is superseded and must not be published.
+**December 2 — 0.1.26 candidate re-gated on Electron 45.6.0, not yet published:** Chromium 156.0.8078.114, Node.js
+24.23.0; build tooling past new audit advisories (BUG-144). Every required automated gate PASS on the first run (full
+`npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6, Strict canary
+5/0/0, audits 0). Publishing is the owner's step. [Candidate and evidence](docs/RC-0-1-26-2026-12-02.md). The
+November 29 build below (Electron 45.5.0) is superseded and must not be published.
 
 **November 29 — 0.1.26 candidate gated, not yet published:** address bar **Paste and go** and Downloads **Open**;
 Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full

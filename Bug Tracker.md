@@ -6,8 +6,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-144 — Build tooling resolves newly advised cross-spawn, glob and minimatch versions
 
-- **Severity/status:** Medium (development/release tooling only; nothing ships in the package) / **Fixed — awaiting
-  verification** (the rerun 0.1.26 gate exercises packaging/asar with the new glob/minimatch).
+- **Severity/status:** Medium (development/release tooling only; nothing ships in the package) / **Verified/Closed**
+  (automated, 2026-12-02 0.1.26 gate).
 - **Discovered/environment:** 2026-12-02, Windows 11, Node 24.19.0/npm 11.17.0, `claude/release-0-1-26` at `b8dbdc8`
   (0.1.26 on Electron 45.6.0), during the dependency check for the Electron bump. The 2026-11-29 gate recorded 0/0.
 - **Reproduction:** `npm ci`, then `npm audit`: 12 vulnerabilities (11 high, 1 critical). `npm audit --omit=dev`: 0.
@@ -31,7 +31,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `npm ls` shows glob 14.0.7 / minimatch 11.0.10 (overridden) and cross-spawn 7.1.2 on every path. Typecheck, lint,
   build PASS; units **427/427**. Lint still covers `src` (92), `test` (193), `scripts`, `tools` and skips
   `out`/`node_modules`/`release` (2,675 files; most of the rest are old worktree copies under `.claude\worktrees`, which
-  the config never ignored — pre-existing, unchanged). Packaging with the new tooling: pending the gate.
+  the config never ignored — pre-existing, unchanged).
+- **Verification (gate `rc-0-1-26-2026-12-02` at `f4c741c`):** `npm ci` then full and production audit **0**; lint
+  PASS; packaging with the new glob/minimatch produced production and companion ASARs **byte-identical** to the 11-29
+  candidate built with the old tooling (`25bd5a52…b89d`, `d60bbb33…0dfe`); packaged 97/97; full `npm test` exit 0.
+  See `docs/RC-0-1-26-2026-12-02.md`.
+- **Fixing commit:** `f4c741c`.
 
 ## BUG-143 — List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock
 

@@ -1,6 +1,28 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-02 — Claude Code: 0.1.26 candidate moved to Electron 45.6.0, gate rerun pending (current)
+## 2026-12-02 — Claude Code: 0.1.26 re-gated on Electron 45.6.0 with BUG-144, not published (current)
+
+- Owner: "fix the audit first, then run the full gate".
+- **BUG-144** (build tooling, Medium): implementation **`f4c741c`**, patch `tools/patches/BUG-144_build_tool_audit.py`
+  (2 hunks, replay 0). Overrides glob 14.0.3 → **14.0.7**, minimatch 11.0.3 → **11.0.10**; cross-spawn 7.0.6 →
+  **7.1.2** inside existing ranges (lockfile only). Lockfile changed exactly five packages (plus brace-expansion 5.1.2
+  and `@isaacs/nonrecursive-glob-match` 1.1.0, both already in the tree). Verified/Closed. Next free **BUG-145**.
+- Gate `rc-0-1-26-2026-12-02` at `f4c741c`, 07:05–07:31 local, one unattended run, **all PASS on the first run**:
+  `npm ci`; v45.6.0; typecheck/lint; audits **0/0**; full `npm test` exit 0 (units 427/427, 704 native PASS lines,
+  0 FAIL, spike 87/0/0, clipboard 14/14 restored, serial 7 + 1 NOT RUN); builds; youtube-regression 7/7; open-bugs
+  20/20 with package 97/97 (runtime 45.6.0); e2e-update 6/6; Strict canary 5/0/0. Production and companion ASARs are
+  byte-identical to the 11-29 candidate; only the executables (runtime) differ. Ledger: `docs/RC-0-1-26-2026-12-02.md`;
+  the 11-29 ledger is marked superseded. This record is in the ensuing docs commit. Not merged, not pushed, **not
+  signed or published**.
+- Noticed, not changed: `eslint .` also lints ~2,300 files in old worktree copies under `.claude\worktrees\` (no ignore
+  for `.claude` in `eslint.config.mjs`); lint passes, just slower. Owner decides.
+- Next (owner): publish **`rc-0-1-26-2026-12-02`** (command in its ledger, passphrase typed by the owner). Then (agent):
+  verify share and install read-only; merge `claude/release-0-1-26` to `main`; rename the 0.1.25 kit to
+  `D:\VOID HORIZON Install Kit (0.1.25, replaced 2026-12-02)` and build the 0.1.26 kit with
+  `npm run release:kit -- --build-label=rc-0-1-26-2026-12-02 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="D:\VOID HORIZON Install Kit"`,
+  then the read-only stick check.
+
+## 2026-12-02 — Claude Code: 0.1.26 candidate moved to Electron 45.6.0 (gate result above)
 
 - Owner: "There's a new Electron update on NPM.. lets get updated now. Electron 45.6.0". Checked live: `npm view
   electron` → 45.6.0, dist-tag `latest`, published 2026-12-02 05:30 UTC. Release notes (releases.electronjs.org):

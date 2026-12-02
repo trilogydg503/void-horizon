@@ -1,6 +1,28 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-11-29 — Claude Code: 0.1.26 candidate gated, not published (current)
+## 2026-12-02 — Claude Code: 0.1.26 candidate moved to Electron 45.6.0, gate rerun pending (current)
+
+- Owner: "There's a new Electron update on NPM.. lets get updated now. Electron 45.6.0". Checked live: `npm view
+  electron` → 45.6.0, dist-tag `latest`, published 2026-12-02 05:30 UTC. Release notes (releases.electronjs.org):
+  Chromium 156.0.8078.109 → **156.0.8078.114** (#56062), Node.js 24.22.3 → **24.23.0** (#56130), zstd backport
+  (#56134); fixes #56114 (moved `WebContentsView`'s old window — we never move views between windows, `tabs.ts` only
+  adds/removes on its own window), #56054, #56044 (Windows dark-mode menu underlines), #56110. No CVEs listed.
+- Since 0.1.26 was **not published**, the bump went onto `claude/release-0-1-26`: implementation **`b8dbdc8`** (patch
+  `tools/patches/electron_45_6_0.py`, replay 0; lockfile by npm, Electron lines only). App version stays 0.1.26. This
+  record is in the ensuing docs commit. Not merged, not pushed. Next free BUG-144.
+- **The 2026-11-29 gate and `release\rc-0-1-26-2026-11-29` (Electron 45.5.0) are superseded: do not publish that label.**
+- PASS (automated, this PC, Electron 45.6.0, `npx electron --version` v45.6.0): typecheck, lint, build, units
+  **427/427**. No pre-change baseline run this session; the clean HEAD `c0f8866` had passed the full gate on 11-29.
+- `npm audit --omit=dev`: **0**. Full `npm audit`: **12 (11 high, 1 critical), dev tooling only**, from advisories
+  published after 11-29, not from Electron: cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, via eslint and
+  `@electron/packager`), our `overrides` glob 14.0.3 (GHSA-qxr8-q827-836c) and minimatch 11.0.3 (three GHSAs), reaching
+  eslint, typescript-eslint 8.71.1 and `@electron/asar`. Nothing ships in the package. Not fixed yet (owner decides).
+- NOT RUN: full `npm test`, package builds, youtube-regression, open-bugs/package gate, e2e-update, Strict canary (all
+  open windows; owner to be warned and Brave closed first).
+- Next: rerun the 0.1.26 gate on a fresh label (e.g. `rc-0-1-26-2026-12-02`) with the commands in
+  `docs/RC-0-1-26-2026-11-29.md`, write `docs/RC-0-1-26-2026-12-02.md`, then the owner publishes that label.
+
+## 2026-11-29 — Claude Code: 0.1.26 candidate gated, not published (superseded by the 45.6.0 move above)
 
 - Owner: "ok good to go. run the package gate, merge to main. Cut 0.1.26 and refresh the install kit". No hands-on
   result for Downloads → Open was reported; not recorded as an owner PASS.

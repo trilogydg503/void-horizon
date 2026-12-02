@@ -1,6 +1,31 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-02 — Claude Code: 0.1.26 re-gated on Electron 45.6.0 with BUG-144, not published (current)
+## 2026-12-02 — Claude Code: 0.1.27 candidate (Electron 45.6.0) gated, not published (current)
+
+- **Correction:** 0.1.26 / Electron 45.5.0 **was published on 2026-11-29 17:25** (share `latest.json`; the
+  `rc-0-1-26-2026-11-29` build). Earlier entries below that call it "not published" / "superseded, never published"
+  were wrong; the owner's publish of `rc-0-1-26-2026-12-02` was refused ("The share already offers 0.1.26"). The share
+  was left untouched. Before re-gating an "unpublished" candidate, read `C:\VoidHorizonUpdates\latest.json` first.
+- Branch **`claude/release-0-1-27`** from `claude/release-0-1-26` / `7904b4c`; **`d728bea`** version 0.1.27 (patch
+  `release_0_1_27_version.py`, replay 0; lockfile by npm) and the two 0.1.26 ledger corrections. Carries Electron
+  45.6.0 (`b8dbdc8`) and BUG-144 (`f4c741c`). This record is in the ensuing docs commit. Not merged, not pushed, **not
+  signed or published**. Next free BUG-145.
+- Gate `rc-0-1-27-2026-12-02` at `d728bea`, 08:49–09:16 local, **all PASS on the first run**: `npm ci`; v45.6.0;
+  typecheck/lint; audits **0/0**; full `npm test` exit 0 (units 427/427, 704 native PASS lines, 0 FAIL, clipboard 14
+  restored, serial 7 + 1 NOT RUN); builds; youtube-regression 7/7; open-bugs 20/20 with package 97/97 (runtime
+  45.6.0); e2e-update 6/6; Strict canary 5/0/0. Ledger: `docs/RC-0-1-27-2026-12-02.md`.
+- Slip, repaired: after the gate, `npx asar extract-file … package.json` (run from the repo root) overwrote the
+  working `package.json` with the packaged copy; restored with `git restore -- package.json` (committed `d728bea`
+  content). No gate result affected. Extract into the scratchpad in future.
+- `claude/release-0-1-26` (published 0.1.26 at `ef22ca6`, plus the 45.6.0 commits) is not merged to `main`; `main` is
+  still `d75342f`. Merge when the owner asks.
+- Next (owner): publish **`rc-0-1-27-2026-12-02`** (command in its ledger). Then (agent): verify share and install
+  read-only; merge to `main` when asked; rename the 0.1.25 kit to `D:\VOID HORIZON Install Kit (0.1.25, replaced
+  2026-12-02)` and build the 0.1.27 kit with
+  `npm run release:kit -- --build-label=rc-0-1-27-2026-12-02 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="D:\VOID HORIZON Install Kit"`,
+  then the read-only stick check.
+
+## 2026-12-02 — Claude Code: 0.1.26 re-gated on Electron 45.6.0 with BUG-144 (not publishable; see 0.1.27 above)
 
 - Owner: "fix the audit first, then run the full gate".
 - **BUG-144** (build tooling, Medium): implementation **`f4c741c`**, patch `tools/patches/BUG-144_build_tool_audit.py`

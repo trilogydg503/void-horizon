@@ -13,7 +13,7 @@ separate. No public distribution or profile sync is implied (see `docs/RELEASE.m
 Published/installed **0.1.27** (Electron 45.6.0, Chromium 156.0.8078.114, Node.js 24.23.0; BUG-144 build tooling;
 app features as 0.1.26): see the [candidate ledger](RC-0-1-27-2026-12-02.md). All required automated gates PASS on the
 first run; full and production `npm audit` 0. Share and this PC's install verified (79/79); owner reports the PCs on
-45.6.0. 0.1.26 is the rollback version. Not yet merged to `main`. USB install kit rebuilt on `D:` for 0.1.27 (0.1.25
+45.6.0. 0.1.26 is the rollback version. Merged to `main` (fast-forward to `a936b70`). USB install kit rebuilt on `D:` for 0.1.27 (0.1.25
 kit renamed aside); read-only check PASS; Sandbox install NOT RUN.
 
 ## Release pointer — November 29, 2026

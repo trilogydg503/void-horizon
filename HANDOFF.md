@@ -2,6 +2,11 @@
 
 ## 2026-12-02 — Claude Code: 0.1.27 published, verified; lint ignores .claude; USB kit rebuilt (current)
 
+- **Merged (owner: "merge to main"):** `main` fast-forwarded `d75342f` → `a936b70` (`claude/release-0-1-27`, which
+  contains `claude/release-0-1-26`: 0.1.26 release commits, Electron 45.6.0, BUG-144, 0.1.27, lint scope). This note is
+  one more docs commit on `main`. Branches kept. Not pushed. Working tree clean before this note. Next free BUG-145.
+- Next: nothing pending for 0.1.27. Open limits unchanged (BUG-143's unsupported scriptlets, no uBlock update probe).
+
 - Owner: "Ok published! Computers read the new update of 45.6.0. Also … exclude that folder … And then refresh the
   install kit on D: drive".
 - **Published 0.1.27** (`publishedAt` 2026-12-02T17:20:57Z, 09:20 local). Read-only checks PASS: share signature with
@@ -19,7 +24,7 @@
   **Not merged** — `main` is still `d75342f` (0.1.26's release commits, 45.6.0, BUG-144, 0.1.27 and the lint change
   are all only on release branches). Not pushed. Next free BUG-145.
 - NOT RUN: Sandbox/other-PC install from the kit; the 45.6.0 Windows dark-mode menu underline fix by eye.
-- Next: merge `claude/release-0-1-27` to `main` (fast-forward from `d75342f`) when the owner asks.
+- Next: merge `claude/release-0-1-27` to `main` (fast-forward from `d75342f`) when the owner asks. (Done; see above.)
 
 ## 2026-12-02 — Claude Code: 0.1.27 candidate (Electron 45.6.0) gated (published later; see above)
 

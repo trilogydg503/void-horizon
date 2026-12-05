@@ -1,5 +1,30 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-12-05 — Claude Code: Print selection (current)
+
+- Owner: "hightlighted text, right click and print". Asked how; owner chose **selected text, plain** (over keeping
+  formatting, or the whole-page dialog where you tick "Selection" yourself).
+- Branch `claude/print-selection` from `main` / `c36495e`. Implementation **`8c1ff35`**; this record is in the ensuing
+  docs commit. Not merged, not pushed, not released. No defect found; Bug Tracker unchanged; next free **BUG-145**.
+- Behavior: non-editable selected text on a website → menu ends with **Print selection** → Windows print dialog over
+  the browser window → plain text, line breaks kept. Not on fields, browser UI or viewer pages. Over 262,144
+  characters: "Print selection (too long)", disabled. Design in `docs/ARCHITECTURE.md` → "Print selection"; new
+  module `src/main/selection-print.ts`; backend seam `printText`. Patches `tools/patches/print_selection.py` (5 hunks)
+  and `print_selection_tests.py` (11 hunks), both replay 0.
+- Measured (probe, this PC, Electron 45.6.0): Chromium's `selectionText` carried all 293,409 selected characters. The
+  real Windows 11 dialog opened over the probe window, Escape → `cancelled`, the print view was removed. The dialog
+  says "This app doesn't support print preview" (same as page Print). The print page rendered as expected (screenshot
+  checked: tags as text, wrapping, Ω/emoji/Hebrew).
+- PASS (automated, this PC, test windows visible; owner warned in chat): baseline typecheck/lint/build, units 427/427.
+  After: typecheck, lint, build; units **431/431** (4 new); `test:text-editing` **23/23** (2 new; dialog stubbed, real
+  page printed to PDF, audio stage still PASS). RED: with escaping and CSP stripped from `out/`, the hostile-markup
+  stage fails (a stylesheet request reached the fixture); rebuilt clean.
+- NOT RUN: full `npm test`, package gate (expects `native.passed` 79 now), a real printout, owner check.
+- Next: owner tries it on a source preview with a throwaway profile: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-print-preview"`. Open any article, highlight a paragraph,
+  right-click → Print selection → pick **Microsoft Print to PDF** (or the HP) → check only that text is on the page.
+  Then full `npm test`, package gate, merge and release when asked.
+
 ## 2026-12-02 — Claude Code: 0.1.27 published, verified; lint ignores .claude; USB kit rebuilt (current)
 
 - **Merged (owner: "merge to main"):** `main` fast-forwarded `d75342f` → `a936b70` (`claude/release-0-1-27`, which

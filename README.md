@@ -18,7 +18,9 @@ is kept for rollback. USB install kit on `D:` rebuilt for 0.1.27 and checked.
 [Candidate and evidence](docs/RC-0-1-27-2026-12-02.md). `npm run lint` no longer lints Claude Code's `.claude`
 folder (worktree copies); project source, tests, scripts and tools are linted as before.
 
-**December 5 — 0.1.28 candidate gated, not yet published:** Print selection (below), Electron **45.6.1** (Chromium
+**December 5 — 0.1.28 published (09:42 local):** owner reports all PCs on 45.6.1; share and this PC's install
+verified (79/79), 0.1.27 kept for rollback; USB install kit rebuilt on the stick (`F:` this time) and checked.
+Print selection (below), Electron **45.6.1** (Chromium
 156.0.8078.129 with backported upstream security fixes) and DOMPurify 3.5.1 (BUG-145). Required automated gates PASS:
 full `npm test` (706 native PASS lines, units 431/431), audits 0, package 99/99, open bugs 20/20 (after one rerun: the
 first run's test helper could not fill the Windows Save dialog), update E2E 6/6, Strict canary 5/0/0.

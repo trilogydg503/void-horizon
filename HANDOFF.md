@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-05 — Claude Code: 0.1.28 candidate (Electron 45.6.1) gated, not published (current)
+## 2026-12-05 — Claude Code: 0.1.28 published, verified, merged; USB kit rebuilt on F: (current)
+
+- Owner: "published on all my PCS and they show the latest 45.6.1 ! verify it, merge to main and refresh the install kit".
+- **Published 0.1.28** (`publishedAt` 2026-12-05T17:42:05Z, 09:42 local). Read-only checks PASS: share signature with the
+  repo key via the app's `verifySignedManifest`; 79/79 files match on the share, in the candidate and in this PC's
+  install (`current` → `app-0.1.28`; helper: `updated 0.1.28 (previous 0.1.27)`, `removed app-0.1.26`). Log
+  `test-results/rc-0-1-28-published-check.log`.
+- **Merged:** `main` fast-forwarded `dac9e7f` → `f01503b` (`claude/release-0-1-28`); this record is one more docs commit
+  on `main`. Branches kept. Not pushed. Next free BUG-146.
+- **USB kit:** the stick is **`F:`** today; `D:` is now a fixed 1 TB USB hard drive (`usbHDD1TB`, owner's media), not
+  touched. 0.1.27 kit renamed to `F:\VOID HORIZON Install Kit (0.1.27, replaced 2026-12-05)`, **not deleted** (owner
+  decides); the older renamed kits were already gone. New `F:\VOID HORIZON Install Kit` (0.1.28, bootstrap
+  `cccbdf43…943a`); read-only stick check PASS, 12 checks, 0 failures. Other folders on the stick untouched.
+- Next: nothing pending for 0.1.28. NOT RUN: Sandbox/other-PC install from the kit; a printout from the installed app.
+  Next kit: check which letter the stick has (it was D: before, F: now) before renaming anything.
+
+## 2026-12-05 — Claude Code: 0.1.28 candidate (Electron 45.6.1) gated (published later; see above)
 
 - Owner: "there's a minor electron update, so get that in. Run the release gates". Live check: `npm view electron`
   `latest` = **45.6.1** (2026-12-03; a patch release): Chromium .114 → **.129** (#56144) and backported upstream ANGLE,

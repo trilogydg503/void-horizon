@@ -8,6 +8,7 @@ import { BrowserShell } from '../../src/main/browser-shell';
 import type { DownloadState } from '../../src/shared/browser';
 import type { TextEditingBackend } from '../../src/main/text-editing';
 import type { EditAction } from '../../src/main/text-edit-policy';
+import { printSelection } from '../../src/main/selection-print';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import type { Tab } from '../../src/main/tabs';
 import { HorizonShield } from '../../src/main/shield/shield';
@@ -49,12 +50,14 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
   const pending: Promise<unknown>[] = []; const actions: EditAction[] = [];
   const imageCopies: { contents: WebContents; x: number; y: number }[] = [];
   const linkCopies: string[] = []; const linkedRequests: string[] = [];
+  const printed: { owner: unknown; text: string }[] = [];
   type Shown = { items: MenuItemConstructorOptions[]; options: PopupOptions; closed: boolean };
   let shown: Shown | undefined;
   const backend: TextEditingBackend = {
     copyImage: (contents, x, y) => { imageCopies.push({ contents, x, y }); },
     copyText: (text) => { linkCopies.push(text); },
     readText: () => Promise.resolve(clipboard),
+    printText: (owner, text) => { printed.push({ owner, text }); },
     execute: (contents, action) => {
       actions.push(action);
       const frame = contents.focusedFrame!;
@@ -241,6 +244,40 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     assert.equal(clipboard, 'Selected page Ω text');
     pass('real Chromium edit flags restrict read-only fields; ordinary selected page text copies without editable actions');
 
+    // Owner request 2026-12-05: highlighted website text, right-click, Print selection.
+    await focus(page.contents, frame, "document.activeElement.blur();{const range=document.createRange();range.selectNodeContents(document.getElementById('text'));getSelection().removeAllRanges();getSelection().addRange(range)}");
+    const printMenu = await menu(page.contents);
+    assert.deepEqual(printMenu.items.slice(-2).map((item) => item.label ?? item.type), ['separator', 'Print selection']);
+    assert.ok(printMenu.items.every((item) => !item.label?.includes('Selected page')), 'selected text never becomes a label');
+    await click('Print selection');
+    assert.deepEqual(printed, [{ owner: browser.window, text: 'Selected page Ω text' }]);
+    await focus(page.contents, frame, "document.getElementById('field').focus();document.getElementById('field').select()");
+    assert.equal((await menu(page.contents)).items.some((item) => item.label?.startsWith('Print')), false, 'editable field');
+    pass('Print selection is offered last for selected website text (not in fields) and hands exactly that text and this window to the print seam');
+
+    // The real print page; a stub stands in for the Windows dialog only. Hostile markup must stay text.
+    imageRequests.length = 0;
+    const hostile = `<img src="${origin('cdn')}/img/beacon.png"><script>document.title='ran'</script><link rel="stylesheet" href="${origin('cdn')}/img/style.css">\nSecond line Ω`;
+    const views = browser.window.contentView.children.length;
+    let seen: { attached: boolean; own: boolean; persistent: boolean; title: string; data: boolean; pdf: string; second: string } | undefined;
+    let printView: WebContents | undefined;
+    const outcome = await printSelection(browser.window, hostile, async (contents) => {
+      printView = contents;
+      const second = await printSelection(browser.window, 'second', () => Promise.resolve('sent'));
+      const pdf = await contents.printToPDF({});
+      seen = { attached: browser.window.contentView.children.length === views + 1, own: contents.session !== profile.session,
+        persistent: contents.session.isPersistent(), title: contents.getTitle(),
+        data: contents.getURL().startsWith('data:text/html'), pdf: pdf.subarray(0, 5).toString('latin1'), second };
+      return 'cancelled';
+    });
+    console.log('CHECK [print selection page]', outcome, seen);
+    assert.equal(outcome, 'cancelled');
+    assert.deepEqual(seen, { attached: true, own: true, persistent: false, title: 'Selection', data: true, pdf: '%PDF-', second: 'failed' });
+    await wait(() => printView!.isDestroyed());
+    assert.equal(browser.window.contentView.children.length, views);
+    await delay(300); assert.equal(imageRequests.length, 0, 'nothing in the selection loads');
+    pass('the print page renders hostile markup as inert text in its own non-persistent session: no script runs, nothing loads, one print per window, removed afterwards');
+
     await focus(page.contents, child, "document.getElementById('field').value='Cross origin';document.getElementById('field').focus();document.getElementById('field').select()");
     await menu(page.contents, child); assert.equal(shown!.options.frame, child); await click('Copy'); assert.equal(clipboard, 'Cross origin');
     await focus(browser.ui.webContents, browser.ui.webContents.mainFrame, "document.getElementById('address').value='';document.getElementById('address').focus()");
@@ -296,7 +333,8 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     const selected = await js<string>(ui, 'String(getSelection())');
     assert.match(selected, /Room to explore/);
     assert.doesNotMatch(selected, /VOID HORIZON|New tab|Find \/ Zoom|Downloads|about:blank/);
-    await menu(ui); await click('Copy'); assert.equal(clipboard, selected);
+    assert.equal((await menu(ui)).items.some((item) => item.label?.startsWith('Print')), false, 'browser UI text');
+    await click('Copy'); assert.equal(clipboard, selected);
     await focus(ui, ui.mainFrame, "document.getElementById('address').value='Editable address Ω';document.getElementById('address').focus()");
     await js(ui, "document.getElementById('address').dispatchEvent(new Event('input',{bubbles:true}))");
     await key(ui, 'A', ['control']); await menu(ui); await click('Copy'); assert.equal(clipboard, 'Editable address Ω');

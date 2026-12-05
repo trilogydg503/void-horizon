@@ -31,6 +31,24 @@ export function addressPasteText(raw: string): string {
   return raw.replace(/\s*[\r\n\u2028\u2029]\s*/g, '').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Print selection's ceiling in UTF-16 units: roughly 150 printed pages. Chromium hands over the whole
+ * selection (293,409 characters measured on Electron 45.6.0), so the cap is ours. Worst case, every
+ * character is `&` (5 bytes escaped) and the base64 print page still fits Chromium's 2 MiB URL limit.
+ */
+export const SELECTION_PRINT_LIMIT = 256 * 1024;
+export interface PrintItem { label: string; enabled: boolean }
+
+/**
+ * Print selection (owner request 2026-12-05): highlighted text on a website page, outside editable fields,
+ * as in Chrome. The text never becomes a label. Trusted UI and viewer pages get none (viewers have Print).
+ */
+export function printSelectionItem(params: Pick<ContextMenuParams, 'isEditable' | 'selectionText'>, page: string): PrintItem | undefined {
+  if (params.isEditable || !params.selectionText.trim() || !isWebUrl(page)) return undefined;
+  const fits = params.selectionText.length <= SELECTION_PRINT_LIMIT;
+  return { label: fits ? 'Print selection' : 'Print selection (too long)', enabled: fits };
+}
+
 export type ImageAction = 'downloadImage' | 'copyImage';
 export interface ImageItem { action: ImageAction; label: string; enabled: boolean }
 

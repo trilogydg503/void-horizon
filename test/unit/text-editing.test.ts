@@ -14,11 +14,12 @@ function setup(privateWindow = false): { owner: EventEmitter; contents: EventEmi
     copyImage: (_contents, x, y) => { calls.push(`copyImage ${x},${y}`); },
     copyText: (text) => { calls.push(`copyText ${text}`); },
     readText: () => { calls.push('readText'); return Promise.resolve(''); },
+    printText: (printOwner, text) => { calls.push(`print ${printOwner === owner} ${text}`); },
     present: (next, options: PopupOptions) => { items = next; return () => options.callback?.(); } };
   const editor = new TextEditing(owner as unknown as BaseWindow, () => active, privateWindow, backend,
     { openTab: (url) => { calls.push(`tab ${url}`); }, openPrivate: (url) => { calls.push(`private ${url}`); } });
   editor.attach(contents as unknown as WebContents);
-  const context = { frame: top, isEditable: true, menuSourceType: 'keyboard', editFlags: { canCopy: true, canCut: false, canPaste: true, canSelectAll: true } } as unknown as ContextMenuParams;
+  const context = { frame: top, isEditable: true, selectionText: '', menuSourceType: 'keyboard', editFlags: { canCopy: true, canCut: false, canPaste: true, canSelectAll: true } } as unknown as ContextMenuParams;
   return { owner, contents, editor, context, calls, menu: () => items, active: (value) => { active = value; } };
 }
 test('editing refuses inactive, foreign and stale native menu targets without retargeting', () => {
@@ -98,14 +99,14 @@ test('Paste and go: only the focused address field, cleaned clipboard text, stal
   let items: MenuItemConstructorOptions[] = []; let shown = 0; let reads = 0; let asked = 0;
   let clip = ' https://site.example/a\r\n   b \n'; let focused: boolean | Error = true; const went: string[] = [];
   const backend: TextEditingBackend = { execute: () => undefined, copyImage: () => undefined, copyText: () => undefined,
-    readText: () => { reads++; return Promise.resolve(clip); },
+    printText: () => undefined, readText: () => { reads++; return Promise.resolve(clip); },
     present: (next, options: PopupOptions) => { items = next; shown++; return () => options.callback?.(); } };
   const editor = new TextEditing(owner as unknown as BaseWindow, () => true, false, backend, undefined,
     { contents: ui as unknown as WebContents, focused: () => { asked++; return focused instanceof Error ? Promise.reject(focused) : Promise.resolve(focused); },
       go: (text) => { went.push(text); } });
   editor.attach(ui as unknown as WebContents); editor.attach(site as unknown as WebContents);
   const flags = { canUndo: false, canRedo: false, canCut: true, canCopy: true, canPaste: true, canSelectAll: true };
-  const at = (frame: typeof top, editFlags = flags): ContextMenuParams => ({ frame, isEditable: true, menuSourceType: 'mouse', editFlags }) as unknown as ContextMenuParams;
+  const at = (frame: typeof top, editFlags = flags): ContextMenuParams => ({ frame, isEditable: true, selectionText: '', menuSourceType: 'mouse', editFlags }) as unknown as ContextMenuParams;
   const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
   const entry = (): MenuItemConstructorOptions | undefined => items.find((item) => item.label === 'Paste and go');
 
@@ -141,4 +142,24 @@ test('Paste and go: only the focused address field, cleaned clipboard text, stal
   ui.emit('did-start-navigation'); stale(); await settle();
   assert.equal(reads, staleReads, 'a stale entry never reads the clipboard'); assert.equal(went.length, 1);
   owner.emit('closed');
+});
+test('Print selection: last in the menu, exact text to the print seam, never a label or stale (owner request 2026-12-05)', () => {
+  const f = setup();
+  const selected = 'Line one\nΩ <b>two</b>';
+  const at = (extra: Partial<ContextMenuParams>): ContextMenuParams => ({ ...f.context, isEditable: false, selectionText: selected, ...extra });
+  f.contents.emit('context-menu', {}, at({}));
+  assert.deepEqual(f.menu().map((item) => item.label ?? item.type), ['Copy', 'separator', 'Select all', 'separator', 'Print selection']);
+  assert.ok(f.menu().every((item) => !item.label?.includes('Line one')), 'the selection never becomes a label');
+  const print = f.menu().at(-1)!.click as () => void;
+  print(); assert.deepEqual(f.calls, [`print true ${selected}`]);
+  f.contents.emit('did-start-navigation'); print(); assert.equal(f.calls.length, 1, 'a stale menu prints nothing');
+  f.contents.emit('context-menu', {}, at({ isEditable: true }));
+  assert.equal(f.menu().some((item) => item.label?.startsWith('Print')), false, 'editable fields');
+  f.contents.emit('context-menu', {}, at({ selectionText: ' \n\t' }));
+  assert.equal(f.menu().some((item) => item.label?.startsWith('Print')), false, 'blank selection');
+  f.contents.emit('context-menu', {}, at({ selectionText: 'x'.repeat(256 * 1024 + 1) }));
+  const long = f.menu().at(-1)!;
+  assert.equal(long.label, 'Print selection (too long)'); assert.equal(long.enabled, false);
+  (long.click as () => void)(); assert.equal(f.calls.length, 1);
+  f.owner.emit('closed');
 });

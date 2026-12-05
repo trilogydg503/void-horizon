@@ -417,6 +417,26 @@ field and runs the same `go()` as Enter, so the typed draft is dropped and `reso
 is never logged or used as a label. The label is static. Clipboard availability comes from
 Chromium's `canPaste`, so the entry can be enabled with non-text formats and then do nothing.
 
+**Print selection (2026-12-05, owner request; plain text chosen by the owner).** Electron's
+`webContents.print()` has no selection-only option, and Chromium's own selection printing needs the
+user to pick "Selection" in the Windows dialog. So `printSelectionItem` (`text-edit-policy.ts`) adds a
+last menu group "Print selection" for a non-editable, non-blank selection whose top frame is a web
+page (trusted UI and viewer pages get none). Chromium's `selectionText` is the whole selection
+(293,409 characters measured on 45.6.0); our cap `SELECTION_PRINT_LIMIT` is 262,144 UTF-16 units,
+above which the entry reads "Print selection (too long)", disabled. Clicking (after the usual ticket
+checks) calls the backend's `printText(owner, text)`; the native backend runs `printSelection`
+(`selection-print.ts`). It escapes `& < >`, wraps the text in a fixed document (`<meta>` CSP
+`default-src 'none'; style-src 'unsafe-inline'`, `white-space: pre-wrap`, title "Selection") and
+loads it as a base64 `data:` URL (worst case under Chromium's 2 MiB URL limit, unit-tested) into a
+`WebContentsView` in the in-memory partition `horizon-selection-print` (permissions denied;
+JavaScript, images, WebGL and spellcheck off; navigation and popups refused; no preload). The view is
+0×0 inside the owner window so Windows parents the print dialog to that window; it then calls
+`print({ silent: false })`, removes the view and closes its contents. One selection print per window
+at a time. Nothing reaches disk or logs. The Windows 11 dialog shows "This app doesn't support print
+preview" (as for page Print). Native tests stub only the dialog: they print the real page to PDF and
+assert isolation, inertness of hostile markup (RED: without escaping and CSP a stylesheet request
+reaches the fixture) and cleanup.
+
 ## Embedded-frame blob popup admission (BUG-087, 2026-10-18)
 
 `blob-popup.ts` separates candidate syntax from actual admission. The early

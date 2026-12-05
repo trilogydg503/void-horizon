@@ -1,5 +1,6 @@
 import { clipboard, Menu, type BaseWindow, type ContextMenuParams, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
-import { addressPasteText, editItems, imageItems, linkItems, type EditAction, type LinkItem } from './text-edit-policy';
+import { printSelection } from './selection-print';
+import { addressPasteText, editItems, imageItems, linkItems, printSelectionItem, type EditAction, type LinkItem } from './text-edit-policy';
 
 /** Main-process-only seams. No IPC command, page bridge, clipboard polling or text logging. */
 export interface TextEditingBackend {
@@ -10,6 +11,8 @@ export interface TextEditingBackend {
   copyText(text: string): void;
   /** Reads plain text for the address bar's Paste and go: the only clipboard read. */
   readText(): Promise<string>;
+  /** Prints highlighted website text, as plain text, through the Windows print dialog owned by `owner`. */
+  printText(owner: BaseWindow, text: string): void;
   present(items: MenuItemConstructorOptions[], options: PopupOptions): () => void;
 }
 /** Where page-menu links open. Supplied by the window that owns the menu; pages never reach it. */
@@ -32,6 +35,7 @@ export const nativeTextEditingBackend: TextEditingBackend = {
   // Electron 44+: clipboard writes are asynchronous; a failed write changes nothing else.
   copyText: (text) => { void clipboard.writeText(text).catch(() => undefined); },
   readText: () => clipboard.readText(),
+  printText: (owner, text) => { void printSelection(owner, text); },
   present: (items, options) => {
     const menu = Menu.buildFromTemplate(items); menu.popup(options);
     return () => { if (!options.window?.isDestroyed()) menu.closePopup(options.window); };
@@ -138,6 +142,13 @@ export class TextEditing {
         }, () => undefined);
       } });
     }
+    // Owner request 2026-12-05: Print selection, last, in its own group.
+    const print = printSelectionItem(params, ticket.top.url);
+    if (print) items.push({ type: 'separator' }, { label: print.label, enabled: print.enabled, click: () => {
+      if (this.current !== ticket || !print.enabled || !this.valid(ticket)) return;
+      // The selection Chromium reported for this menu. It is never logged or used as a label.
+      this.backend.printText(this.owner, params.selectionText);
+    } });
     this.current = ticket;
     ticket.close = this.backend.present(items, { window: this.owner, frame: ticket.frame,
       sourceType: params.menuSourceType, callback: () => { if (this.current === ticket) this.current = undefined; } });

@@ -18,6 +18,10 @@ is kept for rollback. USB install kit on `D:` rebuilt for 0.1.27 and checked.
 [Candidate and evidence](docs/RC-0-1-27-2026-12-02.md). `npm run lint` no longer lints Claude Code's `.claude`
 folder (worktree copies); project source, tests, scripts and tools are linted as before.
 
+**December 5 — Print selection (in source, not yet released):** highlight text on a website, right-click it and
+choose **Print selection** to print just that text through the Windows print dialog. It prints plain text: bold,
+images and links are not kept. See **Print selection** under Downloads below.
+
 **November 29 — 0.1.26 published (17:25 local):** address bar **Paste and go** and Downloads **Open**;
 Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full
 `npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6, Strict canary
@@ -1092,7 +1096,7 @@ lists no patched release.
 | `npm run test:viewer-save-history` | BUG-122: cached PDF/DOC/DOCX/Markdown/text/JSON saves create Completed rows; Save As/cancel/failure, explicit Reveal/Open in app, POST fetch-once, persistence/Clear, private exclusion, late answers and advancing audio; dialogs/apps/Explorer stubbed |
 | `npm run test:pdf-popups` | Native PDFium rendering for delayed HTTP/blob popups and embedded PDFs, original-byte saves, Print/Ctrl+P controller dispatch (printer stubbed), unknown-length 100 MiB cap, private cleanup and audible media, after a build |
 | `npm run test:share` | Share panel with the clipboard and mail handler replaced before any window opens (never the real clipboard): real addresses, clean links, hostile titles, QR, refusals, document/private tabs and audio continuity, after a build |
-| `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio; shared with ASAR, no OS clipboard contents read or written |
+| `npm run test:text-editing` | Native keyboard/focus/editability and focused-frame editing with simulated clipboard contents/availability: Unicode, rich/plain dispatch, unavailable-format/read-only denial, stale targets, documents/private and audio, plus Print selection (menu rule, exact text, and the real print page rendered to PDF with the Windows dialog stubbed); shared with ASAR, no OS clipboard contents read or written, nothing printed |
 | `npm run test:clipboard` | **Uses the real Windows clipboard (owner-approved).** Backs it up first, refuses to run if it holds copied files or other formats it cannot restore (reported NOT RUN; later suites still run; Chromium "copied from" metadata is simply dropped), and restores and verifies it afterwards (text exactly, images by pixels). Covers Ctrl+C/X/V, Ctrl+Shift+V, Insert/Delete alternatives, rich HTML, menu Copy/Paste, a site's own copy handler, cross-origin frames, the address bar (including Paste and go), private windows and round trips with a separate PowerShell process. Set `$env:VOID_HORIZON_SKIP_CLIPBOARD = "1"` to skip it (reported NOT RUN). Avoid copying while it runs; its test strings may appear in Win+V history |
 | `npm run test:blob-popups` | Native owned-frame blob admission, noopener, exact origin/isolation, foreign/opaque/gesture refusal, teardown, private disposal and audio, after a build; shared with the ASAR gate |
 | `npm run test:scriptlets` | Native filter scripts (BUG-143) on loopback fixtures: each built-in script acts before the page's first script; a refused `nowoif` pop-up never reaches the fixture server; other host, YouTube player origin, site Off and private windows; opens a visible test window, after a build |
@@ -1255,7 +1259,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+Shift+V | Paste as plain text |
 | Ctrl+A / Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Select all / Undo / Redo |
 | Ctrl+Insert / Shift+Insert / Shift+Delete | Copy / Paste / Cut alternatives |
-| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; in the address bar also Paste and go; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Copy link address) |
+| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; in the address bar also Paste and go; on selected website text also Print selection; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Copy link address) |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -1779,6 +1783,18 @@ email) joins back up, as in Chrome. Anything you had typed in the address bar is
 greyed out when the clipboard has nothing to paste, and only the address bar offers it (not website
 fields or Find). Text longer than 4,096 characters is refused with a message. The clipboard text never
 appears in the menu and is not logged. No keyboard shortcut: Ctrl+Shift+V stays "paste as plain text".
+
+**Print selection:** highlight text on a website, right-click it (or press Shift+F10 or the
+context-menu key) and choose **Print selection**, the last entry in the menu. The Windows print
+dialog opens over the browser window; choose a printer (or Microsoft Print to PDF) and Print, or
+Cancel. Only the highlighted text is printed, as plain text in black on white with line breaks kept:
+bold, colours, images and links are not kept (the owner's choice, 2026-12-05). The Windows dialog
+shows "This app doesn't support print preview", the same as for page Print. Text highlighted inside a
+website field (a search box, a text area) does not offer it, nor do the browser's own pages and the
+document viewer (the viewer has its own **Print** for the whole document). A selection longer than
+262,144 characters (roughly 150 pages) shows **Print selection (too long)** greyed out; print the page
+with Ctrl+P instead. The text is never written to disk, logged or shown in the menu; it is printed
+from a throwaway page that runs no script and loads nothing, in private windows too.
 
 The panel shows the saved filename, source URL and initiating origin, received bytes,
 total size when supplied by the server, completion/cancellation/error state and controls:

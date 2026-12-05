@@ -1,6 +1,34 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-05 — Claude Code: Print selection (current)
+## 2026-12-05 — Claude Code: 0.1.28 candidate (Electron 45.6.1) gated, not published (current)
+
+- Owner: "there's a minor electron update, so get that in. Run the release gates". Live check: `npm view electron`
+  `latest` = **45.6.1** (2026-12-03; a patch release): Chromium .114 → **.129** (#56144) and backported upstream ANGLE,
+  Chromium, Dawn, dxc, leveldb, Skia and V8 fixes (#56151); Node 24.23.0 unchanged; no CVEs or breaking changes listed.
+  Share `latest.json` read first: 0.1.27 published 2026-12-02, so this is **0.1.28**.
+- Branch **`claude/release-0-1-28`** from `main` / `dac9e7f` (includes Print selection). Commits: **`50aca6a`** Electron
+  45.6.1 (patch `electron_45_6_1.py`); **`498a710`** BUG-145 DOMPurify 3.4.17 → 3.5.1 (patch `BUG-145_dompurify_3_5_1.py`);
+  **`4c5d84f`** version 0.1.28 (patch `release_0_1_28_version.py`). All patches replay 0; lockfile changes by npm only
+  for the named packages. This record is in the ensuing docs commit. Not merged, not pushed, **not signed or published**.
+- **BUG-145** (found by the post-install audit): `npm audit --omit=dev` reported 1 high in shipped DOMPurify ≤3.4.18
+  (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j, `SAFE_FOR_TEMPLATES` bypasses). Not exploitable here (option never set, no
+  template engine), but 3.4.x gets no more fixes and the gate needs 0. Release notes for 3.5.0/3.5.1 reviewed; nothing we
+  use changes. `test:viewer` 26/26 before the gate. Verified/Closed. Next free **BUG-146**.
+- Gate `rc-0-1-28-2026-12-05` at `4c5d84f`, 09:09–09:30 local: `npm ci`; v45.6.1; typecheck/lint; audits **0/0**; full
+  `npm test` exit 0 (units 431/431, **706** native PASS lines, 0 FAIL, clipboard 14 restored, serial 7 + 1 NOT RUN);
+  builds; youtube-regression 7/7; e2e-update 6/6; Strict canary 5/0/0. **Open bugs: first run FAIL** at `native-save` —
+  the harness helper `test\open-bugs\save-dialog.ps1:39` could not set the real Save dialog's filename (WM_SETTEXT, 5 s),
+  17 groups not run; first occurrence on record, nothing in this release touches Save As. **Unchanged rerun on the same
+  packages: 20/20 PASS, packaged 99/99.** Ledger: `docs/RC-0-1-28-2026-12-05.md`. If the Save-dialog helper fails again,
+  file a test-harness bug.
+- NOT RUN: a physical printout from the packaged build; device update 0.1.27 → 0.1.28 and rollback; Sandbox install.
+- Next (owner): publish `rc-0-1-28-2026-12-05` (command in the ledger, passphrase typed by the owner). Then (agent): verify
+  share and install read-only; merge `claude/release-0-1-28` to `main` when asked; rename the 0.1.27 kit to
+  `D:\VOID HORIZON Install Kit (0.1.27, replaced <date>)` and build the 0.1.28 kit with
+  `npm run release:kit -- --build-label=rc-0-1-28-2026-12-05 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="D:\VOID HORIZON Install Kit"`,
+  then the read-only stick check.
+
+## 2026-12-05 — Claude Code: Print selection
 
 - **Later the same day:** owner-confirmed on the throwaway-profile preview: "print selection works". Owner then asked
   to "run the gate and merge to main". Brave, VOID HORIZON and media apps were not running; owner warned in chat.

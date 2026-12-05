@@ -7,8 +7,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-145 — Shipped DOMPurify 3.4.17 is inside two new SAFE_FOR_TEMPLATES advisories
 
 - **Severity/status:** Low in VOID HORIZON (the advisories need an option and a template engine the app does not use;
-  the production audit was no longer clean, which blocks a release) / **Fixed — awaiting verification** (automated PASS;
-  closes with the 0.1.28 gate).
+  the production audit was no longer clean, which blocks a release) / **Verified/Closed** (automated, 2026-12-05 0.1.28
+  gate).
 - **Discovered/environment:** 2026-12-05, Windows 11, Node 24.19.0/npm 11.17.0, `claude/release-0-1-28` at `50aca6a`
   (Electron 45.6.1 pin), during the dependency check for the runtime bump. The 0.1.27 gate (2026-12-02) recorded 0/0.
 - **Reproduction:** `npm install`, then `npm audit --omit=dev`: 1 high, `dompurify <=3.4.18` (direct dependency).
@@ -29,8 +29,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Verification (2026-12-05, this PC, automated):** `npm audit --omit=dev` **0** and `npm audit` **0**; `npm ls`
   dompurify 3.5.1; build PASS; units **431/431**; `test:viewer` **26/26**, including the isolated renderer removing
   script, handlers, `javascript:` URLs, SVG/MathML, frames, forms, styles and mXSS payloads, and DOCX keeping web links.
-  Release gate: pending.
-- **Fixing commit:** recorded in the next docs commit.
+- **Verification (gate `rc-0-1-28-2026-12-05` at `4c5d84f`):** `npm ci` then full and production audit **0**; `npm ls`
+  dompurify 3.5.1; full `npm test` exit 0 (viewer suite inside it PASS); packaged **99/99** (the packaged viewer converts
+  Markdown/DOCX and cleans them with DOMPurify from the ASAR). See `docs/RC-0-1-28-2026-12-05.md`.
+- **Fixing commit:** `498a710`.
 
 ## BUG-144 — Build tooling resolves newly advised cross-spawn, glob and minimatch versions
 

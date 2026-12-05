@@ -2,6 +2,16 @@
 
 ## 2026-12-05 — Claude Code: Print selection (current)
 
+- **Later the same day:** owner-confirmed on the throwaway-profile preview: "print selection works". Owner then asked
+  to "run the gate and merge to main". Brave, VOID HORIZON and media apps were not running; owner warned in chat.
+  - Full `npm test` at `8dfe93c`: exit 0, **706** native PASS lines (704 + 2), 0 FAIL, units 431/431, spike 87/0/0,
+    text-editing 23/23, clipboard 14/14 restored and verified, serial 7 + 1 NOT RUN as designed. Log
+    `test-results/print-selection-full-test-2026-12-05.log`.
+  - Feature package gate, label `print-selection-2026-12-05` (production + fixture): `test:packaged` **99 PASS** (97 + 2),
+    exit 0; both Print selection stages ran inside the ASAR. Logs `test-results/print-selection-2026-12-05-*.log`.
+  - **Merged:** `main` fast-forwarded `c36495e` → this docs commit on `claude/print-selection`. Branch kept. Not pushed,
+    not released. Next: include it in 0.1.28 when the owner asks.
+
 - Owner: "hightlighted text, right click and print". Asked how; owner chose **selected text, plain** (over keeping
   formatting, or the whole-page dialog where you tick "Selection" yourself).
 - Branch `claude/print-selection` from `main` / `c36495e`. Implementation **`8c1ff35`**; this record is in the ensuing

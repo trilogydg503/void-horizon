@@ -20,7 +20,8 @@ folder (worktree copies); project source, tests, scripts and tools are linted as
 
 **December 5 — Print selection (in source, not yet released):** highlight text on a website, right-click it and
 choose **Print selection** to print just that text through the Windows print dialog. It prints plain text: bold,
-images and links are not kept. See **Print selection** under Downloads below.
+images and links are not kept. See **Print selection** under Downloads below. Owner-confirmed on a source preview;
+full `npm test` (706 native PASS lines, units 431/431) and the package gate (99/99) PASS.
 
 **November 29 — 0.1.26 published (17:25 local):** address bar **Paste and go** and Downloads **Open**;
 Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full

@@ -2,7 +2,35 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-145**
+**Next free ID: BUG-146**
+
+## BUG-145 — Shipped DOMPurify 3.4.17 is inside two new SAFE_FOR_TEMPLATES advisories
+
+- **Severity/status:** Low in VOID HORIZON (the advisories need an option and a template engine the app does not use;
+  the production audit was no longer clean, which blocks a release) / **Fixed — awaiting verification** (automated PASS;
+  closes with the 0.1.28 gate).
+- **Discovered/environment:** 2026-12-05, Windows 11, Node 24.19.0/npm 11.17.0, `claude/release-0-1-28` at `50aca6a`
+  (Electron 45.6.1 pin), during the dependency check for the runtime bump. The 0.1.27 gate (2026-12-02) recorded 0/0.
+- **Reproduction:** `npm install`, then `npm audit --omit=dev`: 1 high, `dompurify <=3.4.18` (direct dependency).
+- **Expected/actual:** shipped dependencies audit clean, as at every earlier gate; advisories published to the GitHub
+  database on 2026-12-03 now flag the pinned 3.4.17.
+- **Evidence:** [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) (CVE-2026-140391, moderate,
+  < 3.4.18) and [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) (CVE-2026-144292, high,
+  < 3.5.0): `SAFE_FOR_TEMPLATES` bypasses where template expressions reassemble when the sanitized output is re-parsed
+  and compiled by a template engine (Vue, AngularJS). Both pages state that `SAFE_FOR_TEMPLATES: true` is required.
+  `src/main/document-sanitizer.ts` passes string input with `USE_PROFILES`, `FORBID_TAGS`, `FORBID_ATTR` and
+  `ALLOWED_URI_REGEXP` only, and the viewer has no template engine, so the app was not exploitable this way. DOMPurify
+  3.5.0's notes say "There will be no further 3.4.x release."
+- **Root cause/affected files:** upstream library advisory; `package.json` / `package-lock.json` pin.
+- **Fix:** pin **3.5.1** (latest, 2026-12-02; same licence; no new packages). Release notes for 3.5.0 and 3.5.1 reviewed:
+  behaviour changes are limited to `SAFE_FOR_TEMPLATES`, `IN_PLACE`, custom elements, DOM-node input, `WHOLE_DOCUMENT`
+  and `RETURN_DOM`, none used here. Patch `tools/patches/BUG-145_dompurify_3_5_1.py` (1 hunk; replay 0); lockfile by
+  npm, DOMPurify lines only.
+- **Verification (2026-12-05, this PC, automated):** `npm audit --omit=dev` **0** and `npm audit` **0**; `npm ls`
+  dompurify 3.5.1; build PASS; units **431/431**; `test:viewer` **26/26**, including the isolated renderer removing
+  script, handlers, `javascript:` URLs, SVG/MathML, frames, forms, styles and mXSS payloads, and DOCX keeping web links.
+  Release gate: pending.
+- **Fixing commit:** recorded in the next docs commit.
 
 ## BUG-144 — Build tooling resolves newly advised cross-spawn, glob and minimatch versions
 

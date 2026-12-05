@@ -3033,7 +3033,7 @@ release. Phase 2b declares Ghostery's core engine, `@ghostery/adblocker` 2.20.1
 (MPL-2.0), as a direct dependency. It was already installed as a dependency of the
 Electron package, at the same version and integrity. The off-thread list parser needs it.
 The document viewer (2026-10-15) adds, unmodified from npm: `markdown-it` 15.0.2 (MIT),
-`mammoth` 1.13.0 (BSD-2-Clause) and `dompurify` 3.4.17, used under the Apache-2.0 option
+`mammoth` 1.13.0 (BSD-2-Clause) and `dompurify` (3.5.1 since 2026-12-05, BUG-145), used under the Apache-2.0 option
 of its "MPL-2.0 OR Apache-2.0" licence. Their transitive packages and licence texts are
 listed in `THIRD-PARTY-NOTICES.txt` / `DEPENDENCIES.json` beside packaged builds.
 The prior session's online `npm audit` reported a moderate `sprintf-js` advisory (GHSA-hp3w-g68c-fv3c) through

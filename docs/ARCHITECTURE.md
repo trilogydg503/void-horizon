@@ -632,7 +632,10 @@ types), `mammoth` 1.13.0 (BSD-2-Clause), `dompurify` 3.4.17 ("MPL-2.0 OR Apache-
 under Apache-2.0). DOMPurify 3.4.17 was three days old; chosen over 3.4.16 for its namespace/
 literal-text/`isValidAttribute` hardening (release notes reviewed; `IN_PLACE` is not used).
 `jsdom` was rejected: ~20 dependencies including an HTTP client, and DOMPurify's own guidance
-favours a real browser DOM.
+favours a real browser DOM. **2026-12-05 (BUG-145):** moved to DOMPurify 3.5.1 after two
+`SAFE_FOR_TEMPLATES` advisories against ≤3.4.18; the sanitizer never sets that option and has no
+template engine, and the 3.5 behaviour changes (`IN_PLACE`, DOM-node input, `WHOLE_DOCUMENT`,
+`RETURN_DOM`, custom elements) are not used here.
 
 - **Routing**: `.md`/`.markdown` (`text/markdown`) and `.docx` (WordprocessingML MIME).
 - **Conversion** (`document-convert.ts`, only inside `document-convert-worker.ts`): a worker

@@ -1,6 +1,37 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-05 — Claude Code: 0.1.28 published, verified, merged; USB kit rebuilt on F: (current)
+## 2026-12-07 — Claude Code: tab rearrangement (current)
+
+- Owner: "Next feature I want to add in is tab rearrangement. right now each tab is static."
+- Branch **`claude/tab-rearrange`** from `main` / `8f286c2`. Implementation **`1dfb07e`**; this record is in the ensuing
+  docs commit. Not merged, not pushed, not released. No defect found; Bug Tracker unchanged; next free **BUG-146**.
+- Behavior: drag a tab sideways in the strip (mouse/pen, 6 px threshold; the strip scrolls near its ends) or press
+  **Ctrl+Shift+PageUp / PageDown** (from a page or the UI) to move the current tab one place. Escape mid-drag puts it
+  back. Dragging never selects a tab, so a saved tab stays unloaded. Saved-tab order, `activeIndex`, Ctrl+1…9 and
+  Ctrl+Tab follow the new order. Design in `docs/ARCHITECTURE.md` → "Tab rearrangement".
+- Files: `TabManager.move` (`src/main/tabs.ts`), `move-tab` command (`src/shared/browser.ts`, `src/main/browser-shell.ts`
+  incl. shortcut), new `src/ui/tab-drag.ts` (pointer events, no HTML drag and drop; served via `ui-protocol.ts`
+  allowlist), strip DOM now follows state order (`src/ui/browser.ts`), drag styling (`browser.css`). Patches
+  `tools/patches/tab_rearrange.py` (11 hunks) and `tab_rearrange_tests.py` (4 hunks), both replay 0.
+- PASS (automated, this PC, Electron 45.6.1, test windows visible; Brave was open): baseline typecheck, lint, build,
+  units 431/431. After: typecheck, lint (whole repo), build; units **432/432** (1 new); `test:shell` **33/33** (1 new:
+  real mouse input to the UI drags a playing tab and a dormant saved tab, preview before drop, refusals, Escape and
+  its release, jitter still clicks, keys from UI and website, audio continues, saved tab never requested);
+  `test:restore` **10/10** (1 new: rearranged dormant order and selection survive restart, nothing requested);
+  `test:reopen` 4/4; `test:accessibility` exit 0. RED: with the drag threshold set to 6000 in `out/`, the new shell
+  stage times out; rebuilt clean.
+- NOT RUN: full `npm test`; package gate (no packaged stage added, so `native.passed` stays 79); a real cursor drag
+  (injected input goes straight to the UI renderer, so dragging below the strip over the page view is unproven);
+  owner check.
+- Not implemented: moving tabs between windows or out into a new window; touch dragging (a finger scrolls the strip);
+  a screen-reader announcement of the new position.
+- Next: owner tries it on a source preview with a throwaway profile: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-tabs-preview"`. Open four or five sites, drag tabs left and right
+  (also drag down over the page and back while holding the button), press Escape mid-drag, try
+  Ctrl+Shift+PageUp/PageDown, restart and check the order. Then full `npm test`, package gate, merge and release when
+  asked.
+
+## 2026-12-05 — Claude Code: 0.1.28 published, verified, merged; USB kit rebuilt on F:
 
 - Owner: "published on all my PCS and they show the latest 45.6.1 ! verify it, merge to main and refresh the install kit".
 - **Published 0.1.28** (`publishedAt` 2026-12-05T17:42:05Z, 09:42 local). Read-only checks PASS: share signature with the

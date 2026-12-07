@@ -4,6 +4,40 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Tab rearrangement (Claude Code, 2026-12-07)
+
+Owner request: "right now each tab is static". The window's order is the insertion order of
+`TabManager`'s `Map`; `TabManager.move(id, index)` rebuilds it with the tab at its new place. It loads
+nothing, focuses nothing, keeps the active tab and leaves the views' stacking alone (only the active view is
+visible). Everything that reads `tabs.all` follows the new order: the state's `tabs`, saved tabs and
+`activeIndex` (`saveTabs` on the next publish), Ctrl+1…9 and Ctrl+Tab. The close successor is unchanged
+(the last tab in the order).
+
+- **IPC.** `{ action: 'move-tab', id, index }`, exact keys, `id` a positive safe integer, `index` a
+  non-negative safe integer. The shell refuses a tab that is not this window's and `TabManager.move` refuses an
+  index outside `0…length-1`. Panels stay open: a reorder changes no view stacking.
+- **Keyboard.** Ctrl+Shift+PageUp / PageDown in `BrowserShell.shortcut` (website and trusted-UI
+  `before-input-event`) move the active tab one place; at an end the key is consumed and nothing moves.
+- **Mouse.** `src/ui/tab-drag.ts`, served as `/tab-drag.js` through the `void://` allowlist. Pointer events, not
+  HTML drag and drop: no `DataTransfer`, drag image or external drop reaches the trusted UI, and a hostile title
+  never becomes drag data. A left press on a tab (not its close button) becomes a drag after 6 px sideways;
+  pointer capture is on the strip, which never moves (the dragged node does). The UI previews the order
+  locally (`TabDrag.order`), the main process's order is unchanged until the drop sends one `move-tab`, and the
+  preview holds until that answer renders. The release's click is swallowed, so a drag never selects (or loads)
+  a tab; Escape, window blur, `pointercancel` or a lost capture put the tab back, and the release after Escape
+  clicks nothing either. Near either end of an overflowing strip the drag scrolls it each frame. No animation
+  (reduced motion needs nothing extra). Touch presses are ignored, so a finger still scrolls the strip.
+- **Rendering.** The strip's DOM now follows the state order (`arrangeTabs`: minimal moves, focus restored
+  without scrolling), so a move from any source shows. BUG-093's reveal also fires when the selected tab's
+  index changes, except during a drag.
+
+Not implemented: moving tabs between windows or tearing one out into a new window; touch dragging; a
+screen-reader announcement of the new position. Verified by `test:shell` (real mouse input sent to the trusted
+UI: preview before the drop, refusals, Escape, jitter still clicks, keys from the UI and from a website, a
+playing tab and a dormant saved tab), `test:restore` (order and selection survive restart, nothing requested)
+and units. Injected input goes straight to the UI's renderer, so a real cursor leaving the strip over the page
+view during a drag is an owner check.
+
 ## BUG-143 filter-list scriptlets (Claude Code, 2026-11-28)
 
 **Owner decisions:** scriptlets on, in Balanced and Strict; rule source uBlock Origin's "uBlock

@@ -10,6 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 7 — rearrange tabs (in source, not yet released):** drag a tab sideways along the tab strip to move it,
+or press **Ctrl+Shift+PageUp / Ctrl+Shift+PageDown** to move the current tab one place left / right (the same keys as
+Brave). Escape while dragging puts the tab back. Dragging never selects a tab, so a saved tab stays unloaded, and a
+playing tab keeps playing. The new order is what Ctrl+1…9 and Ctrl+Tab follow and what returns after a restart.
+Not yet: dragging a tab into another window or out into a new one, and dragging with touch (a finger scrolls the
+strip). Shell suite 33/33 and restore suite 10/10 with the new stages, units 432/432.
+
 **December 2 — latest daily app published: 0.1.27 on Electron 45.6.0:** Chromium 156.0.8078.114, Node.js 24.23.0;
 build tooling past new audit advisories (BUG-144); app features as 0.1.26. Every required automated gate PASS on the
 first run (full `npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6,
@@ -1257,6 +1264,8 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+Shift+T | Reopen the most recently closed normal-window web tab |
 | Middle-click a tab | Close that tab (any tab, not just the current one) |
 | Mouse wheel over the tab strip | Scroll the tabs sideways when more are open than fit |
+| Drag a tab along the tab strip | Move it to a new place (the strip scrolls near its ends); Escape while dragging puts it back. Dragging never selects or loads a tab |
+| Ctrl+Shift+PageUp / Ctrl+Shift+PageDown | Move the current tab one place left / right; at either end it stays |
 | Ctrl+Shift+N / Private + | Open a new private window from either kind of window |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+1…8 / Ctrl+9 | Numbered tab / last tab |
@@ -1380,7 +1389,8 @@ a focused bookmark row recover focus to an available control.
 In the browser tab strip, **Left / Right / Home / End** move keyboard focus.
 **Enter / Space** explicitly select that tab; arrow focus alone never loads a saved
 website. The selected tab's close button has a descriptive name. Standard Ctrl+Tab,
-Ctrl+1…9 and Ctrl+W shortcuts remain available.
+Ctrl+1…9 and Ctrl+W shortcuts remain available. **Ctrl+Shift+PageUp / PageDown** move
+the selected tab (select a focused tab with Enter first); keyboard focus stays on it.
 
 Focus rings remain visible, overflowing panels scroll to focused controls, and an
 already-open Shield panel follows window resizing. Local browser styles respect

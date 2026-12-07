@@ -15,7 +15,8 @@ or press **Ctrl+Shift+PageUp / Ctrl+Shift+PageDown** to move the current tab one
 Brave). Escape while dragging puts the tab back. Dragging never selects a tab, so a saved tab stays unloaded, and a
 playing tab keeps playing. The new order is what Ctrl+1…9 and Ctrl+Tab follow and what returns after a restart.
 Not yet: dragging a tab into another window or out into a new one, and dragging with touch (a finger scrolls the
-strip). Shell suite 33/33 and restore suite 10/10 with the new stages, units 432/432.
+strip). Owner-confirmed on a source preview; full `npm test` (708 native PASS lines, units 432/432) and the package
+gate (99/99) PASS.
 
 **December 2 — latest daily app published: 0.1.27 on Electron 45.6.0:** Chromium 156.0.8078.114, Node.js 24.23.0;
 build tooling past new audit advisories (BUG-144); app features as 0.1.26. Every required automated gate PASS on the

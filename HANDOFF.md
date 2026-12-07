@@ -2,6 +2,18 @@
 
 ## 2026-12-07 — Claude Code: tab rearrangement (current)
 
+- **Later the same day:** owner-confirmed on the throwaway-profile preview: "tab drag works". Owner then asked to "run
+  the gate and merge to main". The owner closed the preview window and Brave first (only background `msedge` processes
+  remained); owner warned in chat.
+  - Full `npm test` at `37ff9c8`, 12:06–12:16 local: exit 0, **708** native PASS lines (706 + 2, counted as lines
+    starting with `PASS`, same method as 12-05), 0 FAIL, units 432/432, spike 87/0/0, shell 33/33, restore 10/10,
+    clipboard 14/14 restored and verified, serial 7 + 1 NOT RUN as designed. Log
+    `test-results/tab-rearrange-full-test-2026-12-07.log`.
+  - Feature package gate, label `tab-rearrange-2026-12-07` (production + fixture): `test:packaged` **99 PASS**, exit 0
+    (no packaged stage added; `native.passed` 79 unchanged). Logs `test-results/tab-rearrange-2026-12-07-*.log`.
+  - **Merged:** `main` fast-forwarded `8f286c2` → this docs commit on `claude/tab-rearrange`. Branch kept. Not pushed,
+    not released. Next: include it in 0.1.29 when the owner asks.
+
 - Owner: "Next feature I want to add in is tab rearrangement. right now each tab is static."
 - Branch **`claude/tab-rearrange`** from `main` / `8f286c2`. Implementation **`1dfb07e`**; this record is in the ensuing
   docs commit. Not merged, not pushed, not released. No defect found; Bug Tracker unchanged; next free **BUG-146**.

@@ -14,6 +14,7 @@ const ASSETS: Record<string, [string, string]> = {
   '/inspector.js': ['out/ui/src/ui/inspector.js', 'text/javascript'],
   '/inspector.css': ['src/ui/inspector.css', 'text/css'],
   '/permissions.js': ['out/ui/src/ui/permissions.js', 'text/javascript'],
+  '/tab-drag.js': ['out/ui/src/ui/tab-drag.js', 'text/javascript'],
   '/permissions.css': ['src/ui/permissions.css', 'text/css'],
 };
 

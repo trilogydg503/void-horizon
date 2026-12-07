@@ -165,6 +165,28 @@ async function run(): Promise<void> {
     await destroyed(f.shell);
     pass('a coalesced save failure reaches the trusted UI without needing another browser action');
 
+    stage = 'rearranged order is saved';
+    const moved = path.join(temporary, 'rearranged'); fs.mkdirSync(moved);
+    const seededTabs = ['one', 'two', 'three'].map((name) => ({ url: `${fixture.origin('site')}/basic.html?t=rearrange-${name}`, title: `Saved ${name}` }));
+    const seed = SessionStore.open(moved); seed.update(seededTabs, 2); seed.flush();
+    const r = open(moved); await r.shell.open();
+    const [one, two, three] = r.shell.tabs.all;
+    assert.equal(r.shell.tabs.active, three);
+    await r.shell.command({ action: 'move-tab', id: three!.id, index: 0 });
+    await r.shell.command({ action: 'move-tab', id: one!.id, index: 2 });
+    assert.deepEqual(r.shell.tabs.all, [three, two, one]);
+    r.store.flush();
+    assert.deepEqual(r.store.snapshot.tabs.map((tab) => tab.title), ['Saved three', 'Saved two', 'Saved one']);
+    assert.equal(r.store.snapshot.activeIndex, 0);
+    await destroyed(r.shell, true);
+    const s = open(moved); await s.shell.open(); await delay(350);
+    assert.deepEqual(s.shell.state().tabs.map((tab) => tab.title), ['Saved three', 'Saved two', 'Saved one']);
+    assert.equal(s.shell.tabs.active, s.shell.tabs.all[0]);
+    assert.equal(s.shell.tabs.all.every((tab) => tab.restorePending), true);
+    for (const name of ['one', 'two', 'three']) assert.equal(fixture.seen(`rearrange-${name}`).length, 0, name);
+    await destroyed(s.shell, true);
+    pass('a rearranged window saves its new order and selected tab; restart restores both without requesting saved websites');
+
     stage = 'private isolation';
     const profile = createPrivateProfile(shield);
     assert.throws(() => new BrowserShell(ROOT, profile, status, undefined, undefined, undefined, c.store), /Private profiles never use saved tabs/);

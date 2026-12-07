@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { resolveAddress } from '../../src/main/address';
 import { isAllowedTopLevelNavigation, isAllowedSubframeNavigation } from '../../src/main/navigation-policy';
 import { parseCommand } from '../../src/shared/browser';
+import { uiAsset } from '../../src/main/ui-protocol';
 
 test('address submission prefers HTTPS and only searches on explicit submission', () => {
   assert.equal(resolveAddress('example.com/a?q=hello', 'duckduckgo'), 'https://example.com/a?q=hello');
@@ -47,4 +48,15 @@ test('privileged command payloads are bounded and exact', () => {
   assert.deepEqual(parseCommand({ action: 'shield-site', id: 2, enabled: false }), { action: 'shield-site', id: 2, enabled: false });
   assert.deepEqual(parseCommand({ action: 'shield-panel', open: true }), { action: 'shield-panel', open: true });
   for (const mode of ['balanced', 'strict']) assert.deepEqual(parseCommand({ action: 'shield-mode', mode }), { action: 'shield-mode', mode });
+});
+
+test('tab rearrangement: move-tab payloads are exact and the drag module is served', () => {
+  for (const payload of [{ action: 'move-tab', id: 1 }, { action: 'move-tab', index: 0 }, { action: 'move-tab', id: 0, index: 0 },
+    { action: 'move-tab', id: 1, index: -1 }, { action: 'move-tab', id: 1, index: 1.5 }, { action: 'move-tab', id: 1, index: '2' },
+    { action: 'move-tab', id: 1, index: Number.MAX_SAFE_INTEGER + 1 }, { action: 'move-tab', id: 1, index: 0, window: 2 }])
+    assert.throws(() => parseCommand(payload), Error, JSON.stringify(payload));
+  assert.deepEqual(parseCommand({ action: 'move-tab', id: 7, index: 0 }), { action: 'move-tab', id: 7, index: 0 });
+  assert.deepEqual(parseCommand({ index: 3, id: 7, action: 'move-tab' }), { action: 'move-tab', id: 7, index: 3 });
+  assert.deepEqual(uiAsset('void://browser/tab-drag.js'), ['out/ui/src/ui/tab-drag.js', 'text/javascript']);
+  assert.equal(uiAsset('void://browser/tab-drag.ts'), undefined);
 });

@@ -191,6 +191,24 @@ export class TabManager {
     this.options.onChange?.();
   }
 
+  /**
+   * Rearrange (owner request 2026-12-07): tab `id` ends up at `index` in `all`. Nothing loads, gains focus or
+   * becomes active, and views keep their stacking. Saved tabs, Ctrl+1-9 and Ctrl+Tab follow this order.
+   */
+  move(id: number, index: number): boolean {
+    const order = [...this.tabs.keys()];
+    const from = order.indexOf(id);
+    if (from < 0) throw new Error('Tab does not belong to this window');
+    if (!Number.isSafeInteger(index) || index < 0 || index >= order.length) throw new Error('Tab position is out of range');
+    if (from === index) return false;
+    order.splice(from, 1); order.splice(index, 0, id);
+    const tabs = order.map((key) => this.tabs.get(key)!);
+    this.tabs.clear();
+    for (const tab of tabs) this.tabs.set(tab.id, tab);
+    this.options.onChange?.();
+    return true;
+  }
+
   /** Resolve after destruction or Chromium has completed the user's Stay response. */
   closeTab(id: number): Promise<void> {
     const pending = this.pendingCloses.get(id);

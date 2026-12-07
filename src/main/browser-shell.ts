@@ -289,6 +289,11 @@ export class BrowserShell {
         }
         break;
       }
+      case 'move-tab':
+        // Owner request 2026-12-07. Only this window's tabs; the range check is in TabManager.move.
+        if (!this.tabs.has(command.id)) throw new Error('Tab does not belong to this window');
+        if (this.closing || this.window.isDestroyed()) break;
+        this.tabs.move(command.id, command.index); break;
       case 'navigate':
         if (!tab) break;
         this.httpOffers.delete(tab.id);
@@ -947,6 +952,13 @@ export class BrowserShell {
     else if (input.alt && key === 'arrowright') command = { action: 'forward' };
     // The trusted UI handles its own Escape so an address edit is discarded before loading stops.
     else if (key === 'escape' && !fromUi && this.tabs.active?.contents.isLoading()) command = { action: 'stop' };
+    // Owner request 2026-12-07: move the selected tab one place, as in Brave and Chrome. At an end it stays.
+    else if (ctrl && input.shift && (key === 'pageup' || key === 'pagedown') && this.tabs.active) {
+      const all = this.tabs.all;
+      const index = all.indexOf(this.tabs.active) + (key === 'pageup' ? -1 : 1);
+      if (index < 0 || index >= all.length) return true;
+      command = { action: 'move-tab', id: this.tabs.active.id, index };
+    }
     else if (ctrl && (key === 'tab' || /^[1-9]$/.test(key))) {
       const all = this.tabs.all;
       const index = all.findIndex((tab) => tab.id === this.tabs.active?.id);

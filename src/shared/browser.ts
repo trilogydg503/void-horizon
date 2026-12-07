@@ -21,6 +21,8 @@ export type BrowserCommand =
   | { action: 'inspector-pause'; paused: boolean }
   | { action: 'inspector-clear' | 'download-folder-choose' | 'download-folder-reset' }
   | { action: 'activate' | 'close'; id: number }
+  /** Rearrange: tab `id` goes to `index` (0 = first) in this window's order. */
+  | { action: 'move-tab'; id: number; index: number }
   | { action: 'navigate'; input: string }
   | { action: 'search-provider'; provider: SearchProvider }
   | { action: 'shield-site'; id: number; enabled: boolean }
@@ -326,6 +328,11 @@ export function parseCommand(value: unknown): BrowserCommand {
     case 'viewer-download': case 'viewer-open': case 'viewer-print': case 'viewer-source': case 'viewer-images': case 'page-print': case 'http-fallback':
       if (keys === 'action,id' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0)
         return { action: record['action'], id: record['id'] as number };
+      break;
+    case 'move-tab':
+      if (keys === 'action,id,index' && Number.isSafeInteger(record['id']) && (record['id'] as number) > 0
+        && Number.isSafeInteger(record['index']) && (record['index'] as number) >= 0)
+        return { action: 'move-tab', id: record['id'] as number, index: record['index'] as number };
       break;
     case 'navigate':
       if (keys === 'action,input' && typeof record['input'] === 'string' && record['input'].length <= ADDRESS_INPUT_LIMIT)

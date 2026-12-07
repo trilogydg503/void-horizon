@@ -2,6 +2,7 @@ import { renderInspector } from './inspector.js';
 import { AddressCompleter } from './address-completion.js';
 import { renderPermissions, renderSerialChooser } from './permissions.js';
 import { PanelFocus, installTabKeys, positionShield } from './accessibility.js';
+import { TabDrag, arrangeTabs } from './tab-drag.js';
 
 type BrowserCommand = import('../shared/browser').BrowserCommand;
 type BrowserState = import('../shared/browser').BrowserState;
@@ -16,13 +17,18 @@ let current: BrowserState | undefined;
 let editing = false;
 let editTab: number | null = null;
 /** BUG-093: the selected tab last scrolled into view, and the tab count at that time. */
-let revealedTab: number | null = null; let revealedCount = 0;
+let revealedTab: number | null = null; let revealedCount = 0; let revealedIndex = -1;
 const drafts = new Map<number, string>();
 const addressCompletion = new AddressCompleter(address, (input) => horizon.completeAddress(input), (draft) => {
   editing = true; if (current?.activeId) drafts.set(current.activeId, draft);
 });
 const panelFocus = new PanelFocus(() => { void command({ action: 'shield-panel', open: false }); });
 installTabKeys();
+// Owner request 2026-12-07: drag a tab along the strip to move it; the main process decides the order.
+const tabDrag = new TabDrag(element('tabs'), {
+  move: (id, index) => command({ action: 'move-tab', id, index }),
+  refresh: () => { if (current) render(current); },
+});
 
 async function command(value: BrowserCommand): Promise<void> {
   try { render(await horizon.command(value)); }
@@ -82,10 +88,17 @@ function render(state: BrowserState): void {
     close.setAttribute('aria-label', `Close tab: ${label}`);
     close.tabIndex = tab.id === state.activeId ? 0 : -1;
   }
-  // BUG-093: a new or newly selected tab (and its close button) is scrolled into the strip.
+  // The main process's order (rearranged tabs), with a dragged tab at its preview place.
+  arrangeTabs(strip, tabDrag.order(state.tabs.map((tab) => tab.id)));
+  tabDrag.follow();
+  // BUG-093: a new, newly selected or moved selected tab (and its close button) is scrolled into the strip.
+  // Not during a drag: the strip holds still under the pointer, and the reveal happens after the drop.
   const selected = strip.querySelector<HTMLElement>('.tab[aria-selected=true]');
-  if (selected && (state.activeId !== revealedTab || state.tabs.length !== revealedCount)) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  revealedTab = state.activeId; revealedCount = state.tabs.length;
+  const selectedIndex = state.tabs.findIndex((tab) => tab.id === state.activeId);
+  if (!tabDrag.active) {
+    if (selected && (state.activeId !== revealedTab || state.tabs.length !== revealedCount || selectedIndex !== revealedIndex)) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    revealedTab = state.activeId; revealedCount = state.tabs.length; revealedIndex = selectedIndex;
+  }
   element<HTMLButtonElement>('back').disabled = !active?.canGoBack;
   element<HTMLButtonElement>('forward').disabled = !active?.canGoForward;
   element<HTMLButtonElement>('stop').disabled = !active?.loading;

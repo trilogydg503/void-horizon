@@ -2,6 +2,17 @@
 
 ## 2026-12-07 (evening) — Claude Code: BUG-146 YouTube Shorts cut off (current)
 
+- **Later (2026-12-08):** owner-confirmed on the preview: "looks good now"; owner then asked to "Run the full npm test and
+  package gate, merge to main". Brave was closed; only background `msedge` processes ran.
+  - Full `npm test` at `0244a90`, 06:44–06:54 local: exit 0, **709** native PASS lines (708 + 1, same counting), 0 FAIL,
+    units 438/438, spike 87/0/0, shell 33, restore 11, private 12, clipboard 14 (restored and verified), serial 7 + 1
+    NOT RUN as designed. Log `test-results/bug-146-full-test-2026-12-08.log`.
+  - Package gate `bug-146-2026-12-08` (production + fixture): exit 0, `test:packaged` **99 PASS** (no packaged stage
+    added; `native.passed` 79 unchanged); `window-placement` is in the packaged `app.asar`. Logs
+    `test-results/bug-146-2026-12-08-*.log`.
+  - BUG-146 **Verified/Closed**. **Merged:** `main` fast-forwarded `54e7b5a` → this docs commit. Branch kept. Not
+    pushed, not released. Next: 0.1.29 (tab rearrangement + BUG-146) when the owner asks.
+
 - Owner (two photos, VOID HORIZON and Brave, same Short, 100 %): "youtube shorts videos are off center on normal zoom.
   Compared to Brave Browser, it's fully shows at normal zoom. Lets get that fix in next."
 - Branch **`claude/bug-146-window-placement`** from `main` / `54e7b5a`. Not merged, not pushed, not released.

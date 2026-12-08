@@ -6,8 +6,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-146 — YouTube Shorts cut off at 100 % zoom: the window never opened tall enough or remembered its size
 
-- **Severity/status:** Medium (YouTube Shorts unusable without zooming out; Brave shows them whole) / **Fixed in source**
-  (automated PASS; owner check pending).
+- **Severity/status:** Medium (YouTube Shorts unusable without zooming out; Brave shows them whole) / **Verified/Closed**
+  (owner-confirmed on a source preview 2026-12-07; full `npm test` and package gate PASS 2026-12-08). Not released yet.
 - **Discovered/environment:** 2026-12-07 ~20:50 local, owner photos of VOID HORIZON and Brave side by side on this PC's
   display (2880×1800 at 200 % = 1440×900, work area 852 tall; AMD Radeon 880M), `youtube.com/shorts/6SuyYv9agKE`,
   zoom 100 % in both.
@@ -41,9 +41,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   schema); `test:restore` **11/11** (1 new, real windows through the production window manager: full-height first
   window with ≥ 632 px of page, move/resize saved and restored, Maximize saved and restored with its restored bounds,
   private window cascades maximized and leaves `window.json` byte-identical, off-screen bounds open on screen);
-  `test:private` 12/12 and `test:scheduled` 7/7 (both open windows through the same manager). Owner check on a preview:
-  NOT RUN yet.
-- **Fixing commit:** recorded in `HANDOFF.md` (this branch, `claude/bug-146-window-placement`).
+  `test:private` 12/12 and `test:scheduled` 7/7 (both open windows through the same manager).
+- **Verification (owner, 2026-12-07):** on the throwaway-profile preview (`--user-data-dir=%TEMP%\vh-shorts-preview`,
+  which saved `window.json` 1280×852 at 21:15): "looks good now".
+- **Verification (2026-12-08, this PC, automated, at `0244a90`):** full `npm test` 06:44–06:54 exit 0, **709** native
+  PASS lines (708 + 1), 0 FAIL, units 438/438, restore 11/11; log `test-results/bug-146-full-test-2026-12-08.log`.
+  Package gate `bug-146-2026-12-08` (production + fixture) exit 0, `test:packaged` **99/99**, `window-placement`
+  present in the packaged `app.asar`; logs `test-results/bug-146-2026-12-08-*.log`.
+- **Fixing commit:** `0244a90`.
 
 ## BUG-145 — Shipped DOMPurify 3.4.17 is inside two new SAFE_FOR_TEMPLATES advisories
 
@@ -1714,7 +1719,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
-| BUG-146 | Medium | Fixed in source — owner check pending | YouTube Shorts cut off at 100 % zoom: the window never opened tall enough or remembered its size |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

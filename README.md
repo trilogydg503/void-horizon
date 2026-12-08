@@ -16,7 +16,8 @@ window saved partly off screen, or on a monitor that is gone, opens fully on scr
 the normal window and remember nothing. Before, every launch opened at 1280×800, which left YouTube 633 px of page;
 the Shorts player needs 632 px before YouTube stops shrinking it and cuts it off. On screens shorter than about 800
 px (after Windows scaling) Shorts can still be cut, because VOID HORIZON's toolbar is taller than Brave's. With the
-comments panel open, YouTube moves the player left of centre in every browser.
+comments panel open, YouTube moves the player left of centre in every browser. Owner-confirmed on a source preview;
+full `npm test` (709 native PASS lines, units 438/438) and the package gate (99/99) PASS.
 
 **December 7 — rearrange tabs (in source, not yet released):** drag a tab sideways along the tab strip to move it,
 or press **Ctrl+Shift+PageUp / Ctrl+Shift+PageDown** to move the current tab one place left / right (the same keys as

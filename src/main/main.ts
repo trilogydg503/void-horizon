@@ -9,6 +9,7 @@ import { DownloadHistoryStore } from './download-history';
 import { BrowserWindows } from './browser-windows';
 import { HistoryStore } from './history';
 import { SessionStore } from './session-restore';
+import { WindowPlacementStore } from './window-placement';
 import { applyEngineSet, applyShieldPreferences, PreferenceStore } from './preferences';
 import { createNormalProfile } from './profiles';
 import { clearViewerCache } from './document-viewer';
@@ -77,6 +78,7 @@ async function main(): Promise<void> {
   // Bookmarks and history belong to the normal profile only.
   const library = { bookmarks: BookmarkStore.open(app.getPath('userData')), history: HistoryStore.open(app.getPath('userData')) };
   const savedSession = SessionStore.open(app.getPath('userData'));
+  const placement = WindowPlacementStore.open(app.getPath('userData'));
   app.on('before-quit', () => { library.history.flush(); savedSession.flush(); });
   // Viewer copies never outlive a run: remove a crashed run's leftovers now and this run's at exit.
   const clearViewer = (): void => { try { clearViewerCache(); } catch { /* Retried at next start. */ } };
@@ -104,7 +106,7 @@ async function main(): Promise<void> {
   // App updates from the owner's home share (docs/UPDATES.md): opt-in checks, owner-initiated restart only.
   const appUpdater = createAppUpdater(root, { onChange: () => windows?.refreshNormal(), privateWindows: () => windows?.privateWindows.length ?? 0 });
   app.once('will-quit', () => { appUpdater.willQuit(); appUpdater.dispose(); });
-  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, schedule, appUpdater, library, savedSession,
+  windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, schedule, appUpdater, library, savedSession, placement,
     cleanupFailed: () => dialog.showErrorBox('VOID HORIZON', 'Private-window cleanup could not finish. Close VOID HORIZON to discard its in-memory session. Saved downloads remain.'),
   });
   await windows.revealNormal(target);

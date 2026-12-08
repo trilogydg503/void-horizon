@@ -11,6 +11,7 @@ import { PageTools } from './page-tools';
 import { BookmarkImporter } from './bookmark-import';
 import { BookmarkExporter } from './bookmark-export';
 import { FULLSCREEN_STRIP_HEIGHT } from './fullscreen';
+import type { Placement } from './window-placement';
 import { type BookmarkStore, libraryUrl } from './bookmarks';
 import type { HistoryStore } from './history';
 import type { SessionStore } from './session-restore';
@@ -83,9 +84,12 @@ export class BrowserShell {
   /** BUG-139: the Web Serial chooser shown in this window, if any. */
   private serialRequest: SerialRequest | undefined;
   private readonly unregisterSerial: () => void;
+  /** BUG-146: restored bounds and maximized state last seen while neither minimized nor fullscreen. */
+  private lastPlacement: Placement;
 
   constructor(root: string, private readonly profile: BrowsingProfile, private readonly shieldStatus: ShieldStatus,
-    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: (input?: string) => Promise<void>; schedule?: FilterSchedule; appUpdater?: AppUpdater; editing?: TextEditingBackend } = {}) {
+    private readonly preferences?: PreferenceStore, private readonly updater?: FilterUpdater, private readonly library?: Library, private readonly savedSession?: SessionStore, private readonly windows: { openPrivate?: (input?: string) => Promise<void>; schedule?: FilterSchedule; appUpdater?: AppUpdater; editing?: TextEditingBackend;
+      placement?: { initial: Placement; remember?: (placement: Placement) => void } } = {}) {
     // Saved preferences belong to the normal profile only; private windows never read or write them.
     if (preferences !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved preferences');
     if (library !== undefined && profile.kind !== 'normal') throw new Error('Private profiles never use saved bookmarks or history');
@@ -93,7 +97,12 @@ export class BrowserShell {
     this.closedTabs = new ClosedTabs(profile.kind === 'normal');
     this.inspector = new RequestInspector(profile.kind === 'private');
     this.provider = preferences?.values.searchProvider ?? 'duckduckgo';
-    this.window = new BaseWindow({ title: profile.kind === 'private' ? 'VOID HORIZON — Private window' : 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), width: 1280, height: 800, minWidth: 640, minHeight: 400, backgroundColor: windowBackground() });
+    // BUG-146: the window manager says where this window opens. A shell built directly (tests) keeps 1280x800, centred.
+    const initial = windows.placement?.initial;
+    this.window = new BaseWindow({ title: profile.kind === 'private' ? 'VOID HORIZON — Private window' : 'VOID HORIZON', icon: path.join(root, 'assets/icons/void-horizon.ico'), ...(initial?.bounds ?? { width: 1280, height: 800 }), show: initial?.maximized !== true, minWidth: 640, minHeight: 400, backgroundColor: windowBackground() });
+    // maximize() also shows the window, but without the focus a newly shown window gets.
+    if (initial?.maximized === true) { this.window.maximize(); this.window.focus(); }
+    this.lastPlacement = { bounds: initial?.bounds ?? this.window.getBounds(), maximized: initial?.maximized === true };
     this.downloadOwner = this.window.id;
     const uiSession = session.fromPartition(`horizon-ui-${this.window.id}`);
     installUiProtocol(uiSession, root);
@@ -145,10 +154,15 @@ export class BrowserShell {
     this.window.on('restore', layout);
     this.window.on('maximize', layout);
     layout();
+    const sample = (): void => this.samplePlacement();
+    this.window.on('resize', sample); this.window.on('moved', sample); this.window.on('maximize', sample);
+    this.window.on('unmaximize', sample); this.window.on('restore', sample); this.window.on('leave-full-screen', sample);
+    sample();
     this.window.on('close', (event) => {
       event.preventDefault();
       if (this.closing) return;
       this.saveTabs(); this.savedSession?.flush();
+      this.samplePlacement(); windows.placement?.remember?.(this.lastPlacement);
       this.closing = true;
       this.windowClose = this.tabs.closeAll().then(() => {
         this.closing = false;
@@ -693,6 +707,15 @@ export class BrowserShell {
     const text = variant === 'title' ? `${target.title ? `${target.title}\n` : ''}${target.url}` : clean ?? target.url;
     await clipboard.writeText(text);
     this.shareNotice = variant === 'clean' ? 'Clean link copied.' : variant === 'title' ? 'Title and link copied.' : 'Link copied.';
+  }
+
+  /** BUG-146: where this window is (restored bounds) and whether it is maximized. */
+  get placement(): Placement { this.samplePlacement(); return this.lastPlacement; }
+
+  private samplePlacement(): void {
+    // Minimized and fullscreen windows report bounds that are not where the window returns to; keep the last real ones.
+    if (this.window.isDestroyed() || this.window.isMinimized() || this.window.isFullScreen()) return;
+    this.lastPlacement = { bounds: this.window.getNormalBounds(), maximized: this.window.isMaximized() };
   }
 
   private layoutUi(): void {

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, dialog, type WebContents } from 'electron';
+import { app, dialog, screen, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
+import { BrowserWindows } from '../../src/main/browser-windows';
+import { CASCADE, defaultBounds, WINDOW_FILE, WindowPlacementStore, type Rect } from '../../src/main/window-placement';
 import { applyAppHardening } from '../../src/main/hardening';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { SESSION_FILE, SessionStore } from '../../src/main/session-restore';
@@ -186,6 +188,44 @@ async function run(): Promise<void> {
     for (const name of ['one', 'two', 'three']) assert.equal(fixture.seen(`rearrange-${name}`).length, 0, name);
     await destroyed(s.shell, true);
     pass('a rearranged window saves its new order and selected tab; restart restores both without requesting saved websites');
+
+    stage = 'window placement (BUG-146)';
+    const placed = path.join(temporary, 'placement'); fs.mkdirSync(placed);
+    const placementFile = path.join(placed, WINDOW_FILE);
+    const area = screen.getPrimaryDisplay().workArea;
+    const manager = (): BrowserWindows => new BrowserWindows(ROOT, createNormalProfile(shield, `persist:restore-${++serial}`), status, { placement: WindowPlacementStore.open(placed) });
+    const near = (actual: Rect, expected: Rect): void => {
+      for (const key of ['x', 'y', 'width', 'height'] as const) assert.ok(Math.abs(actual[key] - expected[key]) <= 2, `${key}: ${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`);
+    };
+    const savedPlacement = (): { bounds: Rect; maximized: boolean } => JSON.parse(fs.readFileSync(placementFile, 'utf8')) as { bounds: Rect; maximized: boolean };
+    let windows = manager(); let normal = await windows.revealNormal(); shells.push(normal);
+    near(normal.window.getBounds(), defaultBounds(area)); assert.equal(normal.window.isMaximized(), false);
+    // On a work area at least 800 tall (the owner's is 852) the page area clears YouTube's 632 px Shorts minimum.
+    if (area.height >= 800) assert.ok(normal.window.getContentBounds().height - 132 >= 632, `page height ${normal.window.getContentBounds().height - 132}`);
+    const chosen = { x: area.x + 40, y: area.y + 30, width: 900, height: 600 };
+    normal.window.setBounds(chosen); await delay(200);
+    await destroyed(normal, true);
+    near(savedPlacement().bounds, chosen); assert.equal(savedPlacement().maximized, false);
+    windows = manager(); normal = await windows.revealNormal(); shells.push(normal);
+    near(normal.window.getBounds(), chosen);
+    normal.window.maximize(); await wait(() => normal.window.isMaximized()); await delay(150);
+    await destroyed(normal, true);
+    near(savedPlacement().bounds, chosen); assert.equal(savedPlacement().maximized, true);
+    windows = manager(); normal = await windows.revealNormal(); shells.push(normal);
+    await wait(() => normal.window.isMaximized() && normal.window.isVisible());
+    near(normal.window.getNormalBounds(), chosen);
+    const placementBytes = fs.readFileSync(placementFile);
+    const privateShell = await windows.openPrivate(); shells.push(privateShell);
+    await wait(() => privateShell.window.isMaximized() && privateShell.window.isVisible());
+    near(privateShell.window.getNormalBounds(), { ...chosen, x: chosen.x + CASCADE, y: chosen.y + CASCADE });
+    await destroyed(privateShell, true); await windows.privateClosed(privateShell);
+    assert.deepEqual(fs.readFileSync(placementFile), placementBytes);
+    await destroyed(normal, true);
+    fs.writeFileSync(placementFile, JSON.stringify({ schema: 1, bounds: { x: area.x + 40, y: area.y + area.height - 100, width: 900, height: 600 }, maximized: false }));
+    windows = manager(); normal = await windows.revealNormal(); shells.push(normal);
+    near(normal.window.getBounds(), { x: area.x + 40, y: area.y + area.height - 600, width: 900, height: 600 });
+    await destroyed(normal, true);
+    pass('BUG-146: the first window fills the work-area height; size, position and Maximize are saved on close and restored; private windows cascade and save nothing; off-screen bounds open on screen');
 
     stage = 'private isolation';
     const profile = createPrivateProfile(shield);

@@ -4,6 +4,27 @@
 > was verified, and lists what was not. It is not a security certification and
 > not a claim of Brave-level blocking.
 
+## Window placement (Claude Code, 2026-12-07, BUG-146)
+
+`src/main/window-placement.ts` decides where a window opens; `BrowserWindows` reads the displays'
+work areas from Electron's `screen` and passes `{ initial, remember }` to `BrowserShell`.
+
+- First run: centred, `min(1280, work width)` × `min(1080, work height)`. A fixed 1280×800 left 633 px
+  of page under the 132 px header on a 1440×900 screen; YouTube's Shorts player needs ≥ 632 px
+  (315×576 minimum, 56 px from the top), so any smaller window cut it off.
+- The normal window samples `getNormalBounds()` and `isMaximized()` on resize, move, (un)maximize,
+  restore and leaving fullscreen, never while minimized or fullscreen, and hands the last sample to
+  `WindowPlacementStore.remember` in its `close` handler. The store writes `<userData>/window.json`
+  (schema 1, exact shape, 4 KiB cap) only when the value changed; damage is ignored, not set aside;
+  a newer schema is neither parsed nor replaced.
+- Next launch: the saved bounds are fitted fully inside the work area they overlap most (shrunk to it,
+  grown to 640×400, moved inside). No overlap with any display → default on the primary display.
+  A maximized window is created hidden at its restored bounds and then maximized (which shows it).
+- Private windows cascade 24 px from the normal window (or use the saved/default placement when none
+  is open), copy its Maximize state and never write.
+- Not covered: a header compact enough for Shorts on work areas under ~800 px tall; per-monitor DPI
+  changes while the app is closed are handled only by the fit-to-work-area step.
+
 ## Tab rearrangement (Claude Code, 2026-12-07)
 
 Owner request: "right now each tab is static". The window's order is the insertion order of

@@ -10,6 +10,14 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 7 — YouTube Shorts fit at 100 % (BUG-146, in source, not yet released):** VOID HORIZON now opens as tall
+as the screen the first time and remembers its window size, position and Maximize between launches (like Brave). A
+window saved partly off screen, or on a monitor that is gone, opens fully on screen. Private windows open just beside
+the normal window and remember nothing. Before, every launch opened at 1280×800, which left YouTube 633 px of page;
+the Shorts player needs 632 px before YouTube stops shrinking it and cuts it off. On screens shorter than about 800
+px (after Windows scaling) Shorts can still be cut, because VOID HORIZON's toolbar is taller than Brave's. With the
+comments panel open, YouTube moves the player left of centre in every browser.
+
 **December 7 — rearrange tabs (in source, not yet released):** drag a tab sideways along the tab strip to move it,
 or press **Ctrl+Shift+PageUp / Ctrl+Shift+PageDown** to move the current tab one place left / right (the same keys as
 Brave). Escape while dragging puts the tab back. Dragging never selects a tab, so a saved tab stays unloaded, and a

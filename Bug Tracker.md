@@ -2,7 +2,48 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-146**
+**Next free ID: BUG-147**
+
+## BUG-146 — YouTube Shorts cut off at 100 % zoom: the window never opened tall enough or remembered its size
+
+- **Severity/status:** Medium (YouTube Shorts unusable without zooming out; Brave shows them whole) / **Fixed in source**
+  (automated PASS; owner check pending).
+- **Discovered/environment:** 2026-12-07 ~20:50 local, owner photos of VOID HORIZON and Brave side by side on this PC's
+  display (2880×1800 at 200 % = 1440×900, work area 852 tall; AMD Radeon 880M), `youtube.com/shorts/6SuyYv9agKE`,
+  zoom 100 % in both.
+- **Reproduction:** open any Short in a window shorter than the default (or the default window moved down): the player
+  runs past the bottom of the page and its lower part (title, channel, chips) is cut off. Brave on the same screen shows
+  the whole player.
+- **Expected/actual:** the Short fits at 100 % like in Brave. Actually VOID HORIZON always opened at a fixed 1280×800
+  and never remembered a resize, move or Maximize, so each launch gave 765 px of content under the 132 px header =
+  **633 px of page**.
+- **Evidence (automated measurement, 2026-12-07, hidden window, plain Chromium user agent):** YouTube sizes the Shorts
+  player to the page height but never below **315×576**, placed 56 px from the top, so it needs **≥ 632 px** of page.
+  Page heights 600→630 cut 31→1 px; 635 and 640 fit; 700 gives 340×605. VOID HORIZON's header (title bar 29 + 132)
+  is about 80 px taller than Brave's, and Brave opens near full height and remembers its window, so Brave had ~750 px.
+  The photo also shows the comments panel open, which moves the player left of centre; YouTube does that in every
+  browser.
+- **Root cause/affected files:** `src/main/browser-shell.ts` (fixed `BaseWindow` 1280×800, nothing saved),
+  `src/main/browser-windows.ts`, `src/main/main.ts`.
+- **Fix:** new `src/main/window-placement.ts`. The first window opens centred, 1280 wide and as tall as the work area
+  (at most 1080): 852 tall here, **≈685 px of page**. The normal window's restored bounds and Maximize state are saved
+  to `<userData>/window.json` (schema 1, exact shape, never set aside, a newer schema left alone) when it closes and
+  reused at the next launch, fitted fully inside the display they overlap most (a gone monitor falls back to the
+  default; bounds hanging off the bottom are moved up). Private windows open 24 px down and right of the normal window,
+  copy its Maximize state and save nothing. Shells built directly by tests keep 1280×800. Patches
+  `tools/patches/BUG-146_window_placement.py` (16 hunks) and `BUG-146_window_placement_tests.py` (2 hunks), both replay 0.
+- **Limits:** on a screen whose work area is under about 800 px tall (for example 1280×720 at 150 %), even a maximized
+  VOID HORIZON leaves under 632 px of page because of the taller header, so Shorts would still be cut there; a more
+  compact header would be a separate design change. Window state while minimized or fullscreen (F11) is not saved
+  (the last normal state is).
+- **Verification (2026-12-07, this PC, automated):** typecheck, lint, build PASS; units **438/438** (6 new: default
+  size and page-height margin, fitting, display choice, cascade, exact-shape parsing, store writes/damage/newer
+  schema); `test:restore` **11/11** (1 new, real windows through the production window manager: full-height first
+  window with ≥ 632 px of page, move/resize saved and restored, Maximize saved and restored with its restored bounds,
+  private window cascades maximized and leaves `window.json` byte-identical, off-screen bounds open on screen);
+  `test:private` 12/12 and `test:scheduled` 7/7 (both open windows through the same manager). Owner check on a preview:
+  NOT RUN yet.
+- **Fixing commit:** recorded in `HANDOFF.md` (this branch, `claude/bug-146-window-placement`).
 
 ## BUG-145 — Shipped DOMPurify 3.4.17 is inside two new SAFE_FOR_TEMPLATES advisories
 
@@ -1673,6 +1714,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
+| BUG-146 | Medium | Fixed in source — owner check pending | YouTube Shorts cut off at 100 % zoom: the window never opened tall enough or remembered its size |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

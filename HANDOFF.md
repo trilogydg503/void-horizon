@@ -1,6 +1,32 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-07 — Claude Code: tab rearrangement (current)
+## 2026-12-07 (evening) — Claude Code: BUG-146 YouTube Shorts cut off (current)
+
+- Owner (two photos, VOID HORIZON and Brave, same Short, 100 %): "youtube shorts videos are off center on normal zoom.
+  Compared to Brave Browser, it's fully shows at normal zoom. Lets get that fix in next."
+- Branch **`claude/bug-146-window-placement`** from `main` / `54e7b5a`. Not merged, not pushed, not released.
+  Next free **BUG-147**.
+- Diagnosis (measured, not guessed): the display is 1440×900 at 200 % (work area 852). A hidden-window probe of the same
+  Short showed YouTube's Shorts player never goes below 315×576 and needs **≥ 632 px** of page (600→630 cut 31→1 px).
+  VOID HORIZON always opened at 1280×800 (765 px content − 132 px header = **633**) and never remembered a resize, move
+  or Maximize; Brave opens near full height and remembers. The comments panel was open in the photo, which moves the
+  player left in any browser. Probes lived in the session scratchpad (not checked in).
+- Fix: `src/main/window-placement.ts` (new) + `BrowserShell`/`BrowserWindows`/`main.ts` via
+  `tools/patches/BUG-146_window_placement.py` (16 hunks; replay 0). Full-height first window (≈685 px page here);
+  `<userData>/window.json` saves restored bounds + Maximize on normal-window close; restored bounds are fitted inside
+  a current display; private windows cascade and save nothing. Design in `docs/ARCHITECTURE.md` → "Window placement".
+- PASS (automated, this PC, test windows visible): typecheck, lint (changed files), build; units **438/438** (6 new);
+  `test:restore` **11/11** (1 new, patch `BUG-146_window_placement_tests.py`, replay 0); `test:private` 12/12;
+  `test:scheduled` 7/7.
+- NOT RUN: full `npm test`; package gate; owner check on a preview with the real Short.
+- Limit: work areas under ~800 px tall still leave < 632 px of page (taller header than Brave's); compacting the header
+  is a separate owner decision.
+- Next: owner preview with a throwaway profile: `npm run build`, then
+  `npx electron . --user-data-dir="$env:TEMP\vh-shorts-preview"`. Open `https://www.youtube.com/shorts/6SuyYv9agKE`;
+  the whole player should show. Resize/maximize, close, start the same command again: the window comes back the same.
+  Then full `npm test`, package gate, merge when asked.
+
+## 2026-12-07 — Claude Code: tab rearrangement
 
 - **Later the same day:** owner-confirmed on the throwaway-profile preview: "tab drag works". Owner then asked to "run
   the gate and merge to main". The owner closed the preview window and Brave first (only background `msedge` processes

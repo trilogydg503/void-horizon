@@ -2,7 +2,22 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-148**
+**Next free ID: BUG-149**
+
+Open: **BUG-148** (Low, install kit README date in UTC).
+
+## BUG-148 — Install kit README dates the kit in UTC, a day ahead on evening builds
+
+- **Severity/status:** Low (cosmetic; the kit's contents, hashes and signature are unaffected) / **Open**.
+- **Discovered/environment:** 2026-12-08 ~16:45 local (UTC−8), Windows 11, `main` at `1c59f4e`, building the 0.1.29
+  USB kit on `F:` with `npm run release:kit`.
+- **Reproduction:** build a kit after 16:00 local (Pacific time); open `README.txt` in the kit.
+- **Expected/actual:** "made 2026-12-08" (the local day it was built). Actually "made **2026-12-09** on the build PC".
+- **Evidence:** first line of `F:\VOID HORIZON Install Kit\README.txt`; `test-results/rc-0-1-29-kit.log`.
+- **Root cause/affected files:** `scripts/release-kit.mjs:90` uses `new Date().toISOString().slice(0, 10)`, the UTC date.
+- **Fix:** not yet; use the local calendar date (or state "UTC"). Takes effect at the next kit build.
+- **Verification:** pending.
+- **Fixing commit:** none yet.
 
 ## BUG-147 — Open-bug gate still expected 32 shell stages after tab rearrangement added a 33rd
 

@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-08 — Claude Code: 0.1.29 candidate (Electron 45.6.2) gated (current)
+## 2026-12-08 — Claude Code: 0.1.29 published, verified, merged; USB kit rebuilt on F: (current)
+
+- Owner: "published and PCs shows the new 45.6.2, verify it and merge to main. refresh the install kit".
+- **Published 0.1.29** (`publishedAt` 2026-12-09T00:34:29Z, 16:34 local). Read-only checks PASS: share signature with
+  the repo key via the app's `verifySignedManifest`; 79/79 files match on the share, in the candidate and in this PC's
+  install (`current` → `app-0.1.29`; helper: `updated 0.1.29 (previous 0.1.28)`, `removed app-0.1.27`). Log
+  `test-results/rc-0-1-29-published-check.log`.
+- **Merged:** `main` fast-forwarded `91d567a` → `1c59f4e` (`claude/release-0-1-29`); this record is one more docs commit
+  on `main`. Branch kept. Not pushed.
+- **USB kit:** stick still **`F:`**. 0.1.28 kit renamed to `F:\VOID HORIZON Install Kit (0.1.28, replaced 2026-12-08)`,
+  **not deleted** (owner decides); the 0.1.27 kit was already gone. New `F:\VOID HORIZON Install Kit` (0.1.29,
+  bootstrap `ed8ced89…4e6d`); read-only stick check PASS, 12 checks, 0 failures. Other folders untouched.
+- **BUG-148** (Low, Open): the kit README dates the kit in UTC ("made 2026-12-09" for a Dec 8 evening build),
+  `scripts/release-kit.mjs:90`. Next free **BUG-149**.
+- Next: nothing pending for 0.1.29. Optional small fix: BUG-148 (local date in the kit README). NOT RUN: Sandbox/other-PC
+  install from the kit. Next kit: check the stick's letter before renaming anything.
+
+## 2026-12-08 — Claude Code: 0.1.29 candidate (Electron 45.6.2) gated (published later; see above)
 
 - Owner: "Recent work was merged to main, now there's a new Electron engine update. lets get it in and run the release
   gates". Live check: `npm view electron` `latest` = **45.6.2** (released 2026-12-08, patch): Chromium 156.0.8078.129

@@ -10,7 +10,8 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**December 8 — 0.1.29 candidate gated, not yet published:** tab rearrangement and the YouTube Shorts window fix
+**December 8 — 0.1.29 published (16:34 local):** owner reports the PCs on 45.6.2; share and this PC's install
+verified (79/79), 0.1.28 kept for rollback; USB install kit rebuilt on `F:` and checked. Tab rearrangement and the YouTube Shorts window fix
 (BUG-146), both below, on Electron **45.6.2** (Chromium 156.0.8078.129 and Node.js 24.23.0 unchanged; fixes Ctrl+C in
 child console windows and slow script loading from the V8 code cache). Required automated gates PASS: full `npm test`
 (709 native PASS lines, units 438/438), audits 0, package 99/99, open bugs 20/20 (after a one-line test-harness fix,

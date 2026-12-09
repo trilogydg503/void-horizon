@@ -9,11 +9,11 @@ import { publicKeyFromPem } from '../../src/main/update/manifest';
 export const ROOT = path.join(__dirname, '..', '..', '..');
 export const PASSPHRASE = 'correct horse battery staple';
 
-export function runScript(script: string, args: string[], input: string): { status: number | null; output: string } {
+export function runScript(script: string, args: string[], input: string, env: Record<string, string> = {}): { status: number | null; output: string } {
   // Under Electron suites process.execPath is electron.exe: run the script as plain Node,
   // without Electron's asar fs layer (it would present resources/app.asar as a folder).
   const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts', script), ...args],
-    { input, encoding: 'utf8', timeout: 120_000, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', ELECTRON_NO_ASAR: '1' } });
+    { input, encoding: 'utf8', timeout: 120_000, env: { ...process.env, ...env, ELECTRON_RUN_AS_NODE: '1', ELECTRON_NO_ASAR: '1' } });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
 export const sha256 = (file: string): string => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');

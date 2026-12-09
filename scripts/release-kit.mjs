@@ -86,8 +86,11 @@ try {
     'pause',
     '',
   ].join('\r\n'), { flag: 'wx' });
+  // The build PC's own calendar day, not UTC's (BUG-148): an evening build is not dated tomorrow.
+  const now = new Date();
+  const madeOn = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   fs.writeFileSync(path.join(staging, 'README.txt'), [
-    `VOID HORIZON ${manifest.version} install kit (Electron ${manifest.electron}), made ${new Date().toISOString().slice(0, 10)} on the build PC.`,
+    `VOID HORIZON ${manifest.version} install kit (Electron ${manifest.electron}), made ${madeOn} on the build PC.`,
     '',
     'Install: double-click "Install VOID HORIZON.cmd" and answer its questions.',
     'No administrator rights, Node or network connection are needed to install.',

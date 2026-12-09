@@ -149,12 +149,27 @@ async function main(): Promise<void> {
   const forgedKit = runScript('release-kit.mjs', kitArgs(forged, path.join(TEMP, 'forged-kit')), '');
   assert.notEqual(forgedKit.status, 0); assert.match(forgedKit.output, /not signed with this installation/);
   assert.equal(fs.existsSync(path.join(TEMP, 'forged-kit')), false);
-  const madeKit = runScript('release-kit.mjs', kitArgs(share, kit), '');
+  // BUG-148: build the kit where the calendar day differs from UTC's right now, so a UTC date would show.
+  const kitZone = new Date().getUTCHours() >= 12 ? 'Pacific/Kiritimati' : 'Etc/GMT+12';
+  const dayIn = (timeZone: string, at: Date): string => {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
+    const part = (type: string): string => parts.find((item) => item.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  };
+  const kitStarted = new Date();
+  const madeKit = runScript('release-kit.mjs', kitArgs(share, kit), '', { TZ: kitZone });
+  const kitDays = new Set([dayIn(kitZone, kitStarted), dayIn(kitZone, new Date())]);
   assert.equal(madeKit.status, 0, madeKit.output);
   assert.notEqual(runScript('release-kit.mjs', kitArgs(share, kit), '').status, 0, 'an existing kit is never overwritten');
   assert.deepEqual(entries(usb), ['VOID HORIZON Install Kit'], 'no kit staging folder is left');
   assert.deepEqual(entries(TEMP).filter((name) => name.startsWith('.install-kit-')), []);
   pass('BUG-105: the kit builder refuses a release not signed with the package key and never overwrites a kit');
+
+  const readmeFirst = fs.readFileSync(path.join(kit, 'README.txt'), 'utf8').split('\r\n')[0] ?? '';
+  const madeOn = /, made (\d{4}-\d{2}-\d{2}) on the build PC\.$/.exec(readmeFirst)?.[1] ?? '';
+  assert.notEqual(dayIn(kitZone, kitStarted), kitStarted.toISOString().slice(0, 10), `${kitZone} must be on another day than UTC for this check`);
+  assert.ok(kitDays.has(madeOn), `README says "${madeOn}"; the build PC's day in ${kitZone} was ${[...kitDays].join(' or ')}: ${readmeFirst}`);
+  pass('BUG-148: the kit README is dated by the local calendar day of the build PC, not the UTC day');
 
   const kitDigest = sha256(path.join(kit, 'install-bootstrap.zip'));
   assert.ok(madeKit.output.includes(kitDigest), madeKit.output);

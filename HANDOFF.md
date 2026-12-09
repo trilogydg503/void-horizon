@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-08 — Claude Code: 0.1.29 published, verified, merged; USB kit rebuilt on F: (current)
+## 2026-12-08 (evening) — Claude Code: BUG-148 kit README date (current)
+
+- Owner: "fix BUG-148".
+- Branch **`claude/bug-148-kit-local-date`** from `main` / `18d884a`. Fix **`17c82f1`**; this record is in the ensuing
+  docs commit. Not merged, not pushed, not released (build-PC script only; nothing in the app or its package changes).
+- `scripts/release-kit.mjs` dates the kit README with the local calendar day. Regression in `test/install/run.ts`
+  builds the kit with `TZ` on another day than UTC (precondition asserted); `runScript` gained an optional env argument.
+- PASS (automated, this PC): RED first (`README says "2026-12-09"`, Etc/GMT+12 was 2026-12-08); then `test:install`
+  **21/21**, typecheck, lint, build, units 438/438, `test:updates` 6/6; a real kit built from the share into the
+  scratchpad at 16:49 local said "made 2026-12-08" (deleted afterwards; stick untouched). BUG-148 Verified/Closed.
+  Next free **BUG-149**. Still not closed (unchanged): BUG-021 Blocked (upstream), BUG-140 Investigating, BUG-141 and
+  BUG-143 Fixed — awaiting verification (owner checks on real sites).
+- NOT RUN: full `npm test` and the package gate (the change is a build-PC script and the install suite only; neither
+  is packaged). The kit on `F:` keeps its 2026-12-09 line until the next kit build.
+- Next: merge to `main` when the owner asks.
+
+## 2026-12-08 — Claude Code: 0.1.29 published, verified, merged; USB kit rebuilt on F:
 
 - Owner: "published and PCs shows the new 45.6.2, verify it and merge to main. refresh the install kit".
 - **Published 0.1.29** (`publishedAt` 2026-12-09T00:34:29Z, 16:34 local). Read-only checks PASS: share signature with

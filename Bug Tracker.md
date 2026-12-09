@@ -4,20 +4,28 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 **Next free ID: BUG-149**
 
-Open: **BUG-148** (Low, install kit README date in UTC).
-
 ## BUG-148 — Install kit README dates the kit in UTC, a day ahead on evening builds
 
-- **Severity/status:** Low (cosmetic; the kit's contents, hashes and signature are unaffected) / **Open**.
+- **Severity/status:** Low (cosmetic; the kit's contents, hashes and signature are unaffected) / **Verified/Closed**
+  (automated regression RED → GREEN, and a real kit built from the share on a Dec 8 evening, 2026-12-08). Not merged
+  yet; the kit on `F:` (0.1.29) still says 2026-12-09 until the next kit build.
 - **Discovered/environment:** 2026-12-08 ~16:45 local (UTC−8), Windows 11, `main` at `1c59f4e`, building the 0.1.29
   USB kit on `F:` with `npm run release:kit`.
 - **Reproduction:** build a kit after 16:00 local (Pacific time); open `README.txt` in the kit.
 - **Expected/actual:** "made 2026-12-08" (the local day it was built). Actually "made **2026-12-09** on the build PC".
 - **Evidence:** first line of `F:\VOID HORIZON Install Kit\README.txt`; `test-results/rc-0-1-29-kit.log`.
 - **Root cause/affected files:** `scripts/release-kit.mjs:90` uses `new Date().toISOString().slice(0, 10)`, the UTC date.
-- **Fix:** not yet; use the local calendar date (or state "UTC"). Takes effect at the next kit build.
-- **Verification:** pending.
-- **Fixing commit:** none yet.
+- **Fix:** the README line uses the build PC's local calendar day (`getFullYear`/`getMonth`/`getDate`). Patch
+  `tools/patches/BUG-148_kit_local_date.py` (1 hunk, replay 0). Regression patch `BUG-148_kit_local_date_tests.py`
+  (4 hunks, replay 0): `runScript` (`test/update/fixtures.ts`) takes optional extra environment variables; the install
+  suite builds its kit with `TZ` set to a zone on another day than UTC at that moment (UTC+14 from 12:00 UTC, otherwise
+  UTC−12), asserts that precondition, and requires the README to name that zone's day.
+- **Verification (2026-12-08, this PC, automated):** RED before the fix: `test:install` failed with `README says
+  "2026-12-09"; the build PC's day in Etc/GMT+12 was 2026-12-08`. After: `test:install` **21/21** (1 new); typecheck,
+  lint, build PASS; units 438/438; `test:updates` 6/6 (shares `runScript`). Real check: `npm run release:kit` from
+  `C:\VoidHorizonUpdates` into a scratchpad folder at 16:49 local (00:49 UTC Dec 9) wrote "made **2026-12-08** on the
+  build PC"; that throwaway kit was deleted, the stick not touched (`test-results/bug-148-kit-date-check.log`).
+- **Fixing commit:** `17c82f1`.
 
 ## BUG-147 — Open-bug gate still expected 32 shell stages after tab rearrangement added a 33rd
 

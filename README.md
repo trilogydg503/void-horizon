@@ -10,6 +10,10 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 8 — install kit date (BUG-148, in source):** the kit's `README.txt` now says the day the kit was made on
+this PC. Before, a kit made in the evening (after 4 PM Pacific) was dated the next day because the date was in UTC.
+The 0.1.29 kit on the stick still says 2026-12-09; the next kit will be right.
+
 **December 8 — 0.1.29 published (16:34 local):** owner reports the PCs on 45.6.2; share and this PC's install
 verified (79/79), 0.1.28 kept for rollback; USB install kit rebuilt on `F:` and checked. Tab rearrangement and the YouTube Shorts window fix
 (BUG-146), both below, on Electron **45.6.2** (Chromium 156.0.8078.129 and Node.js 24.23.0 unchanged; fixes Ctrl+C in

@@ -1,6 +1,35 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-07 (evening) — Claude Code: BUG-146 YouTube Shorts cut off (current)
+## 2026-12-08 — Claude Code: 0.1.29 candidate (Electron 45.6.2) gated (current)
+
+- Owner: "Recent work was merged to main, now there's a new Electron engine update. lets get it in and run the release
+  gates". Live check: `npm view electron` `latest` = **45.6.2** (released 2026-12-08, patch): Chromium 156.0.8078.129
+  and Node 24.23.0 unchanged; fixes Ctrl+C in detached apps' child consoles (#56198) and slow V8 code-cache script
+  loading (#56248); no CVEs or breaking changes listed. Share `latest.json` read first: 0.1.28 published 2026-12-05,
+  so this is **0.1.29** (tab rearrangement + BUG-146 + Electron 45.6.2).
+- Branch **`claude/release-0-1-29`** from `main` / `91d567a`. Commits: **`c63d904`** Electron 45.6.2 (patch
+  `electron_45_6_2.py`); **`f8f52d3`** version 0.1.29 (patch `release_0_1_29_version.py`); **`30e785c`** BUG-147 harness
+  fix (patch `BUG-147_open_bug_shell_marker.py`). All replay 0; lockfile by npm only for the named lines. This record
+  is in the ensuing docs commit. Not merged, not pushed, **not signed or published**.
+- **BUG-147** (test harness): the open-bug gate's `blank-popup` group still required `Shell summary: 32 PASS`; tab
+  rearrangement added a 33rd shell stage and was merged after `test:packaged` only. All other plan markers match the
+  current suites. Verified/Closed. Next free **BUG-148**.
+- Gate `rc-0-1-29-2026-12-08` at `f8f52d3`, 16:01–16:23 local: `npm ci`; v45.6.2; typecheck/lint; audits **0/0**; full
+  `npm test` exit 0 (units 438/438, **709** native PASS lines, 0 FAIL, clipboard 14 restored and verified, serial 7 + 1
+  NOT RUN); builds; youtube-regression 7/7; e2e-update 6/6; Strict canary 5/0/0. **Open bugs: first run FAIL** (BUG-147,
+  4 PASS / 1 FAIL / 15 NOT RUN); after the fix, **rerun on the same packages 20/20 PASS, packaged 99/99**. Ledger:
+  `docs/RC-0-1-29-2026-12-08.md`.
+- NOT RUN: owner check of tab drag/window placement on the packaged build; device update 0.1.28 → 0.1.29 and rollback;
+  Sandbox install; serial hardware stage.
+- Next (owner): publish `rc-0-1-29-2026-12-08` (command in the ledger, passphrase typed by the owner). Then (agent):
+  verify share and install read-only; merge `claude/release-0-1-29` to `main` when asked; check the stick's drive letter,
+  rename the 0.1.28 kit aside and build the 0.1.29 kit with (if the stick is still `F:`)
+  `npm run release:kit -- --build-label=rc-0-1-29-2026-12-08 --share="C:\VoidHorizonUpdates" --update-share="\\DESKTOP-HOME\VoidHorizonUpdates" --out="F:\VOID HORIZON Install Kit"`,
+  then the read-only stick check.
+- Lesson: when a suite gains a stage, update its literal marker in `test/open-bugs/plan.ts` in the same commit (or run
+  `test:open-bugs` before merging).
+
+## 2026-12-07 (evening) — Claude Code: BUG-146 YouTube Shorts cut off
 
 - **Later (2026-12-08):** owner-confirmed on the preview: "looks good now"; owner then asked to "Run the full npm test and
   package gate, merge to main". Brave was closed; only background `msedge` processes ran.

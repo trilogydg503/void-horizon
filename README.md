@@ -10,6 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 8 — 0.1.29 candidate gated, not yet published:** tab rearrangement and the YouTube Shorts window fix
+(BUG-146), both below, on Electron **45.6.2** (Chromium 156.0.8078.129 and Node.js 24.23.0 unchanged; fixes Ctrl+C in
+child console windows and slow script loading from the V8 code cache). Required automated gates PASS: full `npm test`
+(709 native PASS lines, units 438/438), audits 0, package 99/99, open bugs 20/20 (after a one-line test-harness fix,
+BUG-147: the gate still expected 32 tab-strip test stages), update E2E 6/6, Strict canary 5/0/0.
+[Candidate and evidence](docs/RC-0-1-29-2026-12-08.md).
+
 **December 7 — YouTube Shorts fit at 100 % (BUG-146, in source, not yet released):** VOID HORIZON now opens as tall
 as the screen the first time and remembers its window size, position and Maximize between launches (like Brave). A
 window saved partly off screen, or on a monitor that is gone, opens fully on screen. Private windows open just beside

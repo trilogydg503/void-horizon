@@ -2,7 +2,30 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-147**
+**Next free ID: BUG-148**
+
+## BUG-147 — Open-bug gate still expected 32 shell stages after tab rearrangement added a 33rd
+
+- **Severity/status:** Low (test harness only; no app code; it blocks the release gate) / **Verified/Closed**
+  (automated, 2026-12-08 0.1.29 gate rerun).
+- **Discovered/environment:** 2026-12-08 16:14 local, Windows 11, Node 24.19.0/npm 11.17.0, `claude/release-0-1-29`
+  at `f8f52d3` (Electron 45.6.2), gate `rc-0-1-29-2026-12-08`, step `npm run test:open-bugs -- --build-label=rc-0-1-29-2026-12-08 --repeat=10`.
+- **Reproduction:** on any commit since `1dfb07e`, run the open-bug gate: group `blank-popup` (BUG-071) fails.
+- **Expected/actual:** a fully passing shell suite satisfies the group. Actually it failed with "Missing fresh
+  completion marker: Shell summary: 32 PASS"; the shell log said `Shell summary: 33 PASS` with no FAIL line; 4/20
+  groups PASS, 1 FAIL, 15 NOT RUN.
+- **Evidence:** `test-results/open-bugs-o8zj94/report.json` and `blank-popup.log` (33 lines starting with PASS);
+  `test-results/rc-0-1-29-2026-12-08-open-bugs.log`.
+- **Root cause/affected files:** `test/open-bugs/plan.ts` requires the literal shell count. Tab rearrangement (`1dfb07e`)
+  added a shell stage (32 → 33); its merge was gated with full `npm test` and `test:packaged`, not `test:open-bugs`, so
+  the stale marker surfaced only at the release gate. Every other marker in the plan matched the current suites
+  (checked against the same gate's full `npm test` log).
+- **Fix:** marker `Shell summary: 33 PASS`. Patch `tools/patches/BUG-147_open_bug_shell_marker.py` (1 hunk, replay 0).
+- **Verification (2026-12-08, this PC, automated):** typecheck PASS; eslint on the file PASS; the open-bug gate rerun
+  on the **same** gated packages (executable hashes unchanged), 16:24–16:28 local: **20/20 groups PASS**, 0 FAIL, 0 NOT
+  RUN, packaged 99/99, runtime 45.6.2 (`test-results/open-bugs-jxhCsr/report.json`,
+  `test-results/rc-0-1-29-2026-12-08-open-bugs-rerun.log`).
+- **Fixing commit:** `30e785c`.
 
 ## BUG-146 — YouTube Shorts cut off at 100 % zoom: the window never opened tall enough or remembered its size
 

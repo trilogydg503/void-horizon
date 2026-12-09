@@ -15,6 +15,8 @@
 - NOT RUN: full `npm test` and the package gate (the change is a build-PC script and the install suite only; neither
   is packaged). The kit on `F:` keeps its 2026-12-09 line until the next kit build.
 - Next: merge to `main` when the owner asks.
+- **Later the same evening:** owner: "merge to main". `main` fast-forwarded `18d884a` → `39e883d`; this note is one more
+  docs commit on `main`. Branch kept. Not pushed. Nothing pending; the next kit build gets the local date.
 
 ## 2026-12-08 — Claude Code: 0.1.29 published, verified, merged; USB kit rebuilt on F:
 

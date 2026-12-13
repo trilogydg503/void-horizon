@@ -6,7 +6,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-151 — Serial suite once found the port list empty just after the chooser opened
 
-- **Severity/status:** Low (one test run; no user report) / **Investigating** (seen once, not reproduced).
+- **Severity/status:** Low (one test run; no user report) / **Verified/Closed** as the radio's own connection drop, on the
+  owner's explanation (2026-12-13); not an app defect. The drop itself was not captured in a log.
 - **Discovered/environment:** 2026-12-13 15:09 local, Windows 11, `main` at `1eec9de` (Electron 45.7.0), owner's radio on
   **COM4** (USB 36B7:FFFF, listed as "PUYA CDC DEMO").
 - **Reproduction:** none known. `npm run test:serial -- --port=COM4` failed on its first run only.
@@ -18,7 +19,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Root cause:** not proven. The panel and its list are drawn together (`src/ui/permissions.ts`), so the list was empty
   in the state the UI had. Two candidates: Windows reported the port a moment after the request (first use since it was
   plugged in) and the test read the UI between two updates; or the radio's USB port dropped out briefly.
-- **Fix:** none; not patched on a guess. If it returns, record `select-serial-port`/`serial-port-added`/`-removed` first.
+- **Owner's explanation (2026-12-13):** a known quirk of these Quansheng UV-K6 radios: the connection sometimes drops, the
+  radio's screen fills with scribbled lines, and only restarting the radio fixes it. This matches the second candidate.
+  An empty list while the port is gone is the chooser's intended behavior.
+- **Fix:** none needed. If the list is empty while the radio's screen looks normal, reopen and record
+  `select-serial-port`/`serial-port-added`/`-removed` first.
 
 ## BUG-150 — A PC with Smart App Control on installs VOID HORIZON but Windows blocks it from starting
 
@@ -43,6 +48,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `BUG-150_installer_warning_tests.py` (1 hunk each, replay 0). Commit `8614584`. It reaches PCs only through a kit or
   bootstrap built after this change.
 - **Still open:** Windows still blocks the app on such PCs. The real fix is a trusted code-signing certificate (costs money).
+  Researched 2026-12-13 (Microsoft Learn): Azure Artifact Signing Basic, about $9.99/month, individuals in the USA and
+  Canada only, paid (pay-as-you-go) Azure subscription, identity check 1 to 30 business days, the validated legal name plus
+  city/state/country are public in the certificate. It is Microsoft's preferred way to sign for Smart App Control; a pass
+  is not promised there, so test in Windows Sandbox before relying on it. Owner has not decided.
 - **Verification (2026-12-13, automated):** RED first (the old installer installed without a word); then `test:install`
   **22/22** (1 new: on + unattended/Enter/n create nothing, on + y installs after one question, evaluation, off, unknown);
   typecheck, lint, build PASS. Windows Sandbox with Smart App Control really on (state 1) and a throwaway kit: Enter →

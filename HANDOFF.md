@@ -15,6 +15,11 @@
   `F:\VOID HORIZON Install Kit` (0.1.30, bootstrap `0d6c9557…e75f`) has the warning. Stick check PASS, 14 checks, 0
   failures. Details in `docs/RC-0-1-30-2026-12-13.md`.
 - Next: owner decision on code signing (BUG-150). NOT RUN: installing from this exact kit.
+- **Radio (BUG-151 closed):** owner: Quansheng UV-K6 radios sometimes drop the connection and show scribbled lines on their
+  screen until restarted; "so that's what happened there". Ask about the radio's screen before debugging an empty list.
+- **Signing research** for the owner is in BUG-150 (Azure Artifact Signing, about $9.99/month). Nothing bought or set up.
+- **Backup:** made right after this docs commit, in a new dated folder under `D:\Void Horizon Backup` (same layout as the
+  14:16 one, which was kept).
 
 ## 2026-12-13 (evening) — Claude Code: radio and Sandbox checks; Smart App Control blocks the app (BUG-150)
 

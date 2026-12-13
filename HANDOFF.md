@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-13 (later) — Claude Code: 0.1.30 published, verified, merged; share firewall rules restored; USB kit on F: (current)
+## 2026-12-13 (evening) — Claude Code: radio and Sandbox checks; Smart App Control blocks the app (BUG-150) (current)
+
+- Owner: "Ok its changed to private. Updated my other PC and it works. Radio is plugged in for the serial check and do the
+  sandbox test since i have wsb installed".
+- `main`; docs only, no source change. Not pushed. Next free **BUG-152**.
+- **Share:** works from the other PC (owner). Network is Private now; the Public SMB-In rule was disabled again with the
+  owner's administrator approval. Only `FPS-SMB-In-TCP-V2` (Domain, Private) is on.
+- **Radio:** `test:serial --port=COM4` (listed as "PUYA CDC DEMO", USB 36B7:FFFF): first run failed on a briefly empty
+  port list, then 6/6 runs 8 PASS. **BUG-151**, Investigating, not reproduced in 25 recorded openings.
+- **Sandbox:** 0.1.30 kit installs on a clean Windows (36 s, 79/79), but **Smart App Control blocks the unsigned
+  `VOID HORIZON.exe`** from starting. **BUG-150**, High on such PCs, Open. The rest of the Sandbox run is NOT RUN; the
+  guest's protection was not switched off. Evidence `test-results/rc-0-1-30-sandbox/`; sandbox closed.
+- Next (owner decision on BUG-150): a trusted code-signing certificate (paid), and/or an installer check that warns before
+  installing. To finish the Sandbox run, the owner would have to approve turning Smart App Control off in the guest.
+
+## 2026-12-13 (later) — Claude Code: 0.1.30 published, verified, merged; share firewall rules restored; USB kit on F:
 
 - Owner: "i think the share got turned off in the firewall. check it turn it back on. updated here. then merge to main
   build the new kit".

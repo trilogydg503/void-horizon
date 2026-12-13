@@ -238,6 +238,7 @@ reads the share.
 | --- | --- |
 | About: `The update share could not be read (UNKNOWN)` | Open `\\DESKTOP-HOME\VoidHorizonUpdates` in Explorer (step 3). If Windows asks for credentials, enter them, tick Remember, then click **Check now** again. Check the main PC is on and awake. |
 | Explorer: "Windows cannot access \\DESKTOP-HOME\..." | Both PCs on the same network, both set to **Private**, file sharing on at the main PC. Check you typed both leading backslashes. Try `ping DESKTOP-HOME`. |
+| VOID HORIZON installed, but Windows says it was blocked (Smart App Control, or "An Application Control policy has blocked this file") | That PC has **Smart App Control** on (Windows Security → App & browser control). It blocks programs without a Windows code-signing certificate, and VOID HORIZON has none (BUG-150). There is no exception for one app. Turning it off lowers protection for the whole PC, and Windows may not let you turn it back on, so decide that per PC. |
 | Installer: `Close every VOID HORIZON window started from the install folder, then run this again.` | Close VOID HORIZON (check the taskbar and system tray) and double-click the installer again. |
 | Installer reports `app-<version> is already installed and matches` | Nothing is wrong: it only repaired the shortcuts and the `current` link. |
 | `npm run release:kit` says the kit folder already exists | Pick a new `--out` folder, or delete the old kit folder on the stick yourself first. |

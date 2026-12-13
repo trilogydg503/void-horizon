@@ -14,8 +14,9 @@ tracker blocking (**Horizon Shield**).
 24.23.0 are unchanged; this version adds backported upstream fixes (Chromium, V8, ANGLE, Skia, WebRTC and others). App
 features as 0.1.29. Required automated gates PASS: full `npm test` (710 native PASS lines, units 438/438), audits 0,
 package 99/99, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0 (after a test-harness fix, BUG-149). Share and
-this PC's install verified (79/79), 0.1.29 kept for rollback; USB install kit rebuilt on `F:` and checked. Updating the
-other PCs is not yet confirmed. [Candidate and evidence](docs/RC-0-1-30-2026-12-13.md).
+this PC's install verified (79/79), 0.1.29 kept for rollback; USB install kit rebuilt on `F:` and checked. The owner's
+other PC updated too. **Known limit:** a PC with Windows **Smart App Control** on installs it but blocks it from starting,
+because the app has no Windows code-signing certificate (BUG-150; see [INSTALL.md](INSTALL.md)). [Candidate and evidence](docs/RC-0-1-30-2026-12-13.md).
 
 **December 8 — install kit date (BUG-148, in source):** the kit's `README.txt` now says the day the kit was made on
 this PC. Before, a kit made in the evening (after 4 PM Pacific) was dated the next day because the date was in UTC.

@@ -2,7 +2,44 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-150**
+**Next free ID: BUG-152**
+
+## BUG-151 — Serial suite once found the port list empty just after the chooser opened
+
+- **Severity/status:** Low (one test run; no user report) / **Investigating** (seen once, not reproduced).
+- **Discovered/environment:** 2026-12-13 15:09 local, Windows 11, `main` at `1eec9de` (Electron 45.7.0), owner's radio on
+  **COM4** (USB 36B7:FFFF, listed as "PUYA CDC DEMO").
+- **Reproduction:** none known. `npm run test:serial -- --port=COM4` failed on its first run only.
+- **Expected/actual:** the chooser lists as many ports as the main process. Actually the main process had 1 and the
+  chooser's list had 0 at that moment (`AssertionError 0 !== 1`, stage "cancel from the trusted chooser").
+- **Evidence:** `test-results/rc-0-1-30-serial-com4.log`. Afterwards: **6/6** full runs 8 PASS
+  (`serial-repeat-*.log`) and **25/25** recorded openings with matching lists (`serial-probe-*.log`; one
+  `select-serial-port` event with 1 port each time in the two logs inspected).
+- **Root cause:** not proven. The panel and its list are drawn together (`src/ui/permissions.ts`), so the list was empty
+  in the state the UI had. Two candidates: Windows reported the port a moment after the request (first use since it was
+  plugged in) and the test read the UI between two updates; or the radio's USB port dropped out briefly.
+- **Fix:** none; not patched on a guess. If it returns, record `select-serial-port`/`serial-port-added`/`-removed` first.
+
+## BUG-150 — A PC with Smart App Control on installs VOID HORIZON but Windows blocks it from starting
+
+- **Severity/status:** High on an affected PC (the browser cannot start); none where Smart App Control is off /
+  **Open** (owner decision needed on code signing).
+- **Discovered/environment:** 2026-12-13 15:14 local, Windows Sandbox on the build PC (guest Windows 11 24H2 build
+  26100.10251), the 0.1.30 USB kit from `F:`, mapped read-only.
+- **Reproduction:** on a Windows 11 with Smart App Control **On**, run the kit, then open the Desktop shortcut.
+- **Expected/actual:** the browser starts, or the installer says beforehand that Windows will block it. Actually the install
+  reports success, then starting it fails: "An Application Control policy has blocked this file."
+- **Evidence:** `test-results/rc-0-1-30-sandbox/log.txt` and `diagnose.txt`: `VerifiedAndReputablePolicyState` = 1 (on);
+  CodeIntegrity events 3033/3077 name `app-0.1.30\VOID HORIZON.exe`; `VOID HORIZON.exe` is NotSigned; no web mark.
+- **Root cause/affected files:** the packaged executable has no Windows (Authenticode) signature, and Smart App Control blocks
+  unsigned programs Microsoft does not recognise. The Ed25519 update signature is unrelated. 0.1.29 is unsigned too, so
+  this is not expected to be new in 0.1.30 (0.1.29 was not run there). The November 23 Sandbox test started fine; the
+  policy state was not recorded then. This PC has Smart App Control off; another owner PC updated and runs 0.1.30.
+- **Workaround:** none inside VOID HORIZON. Smart App Control has no per-app exception. Turning it off lowers protection for
+  the whole PC and Windows may not let it be turned back on; the PC's owner decides.
+- **Fix:** none yet. Options: sign the executable with a trusted code-signing certificate (costs money; owner decision), and
+  make the installer detect the setting and say so before installing. `INSTALL.md` troubleshooting now explains it.
+- **Verification:** NOT RUN.
 
 ## BUG-149 — Tab-drag test stage fails at random while the real mouse pointer rests over the test window
 

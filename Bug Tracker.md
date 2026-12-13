@@ -2,7 +2,32 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-149**
+**Next free ID: BUG-150**
+
+## BUG-149 — Tab-drag test stage fails at random while the real mouse pointer rests over the test window
+
+- **Severity/status:** Low (test harness only; no app code; it blocks the release gate) / **Verified/Closed**
+  (automated, 2026-12-13, 12/12 repeats with the pointer in the place that failed).
+- **Discovered/environment:** 2026-12-13 14:20 local, Windows 11, Node 24.19.0/npm 11.17.0, `claude/release-0-1-30` at
+  `97f7ca7` (Electron 45.7.0), first gate run `rc-0-1-30-2026-12-13`, step full `npm test` → `test:shell`.
+- **Reproduction:** rest the real pointer over the test window (screen 593,742) and repeat `npm run test:shell`.
+- **Expected/actual:** 33 PASS. Actually 5 of 11 runs ended with "Condition timed out" while waiting for the drag
+  preview. The same suite had passed in the full run on `claude/electron-45-7-0` 20 minutes earlier.
+- **Evidence:** `test-results/rc-0-1-30-2026-12-13-attempt1-full-test.log`, `shell-drag-repeat-5.log`/`-6.log`. Event
+  recordings `shell-drag-probe-2.log`/`-4.log`: right after the injected drag took pointer capture, the UI got a
+  `pointermove` at x=507 y=687 with `buttons=0` (exactly the resting real pointer) and `lostpointercapture`. The
+  window kept focus throughout. The passing run inspected (`-1.log`) has no such event.
+- **Root cause/affected files:** `test/shell/run.ts` injects the mouse with `sendInputEvent`, but Chromium also reports
+  the real pointer to the window under it, with its real (released) buttons. `src/ui/tab-drag.ts` correctly treats a
+  lost capture as the end of the drag. In real use the dragging mouse is the real pointer, so the two cannot disagree:
+  not an app defect. Not specific to Electron 45.7.0 as far as known (45.6.2 was not re-tested with the pointer there).
+- **Fix:** the stage moves its own window beside the real pointer (asserted) and puts it back afterwards. The pointer is
+  never moved. Patch `tools/patches/BUG-149_drag_stage_real_cursor.py` (3 hunks, replay 0). No stage added, so the
+  open-bug marker stays at 33.
+- **Verification (2026-12-13, this PC, automated):** typecheck, eslint on the file and build PASS; `test:shell` repeated
+  **12/12**, 33 PASS each, pointer at 594,743 before and after (`test-results/BUG-149-green-*.log`).
+- **Limit:** moving the mouse onto the test window during this stage can still interrupt it.
+- **Fixing commit:** recorded in the 0.1.30 ledger and the next docs commit.
 
 ## BUG-148 — Install kit README dates the kit in UTC, a day ahead on evening builds
 

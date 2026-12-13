@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, dialog, Menu, session, WebContentsView, type WebContents } from 'electron';
+import { app, dialog, Menu, screen, session, WebContentsView, type WebContents } from 'electron';
 import { applyAppHardening } from '../../src/main/hardening';
 import { disableNativeOcclusionForTests } from '../harness';
 import { BrowserShell } from '../../src/main/browser-shell';
@@ -358,6 +358,15 @@ async function run(): Promise<void> {
 
     // Owner request 2026-12-07: rearrange tabs by dragging them in the strip, or with Ctrl+Shift+PageUp/PageDown.
     enter('tab rearrangement', () => `order=${shell.tabs.all.map((tab) => tab.id).join(',')}`);
+    // BUG-149: a real pointer resting over this window is reported to it mid-drag with no button down, which ends
+    // the injected drag. Put the window beside the pointer (partly off screen is fine); never move the pointer.
+    const placed = shell.window.getBounds();
+    const pointer = screen.getCursorScreenPoint();
+    const beside = pointer.x < placed.x + placed.width / 2 ? pointer.x + 24 : pointer.x - placed.width - 24;
+    shell.window.setBounds({ ...placed, x: beside });
+    await delay(200);
+    const moved = shell.window.getBounds();
+    assert.ok(pointer.x < moved.x || pointer.x >= moved.x + moved.width, 'the test window is beside the real pointer');
     const order = (): number[] => shell.tabs.all.map((tab) => tab.id);
     const shownOrder = (): Promise<number[]> => strip<number[]>("return [...strip.querySelectorAll(':scope > .tab')].map((item) => Number(item.dataset.id))");
     const press = async (contents: WebContents, keyCode: string, modifiers: Array<'control' | 'shift'>): Promise<void> => {
@@ -457,6 +466,8 @@ async function run(): Promise<void> {
     await playing.contents.executeJavaScript("document.querySelector('audio').pause()");
     for (const tab of [playing, dormant, freshOne, freshTwo]) await command({ action: 'close', id: tab.id });
     assert.deepEqual(order(), startOrder);
+    shell.window.setBounds(placed);
+    await delay(200);
     pass('tabs rearrange by mouse drag and Ctrl+Shift+PageUp/PageDown; the drag never selects or loads a tab, Escape puts it back, foreign or out-of-range moves are refused and audio continues');
 
     // BUG-094: a crashed page is explained and Reload recovers it.

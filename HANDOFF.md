@@ -1,6 +1,19 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-13 (evening) — Claude Code: radio and Sandbox checks; Smart App Control blocks the app (BUG-150) (current)
+## 2026-12-13 (evening, later) — Claude Code: installer warns about Smart App Control (BUG-150, partial) (current)
+
+- Owner: "add it in" (the installer warning).
+- Branch **`claude/bug-150-sac-warning`** from `main` / `6edcf5f`. Fix **`8614584`**; this record is in the ensuing docs commit.
+  Not merged, not pushed. No app or package change: 0.1.30 stays as published.
+- Smart App Control on: the installer explains the block and defaults to No. Evaluation: a note. Off: unchanged.
+- PASS (automated): RED first; `test:install` 22/22; typecheck, lint, build; Windows Sandbox with Smart App Control on
+  (Enter: nothing created; y: installed, then blocked as warned). Units and full `npm test` NOT RUN (installer script only).
+- BUG-150 stays **Open** (the app is still unsigned), BUG-151 Investigating. Next free **BUG-152**.
+- The kit on `F:` was built before this and does **not** warn.
+- Next (when the owner asks): merge; rename the `F:` kit aside and rebuild it (same 0.1.30 command as in
+  `docs/RC-0-1-30-2026-12-13.md`). Owner decision: code signing.
+
+## 2026-12-13 (evening) — Claude Code: radio and Sandbox checks; Smart App Control blocks the app (BUG-150)
 
 - Owner: "Ok its changed to private. Updated my other PC and it works. Radio is plugged in for the serial check and do the
   sandbox test since i have wsb installed".

@@ -23,7 +23,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-150 — A PC with Smart App Control on installs VOID HORIZON but Windows blocks it from starting
 
 - **Severity/status:** High on an affected PC (the browser cannot start); none where Smart App Control is off /
-  **Open** (owner decision needed on code signing).
+  **Open**: the installer now warns first (below); the block itself remains until the app is code-signed (owner decision).
 - **Discovered/environment:** 2026-12-13 15:14 local, Windows Sandbox on the build PC (guest Windows 11 24H2 build
   26100.10251), the 0.1.30 USB kit from `F:`, mapped read-only.
 - **Reproduction:** on a Windows 11 with Smart App Control **On**, run the kit, then open the Desktop shortcut.
@@ -37,9 +37,17 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   policy state was not recorded then. This PC has Smart App Control off; another owner PC updated and runs 0.1.30.
 - **Workaround:** none inside VOID HORIZON. Smart App Control has no per-app exception. Turning it off lowers protection for
   the whole PC and Windows may not let it be turned back on; the PC's owner decides.
-- **Fix:** none yet. Options: sign the executable with a trusted code-signing certificate (costs money; owner decision), and
-  make the installer detect the setting and say so before installing. `INSTALL.md` troubleshooting now explains it.
-- **Verification:** NOT RUN.
+- **Partial fix (owner: "add it in"):** `scripts/install-from-share.ps1` reads the Smart App Control state (read only). On: it
+  explains the block and asks "Install VOID HORIZON anyway?" with **No** as the default (`-Yes` also takes No). Evaluation:
+  a one-line note, then the normal question. Off or unknown: unchanged. Patches `BUG-150_installer_warning.py` and
+  `BUG-150_installer_warning_tests.py` (1 hunk each, replay 0). Commit `8614584`. It reaches PCs only through a kit or
+  bootstrap built after this change.
+- **Still open:** Windows still blocks the app on such PCs. The real fix is a trusted code-signing certificate (costs money).
+- **Verification (2026-12-13, automated):** RED first (the old installer installed without a word); then `test:install`
+  **22/22** (1 new: on + unattended/Enter/n create nothing, on + y installs after one question, evaluation, off, unknown);
+  typecheck, lint, build PASS. Windows Sandbox with Smart App Control really on (state 1) and a throwaway kit: Enter →
+  warned, nothing created; y → warned, installed; starting it was then blocked, as the warning says. Logs
+  `test-results/BUG-150-install.log`, `test-results/BUG-150-sandbox/`. NOT RUN: a real PC in evaluation mode.
 
 ## BUG-149 — Tab-drag test stage fails at random while the real mouse pointer rests over the test window
 

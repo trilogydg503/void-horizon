@@ -16,8 +16,8 @@ features as 0.1.29. Required automated gates PASS: full `npm test` (710 native P
 package 99/99, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0 (after a test-harness fix, BUG-149). Share and
 this PC's install verified (79/79), 0.1.29 kept for rollback; USB install kit rebuilt on `F:` and checked. The owner's
 other PC updated too. **Known limit:** a PC with Windows **Smart App Control** on installs it but blocks it from starting,
-because the app has no Windows code-signing certificate (BUG-150; see [INSTALL.md](INSTALL.md)). In source, the installer
-now warns about this first and installs only after a clear yes; it ships with the next install kit. [Candidate and evidence](docs/RC-0-1-30-2026-12-13.md).
+because the app has no Windows code-signing certificate (BUG-150; see [INSTALL.md](INSTALL.md)). The installer
+in the current install kit on `F:` warns about this first and installs only after a clear yes. [Candidate and evidence](docs/RC-0-1-30-2026-12-13.md).
 
 **December 8 — install kit date (BUG-148, in source):** the kit's `README.txt` now says the day the kit was made on
 this PC. Before, a kit made in the evening (after 4 PM Pacific) was dated the next day because the date was in UTC.

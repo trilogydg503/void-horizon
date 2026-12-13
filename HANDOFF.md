@@ -4,14 +4,17 @@
 
 - Owner: "add it in" (the installer warning).
 - Branch **`claude/bug-150-sac-warning`** from `main` / `6edcf5f`. Fix **`8614584`**; this record is in the ensuing docs commit.
-  Not merged, not pushed. No app or package change: 0.1.30 stays as published.
+  Merged and kit rebuilt later the same evening (below). Not pushed. No app or package change: 0.1.30 stays as published.
 - Smart App Control on: the installer explains the block and defaults to No. Evaluation: a note. Off: unchanged.
 - PASS (automated): RED first; `test:install` 22/22; typecheck, lint, build; Windows Sandbox with Smart App Control on
   (Enter: nothing created; y: installed, then blocked as warned). Units and full `npm test` NOT RUN (installer script only).
 - BUG-150 stays **Open** (the app is still unsigned), BUG-151 Investigating. Next free **BUG-152**.
-- The kit on `F:` was built before this and does **not** warn.
-- Next (when the owner asks): merge; rename the `F:` kit aside and rebuild it (same 0.1.30 command as in
-  `docs/RC-0-1-30-2026-12-13.md`). Owner decision: code signing.
+- **Later the same evening:** owner: "yes merge and rebuild the kit". `main` fast-forwarded `6edcf5f` → `c17d8dc`; this note
+  is one more docs commit on `main`. The earlier kit was renamed to
+  `F:\VOID HORIZON Install Kit (0.1.30 without warning, replaced 2026-12-13)`, not deleted; new
+  `F:\VOID HORIZON Install Kit` (0.1.30, bootstrap `0d6c9557…e75f`) has the warning. Stick check PASS, 14 checks, 0
+  failures. Details in `docs/RC-0-1-30-2026-12-13.md`.
+- Next: owner decision on code signing (BUG-150). NOT RUN: installing from this exact kit.
 
 ## 2026-12-13 (evening) — Claude Code: radio and Sandbox checks; Smart App Control blocks the app (BUG-150)
 

@@ -133,7 +133,24 @@ if ($updateRoot -ne $shareRoot) { Write-Host "Later updates are checked at: $upd
 Write-Host "Release key fingerprint: $($manifest.keyFingerprint)"
 Write-Host 'The signed manifest was verified with the release key pinned in this authenticated bootstrap.'
 Write-Host "Install folder: $InstallRoot"
-if (-not (Ask 'Install VOID HORIZON?' $true)) { Write-Host 'Nothing was installed.'; return }
+# BUG-150: Smart App Control blocks programs without a Windows code-signing certificate, and this browser has none
+# (the Ed25519 release signature is ours, not Windows'). Read only; 1 = on, 2 = evaluation, 0 or absent = off.
+$smartAppControl = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -ErrorAction SilentlyContinue).VerifiedAndReputablePolicyState
+if ($smartAppControl -eq 1) {
+    Write-Host ''
+    Write-Host 'WARNING: Smart App Control is ON on this PC.' -ForegroundColor Yellow
+    Write-Host 'Windows will most likely block VOID HORIZON from starting, because it has no Windows code-signing certificate.'
+    Write-Host 'Smart App Control has no exception for a single app. The setting is in Windows Security, App & browser control.'
+    Write-Host 'Turning it off lowers protection for the whole PC, and Windows may not let you turn it back on.'
+    Write-Host ''
+    $goAhead = Ask 'Install VOID HORIZON anyway?' $false
+} else {
+    if ($smartAppControl -eq 2) {
+        Write-Host 'Note: Smart App Control is being evaluated by Windows on this PC. If Windows turns it on later, it will most likely block VOID HORIZON.'
+    }
+    $goAhead = Ask 'Install VOID HORIZON?' $true
+}
+if (-not $goAhead) { Write-Host 'Nothing was installed.'; return }
 
 # 2. Never replace files of a running copy.
 $running = @(Get-Process -Name 'VOID HORIZON' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($InstallRoot, [StringComparison]::OrdinalIgnoreCase) })

@@ -1,6 +1,28 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-08 (evening) — Claude Code: BUG-148 kit README date (current)
+## 2026-12-13 — Claude Code: Electron 45.7.0 in source; repository backup on D: (current)
+
+- Owner: "Update to the latest Electron version. looks like a small bump. then back up the repo on D: drive".
+- Live check: `npm view electron` `latest` = **45.7.0** (released 2026-12-09). A minor number but a small change:
+  Chromium 156.0.8078.129 and Node 24.23.0 unchanged; backported fixes from upstream ANGLE, Chromium, Dawn, icu, Skia,
+  V8 and WebRTC (#56260). No CVE IDs or breaking changes listed in the release notes.
+- Branch **`claude/electron-45-7-0`** from `main` / `0d50443`. Implementation **`610f827`** (patch
+  `tools/patches/electron_45_7_0.py`, replay 0; lockfile by npm, Electron lines only). This record is in the ensuing
+  docs commit. Not merged, not pushed, **not released**: the app version is still 0.1.29, and the published and
+  installed 0.1.29 stays on 45.6.2. No defect found; next free **BUG-149**.
+- PASS (automated, this PC; Brave and the installed app not running): `npx electron --version` v45.7.0; `npm audit` 0;
+  typecheck, lint; full `npm test` 13:57–14:09 local exit 0, units 438/438, **710** native PASS lines (709 + the BUG-148
+  stage), 0 FAIL, clipboard 14 (restored and verified), serial 7 + 1 NOT RUN as designed. Log
+  `test-results/electron-45-7-0-full-test-2026-12-13.log`. Strict YouTube canary **5/0/0** at `610f827` (no ad seen in
+  5 plays; row in `docs/YOUTUBE-CANARY.md`).
+- NOT RUN: package gate, open-bug gate, update E2E (release steps); owner check on 45.7.0.
+- **Backup:** made right after this docs commit in a new dated folder under `D:\Void Horizon Backup` (`D:` is now the
+  fixed "USB Game Drive SSD", not the kit stick): `void-horizon.bundle` (all branches), `repo` (clone with the source
+  files) and `RESTORE.txt`. Left out: `node_modules`, `out`, `release` (66 GB), `test-results`, `.claude`, browser
+  profiles and the release signing key. The older full copy `D:\Void Horizon` (2026-12-03, at `c36495e`) was not touched.
+- Next (when the owner asks): merge to `main`; for the PCs to get 45.7.0, prepare and gate 0.1.30.
+
+## 2026-12-08 (evening) — Claude Code: BUG-148 kit README date
 
 - Owner: "fix BUG-148".
 - Branch **`claude/bug-148-kit-local-date`** from `main` / `18d884a`. Fix **`17c82f1`**; this record is in the ensuing

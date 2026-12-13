@@ -1,6 +1,26 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-13 (afternoon) — Claude Code: 0.1.30 candidate (Electron 45.7.0) gated; waits for owner publication (current)
+## 2026-12-13 (later) — Claude Code: 0.1.30 published, verified, merged; share firewall rules restored; USB kit on F: (current)
+
+- Owner: "i think the share got turned off in the firewall. check it turn it back on. updated here. then merge to main
+  build the new kit".
+- **Published 0.1.30** (14:57 local). Read-only checks PASS: signature; 79/79 files on the share, in the candidate and in
+  this PC's install (`current` → `app-0.1.30`, `app-0.1.29` kept).
+- **Share:** the two inbound "File and Printer Sharing (Restrictive) (SMB-In)" rules had been disabled on 2026-12-12
+  08:22:19 (firewall log: owner's account, through WMI; who ran it is unknown). Re-enabled both with the owner's
+  administrator approval; nothing else changed. This was an explicit owner request; the standing rule in
+  `docs/UPDATES.md` (agents never change sharing or firewall settings) still applies otherwise. The Wi-Fi is marked
+  Public here; `INSTALL.md` asks for Private (owner decides).
+- **Merged:** `main` fast-forwarded `0466680` → `8c58daa` (`claude/release-0-1-30`); this record is one more docs commit on
+  `main`. Not pushed. Next free **BUG-150**.
+- **USB kit:** stick `F:`. 0.1.29 kit renamed to `F:\VOID HORIZON Install Kit (0.1.29, replaced 2026-12-13)`, not deleted.
+  New 0.1.30 kit (bootstrap `8767886e…b87a`); stick check PASS, 13 checks, 0 failures. Ledger has the details.
+- NOT RUN: reaching the share and updating from another PC; installing from the kit. The `D:` backup of 14:16 predates
+  0.1.30.
+- Next: owner runs About → **Check now** on another PC. If it still fails, check that PC's own network type and
+  `Test-NetConnection DESKTOP-HOME -Port 445` there.
+
+## 2026-12-13 (afternoon) — Claude Code: 0.1.30 candidate (Electron 45.7.0) gated; published later (see above)
 
 - Owner: "merge to main, do the release gates and then refresh the install kit on F: drive".
 - **Merged:** `main` fast-forwarded `0d50443` → `0466680` (`claude/electron-45-7-0`). Not pushed.

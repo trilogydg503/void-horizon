@@ -27,7 +27,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Verification (2026-12-13, this PC, automated):** typecheck, eslint on the file and build PASS; `test:shell` repeated
   **12/12**, 33 PASS each, pointer at 594,743 before and after (`test-results/BUG-149-green-*.log`).
 - **Limit:** moving the mouse onto the test window during this stage can still interrupt it.
-- **Fixing commit:** recorded in the 0.1.30 ledger and the next docs commit.
+- **Fixing commit:** `774ba9a`.
 
 ## BUG-148 — Install kit README dates the kit in UTC, a day ahead on evening builds
 

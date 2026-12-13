@@ -1,6 +1,25 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-13 — Claude Code: Electron 45.7.0 in source; repository backup on D: (current)
+## 2026-12-13 (afternoon) — Claude Code: 0.1.30 candidate (Electron 45.7.0) gated; waits for owner publication (current)
+
+- Owner: "merge to main, do the release gates and then refresh the install kit on F: drive".
+- **Merged:** `main` fast-forwarded `0d50443` → `0466680` (`claude/electron-45-7-0`). Not pushed.
+- Branch **`claude/release-0-1-30`** from there: **`97f7ca7`** version 0.1.30; **`774ba9a`** BUG-149 (test harness). This
+  record is in the ensuing docs commit. Not merged, not pushed, **not signed or published**.
+- **BUG-149** (Verified/Closed): the first gate run stopped in `test:shell`; a real mouse pointer resting over the test
+  window ended the injected tab drag (5 of 11 runs). The stage now moves its window beside the pointer; 12/12 after.
+  Not an app defect. Next free **BUG-150**.
+- Gate `rc-0-1-30-2026-12-13` at `774ba9a`, 14:28–14:52 local, one complete run: clean install, v45.7.0, typecheck, lint,
+  audits 0/0, full `npm test` (units 438/438, **710** native PASS lines, 0 FAIL, clipboard restored), builds,
+  youtube-regression 7/7, open bugs 20/20 with packaged 99/99, e2e-update 6/6, Strict canary 5/0/0. Ledger:
+  `docs/RC-0-1-30-2026-12-13.md`.
+- **USB kit NOT refreshed:** the builder copies the signed release from the share, which still has 0.1.29. Stick is
+  `F:` today with the 0.1.29 kit, untouched.
+- Next (owner): publish (command in the ledger). Then (agent): verify share and install read-only, merge this branch,
+  rename the 0.1.29 kit aside, build and check the 0.1.30 kit (command in the ledger).
+- Lesson: injected mouse drags share the window with the real pointer; keep test windows clear of it.
+
+## 2026-12-13 — Claude Code: Electron 45.7.0 in source; repository backup on D:
 
 - Owner: "Update to the latest Electron version. looks like a small bump. then back up the repo on D: drive".
 - Live check: `npm view electron` `latest` = **45.7.0** (released 2026-12-09). A minor number but a small change:

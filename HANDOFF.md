@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-16 — Claude Code: YouTube video-ad removal on by default, no longer experimental (current)
+## 2026-12-16 (later) — Claude Code: BUG-152 semver advisory fixed (current)
+
+- Owner: "Fix BUG-152".
+- Branch **`claude/bug-152-semver`** (same worktree) from `main` / `7903bcc`. Fix **`16442b6`** (lockfile only, by
+  `npm update semver --package-lock-only --ignore-scripts`; no patch script, as BUG-103). This record is in the ensuing
+  docs commit. Not merged, not pushed, not released.
+- `semver` 7.8.5 → **7.8.6**, one lockfile entry, within every parent range; `package.json` unchanged.
+- PASS (automated, this PC): clean `npm ci` (Electron re-downloaded, v45.7.0); `npm ls semver` all 7.8.6; `npm audit` 0
+  and `npm audit --omit=dev` 0; typecheck, lint, build; units 439/439; throwaway package `bug152-2026-12-16` built
+  through `@electron/packager`: no semver inside `app.asar`, same 2,422-entry file list as the 0.1.30 candidate,
+  bundled `node_modules` byte-identical (only the five `957d54d` files differ). Package and extracts deleted.
+- NOT RUN: full `npm test`, `test:packaged`, update E2E (they belong to the next release gate). BUG-152
+  Verified/Closed. Next free **BUG-153**.
+- Next: merge when the owner asks. Then a 0.1.31 candidate can carry the YouTube default and this fix.
+
+## 2026-12-16 — Claude Code: YouTube video-ad removal on by default, no longer experimental
 
 - Owner: "I think we can now remove the experimental off the youtube ads part. I haven't seen an ad since the last
   major update work to the horizon shield. What else is left on the list to get it off the developmental preview",

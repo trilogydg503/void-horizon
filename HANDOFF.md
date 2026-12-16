@@ -13,7 +13,10 @@
   bundled `node_modules` byte-identical (only the five `957d54d` files differ). Package and extracts deleted.
 - NOT RUN: full `npm test`, `test:packaged`, update E2E (they belong to the next release gate). BUG-152
   Verified/Closed. Next free **BUG-153**.
-- Next: merge when the owner asks. Then a 0.1.31 candidate can carry the YouTube default and this fix.
+- Next: a 0.1.31 candidate can carry the YouTube default and this fix.
+- **Later the same day:** owner: "Merge to main". `main` fast-forwarded `7903bcc` → `5b8ccd8`; this note is one more
+  docs commit, made on the branch and fast-forwarded onto `main`. Branch kept. Not pushed. The main checkout's own
+  `node_modules` still holds semver 7.8.5 until its next `npm ci` (the release gate starts with one).
 
 ## 2026-12-16 — Claude Code: YouTube video-ad removal on by default, no longer experimental
 

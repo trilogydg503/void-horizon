@@ -1,6 +1,41 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-13 (evening, later) — Claude Code: installer warns about Smart App Control (BUG-150, partial) (current)
+## 2026-12-16 — Claude Code: YouTube video-ad removal on by default, no longer experimental (current)
+
+- Owner: "I think we can now remove the experimental off the youtube ads part. I haven't seen an ad since the last
+  major update work to the horizon shield. What else is left on the list to get it off the developmental preview",
+  then "Yes, on by default".
+- Branch **`claude/youtube-ads-experimental-removal-21b9cb`** (worktree) from `main` / `d585ff9`. Implementation
+  **`957d54d`** (patch `tools/patches/youtube_ads_default_on.py`, replay 0); this record is in the ensuing docs commit.
+  Not merged, not pushed, **not released** (app still 0.1.30).
+- Change: label **Remove YouTube video ads**; `DEFAULT_PREFERENCES.removeYouTubeVideoAds = true`; files older than
+  schema 7 read as on; a saved schema 7/8 choice, on or off, is kept (no schema bump); damaged value resets to on. The
+  status text when on ends "If YouTube shows an ad-blocker warning, turn this off and reload the page." The pipeline
+  still starts off and the normal profile applies the saved choice before any window (`applyShieldPreferences`).
+  Both owner PCs already have it ticked, so nothing changes there; a new kit install gets it on.
+- PASS (automated, this PC, after `npm ci`): Electron v45.7.0; typecheck, lint, build; units **439/439** (baseline
+  438/438 before the change, +1 test: saved Off stays off); `test:youtube-regression` **7/7** stages (evidence
+  `test-results/youtube-regression/2026-12-16T20-27-08-747Z`, player suite includes "a fresh profile starts On");
+  `test:preferences` 5 PASS; `test:save-as` 22 PASS; `test:accessibility` 18/0 at each of four scales.
+- NOT RUN: full `npm test`, package build and `test:packaged` (no packaged check depends on this default; grep of
+  `test/packaged` and `test/open-bugs` found no YouTube references), Layer 2 live canary (it sets the setting on
+  explicitly, so its measurement is unchanged), owner check in the running app.
+- **BUG-152** (new, Open, Low): `npm audit` and `npm audit --omit=dev` each report 1 moderate, `semver` 7.8.5
+  (GHSA-rfgr-cjwv-66j6), through `@electron/packager`, `typescript-eslint` and `electron` → `@electron/get`. Clean on
+  2026-12-13; blocks the next release's audit gate. Fix is lockfile-only (7.8.6). Next free **BUG-153**.
+- Docs: README (new Dec 16 entry, setting text in four places, the stale "Leaving development preview" paragraph
+  rewritten to the current remaining list), `docs/YOUTUBE-ADS.md` (Dec 16 section), `docs/YOUTUBE-CANARY.md`,
+  `docs/ARCHITECTURE.md`, Bug Tracker (BUG-128 note, BUG-152).
+- Commit-message file: a hook refuses writes to the main checkout's `.git\worktrees\…` from a worktree session, so the
+  message was written to the session scratchpad and passed with `git commit -F`.
+- **What is left before "Development preview" comes off** (told to the owner): M1–M15 hands-on checks on one exact
+  candidate (last full set 2026-10-11); owner real-site checks for BUG-141/142/143 and downloads for BUG-125/126/127;
+  record that the other PC updated to 0.1.30 (owner, 2026-12-13) in `docs/RC-CHECKLIST.md`; then a recorded personal
+  stable sign-off, and only then change the "Development preview" text (`src/main/browser-shell.ts:41`,
+  `src/ui/index.html`, `src/ui/browser.ts:228`) and the README status block. BUG-021 owner-accepted; BUG-150 separate.
+- Next: merge when the owner asks; fix BUG-152 before the next release candidate.
+
+## 2026-12-13 (evening, later) — Claude Code: installer warns about Smart App Control (BUG-150, partial)
 
 - Owner: "add it in" (the installer warning).
 - Branch **`claude/bug-150-sac-warning`** from `main` / `6edcf5f`. Fix **`8614584`**; this record is in the ensuing docs commit.

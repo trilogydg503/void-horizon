@@ -11,8 +11,9 @@
  * - A file from a newer schema is left untouched, and nothing is saved in that run.
  * - Schema 8 adds the browser theme (`theme`: dark, light or system; default dark) and "Force dark
  *   mode on light websites" (`forceDarkPages`, off). Older files read as Dark and off.
- * - Schema 7 adds "Remove YouTube video ads" (`removeYouTubeVideoAds`, BUG-128). Older files
- *   read it as off: it used to follow EasyList, and YouTube refused playback for a signed-in account.
+ * - Schema 7 adds "Remove YouTube video ads" (`removeYouTubeVideoAds`, BUG-128). It was off by default while
+ *   YouTube's refusal for a signed-in account was investigated, and is on by default since 2026-12-16 (owner
+ *   decision). Older files never offered the choice and read it as on; a saved choice, on or off, is kept.
  * - Schema 6 adds the default download folder; older files keep the Windows default.
  * - Schema 5 adds opt-in third-party cookie blocking (`blockThirdPartyCookies`), off for
  *   older files. It is applied at launch (see cookie-policy.ts).
@@ -65,7 +66,7 @@ export interface Preferences {
   readonly blockThirdPartyCookies: boolean;
   /** Native-selected default folder; null uses Windows Downloads/VOID HORIZON (schema 6). */
   readonly downloadFolder: string | null;
-  /** Opt-in YouTube player-data ad removal (schema 7, BUG-128); off by default. */
+  /** YouTube player-data ad removal (schema 7, BUG-128); on by default since 2026-12-16. */
   readonly removeYouTubeVideoAds: boolean;
   /** Browser theme (schema 8): the UI and websites' prefers-color-scheme follow it. */
   readonly theme: AppTheme;
@@ -73,7 +74,7 @@ export interface Preferences {
   readonly forceDarkPages: boolean;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, [], false, null, false, 'dark', false);
+export const DEFAULT_PREFERENCES: Preferences = freeze('duckduckgo', 'balanced', [], false, false, [], false, null, true, 'dark', false);
 
 export type PreferencesOutcome = 'defaults' | 'loaded' | 'repaired' | 'restored-backup' | 'reset' | 'newer';
 
@@ -142,13 +143,13 @@ function parseRecord(record: Record<string, unknown>): Parsed {
   if (typeof cookies !== 'boolean') problems.push('third-party cookie choice reset to off');
   const folder = (record['schema'] as number) < 6 ? null : record['downloadFolder'];
   if (folder !== null && !isDownloadFolderPath(folder)) problems.push('default download folder reset to Windows Downloads/VOID HORIZON');
-  const youtube = (record['schema'] as number) < 7 ? false : record['removeYouTubeVideoAds'];
-  if (typeof youtube !== 'boolean') problems.push('YouTube video ad removal reset to off');
+  const youtube = (record['schema'] as number) < 7 ? DEFAULT_PREFERENCES.removeYouTubeVideoAds : record['removeYouTubeVideoAds'];
+  if (typeof youtube !== 'boolean') problems.push('YouTube video ad removal reset to on');
   const theme = (record['schema'] as number) < 8 ? 'dark' : record['theme'];
   if (!isAppTheme(theme)) problems.push('theme reset to Dark');
   const forceDark = (record['schema'] as number) < 8 ? false : record['forceDarkPages'];
   if (typeof forceDark !== 'boolean') problems.push('force dark mode on light websites reset to off');
-  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort(), cookies === true, isDownloadFolderPath(folder) ? folder : null, youtube === true, isAppTheme(theme) ? theme : 'dark', forceDark === true), problems };
+  return { values: freeze(searchProvider, shieldMode, [...sites].sort(), ask === true, auto === true, [...lists].sort(), cookies === true, isDownloadFolderPath(folder) ? folder : null, typeof youtube === 'boolean' ? youtube : DEFAULT_PREFERENCES.removeYouTubeVideoAds, isAppTheme(theme) ? theme : 'dark', forceDark === true), problems };
 }
 
 export class PreferenceStore {

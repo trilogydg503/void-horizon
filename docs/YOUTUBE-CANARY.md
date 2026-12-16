@@ -50,8 +50,9 @@ engine produced for a watch page: currently 0). Removing ad data from the player
 response is VOID HORIZON's own fixed behavior in `src/main/shield/youtube-preload.ts`:
 the `adSlots` array (before 0.1.13, `adPlacements` and `playerAds` too), on the initial data, `JSON.parse`,
 and the exact `/youtubei/v1/player` and `/youtubei/v1/next` responses. Since BUG-128
-it is its own opt-in Shield setting, **Remove YouTube video ads (experimental)**,
-off by default and independent of EasyList. The live canary (Layer 2) turns it on,
+it is its own Shield setting, **Remove YouTube video ads**, independent of EasyList. It was
+labeled experimental and off by default until 2026-12-16; it is on by default since (owner
+decision). The live canary (Layer 2) still turns it on explicitly,
 because a no-ad verdict only means something with it on, and records
 `removeYouTubeVideoAds` in its report. The check runs the real pruning function offline against
 `test/fixtures/youtube-player-response.json`, a sanitized, invented response shaped like

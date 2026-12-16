@@ -2,7 +2,24 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-152**
+**Next free ID: BUG-153**
+
+## BUG-152 — semver 7.8.5 in the dependency tree is inside a new ReDoS advisory
+
+- **Severity/status:** Low in VOID HORIZON (build and download tooling parses only fixed version ranges; not checked
+  whether the packaged app ships it), but the audits are no longer clean, which blocks the next release gate / **Open**.
+- **Discovered/environment:** 2026-12-16, Windows 11, Node 24.19.0 / npm 11.17.0, branch
+  `claude/youtube-ads-experimental-removal-21b9cb` from `d585ff9` (lockfile unchanged since the 0.1.30 gate, which
+  recorded audits 0/0 on 2026-12-13).
+- **Reproduction:** `npm ci`, then `npm audit` and `npm audit --omit=dev`: 1 moderate each, `semver 7.0.0 - 7.8.5`.
+- **Expected/actual:** clean audits as at the 0.1.30 gate; the advisory now flags the resolved 7.8.5.
+- **Evidence:** [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) (ReDoS in range parsing).
+  `npm ls semver`: through `@electron/packager` (and its `@electron/get`, `@electron/osx-sign`) and
+  `typescript-eslint` (dev), and `@ghostery/adblocker-electron-preload` → `electron` → `@electron/get` (the path that
+  keeps `--omit=dev` at 1). `npm view semver version`: 7.8.6. `npm audit` says a fix is available via `npm audit fix`.
+- **Root cause/affected files:** upstream advisory; `package-lock.json` resolution only. No app source involved.
+- **Fix:** none yet. Next: resolve semver 7.8.6 in the lockfile (no direct pin), confirm `npm ls`, audits 0/0, and that
+  the package contents are unchanged or explained. Not done in the YouTube-default change, to keep that change focused.
 
 ## BUG-151 — Serial suite once found the port list empty just after the chooser opened
 
@@ -958,8 +975,11 @@ Verification record (2026-11-07, Claude Code, worktree branch `claude/infallible
 ## BUG-128 — YouTube refuses playback with EasyList enabled
 
 - **Severity/status:** Medium / **Verified/Closed** 2026-11-11 on owner multi-day acceptance of the 0.1.13 `adSlots`-only
-  mitigation (see the November 11 bullet below). The refusal's exact cause was never established; the setting stays
-  experimental and off by default. If YouTube's refusal returns with the setting on, reopen this entry, not a new ID.
+  mitigation (see the November 11 bullet below). The refusal's exact cause was never established; the setting then stayed
+  experimental and off by default (changed 2026-12-16, below). If YouTube's refusal returns with the setting on, reopen this entry, not a new ID.
+- **2026-12-16 (owner decision):** the setting is no longer labeled experimental and is **on by default** (patch
+  `tools/patches/youtube_ads_default_on.py`; files older than schema 7 read as on, a saved choice is kept). No refusal
+  reported since 2026-11-02. [Details](docs/YOUTUBE-ADS.md#december-16-no-longer-experimental-on-by-default-owner-decision).
 - **Earlier status:** Investigating (November 1 signed-in refusal recurrence) until November 11.
 - **Current owner evidence, 2026-11-01 10:51–10:52 local:**
   `Screenshot 2026-11-01 105133.png` shows experimental removal unchecked and a

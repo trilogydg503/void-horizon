@@ -16,7 +16,7 @@ test('schema-4 files load with cookie blocking off and are not rewritten until a
   const store = PreferenceStore.open(directory);
   assert.equal(store.values.blockThirdPartyCookies, false); assert.equal(store.notice, ''); assert.deepEqual(fs.readFileSync(file), bytes);
   assert.equal(store.update({ blockThirdPartyCookies: true }), true);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...V4, schema: 8, blockThirdPartyCookies: true, downloadFolder: null, removeYouTubeVideoAds: false, theme: 'dark', forceDarkPages: false });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ...V4, schema: 8, blockThirdPartyCookies: true, downloadFolder: null, removeYouTubeVideoAds: true, theme: 'dark', forceDarkPages: false });
   assert.deepEqual(fs.readFileSync(path.join(directory, 'preferences.backup.json')), bytes);
   assert.equal(PreferenceStore.open(directory).values.blockThirdPartyCookies, true);
   assert.throws(() => store.update({ blockThirdPartyCookies: 'yes' as unknown as boolean }), /Invalid third-party cookie choice/);

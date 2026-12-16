@@ -2,7 +2,7 @@
 export const YOUTUBE_PLAYER_ORIGINS = ['https://www.youtube.com', 'https://m.youtube.com'] as const;
 
 /**
- * Player pruning runs only for a player origin, when the owner turned on "Remove YouTube video ads",
+ * Player pruning runs only for a player origin, when "Remove YouTube video ads" is on (the default since 2026-12-16),
  * the site has no "Off for this site" exception and Shield is not explicitly unprotected. It is no
  * longer tied to EasyList (BUG-128: YouTube refused playback for a signed-in account while pruning).
  * `override` is test-only (BUG-128 diagnostics); production passes none.

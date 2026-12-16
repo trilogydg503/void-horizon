@@ -10,6 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 16 — YouTube ad removal is on by default (in source, not yet released):** the Shield panel setting is now
+**Remove YouTube video ads**, without "(experimental)", and it is on for a new profile. Profiles from before the setting
+existed read it as on too. If you saved a choice, on or off, it is kept: both PCs already have it ticked, so nothing
+changes there. If YouTube ever shows its ad-blocker warning, the panel says what to do: turn it off and reload the page.
+This means no ad seen in your plays and in every canary since October 31, not that every ad is blocked.
+[Details](docs/YOUTUBE-ADS.md#december-16-no-longer-experimental-on-by-default-owner-decision).
+
 **December 13 — 0.1.30 published on Electron 45.7.0 (14:57 local):** Chromium 156.0.8078.129 and Node.js
 24.23.0 are unchanged; this version adds backported upstream fixes (Chromium, V8, ANGLE, Skia, WebRTC and others). App
 features as 0.1.29. Required automated gates PASS: full `npm test` (710 native PASS lines, units 438/438), audits 0,
@@ -564,12 +571,14 @@ An unreachable share now gets a clear message pointing to the kit instead of a r
 PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installed from
 the kit on the second PC and browsing works there.
 
-**Leaving development preview (updated October 25):** finish real signed update/
-restart and rollback (U5; installation on both PCs is owner PASS); deliver the owner-authorized Electron
-45.0.0 migration in 0.1.1 after fresh automated gates; complete hands-on acceptance
-on that exact candidate; then record personal stable sign-off. BUG-065 is
-closed by owner acceptance (October 26). BUG-021 remains technically upstream/Blocked; its documented limitation
-is owner-accepted for personal use as of October 25. Earlier manual reports keep
+**Leaving development preview (updated December 16):** done: signed installs and updates on
+both PCs (the other PC updated to 0.1.30 on December 13, owner report), rollback on a PC (October 27) and the
+Electron 45 migration (0.1.1). Left: the hands-on checks M1–M15 on one exact candidate (the last full set was
+October 11); owner checks on real sites for BUG-141/142/143 and on downloads for BUG-125/126/127; then a recorded
+personal stable sign-off (version, commit, hashes, results), after which the app stops saying "Development
+preview". BUG-065 is closed by owner acceptance (October 26). BUG-021 remains technically upstream/Blocked; its
+documented limitation is owner-accepted for personal use as of October 25. BUG-150 (no Windows code signature)
+only stops PCs with Smart App Control on and is a separate owner decision. Earlier manual reports keep
 their own build scope. The current scope
 is personal use; public licensing/distribution and Windows Authenticode are separate
 decisions. [Current exit gates](docs/RC-CHECKLIST.md) distinguish each remaining step.
@@ -997,9 +1006,9 @@ Release acceptance also requires the remaining manual gates. Evidence is in
   requesting document's origin, not the page-controlled referrer.
 - Cosmetic element hiding: top-frame CSS plus hostname CSS in owned HTTP(S) frames;
   general downloaded scriptlets remain disabled. A fixed, locally authored early
-  YouTube player-data behavior removes supported ad arrays when the owner turns on
-  **Remove YouTube video ads** (off by default since BUG-128) and site protection is
-  on. Owner watch-page acceptance is recorded; unsupported paths remain.
+  YouTube player-data behavior removes supported ad arrays while
+  **Remove YouTube video ads** is on (the default since December 16; off by default from
+  BUG-128 until then) and site protection is on. Owner watch-page acceptance is recorded; unsupported paths remain.
   See [details](docs/YOUTUBE-ADS.md).
 - A single policy pipeline owning all `webRequest` hooks, so diagnostics cannot replace
   blocking
@@ -1641,7 +1650,7 @@ The normal profile saves eleven explicit choices in `%APPDATA%\VOID HORIZON\pref
 the search provider, the Shield mode (Balanced or Strict), the sites you turned Shield
 off for, **Ask where to save each file**, **Check lists automatically (daily)**, the
 **Filter lists** you turned off, **Block third-party cookies (experimental)**, the
-**default download folder**, **Remove YouTube video ads (experimental)**, the **Theme** and
+**default download folder**, **Remove YouTube video ads** (on unless you turn it off), the **Theme** and
 **Force dark mode on light websites**.
 Nothing is written until you change one of them. They are loaded at startup **before the
 first page loads**, so a restored site exception, Strict mode or list choice covers the
@@ -2213,8 +2222,8 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   **BUG-053 Verified/Closed** follows owner-confirmed long normal/private playback.
   No universal YouTube pre-roll/mid-roll claim is made.
   [Diagnosis, implementation and manual test](docs/YOUTUBE-ADS.md).
-- **YouTube player data:** when **Remove YouTube video ads (experimental)** is on
-  (off by default since BUG-128; independent of EasyList) and Shield is on for the
+- **YouTube player data:** when **Remove YouTube video ads** is on
+  (on by default since December 16; independent of EasyList) and Shield is on for the
   site, exact HTTPS www/m.youtube.com top frames get a fixed early behavior that removes
   the `adSlots` ad array (only that field since 0.1.13) from recognized initial/parsed player data and exact same-origin
   player/next JSON responses, including native JSON-mode XHR. This works in
@@ -2320,8 +2329,8 @@ back. The source on/off comparison is owner-confirmed; 0.1.9 delivery gates foll
 With that filtering forced off (developer switch), YouTube played with EasyList on,
 and video ads came back.
 
-So the filtering is now its own setting: **Horizon Shield → Remove YouTube video ads
-(experimental)**, **off by default**. Keep **EasyList · Ads** on everywhere; it no
+So the filtering is now its own setting: **Horizon Shield → Remove YouTube video ads**
+(labeled experimental and **off by default** until December 16; now on by default). Keep **EasyList · Ads** on everywhere; it no
 longer controls this. With the setting off, YouTube video ads may play, while your
 lists still block the ad requests and hide the sponsored slots they cover. With it
 on, `adSlots` entries are removed from YouTube's player data for videos loaded from then on
@@ -2364,7 +2373,7 @@ full refusal was reported. The owner reports no ads in those sessions.
 November 2, 05:12–05:14: the full refusal came back. On one video, the checkbox off showed
 a sponsored ad and on showed YouTube's warning. Within minutes, runs with the checkbox on had
 ads blocked and no warning. The owner has seen this on first use after hours away, two mornings
-in a row. If it appears, turn **Remove YouTube video ads (experimental)** off and reload; ads may
+in a row. If it appears, turn **Remove YouTube video ads** off and reload; ads may
 play. The cause is still unknown: [evidence](docs/PLAN-YOUTUBE-PARITY.md#owner-results).
 A later source-only comparison on one video avoided the warning by removing only `adSlots`; that is
 a candidate at that point. November 4 evidence moved the setting to `adSlots` only in 0.1.13: about 42

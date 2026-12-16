@@ -117,7 +117,7 @@ async function signedInCookies(): Promise<number> {
 
 async function run(): Promise<void> {
   // A variant sets pruning explicitly (test-only override); otherwise the canary opts in to
-  // "Remove YouTube video ads" (off by default since BUG-128), the setting it measures.
+  // "Remove YouTube video ads" (on by default since 2026-12-16), the setting it measures.
   await app.whenReady(); installCosmeticIpc(isWebsiteTab, [], variant?.pruning);
   // Read-only: the owner's verified downloaded lists (or bundled ones). Nothing is written there.
   const cacheDir = listSource === 'owner-cache' ? ownerFilterCacheDir() : undefined;

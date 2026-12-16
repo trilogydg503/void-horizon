@@ -82,7 +82,8 @@ so they have exactly the page's privileges: no Node, no IPC, no file access.
 - `cosmetics.ts` answers `horizon:scriptlets` **synchronously** (`ipcMain.on` + `returnValue`,
   always set in `finally`) with the cosmetic trust checks: registered website tab, top frame, real
   frame URL, Shield not unprotected, "Off for this site" honoured. Never on YouTube player origins:
-  ad handling there stays the separate "Remove YouTube video ads" opt-in (BUG-128); uBO's YouTube
+  ad handling there stays the separate "Remove YouTube video ads" setting (BUG-128; on by default since
+  2026-12-16); uBO's YouTube
   scriptlets would otherwise re-enable it silently. Part 2 widened this: `scriptletsFor` itself
   returns nothing for the whole YouTube family (`SCRIPTLET_EXCLUDED_SITES`: `youtube.com` and
   subdomains such as `music.`/`tv.`, `youtube-nocookie.com`, `youtubekids.com`), because uBO

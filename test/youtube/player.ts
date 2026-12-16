@@ -6,7 +6,7 @@ import path from 'node:path';
 import { app, ipcMain, WebContentsView, type WebContents } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import { applyAppHardening } from '../../src/main/hardening';
-import { PreferenceStore } from '../../src/main/preferences';
+import { applyShieldPreferences, PreferenceStore } from '../../src/main/preferences';
 import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from '../../src/main/profiles';
 import { installCosmeticIpc } from '../../src/main/shield/cosmetics';
 import { initializeShield } from '../../src/main/shield/startup';
@@ -54,6 +54,7 @@ async function run(): Promise<void> {
     if (url.origin === fixture.origin()) paths.observe(`https://www.youtube.com${url.pathname}`, event.resourceType, event.decision.action);
   });
   const preferences = PreferenceStore.open(app.getPath('userData'));
+  applyShieldPreferences(normal, preferences); // As main.ts does before any window or navigation.
   const shell = new BrowserShell(ROOT, normal, startup.status, preferences), privateShell = new BrowserShell(ROOT, privateProfile, startup.status);
   const ui = shell.ui.webContents;
   const command = (c: unknown): Promise<unknown> => js(ui, `window.horizon.command(${JSON.stringify(c)})`);
@@ -64,8 +65,14 @@ async function run(): Promise<void> {
   };
   try {
     await shell.open(); await privateShell.open();
-    // BUG-128: off by default. Ads stay in player data; network and cosmetic protection are unchanged.
-    assert.equal(normal.pipeline.removeYouTubeVideoAds, false); assert.equal(preferences.values.removeYouTubeVideoAds, false);
+    // On by default since 2026-12-16 (owner decision): a fresh profile applies it before the first navigation.
+    assert.equal(preferences.values.removeYouTubeVideoAds, true); assert.equal(normal.pipeline.removeYouTubeVideoAds, true);
+    await command({ action: 'shield-panel', open: true });
+    await wait(async () => /^On\..*ad-blocker warning/.test(await status()));
+    // Off (BUG-128): ads stay in player data; network and cosmetic protection are unchanged.
+    await command({ action: 'youtube-video-ads', enabled: false });
+    await wait(() => !preferences.values.removeYouTubeVideoAds && !normal.pipeline.removeYouTubeVideoAds);
+    await command({ action: 'shield-panel', open: false });
     assert.equal(ipcMain.listenerCount('horizon:youtube-player-counts'), 0, 'production wiring accepts no diagnostic counts');
     assert.equal(ipcMain.listenerCount('horizon:youtube-player-playability'), 0, 'production wiring accepts no diagnostic report');
     const defaultTab = await load(shell, 'default-off');
@@ -83,7 +90,7 @@ async function run(): Promise<void> {
     ui.focus(); await js(ui, "document.getElementById('youtube-ads').focus()");
     ui.sendInputEvent({ type: 'keyDown', keyCode: 'Space' }); ui.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
     await wait(() => preferences.values.removeYouTubeVideoAds && normal.pipeline.removeYouTubeVideoAds);
-    await wait(async () => /^On\..*signed in to YouTube/.test(await status()));
+    await wait(async () => /^On\..*ad-blocker warning/.test(await status()));
     assert.equal((JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'preferences.json'), 'utf8')) as { removeYouTubeVideoAds: boolean }).removeYouTubeVideoAds, true);
     await delay(100);
     assert.equal((await js<{ hasAd: boolean }>(defaultTab.contents, "window.decide('/youtubei/v1/player','default-on-live')")).hasAd, false);
@@ -96,7 +103,7 @@ async function run(): Promise<void> {
     try { normal.pipeline.copyProtectionTo(laterPrivate.pipeline); assert.equal(laterPrivate.pipeline.removeYouTubeVideoAds, true); }
     finally { await disposePrivateProfile(laterPrivate); }
     privateProfile.pipeline.setRemoveYouTubeVideoAds(true);
-    pass('default off keeps player ad data (network/CSS unchanged); the panel checkbox saves On and applies live without reload; private windows copy it at open');
+    pass('a fresh profile starts On; Off keeps player ad data (network/CSS unchanged); the panel checkbox saves On and applies live without reload; private windows copy it at open');
     for (const [owner, mode, token] of [[shell, 'balanced', 'normal'], [shell, 'strict', 'strict'], [privateShell, 'balanced', 'private'], [privateShell, 'strict', 'private-strict']] as const) {
       owner.tabs.active!.profile.pipeline.setMode(mode);
       const tab = await load(owner, token);

@@ -13,6 +13,26 @@ indicators. **BUG-053 Verified/Closed:** owner acceptance of the original sympto
 Exact running hashes/list versions and individual ad opportunities were not captured;
 this does not establish universal blocking or unsupported embedded/stitched coverage.
 
+## December 16: no longer experimental, on by default (owner decision)
+
+Owner: "I think we can now remove the experimental off the youtube ads part. I haven't seen an ad since the last major
+update work to the horizon shield", then "Yes, on by default". Evidence behind it: the November 11 acceptance below,
+no refusal reported since November 2, and every Layer 2 canary since 2026-10-31 PASS (latest 0.1.30 on Electron 45.7.0,
+5/0/0; signed out, automated). Patch `tools/patches/youtube_ads_default_on.py`:
+
+- The Shield panel label is **Remove YouTube video ads**. `DEFAULT_PREFERENCES.removeYouTubeVideoAds` is `true`.
+- Files older than schema 7 never offered the choice and now read as on. A saved choice in schema 7 or 8, on or off, is
+  kept: there is no schema bump, so nothing overrides an Off someone chose. A profile that saved Off only because Off was
+  the default (any other setting change writes every field) also stays off until the box is ticked.
+- A damaged value resets to the default (on) and says so. A newer-schema file runs on defaults, now on.
+- The status text, when on: "If YouTube shows an ad-blocker warning, turn this off and reload the page."
+- The pipeline itself still starts off; the normal profile applies the saved choice (default on) before any window or
+  navigation (`applyShieldPreferences`), and private windows copy it when they open, as before.
+
+What did not change: what the setting removes (`adSlots` only), where it runs, the site exception and unprotected gates,
+and the "no ad seen in N plays" meaning of every PASS. This is not a claim that every YouTube ad is blocked. If the
+warning returns with the setting on, reopen BUG-128.
+
 ## November 11: owner multi-day acceptance, BUG-128 closed
 
 From the 0.1.13 update (November 4) through 0.1.16, the owner used YouTube signed in on both PCs with **Remove

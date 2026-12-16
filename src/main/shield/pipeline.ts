@@ -101,7 +101,8 @@ export class PolicyPipeline {
 
   get protectionStatus(): ShieldStatus | undefined { return this.currentStatus; }
 
-  /** "Remove YouTube video ads" (BUG-128): separate from EasyList, off unless the owner turns it on. */
+  /** "Remove YouTube video ads" (BUG-128): separate from EasyList. The normal profile applies the saved choice
+   * (on by default since 2026-12-16) before its first navigation; a profile without preferences starts off. */
   get removeYouTubeVideoAds(): boolean { return this.youtubeVideoAds; }
 
   /** Open YouTube pages switch future player data through the mode observers; nothing reloads. */

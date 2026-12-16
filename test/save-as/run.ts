@@ -154,7 +154,7 @@ async function run(): Promise<void> {
     await evaluate(ui, "document.getElementById('download-ask').click()");
     await wait(() => browser.state().downloadAsk);
     assert.equal(other.state().downloadAsk, true);
-    assert.deepEqual(savedPrefs(), { schema: 8, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: true, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false, downloadFolder: null, removeYouTubeVideoAds: false, theme: 'dark', forceDarkPages: false });
+    assert.deepEqual(savedPrefs(), { schema: 8, searchProvider: 'duckduckgo', shieldMode: 'balanced', siteExceptions: [], askDownloadDestination: true, autoUpdateLists: false, disabledLists: [], blockThirdPartyCookies: false, downloadFolder: null, removeYouTubeVideoAds: true, theme: 'dark', forceDarkPages: false });
     await wait(async () => (await evaluate<string>(ui, "document.getElementById('download-ask-note').textContent")).includes('Saved for this profile.'));
     assert.equal(await evaluate(ui, "document.getElementById('download-ask').checked"), true);
     pass('the real checkbox enables Ask for the profile, saves the current schema and updates every window');

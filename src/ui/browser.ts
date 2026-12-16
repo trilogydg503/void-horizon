@@ -157,10 +157,10 @@ function renderYouTubeAds(youtube: BrowserState['youtubeAds']): void {
   const box = element<HTMLInputElement>('youtube-ads');
   box.checked = youtube.enabled;
   box.disabled = !youtube.available;
-  const caution = 'While you are signed in to YouTube, YouTube may refuse playback with an ad-blocker warning when this is on.';
+  const caution = 'If YouTube shows an ad-blocker warning, turn this off and reload the page.';
   element('youtube-ads-status').textContent = !youtube.available
     ? `${youtube.enabled ? 'On' : 'Off'} in this private window, as chosen in the normal window when it opened.`
-    : youtube.enabled ? `On. Removes one kind of ad entry from YouTube's player data for videos loaded from now on; open pages are not reloaded. ${caution} Turn it off if that happens.`
+    : youtube.enabled ? `On. Removes one kind of ad entry from YouTube's player data for videos loaded from now on; open pages are not reloaded. ${caution}`
     : 'Off. YouTube video ads may play. Your filter lists still block the ad requests and hide the sponsored slots they cover.';
 }
 

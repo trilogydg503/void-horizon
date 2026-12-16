@@ -6,8 +6,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-152 — semver 7.8.5 in the dependency tree is inside a new ReDoS advisory
 
-- **Severity/status:** Low in VOID HORIZON (build and download tooling parses only fixed version ranges; not checked
-  whether the packaged app ships it), but the audits are no longer clean, which blocks the next release gate / **Open**.
+- **Severity/status:** Low in VOID HORIZON (build and download tooling only; the packaged app does not ship it, see
+  Verification), but the audits were no longer clean, which blocks a release gate / **Verified/Closed** (automated,
+  2026-12-16).
 - **Discovered/environment:** 2026-12-16, Windows 11, Node 24.19.0 / npm 11.17.0, branch
   `claude/youtube-ads-experimental-removal-21b9cb` from `d585ff9` (lockfile unchanged since the 0.1.30 gate, which
   recorded audits 0/0 on 2026-12-13).
@@ -18,8 +19,17 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `typescript-eslint` (dev), and `@ghostery/adblocker-electron-preload` → `electron` → `@electron/get` (the path that
   keeps `--omit=dev` at 1). `npm view semver version`: 7.8.6. `npm audit` says a fix is available via `npm audit fix`.
 - **Root cause/affected files:** upstream advisory; `package-lock.json` resolution only. No app source involved.
-- **Fix:** none yet. Next: resolve semver 7.8.6 in the lockfile (no direct pin), confirm `npm ls`, audits 0/0, and that
-  the package contents are unchanged or explained. Not done in the YouTube-default change, to keep that change focused.
+- **Fix:** `npm update semver --package-lock-only --ignore-scripts` on branch `claude/bug-152-semver` (from `main` at
+  `7903bcc`): the single `node_modules/semver` entry moves 7.8.5 → **7.8.6** (version, resolved, integrity; integrity
+  matches `npm view semver@7.8.6 dist.integrity`). Every parent range (`^7.6.3`, `^7.7.1`, `^7.7.2`, `^7.7.3`) already
+  allowed it; `package.json` and all other lockfile lines unchanged. No patch script (lockfile by npm only, as BUG-103).
+- **Verification (2026-12-16, this PC, automated):** clean `npm ci` PASS (Electron binary re-downloaded through
+  `@electron/get`, `npx electron --version` v45.7.0); `npm ls semver` all 4 paths 7.8.6; `npm audit` **0** and
+  `npm audit --omit=dev` **0**; typecheck, lint, build PASS; units **439/439**. Throwaway package
+  `npm run package:windows -- --build-label=bug152-2026-12-16` PASS through `@electron/packager`: `app.asar` has 2,422
+  entries, none named semver, and the same file list as the 0.1.30 candidate; bundled `node_modules` byte-identical to
+  0.1.30 (only the five files of `957d54d` differ). Package deleted afterwards. NOT RUN: full `npm test`,
+  `test:packaged`, update E2E (next release gate).
 
 ## BUG-151 — Serial suite once found the port list empty just after the chooser opened
 

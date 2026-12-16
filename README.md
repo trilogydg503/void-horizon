@@ -10,6 +10,10 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 16 — dependency advisory fixed (BUG-152, in source):** the build and download tools' `semver` moves from
+7.8.5 to 7.8.6 (moderate ReDoS advisory GHSA-rfgr-cjwv-66j6); `npm audit` and `npm audit --omit=dev` are 0 again. Only
+the lockfile changes; nothing inside the packaged app does (its bundled modules are byte-identical).
+
 **December 16 — YouTube ad removal is on by default (in source, not yet released):** the Shield panel setting is now
 **Remove YouTube video ads**, without "(experimental)", and it is on for a new profile. Profiles from before the setting
 existed read it as on too. If you saved a choice, on or off, it is kept: both PCs already have it ticked, so nothing

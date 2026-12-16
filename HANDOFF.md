@@ -33,7 +33,10 @@
   record that the other PC updated to 0.1.30 (owner, 2026-12-13) in `docs/RC-CHECKLIST.md`; then a recorded personal
   stable sign-off, and only then change the "Development preview" text (`src/main/browser-shell.ts:41`,
   `src/ui/index.html`, `src/ui/browser.ts:228`) and the README status block. BUG-021 owner-accepted; BUG-150 separate.
-- Next: merge when the owner asks; fix BUG-152 before the next release candidate.
+- Next: fix BUG-152 before the next release candidate.
+- **Later the same day:** owner: "Merge to main". `main` fast-forwarded `d585ff9` → `ee0578d`; this note is one more
+  docs commit, made on the branch and fast-forwarded onto `main` (a hook refuses edits in the main checkout from a
+  worktree session). Branch kept. Not pushed. Not released: installed PCs stay on 0.1.30 until the next version.
 
 ## 2026-12-13 (evening, later) — Claude Code: installer warns about Smart App Control (BUG-150, partial)
 

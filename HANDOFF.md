@@ -1,6 +1,26 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-16 (later) — Claude Code: BUG-152 semver advisory fixed (current)
+## 2026-12-16 (afternoon) — Claude Code: 0.1.31 candidate (Electron 45.8.0) gated (current)
+
+- Owner: "Run 0.1.31 gates"; asked whether to include Electron 45.8.0 (released 2026-12-16 19:48 UTC, npm `latest`):
+  "Include 45.8.0".
+- Share `latest.json` read first: 0.1.30 published 2026-12-13, so **0.1.31**.
+- Branch **`claude/release-0-1-31`** from `main` / `b269308`: **`0a1eb6f`** Electron 45.8.0 (patch `electron_45_8_0.py`);
+  **`033207c`** version 0.1.31 (patch `release_0_1_31_version.py`); **`d2ee812`** canary row. Both patches replay 0;
+  lockfile by npm only for the named lines. This record and the ledger are in the ensuing docs commit. Not merged, not
+  pushed, **not signed or published**.
+- Gate `rc-0-1-31-2026-12-16` at `033207c` in the main checkout, 12:41–13:05 local, one complete run, first attempt:
+  clean install, v45.8.0, typecheck, lint, audits 0/0, full `npm test` (units 439/439, **711** native PASS lines, 0 FAIL,
+  clipboard restored), builds, youtube-regression 7/7, open bugs 20/20 with packaged 99/99, e2e-update 6/6, Strict
+  canary 5/0/0. Ledger: `docs/RC-0-1-31-2026-12-16.md` (hashes, commands, NOT RUN list).
+- Gate logs are UTF-16 (Windows PowerShell `*>`); convert before grepping (`iconv -f UTF-16 -t UTF-8`).
+- Branch juggling: the main checkout held `claude/release-0-1-31` for the gate; it was switched to `main` so this
+  worktree could commit the docs, then back to the release branch (the state the publish step expects).
+- No defect found. Next free **BUG-153**.
+- Next (owner): publish (command in the ledger). Then (agent): verify share and install read-only, merge the branch,
+  rename the 0.1.30 kit aside on the stick, build and check the 0.1.31 kit (command in the ledger).
+
+## 2026-12-16 (later) — Claude Code: BUG-152 semver advisory fixed
 
 - Owner: "Fix BUG-152".
 - Branch **`claude/bug-152-semver`** (same worktree) from `main` / `7903bcc`. Fix **`16442b6`** (lockfile only, by

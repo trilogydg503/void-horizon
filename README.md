@@ -10,6 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 16 — 0.1.31 candidate gated on Electron 45.8.0 (not yet published):** carries YouTube ad removal on by
+default, the BUG-152 dependency fix and **Electron 45.8.0** (released today: Chromium 156.0.8078.149, Node.js 24.24.0,
+backported upstream Chromium/V8/PDFium/Skia fixes; no CVEs or breaking changes listed). All required automated gates PASS
+in one run: full `npm test` (units 439/439, 711 native PASS lines), audits 0, open bugs 20/20 with packaged 99/99, update
+E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the
+[candidate ledger](docs/RC-0-1-31-2026-12-16.md).
+
 **December 16 — dependency advisory fixed (BUG-152, in source):** the build and download tools' `semver` moves from
 7.8.5 to 7.8.6 (moderate ReDoS advisory GHSA-rfgr-cjwv-66j6); `npm audit` and `npm audit --omit=dev` are 0 again. Only
 the lockfile changes; nothing inside the packaged app does (its bundled modules are byte-identical).

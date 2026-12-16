@@ -1,6 +1,26 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-16 (afternoon) — Claude Code: 0.1.31 candidate (Electron 45.8.0) gated (current)
+## 2026-12-16 (afternoon, later) — Claude Code: 0.1.31 published, verified, merged; radio PASS; USB kit on E:; D: backup (current)
+
+- Owner: "confirmed installed on my PCs. also the radio is plugged in via USB to do the radio test if needed. then
+  publish, merged to main. refresh E: kit and back up repo on D: drive."
+- **Published 0.1.31** (`publishedAt` 2026-12-16T21:09:36Z, 13:09 local). Read-only checks PASS: signature with the
+  repository key; 79/79 files on the share, in the candidate and in this PC's install (`current` → `app-0.1.31`,
+  `app-0.1.30` kept; helper: `updated 0.1.31 (previous 0.1.30)`, `removed app-0.1.29`). Other PC: owner report only.
+- **Radio:** `test:serial --port=COM4` (USB 36B7:FFFF) **8 PASS, 0 NOT RUN**, first run.
+- **Merged:** `main` fast-forwarded `b269308` → `71f8de7` (`claude/release-0-1-31`); this record is one more docs commit,
+  made on the branch in the worktree and fast-forwarded onto `main`. Branch kept. Not pushed. Next free **BUG-153**.
+- **USB kit:** stick is now **`E:`** (exFAT, "Untitled"). 0.1.30 kit renamed to
+  `E:\VOID HORIZON Install Kit (0.1.30, replaced 2026-12-16)`, not deleted; the 0.1.29 and "0.1.30 without warning" kits
+  are still there too (owner decides). New kit 0.1.31, bootstrap `ed0338e8…1d20`; stick check PASS, 13 checks, 0
+  failures. Other projects' folders on the stick untouched. Ledger `docs/RC-0-1-31-2026-12-16.md` has the details.
+- **Backup:** made right after this docs commit in a new dated folder under `D:\Void Horizon Backup` (same layout as the
+  2026-12-13 ones, which were kept): `void-horizon.bundle`, `repo`, `RESTORE.txt`.
+- NOT RUN: installing from the new kit; owner hands-on checks of 45.8.0 and the YouTube label in the installed app.
+- Next: the preview exit list (README "Leaving development preview"): M1–M15 on 0.1.31, owner real-site checks for
+  BUG-141/142/143 and BUG-125/126/127, then the recorded sign-off.
+
+## 2026-12-16 (afternoon) — Claude Code: 0.1.31 candidate (Electron 45.8.0) gated
 
 - Owner: "Run 0.1.31 gates"; asked whether to include Electron 45.8.0 (released 2026-12-16 19:48 UTC, npm `latest`):
   "Include 45.8.0".

@@ -10,7 +10,12 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**December 16 — 0.1.31 candidate gated on Electron 45.8.0 (not yet published):** carries YouTube ad removal on by
+**December 16 — 0.1.31 published (13:09 local) and installed on your PCs:** share and this PC's install verified
+(79/79 files, signature PASS; 0.1.30 kept for rollback); the radio's serial stage passes on COM4 (8/8); a fresh
+0.1.31 USB install kit is on **`E:`** (the 0.1.30 kit renamed aside, not deleted; stick check 13/13). About should read
+"Version 0.1.31 · Electron 45.8.0".
+
+**December 16 — 0.1.31 candidate gated on Electron 45.8.0:** carries YouTube ad removal on by
 default, the BUG-152 dependency fix and **Electron 45.8.0** (released today: Chromium 156.0.8078.149, Node.js 24.24.0,
 backported upstream Chromium/V8/PDFium/Skia fixes; no CVEs or breaking changes listed). All required automated gates PASS
 in one run: full `npm test` (units 439/439, 711 native PASS lines), audits 0, open bugs 20/20 with packaged 99/99, update

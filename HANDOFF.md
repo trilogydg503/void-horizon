@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (evening) — Claude Code: 0.1.34 candidate gated; BUG-158 site-side (current)
+## 2026-12-18 (night) — Claude Code: 0.1.34 published, verified, merged; kit; radio and clipboard PASS (current)
+
+- Owner: all PCs installed 0.1.34. Third PC:
+  - Restart to update without the VPN: worked.
+  - Rollback, then Return, with the VPN and Surfshark on: both worked. BUG-156 notes updated; the morning failure was
+    not reproduced.
+- Radio plugged in.
+- Published 0.1.34 (21:11:28Z) verified read-only: signature PASS; share, candidate and this PC's install 79/79 each.
+- **`main` fast-forwarded** `02fcfde` → `d0eba6e`; this record is one more docs commit on `main`. Branches kept. Not
+  pushed.
+- `test:clipboard` 14/14 (restored and verified); `test:serial --port=COM4` 8 PASS, 0 NOT RUN.
+- USB kit on `E:`: the 0.1.33 kit was renamed aside. New 0.1.34 kit, bootstrap `86cbfc50…fda1`; stick check 17/0.
+- Backup after this commit (see the next note, or the newest folder in `D:\Void Horizon Backup`).
+- Next: the BUG-156 leftovers, candidate (a) and the helper hand-over hardening. BUG-158 waits on the site.
+
+## 2026-12-18 (evening) — Claude Code: 0.1.34 candidate gated; BUG-158 site-side
 
 - Owner: BUG-158 checks: Brave gets 429 too without the VPN; Shield off made no difference; it began the night before,
   while the owner cancelled MP3 stream downloads. "Run the gates now. At the end, fresh the kit, run the back up

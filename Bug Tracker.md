@@ -181,8 +181,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **What this tells us on the third PC:** with 0.1.34, a security block shows up as the "could not start" sentence with the
   browser still open. A helper ended together with the app shows "ready; waiting …" as the last line of
   `update-helper.log`, and the next start reports that the restart did not finish.
-- **Important:** the update *to* 0.1.34 is run by the installed 0.1.33 or 0.1.32, so it uses the old path and will close
-  silently on the third PC again. Install 0.1.34 there from the kit.
+- **Note:** the update *to* 0.1.34 is run by the installed 0.1.33 or 0.1.32, so it uses the old path. The advice was to
+  install 0.1.34 on the third PC from the kit, but there the old path worked (below).
+- **Owner on the third PC after 0.1.34 was published (2026-12-18 evening):**
+  - Restart to update 0.1.33 → 0.1.34, VPN off: worked (the old will-quit path, run by 0.1.33).
+  - With the VPN and Surfshark on: Use previous version to 0.1.33 (0.1.34's handshake) worked, and so did Return to
+    0.1.34 (0.1.33's old path).
+
+  The morning's failure (five silent closes) did not come back, by either path. The cause stays unknown; the handshake
+  now covers it if it returns. Open question for the owner: was the VPN on that morning?
 - **Not done yet:** candidate (a) (a launch while an update restart is pending) and the helper hardening for a start that
   hands over to an already-running window.
 - **Validation:** RED first (`--tests-only`): the build failed on the missing option, and `test:app-update` timed out on

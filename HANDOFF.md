@@ -12,9 +12,13 @@
   transfer of unknown size is indeterminate; ended rows get a still bar (completed full, otherwise empty). Replay 0.
 - PASS (automated, this PC): typecheck, lint, build, units 440/440, `test:downloads` **21/21** (+1 stage), download-resume
   6/6, download-folder 11/11, save-as 23/23, viewer-save-history 7/7, private 12/12, text-editing 27/27.
-- NOT RUN: full `npm test`, packaged gate, owner hands-on check on a real station. Not merged, not pushed, not released.
-- Next: owner tries it in a source preview with its own profile (from `C:\Void Horizon` while this branch is checked out,
-  `npm run build` first), then merge on request; it ships with the next release.
+- Owner: "merge to main and run npm test". `main` fast-forwarded `588e14d` → `2d07c19`; branch kept; not pushed. Brave
+  and VOID HORIZON not running (checked). Full `npm test` on `main` at `2d07c19`, ending 06:57 local: **exit 0**, 51
+  stages, units 440/440, **717** native PASS lines (716 + the BUG-154 stage), 0 FAIL, spike 87/0/0, downloads 21,
+  clipboard restored and verified, serial 7 + 1 NOT RUN as designed, install 22. 4 screenshot artifacts NOT CAPTURED
+  (not evidence either way). Log `test-results/npm-test-main-2d07c19.log`.
+- NOT RUN: packaged gate, owner hands-on check on a real station. Not released (0.1.32 installed).
+- Next: owner check in a source preview if wanted; BUG-154 ships with the next release (0.1.33).
 
 ## 2026-12-18 — Claude Code: 0.1.32 published, verified, merged; USB kit on E:; radio PASS; backup script
 

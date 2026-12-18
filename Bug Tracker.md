@@ -32,9 +32,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `{"value":0,"max":1}`; a no-length download that ends shows a full bar). Chromium reports the received size as the
   total once such a download completes, so the "completed, total still 0" branch is not reached by this fixture.
   No regression: typecheck, lint, build, units 440/440, download-resume 6/6, download-folder 11/11, save-as 23/23,
-  viewer-save-history 7/7, private 12/12, text-editing 27/27. NOT RUN: full `npm test`, packaged gate, owner hands-on
-  check on the real station.
-- **Fixing commit(s):** the ensuing `fix: BUG-154` commit on `claude/bug-154-download-bar`.
+  viewer-save-history 7/7, private 12/12, text-editing 27/27. After the merge to `main`: full `npm test` exit 0, units
+  440/440, 717 native PASS lines, 0 FAIL. NOT RUN: packaged gate, owner hands-on check on the real station.
+- **Fixing commit(s):** `2d07c19` (on `main` since 2026-12-18, fast-forward).
 
 ## BUG-153 — A download Shield refused still opened a Save As dialog (Ask mode, Save link as)
 

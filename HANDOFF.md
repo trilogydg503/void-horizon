@@ -1,6 +1,25 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (morning) — Claude Code: BUG-154 cancelled stream bar fixed (current)
+## 2026-12-18 (morning, later) — Claude Code: 0.1.33 candidate gated; BUG-155 logged (current)
+
+- Owner: "run 0.1.33 release gates". Share `latest.json` read first: 0.1.32 published 2026-12-18, so **0.1.33**.
+  Electron 45.8.2 still npm `latest`: no runtime change. Radio not plugged in (no COM port).
+- Branch **`claude/release-0-1-33`** in the main checkout from `main` / `e5dbe56`: **`57959ff`** version 0.1.33 (patch
+  `release_0_1_33_version.py`, replay 0; lockfile by npm, two lines); **`743e741`** canary row (the script's own row,
+  annotated; no second row added). This record, README, Bug Tracker and the ledger are in the ensuing docs commit. Not
+  merged, not pushed, **not signed or published**.
+- Gate attempt 1 (07:27–07:33): full `npm test` **FAIL** in `test:pdf-popups` (`PDF popup timeout: blob-top`, synthetic click
+  opened no pop-up in 15 s). 5/5 solo reruns PASS 22/22. Logged **BUG-155** (Low, Investigating, test harness). Asked the
+  owner whether they used the PC at 07:33. Next free **BUG-156**.
+- Gate attempt 2 at `57959ff`, 07:34–07:59, one complete run: v45.8.2, typecheck, lint, audits 0/0, full `npm test`
+  (units 440/440, **717** native PASS lines, 0 FAIL, pdf-popups 22, clipboard restored), builds, youtube-regression 7/7,
+  open bugs 20/20 with packaged **103/103** (native 83), e2e-update 6/6, Strict canary 5/0/0. Ledger
+  `docs/RC-0-1-33-2026-12-18.md` (hashes, commands, NOT RUN).
+- Next (owner): publish (command in the ledger); plug the radio in for the serial stage. Then (agent): verify share and
+  install read-only, merge the branch, rename the 0.1.32 kit aside on `E:`, build and check the 0.1.33 kit, run
+  `tools\backup\Backup-Repo.ps1`.
+
+## 2026-12-18 (morning) — Claude Code: BUG-154 cancelled stream bar fixed
 
 - Owner: BUG-153 test on Sally's Baking was the wrong kind of link ("a download.html will ask to be downloaded"); they
   will test on another site. BUG-153 stays awaiting verification.

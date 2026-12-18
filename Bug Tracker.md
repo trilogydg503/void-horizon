@@ -2,7 +2,29 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-155**
+**Next free ID: BUG-156**
+
+## BUG-155 — PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open
+
+- **Severity/status:** Low (test harness; no product behavior involved as far as known) / **Investigating**.
+- **Discovered/environment:** 2026-12-18 07:33 local, this PC, Electron 45.8.2, first attempt of gate
+  `rc-0-1-33-2026-12-18` at `57959ff` (full `npm test`, after about 6 minutes). Brave and VOID HORIZON were not running
+  at the start; whether the owner used the PC at that moment is not known (asked).
+- **Reproduction:** not reproducible on demand: `npm run test:pdf-popups`.
+- **Expected/actual:** in the `blob-top` stage the synthetic click on the fixture's button opens a pop-up tab that loads
+  the PDF. Actually no pop-up tab appeared within 15 s: `Error: PDF popup timeout: blob-top` at the wait right after the
+  `sendInputEvent` mouseDown/mouseUp (`test/pdf-popups/run.ts:139-141`; compiled `run.js:170`). The page had loaded and
+  its handler was attached (the earlier wait passed); the `http` stage just before had passed all three checks.
+- **Evidence:** `test-results/rc-0-1-33-2026-12-18-attempt1-08-npm-test.log`. Same suite **22/22** in the two full
+  `npm test` runs earlier that day, in **5/5** solo reruns right after the failure
+  (`rc-0-1-33-pdf-popups-rerun-1..5.log`) and in the complete gate rerun. 1 failure in 9 runs.
+- **Root cause/affected files:** unproven. Likely the click is sent right after `browser.window.focus()` /
+  `contents.focus()` before focus has settled, so Chromium drops it (the same pattern as native key probes needing settled
+  focus); a click elsewhere on the desktop at that moment would do the same. BUG-154 (Downloads bar only) does not touch
+  this path.
+- **Next step:** if it recurs, make the stage wait for the page to report focus (or retry the click once when no pop-up
+  appears within a short time) and log the window's focus state at the click.
+- **Fixing commit(s):** none.
 
 ## BUG-154 — A cancelled download of unknown size kept its bar sliding back and forth forever
 
@@ -1938,6 +1960,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
 | BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
+| BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

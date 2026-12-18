@@ -10,7 +10,13 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**December 18 — cancelled stream downloads stop moving (BUG-154, in source, not yet released):** when a radio
+**December 18 — 0.1.33 candidate gated (not yet published):** carries the BUG-154 fix below; Electron stays 45.8.2.
+All required automated gates PASS in one complete run (the second attempt; the first stopped on an intermittent PDF
+pop-up test timeout, logged as BUG-155): full `npm test` (units 440/440, 717 native PASS lines), audits 0, open bugs
+20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the
+[candidate ledger](docs/RC-0-1-33-2026-12-18.md).
+
+**December 18 — cancelled stream downloads stop moving (BUG-154, in the 0.1.33 candidate):** when a radio
 station sends its MP3 stream as a download (the station's setup; Brave does the same) and you Cancel it, the row's bar
 in Downloads no longer slides back and forth forever. Only a download that is still running with an unknown size shows
 the sliding bar; a cancelled or failed one stands still (empty), a completed one is full.

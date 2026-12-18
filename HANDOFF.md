@@ -31,8 +31,11 @@
   this branch (`release:kit`, label `rc-0-1-33-2026-12-18`, update share `\\DESKTOP-HOME\VoidHorizonUpdates`).
   Bootstrap SHA-256 `071b1ee5fe1f8ab494300e16ef56ad06e5c51cdb34c04f181059c56e44338546`. Scratchpad `check-kit.ps1`
   (now also checks the uninstall launcher and the bootstrap's `uninstall.ps1`): **17/17 PASS**.
-- Next: owner repairs the third PC with the kit (Install, or Uninstall then Install) and sends its two log files; merge
-  `claude/uninstaller` to `main` after the owner's go-ahead; BUG-156 fix after the logs.
+- Owner (later): the kit uninstall and reinstall **worked on the third PC** (owner-confirmed). The screenshot taken before
+  it shows the helper never ran on 2026-12-18 (logs from 12-13, `current` still 0.1.30, `app-0.1.33` present). Two
+  hypotheses were ruled out by evidence; see BUG-156 for the two remaining. Asked the owner what they saw.
+- Next: owner's account of the third-PC restart; merge `claude/uninstaller` to `main` after the owner's go-ahead;
+  reproduce BUG-156 with the e2e harness (opens windows; warn first).
 
 ## 2026-12-18 (morning, later) — Claude Code: 0.1.33 candidate gated; BUG-155 logged
 

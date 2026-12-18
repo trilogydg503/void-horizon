@@ -15,8 +15,25 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Reproduction (owner):** About → Restart to update; while the browser is closed and before the new version's window
   appears, open VOID HORIZON from its shortcut. Not yet reproduced here.
 - **Expected:** the update finishes (or cleanly does not happen), and About still offers the newer version or a way back.
-- **Actual:** the update does not finish and About offers no way back; details from that PC are pending.
-- **Root cause (from the code, not yet proven on that PC):** `scripts/update-helper.ps1` points `current` at the new
+- **Actual:** the update does not finish and About offers no way back.
+- **Evidence from the third PC (owner screenshot, 2026-12-18, before the kit uninstall/reinstall, which then worked):**
+  `app-0.1.29`, `app-0.1.30`, `app-0.1.33` (made 09:02), `current` → `app-0.1.30`. `update-helper.log` and
+  `update-result.json` are from **2026-12-13** (`updated` 0.1.30, previous 0.1.29). `update-started.json` is from
+  2026-12-18 09:11. So 0.1.33 was downloaded, **the restart helper never ran that morning**, and 0.1.30 started again at
+  09:11. The PC had been on 0.1.30; 0.1.31 and 0.1.32 never reached it.
+- **Hypotheses ruled out:**
+  1. Helper revert (below): no helper ran, so this was not the cause on that PC. It remains a possible hazard.
+  2. Electron stuck half-quit: a hidden-window probe on Electron 45.8.2 (scratchpad `bug156-quit-probe`) opened a window
+     while `app.quit()` was closing the last one. A later `app.quit()` still quit normally (`will-quit` fired).
+  3. A launch while the window is still closing: `BrowserShell.reveal` returns early while `closing`, so it is ignored.
+- **Remaining candidates (owner's account needed):**
+  - (a) The launch lands after the last window is destroyed but before `app.quit()`. `window-all-closed` →
+    `settleClosures()` → quit only if no window exists (`main.ts:125-126`). `second-instance` then opens a new window, so
+    the app never quits. About shows "restarting" for 30 s, then "The restart was cancelled because a window stayed open",
+    and a later close quits without the helper.
+  - (b) The helper launch failed (`launchHelper` returned false, `app-updater.ts:64-75`), so the app closed and nothing
+    came back. The owner's opening was then the reaction, not the cause.
+- **Earlier hypothesis (code only, ruled out for this PC):** `scripts/update-helper.ps1` points `current` at the new
   version and starts it itself (lines 94-105). If the owner's own launch got there first, the helper's start is a second
   instance: it hands over to the owner's window and exits at once. The helper reads that exit as "did not start"
   (line 103) unless the owner's window had already written `update-started.json`. It then force-closes every VOID HORIZON
@@ -27,10 +44,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   changing anything), or find no `current` for a moment while the link is being replaced (lines 48-50).
 - **Workaround:** close VOID HORIZON and run a 0.1.33 install kit's `Install VOID HORIZON.cmd`. If `app-0.1.33` is intact,
   it only repoints `current`; otherwise use the kit's `Uninstall VOID HORIZON.cmd` first (profile kept), then install.
-- **Next step:** read the owner's `update-helper.log` and `update-result.json` from that PC. Then reproduce with the e2e
-  update harness (a launch right after the junction switch). Likely fix: the helper keeps waiting for the start marker when
-  its own start hands over to a window that is already running, and never force-closes a window that reported the target
-  version. Also offer a way back to a version that was reverted only because of such a race.
+- **Next step:** ask the owner what they saw: did the window close, why they opened it, what About said afterwards, and
+  whether Restart was tried again. Then reproduce (a) or (b) with the e2e update harness. It opens windows, so warn
+  first. Fix (a) by not opening a window for a launch while an update restart is pending: the helper starts the new
+  version anyway. Fix (b) by telling the owner when the helper could not start, instead of quitting silently. Separately
+  harden the helper: keep waiting for the start marker when its own start hands over to an already-running window.
 - **Fixing commit(s):** none.
 
 ## BUG-155 — PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open

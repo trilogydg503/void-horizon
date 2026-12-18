@@ -162,6 +162,42 @@ function main(): void {
   assert.deepEqual(fs.readFileSync(path.join(INSTALL, 'args-0.1.1.txt'), 'utf8').split('\n'), [`--user-data-dir=${slashedProfile}`]);
   pass('BUG-101: the restarted browser receives a profile folder ending in a backslash as one intact argument');
 
+  // BUG-156: the handshake. A stand-in for the app waits for the helper's report, then confirms, cancels or just exits.
+  const token = 'ab'.repeat(16);
+  const appSide = (behaviour: 'go' | 'cancel' | 'nogo'): { pid: number; stop: () => void } => {
+    const ready = path.join(INSTALL, 'update-helper-ready.json');
+    const note = `{"schema":1,"token":"${token}","at":"${new Date().toISOString()}"}`;
+    const act = behaviour === 'go' ? `[IO.File]::WriteAllText(${quote(path.join(INSTALL, 'update-go.json'))}, ${quote(note)})`
+      : behaviour === 'cancel' ? `[IO.File]::WriteAllText(${quote(path.join(INSTALL, 'update-helper-cancel.json'))}, ${quote(note)}); Start-Sleep -Seconds 60` : '';
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      `$end = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $end -and -not ((Test-Path -LiteralPath ${quote(ready)}) -and (Get-Content -LiteralPath ${quote(ready)} -Raw) -match ${quote(token)})) { Start-Sleep -Milliseconds 100 }; ${act}`],
+    { stdio: 'ignore', windowsHide: true });
+    return { pid: child.pid!, stop: () => { child.kill(); } };
+  };
+  const log = (): string => fs.readFileSync(path.join(INSTALL, 'update-helper.log'), 'utf8');
+  const resultBefore = fs.readFileSync(path.join(INSTALL, 'update-result.json'), 'utf8');
+  stopStubs();
+  const cancelling = appSide('cancel');
+  try {
+    const started = Date.now();
+    const cancelled = helper('app-0.1.1', '0.1.0', 'rollback', cancelling.pid, ['-Token', token]);
+    assert.equal(cancelled.status, 0, cancelled.output);
+    assert.ok(Date.now() - started < 30_000, 'a cancel ends the wait at once');
+    assert.match(log(), /ready; waiting for VOID HORIZON/); assert.match(log(), /cancelled the restart; nothing was changed/);
+  } finally { cancelling.stop(); }
+  assert.equal(current(), 'app-0.1.1'); assert.equal(fs.readFileSync(path.join(INSTALL, 'update-result.json'), 'utf8'), resultBefore);
+  const silent = appSide('nogo');
+  const unconfirmed = helper('app-0.1.1', '0.1.0', 'rollback', silent.pid, ['-Token', token]);
+  assert.equal(unconfirmed.status, 0, unconfirmed.output); assert.match(log(), /closed without confirming the restart; nothing was changed/);
+  assert.equal(current(), 'app-0.1.1'); assert.equal(fs.readFileSync(path.join(INSTALL, 'update-result.json'), 'utf8'), resultBefore);
+  const confirming = appSide('go');
+  const confirmed = helper('app-0.1.1', '0.1.0', 'rollback', confirming.pid, ['-Token', token, '-StartTimeoutSeconds', '30']);
+  assert.equal(confirmed.status, 0, confirmed.output); assert.match(log(), /closed for the restart/);
+  assert.equal(current(), 'app-0.1.0'); assert.equal(readResult(INSTALL)?.outcome, 'rolled-back');
+  assert.deepEqual(['update-helper-ready.json', 'update-go.json', 'update-helper-cancel.json'].filter((name) => fs.existsSync(path.join(INSTALL, name))), []);
+  assert.equal(helper('app-0.1.1', '0.1.1', 'update', process.pid, ['-Token', 'not-a-token']).status, 1);
+  pass('BUG-156: with a token the helper reports that it waits, stands down on cancel, changes nothing without the go note and switches with it');
+
   console.log(`Update helper summary: ${results.length} PASS`);
 }
 

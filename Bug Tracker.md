@@ -7,7 +7,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-157 — After uninstall and reinstall of an older version, Check now refuses: "app-0.1.33 already exists but does not match the release"
 
 - **Severity/status:** Medium (updates on that PC are blocked until the owner deletes a folder by hand) /
-  **Investigating**.
+  **Fixed — awaiting verification** (needs release 0.1.34).
 - **Discovered/environment:** 2026-12-18 10:36, owner, third PC, during the BUG-156 restart test. The owner uninstalled
   VOID HORIZON 0.1.33, then installed 0.1.32 from the old kit (`... (0.1.32, replaced 2026-12-18)`). About: Version
   0.1.32 · Electron 45.8.2.
@@ -22,17 +22,28 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   ends "not completely removed". The 0.1.32 kit installer ignores other version folders, and the updater refuses any
   existing folder that does not match. Complete release: 79 files, 403,046,768 bytes.
 - **Workaround:** delete `%LOCALAPPDATA%\Programs\VOID HORIZON\app-0.1.33` (not the active `app-0.1.32`), then Check now.
-- **Next step:** the folder's file count and size, and the uninstaller's output, from the owner. Planned fixes:
-  - The uninstaller first renames each version folder to a throwaway name, then deletes it. A failure then never leaves a
-    half folder under a version name, and a locked folder is reported before anything is deleted.
-  - The updater sets aside a non-active `app-<version>` that does not match (as a `staging-` folder, which it already
-    cleans up) and downloads it again, instead of refusing.
-- **Fixing commit(s):** none.
+- **Fix (2026-12-18, branch `claude/bug-157-156-update-fixes`, patch `tools\patches\BUG-157_no_half_deleted_version_folders.py`):**
+  - `scripts/uninstall.ps1` renames each version folder to `staging-<16 hex>` (`[IO.Directory]::Move`) before deleting
+    it. A file in use makes the rename fail before anything is deleted: the folder stays whole under its own name, the
+    run reports "a file in it is in use … not completely removed", and the uninstaller and the Apps entry stay so it can
+    be run again. A failure while deleting leaves only a `staging-` folder, which the updater and a rerun clean up.
+  - `src/main/update/share-ops.ts` re-hashes an existing `app-<version>`; if a file differs or is missing it sets the
+    folder aside as `staging-<16 hex>` and copies the release again (it is always newer than the running version, so
+    never the active folder). If even the rename fails it refuses with "could not be replaced … a file in it may be in
+    use". `removeStaleStaging` skips a leftover it cannot remove yet instead of failing the download.
+- **Validation:** RED first (`--tests-only`): unit `update-share-ops` failed on the old refusal; `test:install` failed
+  (no "in use" report). GREEN: unit 5/5 in that file; `test:install` 31/31 (new stage: a held `locales\en-US.pak` inside
+  `app-0.2.0` leaves all of the folder's files, no `staging-` folder, the Apps entry and `uninstall.ps1`);
+  `test:app-update` 10/10 (Return now re-copies a kept folder changed on disk).
+- **Note:** the updater fix reaches a PC with 0.1.34. The uninstaller fix reaches a PC only with a new kit (an update never
+  refreshes the copy in the install folder). The third PC's current `app-0.1.33` still needs the workaround above, or
+  the 0.1.33 kit. The owner's listing of that folder was not needed for the fix and is no longer asked for.
+- **Fixing commit(s):** see the BUG-157/156 commit on `claude/bug-157-156-update-fixes` (HANDOFF names it).
 
 ## BUG-156 — Opening VOID HORIZON during an update restart breaks the update, and About offers no way back
 
 - **Severity/status:** Medium (the update is lost and About offers no way to it or back; the browser itself is not
-  known to be damaged) / **Investigating** (owner's logs from the affected PC asked for).
+  known to be damaged) / **Partly fixed** (no silent close from 0.1.34; the cause on the third PC is still unknown).
 - **Discovered/environment:** 2026-12-18, owner, third PC, installed 0.1.32 → 0.1.33 (Electron 45.8.2) from
   `\\DESKTOP-HOME\VoidHorizonUpdates`. This PC and the second PC updated normally. Owner: "What if you were to open void
   horizon before it got to finish the update, during the restart part ... It breaks the update process. Cant roll back
@@ -110,7 +121,38 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   first. Fix (a) by not opening a window for a launch while an update restart is pending: the helper starts the new
   version anyway. Fix (b) by telling the owner when the helper could not start, instead of quitting silently. Separately
   harden the helper: keep waiting for the start marker when its own start hands over to an already-running window.
-- **Fixing commit(s):** none.
+- **Fix for the silent close (2026-12-18, patch `tools\patches\BUG-156_helper_handshake.py`; the cause on the third PC is
+  still unknown):** a restart handshake (docs/UPDATES.md step 4).
+  - The app starts the helper while its windows are still open, with a one-time `-Token`.
+  - The helper writes `update-helper-ready.json` after its lock and version check, then waits. The app quits only after
+    that report (20 s). Without one it **stays open** and About says "VOID HORIZON could not start its update helper, so
+    nothing changed and it stays open. Security software may have stopped the hidden Windows PowerShell …". It also writes
+    `update-helper-cancel.json`, so a late helper stands down.
+  - At `will-quit` the app writes `update-go.json`. The helper switches only with that note, so a page that stayed, or the
+    30 s Stay timer, changes nothing.
+  - A go note no helper took (older than 5 s, helper lock free) means the helper stopped when the app closed. The next start
+    records `failed` ("The update helper stopped when VOID HORIZON closed, so nothing was changed. Its log is
+    update-helper.log …"), so About is never silent.
+  - The helper logs each step ("ready; waiting for VOID HORIZON (process N) to close", "closed for the restart", "cancelled
+    the restart", "closed without confirming"). The uninstaller removes the three files.
+  - Helpers from 0.1.33 and older (no handshake) are still started at `will-quit` as before (`test:e2e-update` covers that
+    path).
+- **What this tells us on the third PC:** with 0.1.34, a security block shows up as the "could not start" sentence with the
+  browser still open. A helper ended together with the app shows "ready; waiting …" as the last line of
+  `update-helper.log`, and the next start reports that the restart did not finish.
+- **Important:** the update *to* 0.1.34 is run by the installed 0.1.33 or 0.1.32, so it uses the old path and will close
+  silently on the third PC again. Install 0.1.34 there from the kit.
+- **Not done yet:** candidate (a) (a launch while an update restart is pending) and the helper hardening for a start that
+  hands over to an already-running window.
+- **Validation:** RED first (`--tests-only`): the build failed on the missing option, and `test:app-update` timed out on
+  the old restart path. GREEN: `test:update-helper` 10/10, with a new stage on the real helper and a stand-in app: cancel
+  ends the wait at once and changes nothing, no go note changes nothing, a go note rolls back, and a bad token is refused.
+  `test:app-update` 10/10, with new checks: the helper starts before the quit; nothing is spawned again at quit; the go
+  note carries the token, version, previous and mode; a silent helper keeps the browser open with the sentence and a
+  cancel note; a retry clears the old cancel; an untaken go note older than 5 s becomes a failed result in About, and a
+  fresh one is left alone. Typecheck 0, lint clean, units 440/440 (one earlier run had 1 failure that did not repeat in
+  two reruns; not identified). The real packaged flow on the third PC is **NOT RUN** (needs 0.1.34).
+- **Fixing commit(s):** see the BUG-157/156 commit on `claude/bug-157-156-update-fixes` (HANDOFF names it).
 
 ## BUG-155 — PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open
 
@@ -2069,8 +2111,8 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
 | BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
-| BUG-156 | Medium | Investigating | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
-| BUG-157 | Medium | Investigating | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
+| BUG-156 | Medium | Partly fixed — no silent close (cause on the third PC unknown); awaiting 0.1.34 | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
+| BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

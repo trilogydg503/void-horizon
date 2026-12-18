@@ -7,13 +7,14 @@
  * saved tabs, private cleanup). It never restarts on its own; when audio plays or private
  * windows are open, Restart asks first (Audio is King).
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { utilityProcess } from 'electron';
 import type { AppUpdateState } from '../../shared/browser';
 import { compareVersions } from './manifest';
-import { keptPrevious, markStarted, readResult, saveChecks, STARTED_FILE, type HelperResult, type InstallLookup, type Installation } from './install-config';
+import { CANCEL_FILE, clearHandoff, GO_FILE, helperReady, keptPrevious, markStarted, READY_FILE, readResult, reportUnfinishedRestart, saveChecks, STARTED_FILE, writeHandoff, type HelperResult, type InstallLookup, type Installation } from './install-config';
 import type { WorkerReply, WorkerRequest } from './share-worker';
 
 export const FIRST_CHECK_MS = 60_000;
@@ -24,6 +25,9 @@ const QUIT_CANCEL_MS = 30_000;
 // BUG-116: how often and how long a version started by the restart helper looks for its result.
 const HELPER_POLL_MS = 500;
 const HELPER_RESULT_MS = 90_000;
+// BUG-156: how long the app waits for a started helper to report that it waits, and when an untaken go note counts.
+const HELPER_READY_MS = 20_000;
+const UNFINISHED_GO_MS = 5_000;
 
 /** The parts of an Electron UtilityProcess the updater uses (a test seam). */
 export interface WorkerProcess {
@@ -43,14 +47,16 @@ export interface AppUpdaterOptions {
   readonly privateWindows: () => number;
   readonly quit: () => void;
   readonly fork?: (workerPath: string) => WorkerProcess;
-  readonly spawnHelper?: (helper: string, args: string[]) => void;
+  readonly spawnHelper?: (helper: string, args: string[]) => void | boolean | Promise<boolean>;
+  /** Internal test seam; production waits 20 seconds for the helper's report. */
+  readonly helperReadyMs?: number;
   /** Extra helper arguments: an explicit profile folder the next version must reuse. */
   readonly relaunchArgs?: readonly string[];
   /** Internal test seam; production retains the 60-second inactivity limit. */
   readonly downloadIdleMs?: number;
   readonly firstCheckMs?: number; readonly intervalMs?: number;
 }
-type Pending = { readonly helper: string; readonly target: string; readonly mode: 'update' | 'rollback' };
+type Pending = { readonly helper: string; readonly target: string; readonly mode: 'update' | 'rollback'; readonly token?: string };
 
 const defaultFork = (workerPath: string): WorkerProcess =>
   utilityProcess.fork(workerPath, [], { serviceName: 'VOID HORIZON updates', stdio: 'ignore' });
@@ -62,16 +68,38 @@ const defaultFork = (workerPath: string): WorkerProcess =>
  * Absolute Windows PowerShell path: never whatever "powershell" PATH would find.
  */
 export function launchHelper(helper: string, args: readonly string[]): boolean {
+  const { powershell, argv } = trampoline(helper, args);
+  const result = spawnSync(powershell, argv, { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
+  // False: the app simply finishes quitting on the current version; nothing was changed.
+  return result.status === 0;
+}
+/** BUG-156: the same launch while the windows are still open, without blocking the main process. */
+export function launchHelperAsync(helper: string, args: readonly string[]): Promise<boolean> {
+  const { powershell, argv } = trampoline(helper, args);
+  return new Promise((resolve) => {
+    let timer: NodeJS.Timeout | undefined;
+    const done = (ok: boolean): void => { clearTimeout(timer); resolve(ok); };
+    try {
+      const child = spawn(powershell, argv, { stdio: 'ignore', windowsHide: true });
+      timer = setTimeout(() => { child.kill(); done(false); }, 15_000);
+      child.once('error', () => done(false));
+      child.once('exit', (code) => done(code === 0));
+    } catch { done(false); }
+  });
+}
+/** BUG-156: helpers from 0.1.34 on report that they wait; older ones are still started at quit, as they expect. */
+export function supportsHandshake(helper: string): boolean {
+  try { return fs.readFileSync(helper, 'utf8').includes(READY_FILE); } catch { return false; }
+}
+function trampoline(helper: string, args: readonly string[]): { powershell: string; argv: string[] } {
   const powershell = path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`;
   // Start-Process joins ArgumentList with spaces, so each element carries its own double quotes.
   // Backslashes before a closing quote are doubled, or a drive-root "D:\" swallows it (BUG-101).
   const list = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helper, ...args]
     .map((value) => literal(`"${value.replace(/(\\+)$/, '$1$1')}"`)).join(',');
-  const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
-    `Start-Process -FilePath ${literal(powershell)} -WindowStyle Hidden -ArgumentList ${list}`], { stdio: 'ignore', windowsHide: true, timeout: 15_000 });
-  // False: the app simply finishes quitting on the current version; nothing was changed.
-  return result.status === 0;
+  return { powershell, argv: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
+    `Start-Process -FilePath ${literal(powershell)} -WindowStyle Hidden -ArgumentList ${list}`] };
 }
 
 export class AppUpdater {
@@ -106,6 +134,8 @@ export class AppUpdater {
     // A restart helper deletes the start marker before it starts a version, then waits for it.
     const helperWaits = !fs.existsSync(path.join(this.installation.root, STARTED_FILE));
     const since = Date.now();
+    // BUG-156: a go note that no helper took: the last restart stopped as VOID HORIZON closed. About says so.
+    try { if (reportUnfinishedRestart(this.installation.root, UNFINISHED_GO_MS)) this.refresh(); } catch { /* Checked again next start. */ }
     try { markStarted(this.installation, process.pid); } catch { /* The helper then reverts; it reports why. */ }
     if (helperWaits) this.awaitHelper(since, since + HELPER_RESULT_MS);
     this.schedule(this.options.firstCheckMs ?? FIRST_CHECK_MS);
@@ -174,7 +204,7 @@ export class AppUpdater {
     if (!fs.existsSync(helper)) { this.set({ status: 'failed', detail: `The downloaded version ${version} has no restart helper; it cannot be applied. The installed version is unchanged.` }); return; }
     const warnings = this.restartWarnings();
     if (warnings && !await this.options.confirm(`Restart VOID HORIZON to finish updating to ${version}?`, warnings, 'Restart now')) return;
-    this.begin({ helper, target: version, mode: 'update' }, `Restarting into VOID HORIZON ${version}…`);
+    void this.handOver({ helper, target: version, mode: 'update' }, `Restarting into VOID HORIZON ${version}…`);
   }
 
   /** Switch back to the kept older version, after an explicit confirmation. */
@@ -194,7 +224,7 @@ export class AppUpdater {
       this.set({ detail: `Version ${previous} is no longer kept on this PC, so nothing changed.${this.current.previous ? ` Use previous version now offers ${this.current.previous}.` : ''}` });
       return;
     }
-    this.begin({ helper, target: previous, mode: 'rollback' }, `Restarting into VOID HORIZON ${previous}…`);
+    void this.handOver({ helper, target: previous, mode: 'rollback' }, `Restarting into VOID HORIZON ${previous}…`);
   }
 
   /** app 'will-quit': the windows really closed, so hand over to the helper now. */
@@ -202,7 +232,49 @@ export class AppUpdater {
     const pending = this.pending; const installation = this.installation;
     if (!pending || !installation) return;
     this.pending = undefined;
-    (this.options.spawnHelper ?? launchHelper)(pending.helper, ['-InstallRoot', installation.root, '-Version', pending.target, '-Mode', pending.mode, '-ParentPid', String(process.pid), ...(this.options.relaunchArgs ?? [])]);
+    if (pending.token) {
+      // BUG-156: the helper already waits; it switches only on this note, written as the app really quits.
+      try { writeHandoff(installation.root, GO_FILE, pending.token, { version: pending.target, previous: this.options.version, mode: pending.mode }); } catch { /* The helper then changes nothing. */ }
+      return;
+    }
+    void (this.options.spawnHelper ?? launchHelper)(pending.helper, this.helperArgs(pending));
+  }
+
+  private helperArgs(pending: Pending): string[] {
+    return ['-InstallRoot', this.installation!.root, '-Version', pending.target, '-Mode', pending.mode, '-ParentPid', String(process.pid), ...(this.options.relaunchArgs ?? [])];
+  }
+
+  /**
+   * BUG-156: start the helper while the windows are still open and quit only once it reports that it waits. A helper
+   * that never reports (security software, say) leaves the browser open with a sentence, never closed silently.
+   */
+  private async handOver(pending: Pending, detail: string): Promise<void> {
+    const installation = this.installation!;
+    if (!supportsHandshake(pending.helper)) { this.begin(pending, detail); return; }
+    const before = this.current.status;
+    const token = crypto.randomBytes(16).toString('hex');
+    this.pending = { ...pending, token };
+    this.clearSchedule();
+    this.set({ status: 'restarting', detail: 'Starting the update helper…' });
+    let launched: boolean;
+    try {
+      clearHandoff(installation.root);
+      launched = await (this.options.spawnHelper ?? launchHelperAsync)(pending.helper, [...this.helperArgs(pending), '-Token', token]) !== false;
+    } catch { launched = false; }
+    const deadline = Date.now() + (this.options.helperReadyMs ?? HELPER_READY_MS);
+    while (launched && !this.disposed && !helperReady(installation.root, token) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+    if (this.disposed) return;
+    this.pending = undefined;
+    if (!launched || !helperReady(installation.root, token)) {
+      try { writeHandoff(installation.root, CANCEL_FILE, token); } catch { /* A late helper then times out; it changes nothing without a go note. */ }
+      this.set({ status: before === 'ready' ? 'ready' : 'idle', detail: [
+        'VOID HORIZON could not start its update helper, so nothing changed and it stays open.',
+        `Security software may have stopped the hidden Windows PowerShell that switches versions. The helper's log is update-helper.log in ${installation.root}.`,
+        'Try again, or update with an install kit.'].join(' ') });
+      if (before !== 'ready') this.schedule(this.options.intervalMs ?? CHECK_INTERVAL_MS);
+      return;
+    }
+    this.begin({ ...pending, token }, detail, before);
   }
 
   dispose(): void {
@@ -210,14 +282,15 @@ export class AppUpdater {
     this.worker?.kill(); this.worker = undefined;
   }
 
-  private begin(pending: Pending, detail: string): void {
+  private begin(pending: Pending, detail: string, before = this.current.status): void {
     this.clearSchedule();
     this.pending = pending;
-    const before = this.current.status;
     this.set({ status: 'restarting', detail });
     // A page that asks to stay cancels the quit; nothing then restarts later by surprise.
     this.cancelTimer = setTimeout(() => {
       if (!this.pending || this.disposed) return;
+      // BUG-156: the waiting helper stands down at once instead of after its own timeout.
+      if (this.pending.token) try { writeHandoff(this.installation!.root, CANCEL_FILE, this.pending.token); } catch { /* It times out instead. */ }
       this.pending = undefined;
       this.set({ status: before === 'ready' ? 'ready' : 'idle', detail: 'The restart was cancelled because a window stayed open. Nothing changed; choose Restart again when ready.' });
     }, QUIT_CANCEL_MS);

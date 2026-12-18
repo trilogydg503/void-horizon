@@ -102,8 +102,13 @@ test('download reuses identical local files, streams the rest, verifies everythi
 
   const again = await downloadRelease(request(), () => undefined);
   assert.deepEqual(again, { version: '0.1.1', reused: (await readManifest(share, key.pem)).files.length, copied: 0 });
+  // BUG-157: a kept copy that no longer matches (changed on disk, or half deleted) is set aside and copied again.
   fs.writeFileSync(path.join(root, 'app-0.1.1', 'resources', 'new.txt'), 'changed on disk');
-  await assert.rejects(downloadRelease(request(), () => undefined), /app-0\.1\.1 already exists but does not match/);
+  fs.rmSync(path.join(root, 'app-0.1.1', 'locales'), { recursive: true });
+  const recopied = await downloadRelease(request(), () => undefined);
+  assert.equal(recopied.version, '0.1.1'); assert.ok(recopied.copied >= 1, JSON.stringify(recopied));
+  for (const file of (await readManifest(share, key.pem)).files) assert.equal(sha256(path.join(root, 'app-0.1.1', ...file.path.split('/'))), file.sha256);
+  assert.deepEqual(entries(), ['app-0.1.0', 'app-0.1.1', 'staging-keep-me'], 'the set-aside copy is removed with the other leftovers');
   await assert.rejects(downloadRelease(request({ installed: '0.1.1' }), () => undefined), /not newer than 0\.1\.1; nothing was downloaded/);
   await assert.rejects(downloadRelease(request({ skip: '0.1.1' }), () => undefined), /rolled back or did not start/);
 });

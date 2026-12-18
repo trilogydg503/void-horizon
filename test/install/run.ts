@@ -425,6 +425,18 @@ async function uninstallStages(kit: string, kitDigest: string): Promise<void> {
   assert.equal(snapshot(), before);
   pass('uninstall: deleting a profile that a running browser holds is refused before anything is removed');
 
+  // BUG-157: a file in use never leaves a version folder half deleted (the updater would refuse it).
+  const versionFiles = ['VOID HORIZON.exe', path.join('resources', 'app.asar'), path.join('locales', 'en-US.pak')].map((file) => path.join(root, 'app-0.2.0', file));
+  const inUse = holder(path.join(root, 'app-0.2.0', 'locales', 'en-US.pak'));
+  await waitFor(inUse, 'held');
+  const partial = uninstall(root, '-Yes');
+  await stop(inUse);
+  assert.notEqual(partial.status, 0); assert.match(partial.output, /a file in it is in use/); assert.match(partial.output, /not completely removed/);
+  for (const file of versionFiles) assert.ok(fs.existsSync(file), `${file} is still there: ${partial.output}`);
+  assert.deepEqual(entries(root).filter((name) => name.startsWith('staging-')), [], partial.output);
+  assert.ok(appsEntry(APPS_KEY) !== null && fs.existsSync(path.join(root, 'uninstall.ps1')), 'it can be run again from Settings > Apps');
+  pass('BUG-157: a version folder with a file in use stays complete under its own name and is reported; the uninstaller stays to run again');
+
   // As Settings > Apps runs it: the copy inside the install folder, which also deletes itself.
   const removed = uninstall(root, '', answers('y', '', ''));
   assert.equal(removed.status, 0, removed.output);

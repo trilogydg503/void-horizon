@@ -146,9 +146,20 @@ function Invoke-Uninstall {
             try { [IO.Directory]::Delete($current) } catch { $problems.Add("Could not delete the link ${current}: $($_.Exception.Message)") }
         }
         $ours = '^(app-\d+\.\d+\.\d+|staging-[0-9a-f]{16,32})$'
-        $files = '^(install\.json|update-result\.json|update-started\.json|update-helper\.log|update-helper\.lock|(install|update-result|update-started)\.json\.([0-9a-f]{32}|\d+)\.tmp)$'
+        $json = '(install|update-result|update-started|update-helper-ready|update-go|update-helper-cancel)\.json'
+        $files = '^(' + $json + '|update-helper\.log|update-helper\.lock|' + $json + '\.([0-9a-f]{32}|\d+)\.tmp)$'
         foreach ($item in @(Get-ChildItem -LiteralPath $root -Force)) {
-            if (($item.PSIsContainer -and $item.Name -match $ours) -or (-not $item.PSIsContainer -and $item.Name -match $files)) {
+            if ($item.PSIsContainer -and $item.Name -match $ours) {
+                # BUG-157: rename first. A file in use makes the rename fail before anything is deleted, and a failure
+                # while deleting leaves a staging- folder, never a half version folder that the updater would refuse.
+                $trash = $item.FullName
+                if ($item.Name -notmatch '^staging-') {
+                    $trash = Join-Path $root ('staging-' + [guid]::NewGuid().ToString('N').Substring(0, 16))
+                    try { [IO.Directory]::Move($item.FullName, $trash) }
+                    catch { $problems.Add("Could not remove $($item.FullName): a file in it is in use. $($_.Exception.Message)"); continue }
+                }
+                try { Remove-Tree $trash } catch { $problems.Add("Could not finish deleting $trash (was $($item.Name)): $($_.Exception.Message)") }
+            } elseif (-not $item.PSIsContainer -and $item.Name -match $files) {
                 try { Remove-Tree $item.FullName } catch { $problems.Add("Could not delete $($item.FullName): $($_.Exception.Message)") }
             }
         }

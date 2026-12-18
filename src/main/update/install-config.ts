@@ -12,6 +12,10 @@ import { compareVersions, parseVersion } from './manifest';
 export const INSTALL_FILE = 'install.json';
 export const STARTED_FILE = 'update-started.json';
 export const RESULT_FILE = 'update-result.json';
+/** BUG-156: the restart handshake. The helper reports that it waits; the app confirms as it quits, or cancels. */
+export const READY_FILE = 'update-helper-ready.json';
+export const GO_FILE = 'update-go.json';
+export const CANCEL_FILE = 'update-helper-cancel.json';
 const MAX_CONFIG_BYTES = 16 * 1024;
 const APP_DIR = /^app-((?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5}))$/;
 
@@ -77,6 +81,45 @@ export function saveChecks(installation: Installation, checks: boolean): Install
 /** Tells a waiting restart helper that this version started (docs/UPDATES.md step 4). */
 export function markStarted(installation: Installation, pid: number): void {
   writeJsonAtomic(path.join(installation.root, STARTED_FILE), { schema: 1, version: installation.version, pid }, undefined, MAX_CONFIG_BYTES);
+}
+
+/** BUG-156: the waiting helper's report for this restart's token. */
+export function helperReady(root: string, token: string): boolean {
+  const read = readVersionedJson(path.join(root, READY_FILE), MAX_CONFIG_BYTES, 1);
+  return read.kind === 'ok' && read.record['token'] === token;
+}
+export function writeHandoff(root: string, file: typeof GO_FILE | typeof CANCEL_FILE, token: string, extra: Record<string, string> = {}): void {
+  writeJsonAtomic(path.join(root, file), { schema: 1, token, at: new Date().toISOString(), ...extra }, undefined, MAX_CONFIG_BYTES);
+}
+export function clearHandoff(root: string): void {
+  for (const file of [READY_FILE, GO_FILE, CANCEL_FILE]) fs.rmSync(path.join(root, file), { force: true });
+}
+/** True while a restart helper holds its lock (it opens it without sharing). */
+export function helperRunning(root: string): boolean {
+  let handle: number | undefined;
+  try { handle = fs.openSync(path.join(root, 'update-helper.lock'), 'r+'); return false; }
+  catch (error: unknown) { return ['EBUSY', 'EPERM', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? ''); }
+  finally { if (handle !== undefined) fs.closeSync(handle); }
+}
+/**
+ * BUG-156: a go note that no helper took (older than `minAgeMs`, no helper running) means the helper stopped when
+ * VOID HORIZON closed. Record it as a failed restart so About says so; true when one was recorded.
+ */
+export function reportUnfinishedRestart(root: string, minAgeMs: number, now = Date.now()): boolean {
+  const file = path.join(root, GO_FILE);
+  const read = readVersionedJson(file, MAX_CONFIG_BYTES, 1);
+  if (read.kind === 'missing') return false;
+  const record: Record<string, unknown> = read.kind === 'ok' ? read.record : {};
+  const { version, previous, at, mode } = record;
+  const when = typeof at === 'string' ? Date.parse(at) : NaN;
+  if (read.kind === 'ok' && (!Number.isNaN(when) && now - when < minAgeMs || helperRunning(root))) return false;
+  fs.rmSync(file, { force: true });
+  if (!parseVersion(version) || typeof previous !== 'string' || previous !== '' && !parseVersion(previous)) return false;
+  writeJsonAtomic(path.join(root, RESULT_FILE), {
+    schema: 1, outcome: 'failed', version, previous, at: new Date(Number.isNaN(when) ? now : when).toISOString(),
+    detail: `The ${mode === 'rollback' ? 'switch-back' : 'update'} helper stopped when VOID HORIZON closed, so nothing was changed. Its log is update-helper.log in the install folder.`,
+  }, undefined, MAX_CONFIG_BYTES);
+  return true;
 }
 
 export interface HelperResult { readonly outcome: 'updated' | 'reverted' | 'rolled-back' | 'failed'; readonly version: string; readonly previous: string; readonly at: string; readonly detail: string }

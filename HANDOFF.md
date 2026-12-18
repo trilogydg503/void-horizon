@@ -1,6 +1,35 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (afternoon) — Claude Code: uninstaller; BUG-156 logged (current)
+## 2026-12-18 (late afternoon) — Claude Code: BUG-157 and BUG-156 fixes (current)
+
+- Owner: "start those fixes" (BUG-157, BUG-156), plus a new question about an HTTP 429 from fmstream.org (works over the
+  third PC's VPN). Next free ID **BUG-158**.
+- Branch **`claude/bug-157-156-update-fixes`** from `main` / `02fcfde`. Not merged, not pushed. Release 0.1.34 not built.
+- **BUG-157** (patch `BUG-157_no_half_deleted_version_folders.py`):
+  - The uninstaller renames each version folder to `staging-<16 hex>` before deleting it. A file in use is reported,
+    and the folder is kept whole.
+  - The updater sets aside a mismatching existing `app-<version>` and copies the release again.
+  - Stale staging folders that cannot be removed no longer fail a download.
+- **BUG-156** (patch `BUG-156_helper_handshake.py`): ready / go / cancel handshake between the app and the helper
+  (docs/UPDATES.md step 4).
+  - The browser no longer closes when the helper does not report. A go note no helper took is reported at the next start.
+  - Helpers from 0.1.33 and older keep the old will-quit launch, so **the update to 0.1.34 itself still uses the old
+    path**: install 0.1.34 on the third PC from the kit.
+  - Not done: candidate (a) and the helper hardening for a start that hands over to an already-running window.
+- Verification:
+  - RED first for both.
+  - `test:update-helper` 10/10, `test:app-update` 10/10, `test:install` 31/31.
+  - Units 440/440: one earlier run had 1 failure that two reruns did not repeat; not identified.
+  - Typecheck 0, lint clean, build 0.
+  - Full `npm test`, `test:e2e-update` (packages two builds; covers the legacy path) and the third-PC run: **NOT RUN**.
+- Next:
+  1. The owner merges.
+  2. Bump to 0.1.34 and run the release gates (e2e-update included).
+  3. The owner publishes.
+  4. Kit-install 0.1.34 on the third PC, then try a Restart from 0.1.34 to 0.1.35 to learn the cause: the About sentence
+     and the last lines of `update-helper.log`.
+
+## 2026-12-18 (afternoon) — Claude Code: uninstaller; BUG-156 logged
 
 - Owner: 0.1.33 installed on this PC and the second PC. On the third PC, opening VOID HORIZON "during the restart part"
   broke the update and rollback ("A test in the wild"). Asked for an uninstaller.

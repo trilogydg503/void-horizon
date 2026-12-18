@@ -96,7 +96,9 @@ async function copyHashed(from: string, to: string, file: ManifestFile, progress
 /** Leftover staging folders from an interrupted download (our own exact names only). */
 export function removeStaleStaging(root: string): void {
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (entry.isDirectory() && STAGING.test(entry.name)) fs.rmSync(path.join(root, entry.name), { recursive: true, force: true });
+    if (!entry.isDirectory() || !STAGING.test(entry.name)) continue;
+    // BUG-157: one that is still in use is removed by a later check, and never blocks this one.
+    try { fs.rmSync(path.join(root, entry.name), { recursive: true, force: true }); } catch { /* Retried next time. */ }
   }
 }
 
@@ -108,15 +110,22 @@ export async function downloadRelease(request: DownloadRequest, progress: (done:
   const target = path.join(request.root, `app-${manifest.version}`);
   const total = manifest.files.reduce((sum, file) => sum + file.size, 0);
   if (fs.existsSync(target)) {
-    let checked = 0;
+    let checked = 0; let intact = true;
     for (const file of manifest.files) {
-      if (!await matches(path.join(target, ...file.path.split('/')), file.size, file.sha256, () => progress(checked, total))) {
-        throw new UpdateRefusal(`app-${manifest.version} already exists but does not match the release. Remove that folder from ${request.root}, then check again.`);
-      }
+      if (!await matches(path.join(target, ...file.path.split('/')), file.size, file.sha256, () => progress(checked, total))) { intact = false; break; }
       checked += file.size; progress(checked, total);
     }
-    progress(total, total);
-    return { version: manifest.version, reused: manifest.files.length, copied: 0 };
+    if (intact) {
+      progress(total, total);
+      return { version: manifest.version, reused: manifest.files.length, copied: 0 };
+    }
+    // BUG-157: a copy that does not match (half deleted, or changed on disk) is never used. It is always newer than
+    // the running version, so never the active folder: set it aside under a staging name (removed below with the
+    // other leftovers) and copy the release again, verifying every file.
+    try { fs.renameSync(target, path.join(request.root, `staging-${crypto.randomBytes(8).toString('hex')}`)); } catch (error: unknown) {
+      const code = (error as NodeJS.ErrnoException).code ?? 'error';
+      throw new UpdateRefusal(`app-${manifest.version} does not match the release and could not be replaced (${code}); a file in it may be in use. Remove that folder from ${request.root}, then check again.`);
+    }
   }
   const space = await fs.promises.statfs(request.root);
   if (space.bavail * space.bsize < total + FREE_SPACE_MARGIN) throw new UpdateRefusal(`Not enough free disk space for VOID HORIZON ${manifest.version} (${Math.ceil(total / 1024 ** 2)} MiB needed).`);

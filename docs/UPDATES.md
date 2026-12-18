@@ -129,6 +129,9 @@ switch.
    Excess bytes are rejected during streaming before they can be written; local reuse
    is rehashed as copied too. The finished folder is
    renamed to `app-<version>\`. Nothing about the running browser changes.
+   An `app-<version>\` that already exists is re-hashed; if any file differs or is
+   missing (changed on disk, half deleted) it is set aside as a `staging-` folder and
+   the release is copied again (BUG-157; 0.1.33 and older refused instead).
    Actual copy/hash chunks report activity with 250 ms IPC throttling; slow active files
    no longer look idle (BUG-099). The 60-second inactivity deadline remains and still
    kills stalled workers. Production does not use the shortened internal test deadline.
@@ -143,6 +146,20 @@ switch.
    successful start within 60 seconds, or Windows throws while switching/launching,
    the helper restores `current` and relaunches the previous version. A recovery
    failure is reported without claiming the install was unchanged (BUG-096).
+
+   **Handshake (BUG-156, from 0.1.34).** The app starts the helper *before* it closes
+   its windows and passes a one-time `-Token`. The helper takes its lock, checks the
+   version, writes `update-helper-ready.json` and waits. The app quits only after it
+   sees that report (20 seconds). If no report arrives, the browser stays open and About
+   says the update helper could not start (security software may have stopped the hidden
+   Windows PowerShell); the app writes `update-helper-cancel.json` so a late helper stands
+   down. As the app really quits (`will-quit`) it writes `update-go.json`; the helper
+   switches only when that note carries its token, so a page that stayed open or a
+   cancelled restart changes nothing. A go note still there at the next start (no helper
+   running, older than 5 seconds) means the helper stopped as the browser closed; the
+   app records a failed result, so About says the restart did not finish. A helper
+   script without the handshake (0.1.33 and older, for example the update *to* 0.1.34
+   run by 0.1.33) is still started at `will-quit`, as before.
 5. **Cleanup**: keep the active and previous versions; remove older `app-*` and stale
    `staging-*` folders.
 
@@ -159,7 +176,8 @@ the folder after its question, so it never closes the browser for a removed vers
 Return after a rollback (BUG-114, builds after 0.1.1): automatic checks never download a
 version you switched back from. About shows **Return to <version>**. After a confirmation
 it reads the share's signed release again and re-hashes every file of the kept folder
-(a mismatch is refused). Then **Restart** switches as for any update. A version that
+(a mismatch was refused up to 0.1.33; from 0.1.34 the folder is copied again from
+the share, BUG-157). Then **Restart** switches as for any update. A version that
 *failed to start* is never offered again. The button lives in the older version you
 switched back *to*, so it needs that version to be 0.1.2 or later. Note that an update
 keeps only the new and the updated-from folders, so "previous" is the version you updated

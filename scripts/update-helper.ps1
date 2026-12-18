@@ -7,6 +7,9 @@
 # 3. If that version does not report a successful start (update-started.json) within the
 #    timeout, stop it, point "current" back and start the previous version again.
 # 4. Report the outcome in update-result.json; keep the active and previous versions.
+# BUG-156: with -Token (apps from 0.1.34 on) the app starts this helper before it closes and waits for
+# update-helper-ready.json; the helper switches only if the app left update-go.json as it really quit, and stands
+# down on update-helper-cancel.json. Without -Token it behaves as before (started at quit by older apps).
 # It never touches the browser profile, shortcuts or anything outside the install folder.
 param(
     [Parameter(Mandatory = $true)][string]$InstallRoot,
@@ -16,7 +19,9 @@ param(
     [int]$StartTimeoutSeconds = 60,
     [int]$CloseTimeoutSeconds = 300,
     # The profile folder the browser was started with (--user-data-dir); empty for the normal profile.
-    [string]$UserDataDir = ''
+    [string]$UserDataDir = '',
+    # BUG-156: this restart's one-time handshake token (32 hex); empty for older apps.
+    [string]$Token = ''
 )
 $ErrorActionPreference = 'Stop'
 $InstallRoot = (Get-Item -LiteralPath $InstallRoot).FullName
@@ -63,6 +68,7 @@ try { $lock = [IO.File]::Open((Join-Path $InstallRoot 'update-helper.lock'), 'Op
 catch { Log 'another restart helper is running'; exit 1 }
 
 if ($UserDataDir -and (-not [IO.Path]::IsPathRooted($UserDataDir) -or -not (Test-Path -LiteralPath $UserDataDir -PathType Container))) { Log "profile folder not found: $UserDataDir"; exit 1 }
+if ($Token -and $Token -cnotmatch '^[0-9a-f]{32}$') { Log 'invalid handshake token'; exit 1 }
 $current = Join-Path $InstallRoot 'current'
 $currentItem = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
 $active = if ($currentItem -and ($currentItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { [string]@($currentItem.Target)[0] } else { '' }
@@ -75,7 +81,24 @@ if ($Version -notmatch '^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$' 
 
 # 1. Wait for the browser to finish quitting (beforeunload, saved tabs, private cleanup).
 $parent = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue
-if ($parent -and -not $parent.WaitForExit($CloseTimeoutSeconds * 1000)) {
+if ($Token) {
+    $readyFile = Join-Path $InstallRoot 'update-helper-ready.json'
+    $goFile = Join-Path $InstallRoot 'update-go.json'
+    $cancelFile = Join-Path $InstallRoot 'update-helper-cancel.json'
+    function Read-Token([string]$path) { try { return [string](Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json).token } catch { return '' } }
+    Write-JsonAtomic $readyFile ([ordered]@{ schema = 1; token = $Token; pid = $PID })
+    Log "ready; waiting for VOID HORIZON (process $ParentPid) to close"
+    $deadline = (Get-Date).AddSeconds($CloseTimeoutSeconds)
+    while ($parent -and -not $parent.HasExited) {
+        if ((Read-Token $cancelFile) -eq $Token) { Log 'VOID HORIZON cancelled the restart; nothing was changed'; Remove-Item -LiteralPath $readyFile, $cancelFile -Force -ErrorAction SilentlyContinue; exit 0 }
+        if ((Get-Date) -gt $deadline) { Log 'VOID HORIZON did not close; nothing was changed'; Remove-Item -LiteralPath $readyFile -Force -ErrorAction SilentlyContinue; exit 0 }
+        Start-Sleep -Milliseconds 250
+    }
+    Remove-Item -LiteralPath $readyFile -Force -ErrorAction SilentlyContinue
+    if ((Read-Token $goFile) -ne $Token) { Log 'VOID HORIZON closed without confirming the restart; nothing was changed'; exit 0 }
+    Remove-Item -LiteralPath $goFile -Force -ErrorAction SilentlyContinue
+    Log 'VOID HORIZON closed for the restart'
+} elseif ($parent -and -not $parent.WaitForExit($CloseTimeoutSeconds * 1000)) {
     Write-Result 'failed' $Version $activeVersion 'VOID HORIZON did not close, so nothing was changed.'
     exit 1
 }

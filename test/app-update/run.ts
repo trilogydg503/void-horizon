@@ -17,7 +17,7 @@ import { initializeShield } from '../../src/main/shield/startup';
 import { isWebsiteTab } from '../../src/main/tabs';
 import { registerUiScheme } from '../../src/main/ui-protocol';
 import { AppUpdater } from '../../src/main/update/app-updater';
-import { findInstallation } from '../../src/main/update/install-config';
+import { findInstallation, readResult } from '../../src/main/update/install-config';
 import { type BrowserCommand, type BrowserState } from '../../src/shared/browser';
 import { captureArtifact } from '../capture';
 import { FixtureServer } from '../fixtures/server';
@@ -57,13 +57,21 @@ async function run(): Promise<void> {
   const created: { windows?: BrowserWindows } = {};
   const confirms: { message: string; detail: string; action: string }[] = []; let answer = false; let quits = 0;
   const spawned: { helper: string; args: string[] }[] = [];
+  // BUG-156: stands in for a helper that reports it waits (or, with helperAnswers false, one that never starts).
+  let helperAnswers = true;
+  const fakeHelper = (script: string, args: string[]): void => {
+    spawned.push({ helper: script, args });
+    const at = args.indexOf('-Token');
+    if (helperAnswers && at >= 0) fs.writeFileSync(path.join(DATA, 'install', 'update-helper-ready.json'), JSON.stringify({ schema: 1, token: args[at + 1], pid: 1 }));
+  };
+  const note = (name: string): { token?: string; version?: string; mode?: string } => JSON.parse(fs.readFileSync(path.join(DATA, 'install', name), 'utf8')) as { token?: string; version?: string; mode?: string };
   const updater = new AppUpdater({
     lookup, version: '0.1.0', electron: process.versions.electron, publicKeyPem: key.pem,
     workerPath: path.join(ROOT, 'out/src/main/update/share-worker.js'), onChange: () => created.windows?.refreshNormal(),
     confirm: (message, detail, action) => { confirms.push({ message, detail, action }); return Promise.resolve(answer); },
     audible: () => webContents.getAllWebContents().some((contents) => !contents.isDestroyed() && contents.isCurrentlyAudible()),
     privateWindows: () => created.windows?.privateWindows.length ?? 0,
-    quit: () => { quits++; }, spawnHelper: (script, args) => { spawned.push({ helper: script, args }); },
+    quit: () => { quits++; }, spawnHelper: fakeHelper,
     firstCheckMs: 400, intervalMs: 60 * 60 * 1000,
   });
   const windows = new BrowserWindows(ROOT, profile, startup.status, { appUpdater: updater }); created.windows = windows;
@@ -144,12 +152,15 @@ async function run(): Promise<void> {
     answer = true;
     await click('about-restart'); await wait(() => quits === 1);
     assert.equal(updater.state.status, 'restarting');
-    assert.equal(spawned.length, 0, 'the helper starts only once the app really quits');
-    updater.willQuit(); updater.willQuit();
-    assert.equal(spawned.length, 1);
+    assert.equal(spawned.length, 1, 'BUG-156: the helper starts before the app quits');
     assert.equal(spawned[0]!.helper, path.join(install, 'app-0.1.1', 'resources', 'update-helper.ps1'));
-    assert.deepEqual(spawned[0]!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid)]);
-    pass('Restart quits through the normal path and hands over to the verified helper exactly once');
+    const token = spawned[0]!.args.at(-1)!; assert.match(token, /^[0-9a-f]{32}$/);
+    assert.deepEqual(spawned[0]!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid), '-Token', token]);
+    assert.equal(fs.existsSync(path.join(install, 'update-go.json')), false, 'no go note before the app really quits');
+    updater.willQuit(); updater.willQuit();
+    assert.equal(spawned.length, 1, 'nothing else is started at quit');
+    assert.deepEqual({ ...note('update-go.json'), at: undefined }, { schema: 1, token, version: '0.1.1', previous: '0.1.0', mode: 'update', at: undefined });
+    pass('Restart starts the verified helper first, quits through the normal path once it reports, and confirms with a one-time go note (BUG-156)');
 
     // BUG-114: an owner-chosen rollback from 0.1.1 (kept on disk) and a failed start, in a fresh window.
     const writeResult = (outcome: string): void => fs.writeFileSync(path.join(install, 'update-result.json'),
@@ -167,7 +178,7 @@ async function run(): Promise<void> {
       lookup, version: '0.1.0', electron: process.versions.electron, publicKeyPem: key.pem,
       workerPath: path.join(ROOT, 'out/src/main/update/share-worker.js'), onChange: () => backWindows.windows?.refreshNormal(),
       confirm: (message, detail, action) => { confirms.push({ message, detail, action }); return Promise.resolve(answer); },
-      audible: () => false, privateWindows: () => 0, quit: () => { quits++; }, spawnHelper: (script, args) => { spawned.push({ helper: script, args }); },
+      audible: () => false, privateWindows: () => 0, quit: () => { quits++; }, spawnHelper: fakeHelper, helperReadyMs: 1500,
       firstCheckMs: 60 * 60 * 1000, intervalMs: 60 * 60 * 1000,
     });
     backWindows.windows = new BrowserWindows(ROOT, profile, startup.status, { appUpdater: back });
@@ -191,20 +202,31 @@ async function run(): Promise<void> {
       assert.match(confirms[asked]!.detail, /verifies every kept file before anything changes/);
       await delay(200); assert.equal(back.state.status, 'current'); assert.equal(back.state.returnTo, '0.1.1');
       const kept = path.join(install, 'app-0.1.1', 'resources', 'new.txt');
+      // BUG-157: a kept folder changed on disk is never used; Return copies the release again and verifies it.
       fs.writeFileSync(kept, 'ABC'); answer = true;
-      await backClick('about-return'); await wait(() => back.state.status === 'failed');
-      assert.match(back.state.detail, /app-0\.1\.1 already exists but does not match the release/);
-      assert.equal(back.state.returnTo, '0.1.1', 'a refused return can be retried after repair');
-      fs.writeFileSync(kept, 'abc');
       await backClick('about-return'); await wait(() => back.state.status === 'ready');
+      assert.equal(fs.readFileSync(kept, 'utf8'), 'abc', 'the changed file was replaced by the verified release');
+      assert.deepEqual(fs.readdirSync(install).filter((name) => name.startsWith('staging-')), []);
       assert.equal(back.state.pending, '0.1.1'); assert.equal(back.state.returnTo, '');
       await wait(async () => !await backShown('about-return') && await backText('about-restart') === 'Restart to update to 0.1.1');
       const quitsBefore: number = quits; const spawnedBefore: number = spawned.length;
+      // BUG-156: a helper that never reports (as on the third PC) never closes the browser, and is told to stand down.
+      helperAnswers = false;
+      await backClick('about-restart'); await wait(() => spawned.length === spawnedBefore + 1);
+      await wait(() => back.state.status === 'ready', 10_000);
+      assert.equal(quits, quitsBefore, 'the browser stays open');
+      assert.match(back.state.detail, /could not start its update helper, so nothing changed and it stays open/);
+      await wait(async () => (await backText('about-status')).includes('could not start its update helper'));
+      assert.equal(note('update-helper-cancel.json').token, spawned.at(-1)!.args.at(-1));
+      helperAnswers = true;
       await backClick('about-restart'); await wait(() => quits === quitsBefore + 1);
       back.willQuit();
-      assert.equal(spawned.length, spawnedBefore + 1);
-      assert.deepEqual(spawned.at(-1)!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid)]);
-      pass('BUG-114: after an owner rollback, checks skip 0.1.1; Return asks, re-verifies the kept folder (refusing tampering) and restarts only on Restart');
+      assert.equal(spawned.length, spawnedBefore + 2);
+      const backToken = spawned.at(-1)!.args.at(-1)!;
+      assert.deepEqual(spawned.at(-1)!.args, ['-InstallRoot', install, '-Version', '0.1.1', '-Mode', 'update', '-ParentPid', String(process.pid), '-Token', backToken]);
+      assert.equal(note('update-go.json').token, backToken);
+      assert.equal(fs.existsSync(path.join(install, 'update-helper-cancel.json')), false, 'a new attempt clears the old cancel');
+      pass('BUG-114: after an owner rollback, checks skip 0.1.1; Return asks, re-verifies the kept folder (BUG-157: re-copies a changed one) and restarts only on Restart');
     } finally { back.dispose(); if (!backShell.window.isDestroyed()) backShell.window.destroy(); }
 
     // BUG-116: the helper writes its result and removes old folders only after the version it
@@ -262,6 +284,24 @@ async function run(): Promise<void> {
       assert.equal(afterRollback.state.previous, '');
     } finally { afterRollback.dispose(); }
     pass('BUG-116: once the waiting helper reports, About shows the kept previous version, the update line and Return; a vanished version never closes the browser');
+
+    // BUG-156: a go note no helper took (it stopped as the app closed) becomes a failed restart in About; a fresh one waits.
+    const unfinishedRoot = path.join(DATA, 'install-156');
+    const unfinishedLookup = fakeInstall('install-156', ['0.1.1', '0.1.2']);
+    const goNote = (age: number): void => fs.writeFileSync(path.join(unfinishedRoot, 'update-go.json'),
+      JSON.stringify({ schema: 1, token: 'cd'.repeat(16), at: new Date(Date.now() - age).toISOString(), version: '0.1.3', previous: '0.1.2', mode: 'update' }));
+    goNote(0);
+    const fresh = freshUpdater(unfinishedLookup);
+    try { fresh.start(); assert.equal(fresh.state.lastResult, ''); assert.ok(fs.existsSync(path.join(unfinishedRoot, 'update-go.json')), 'a helper may still take a fresh note'); } finally { fresh.dispose(); }
+    goNote(60_000);
+    const later = freshUpdater(unfinishedLookup);
+    try {
+      later.start();
+      assert.match(later.state.lastResult, /^The last restart on .+ could not finish: The update helper stopped when VOID HORIZON closed, so nothing was changed\./);
+      assert.equal(fs.existsSync(path.join(unfinishedRoot, 'update-go.json')), false);
+      assert.equal(readResult(unfinishedRoot)?.outcome, 'failed'); assert.equal(readResult(unfinishedRoot)?.version, '0.1.3');
+    } finally { later.dispose(); }
+    pass('BUG-156: a restart whose helper stopped as the browser closed is reported at the next start, never silent');
 
     const plain = new AppUpdater({ lookup: findInstallation(process.execPath, '0.1.0', false), version: '0.1.0', electron: '1.0.0', publicKeyPem: key.pem, workerPath: '', onChange: () => undefined,
       confirm: () => Promise.resolve(false), audible: () => false, privateWindows: () => 0, quit: () => assert.fail('never quits') });

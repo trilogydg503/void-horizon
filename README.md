@@ -17,10 +17,19 @@ install. It asks first, removes only what the installer and updater made, and ke
 Details in [INSTALL.md](INSTALL.md#removing-it-from-a-pc). The uninstaller ships in the install kit and bootstrap, not
 inside the app, so it needed no new release. Automated: install suite 30/30 (8 new uninstall checks).
 
-**December 18 — known issue (BUG-156):** opening VOID HORIZON while it is restarting to finish an update can make the
-update fall back to the old version, and About then offers no way to the new one. Until it is fixed, wait for the new
-version's window to appear by itself. To repair such a PC, run a 0.1.33 kit's `Install VOID HORIZON.cmd`, or
-uninstall with the kit first and then install.
+**December 18 — known issue (BUG-156):** on the third PC every Restart to update (and Use previous version) closed
+VOID HORIZON silently, and the restart helper never started. The cause there is still unknown. To repair such a PC,
+run a 0.1.33 kit's `Install VOID HORIZON.cmd`, or uninstall with the kit first and then install.
+
+**December 18 — fixes for the next release (0.1.34, on branch `claude/bug-157-156-update-fixes`, not released):**
+- **BUG-156:** Restart now starts the update helper *before* the browser closes and closes only once the helper says it
+  is waiting. If the helper cannot start, the browser stays open and About says so. If the helper stops as the browser
+  closes, the next start says the restart did not finish. Updates *to* 0.1.34 still run the old way, so install 0.1.34
+  on the third PC with the kit.
+- **BUG-157:** a damaged or half-deleted `app-<version>` folder no longer blocks Check now: it is set aside and copied
+  again. The uninstaller never leaves a half version folder; a file in use is reported and the folder kept whole.
+
+Automated: update-helper 10/10, app-update 10/10, install 31/31, units 440/440, typecheck and lint clean.
 
 **December 18 — 0.1.33 published and installed:** on the share, on this PC and on your second PC. Share, candidate and
 this PC's install verified (79/79 files each, signature PASS; 0.1.32 kept for rollback). About reads "Version 0.1.33 ·

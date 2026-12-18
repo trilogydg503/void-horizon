@@ -39,7 +39,20 @@
   more docs commit on `main`. Branch and worktree kept. Not pushed. Not released.
 - PASS (automated, main checkout after the merge): build, typecheck, lint, units **440/440**. Still NOT RUN: full
   `npm test`, `test:packaged` (native 83 unverified); both belong to the next release candidate's gate.
-- Next: 0.1.32 candidate with the full gate when the owner asks.
+- Owner screenshot (20:25): source preview, **Horizon Shield · Strict**, SHOUTcast directory, real Windows dialog
+  titled "Save link as" in `Downloads\VOID HORIZON`, suggested `tunein-station.pls` / `.pls file (*.pls)`.
+  Owner-confirmed: Save link as works with Shield on, real dialog. It was an allowed link, so the BUG-153 case
+  (a Shield-blocked link fails in Downloads with no dialog) is still awaiting a hands-on check.
+- Owner: "Do the NPM test next". Brave and the preview were closed (checked processes first). Full `npm test` on
+  `main` at `af68574` (+ this uncommitted HANDOFF note), 20:2x local: **exit 0**, units 440/440, **716** native PASS
+  lines (counted as lines starting with `PASS`, same method as before; 711 at the 0.1.31 gate + 5 new stages),
+  0 FAIL, spike 87/0/0, save-as 23/23 (BUG-153 stage PASS), text-editing 27/27 (blocked Save link as: interrupted,
+  "Transfer failed", 0 requests), clipboard 14/14 restored and verified, serial 7 + 1 NOT RUN as designed (no
+  `--port`), accessibility 18/0 at all five scales, install 22. The `Download resume summary: 0 PASS` line is the child
+  process; the stage summary is 6 PASS. 4 screenshot artifacts NOT CAPTURED ("display surface not available"), not
+  evidence either way.
+- Still NOT RUN: package build and `test:packaged` (native 83 unverified), open-bugs runner, YouTube canary.
+- Next: 0.1.32 candidate (package, `test:packaged`, canary, publish) when the owner asks.
 
 ## 2026-12-16 (afternoon, later) — Claude Code: 0.1.31 published, verified, merged; radio PASS; USB kit on E:; D: backup
 

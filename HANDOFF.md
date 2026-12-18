@@ -27,8 +27,12 @@
   - Real-world: with the owner's browser running, the uninstaller refused ("still running"), install untouched. The real
     profile `lockfile` is held exclusively by the running browser, matching the test stand-in.
   - Full `npm test`, e2e-update and the Settings > Apps button itself: **NOT RUN**.
-- Next: owner tests the uninstaller from a kit on the third PC; merge to `main`; rename the 0.1.32 kit aside on `E:` and
-  build/check the 0.1.33 kit (check script needs six top-level entries now); backup; BUG-156 fix after the logs.
+- USB kit: `E:\VOID HORIZON Install Kit` renamed to `... (0.1.32, replaced 2026-12-18)`. New **0.1.33** kit built from
+  this branch (`release:kit`, label `rc-0-1-33-2026-12-18`, update share `\\DESKTOP-HOME\VoidHorizonUpdates`).
+  Bootstrap SHA-256 `071b1ee5fe1f8ab494300e16ef56ad06e5c51cdb34c04f181059c56e44338546`. Scratchpad `check-kit.ps1`
+  (now also checks the uninstall launcher and the bootstrap's `uninstall.ps1`): **17/17 PASS**.
+- Next: owner repairs the third PC with the kit (Install, or Uninstall then Install) and sends its two log files; merge
+  `claude/uninstaller` to `main` after the owner's go-ahead; BUG-156 fix after the logs.
 
 ## 2026-12-18 (morning, later) — Claude Code: 0.1.33 candidate gated; BUG-155 logged
 

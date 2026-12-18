@@ -1,6 +1,27 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-17 — Claude Code: Save link as (right-click link menu); BUG-153 fixed (current)
+## 2026-12-17 (evening) — Claude Code: 0.1.32 candidate (Electron 45.8.2) gated (current)
+
+- Owner: "add in the electro engine update with 0.1.32 releas". Electron 45.8.2 was npm `latest` (published
+  2026-12-18T04:13Z, 20:13 local); 45.8.1 and 45.8.2 are Chromium-only updates (156.0.8078.157 #56364, .159 #56390), no
+  CVEs or breaking changes listed. Node stays 24.24.0 (runtime-reported).
+- Share `latest.json` read first: 0.1.31 published 2026-12-16, so **0.1.32**.
+- Branch **`claude/release-0-1-32`** in the main checkout from `main` / `3c7fdff`: **`199ffcf`** Electron 45.8.2 (patch
+  `electron_45_8_2.py`); **`4421448`** version 0.1.32 (patch `release_0_1_32_version.py`); **`2eba629`** canary row. Both
+  patches replay 0; lockfile by npm only for the named lines. This record, README and the ledger are in the ensuing docs
+  commit. Not merged, not pushed, **not signed or published**.
+- Gate `rc-0-1-32-2026-12-17` at `4421448`, 20:42–21:07 local, one complete run, first attempt: clean install, v45.8.2,
+  typecheck, lint, audits 0/0, full `npm test` (units 440/440, **716** native PASS lines, 0 FAIL, clipboard restored),
+  builds, youtube-regression 7/7, open bugs 20/20 with packaged **103/103** (native **83**, the `cd2f708` marker now
+  confirmed), e2e-update 6/6, Strict canary 5/0/0. Ledger: `docs/RC-0-1-32-2026-12-17.md` (hashes, commands, NOT RUN).
+- Gate logs are UTF-8 this time (the gate script ran under PowerShell 7).
+- The canary script appends its own row to `docs/YOUTUBE-CANARY.md`; adding the row by hand as well made a duplicate,
+  fixed before the canary commit was final (amended, unpushed). Next time: annotate the script's row, don't add one.
+- No defect found. BUG-153 still Fixed — awaiting verification (hands-on blocked link). Next free **BUG-154**.
+- Next (owner): publish (command in the ledger). Then (agent): verify share and install read-only, merge the branch,
+  rename the 0.1.31 kit aside on `E:`, build and check the 0.1.32 kit (command in the ledger).
+
+## 2026-12-17 — Claude Code: Save link as (right-click link menu); BUG-153 fixed
 
 - Owner: "Next feature I want is, save link as. Same as Brave Browser." (screenshot of the current link menu).
 - Branch **`claude/save-link-as-feature-453e2c`** (worktree) from `main` / `6abeaa2`. One implementation commit

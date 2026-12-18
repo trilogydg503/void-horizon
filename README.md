@@ -10,12 +10,18 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 17 — 0.1.32 candidate gated on Electron 45.8.2 (not yet published):** carries **Save link as...** and the
+BUG-153 fix (both below) and **Electron 45.8.2** (released today: Chromium 156.0.8078.159, Node.js 24.24.0 unchanged; no
+CVEs or breaking changes listed). All required automated gates PASS in one run: full `npm test` (units 440/440, 716
+native PASS lines), audits 0, open bugs 20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict
+canary 5/0/0. Publish with the command in the [candidate ledger](docs/RC-0-1-32-2026-12-17.md).
+
 **December 16 — 0.1.31 published (13:09 local) and installed on your PCs:** share and this PC's install verified
 (79/79 files, signature PASS; 0.1.30 kept for rollback); the radio's serial stage passes on COM4 (8/8); a fresh
 0.1.31 USB install kit is on **`E:`** (the 0.1.30 kit renamed aside, not deleted; stick check 13/13). About should read
 "Version 0.1.31 · Electron 45.8.0".
 
-**December 17 — Save link as (in source, not yet released):** right-click a link on a website, then **More link
+**December 17 — Save link as (in the 0.1.32 candidate, not yet released):** right-click a link on a website, then **More link
 options** → **Save link as...**, as in Brave. Windows' Save As dialog always asks where to save that file, even with
 **Ask where to save each file** off (the setting itself is unchanged). A PDF link saves the PDF instead of opening the
 document viewer. Horizon Shield still checks the request first. Also fixed (**BUG-153**): with Ask on, a download that

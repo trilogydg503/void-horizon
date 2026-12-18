@@ -53,6 +53,13 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   trampoline does, with a throwaway TEMP install root and version 9.9.9. Expected: exit 1 and a two-line log. PASS on
   this PC; nothing outside TEMP is touched. Sent to the owner. A first version passed the arguments through a nested
   `powershell -Command`, and Windows PowerShell 5.1 stripped the inner quotes. That is a test artifact, not the app's path.
+- **Manual test on the third PC (owner, Windows PowerShell 5.1, 10:14:52):** **PASS**: helper exit code 1 and the
+  two-line log, exactly as on this PC. PowerShell, the execution policy and the helper script are not blocked there. The
+  helper only fails when the quitting VOID HORIZON is its ancestor. Two candidates are left: security software
+  judging by the process chain (an unsigned app in AppData, then a hidden `-ExecutionPolicy Bypass` PowerShell; Surfshark
+  is installed, and updating worked there on 12-13), or the helper ending with the quitting app. Next: reproduce on
+  that PC with Surfshark on and then paused. The 0.1.32 kit installs 0.1.32 beside the kept `app-0.1.33`; then Check
+  now and Restart.
 - **Product gap regardless of cause:** when the helper cannot start, the app still quits and says nothing
   (`launchHelper` returns false at `will-quit`, after the windows have closed).
 - **Remaining candidates (before the owner's account):**

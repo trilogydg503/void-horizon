@@ -18,7 +18,8 @@
   - Builds; youtube-regression 7/7; open bugs 20/20 with packaged 103/103; e2e-update 6/6; Strict canary 5/0/0.
   - Ledger `docs/RC-0-1-34-2026-12-18.md`.
 - **Kit not refreshed:** the kit builder copies the signed release from the share, so it waits for the owner's publish.
-  Backup run after this commit (result below).
+  Backup `D:\Void Horizon Backup\2026-12-18-1310`: all checks PASS, 46 branches and tags, up to `41ac4ac` (this note is
+  one later docs commit). The clone is checked out at `main` / `02fcfde`; the release branch is in the bundle.
 - Next:
   1. Owner: copy some plain text, then the agent reruns `npm run test:clipboard`.
   2. Owner: publish (command in the ledger).

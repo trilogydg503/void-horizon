@@ -26,7 +26,18 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   2. Electron stuck half-quit: a hidden-window probe on Electron 45.8.2 (scratchpad `bug156-quit-probe`) opened a window
      while `app.quit()` was closing the last one. A later `app.quit()` still quit normally (`will-quit` fired).
   3. A launch while the window is still closing: `BrowserShell.reveal` returns early while `closing`, so it is ignored.
-- **Remaining candidates (owner's account needed):**
+- **Owner's account (2026-12-18, later):** Restart closed the window and it stayed closed. The owner opened it again,
+  with no error, on the old version. Check now refilled the bar at once (already downloaded) and Restart appeared;
+  clicking it again closed the window, which stayed closed for 5 minutes. **Use previous version did the same.** So
+  candidate (b) below fits and (a) does not: the opening was the reaction, not the cause. Every restart on that PC fails
+  silently.
+- **Same code works elsewhere:** the launch code has not changed since 2026-10-27, and this PC updated from 0.1.30 to
+  0.1.31 on 2026-12-16. On this PC the "Windows PowerShell" event log (ID 400, HostApplication) shows the trampoline at
+  08:47:04 and the helper at 08:47:05 for today's update. The third PC's log for 08:55–09:50 shows which step never
+  started. Asked the owner for it, for Defender's protection history, and for the execution policy.
+- **Product gap regardless of cause:** when the helper cannot start, the app still quits and says nothing
+  (`launchHelper` returns false at `will-quit`, after the windows have closed).
+- **Remaining candidates (before the owner's account):**
   - (a) The launch lands after the last window is destroyed but before `app.quit()`. `window-all-closed` →
     `settleClosures()` → quit only if no window exists (`main.ts:125-126`). `second-instance` then opens a new window, so
     the app never quits. About shows "restarting" for 30 s, then "The restart was cancelled because a window stayed open",

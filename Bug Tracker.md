@@ -35,6 +35,24 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   0.1.31 on 2026-12-16. On this PC the "Windows PowerShell" event log (ID 400, HostApplication) shows the trampoline at
   08:47:04 and the helper at 08:47:05 for today's update. The third PC's log for 08:55–09:50 shows which step never
   started. Asked the owner for it, for Defender's protection history, and for the execution policy.
+- **Third PC's event log (owner, 2026-12-18 08:55–09:50; ID 400):**
+  - The trampoline (`-Command Start-Process …`) started **five times**: Restart to 0.1.33 at 09:02:57, 09:03:45 and
+    09:05:41; Use previous version (0.1.29) at 09:07:49 and 09:08:21. Each time the arguments were intact, the helper path
+    was quoted, and the parent PIDs differed.
+  - **No helper engine ever started** (no `-File …update-helper.ps1` entry). On this PC the helper starts 1 s after the
+    trampoline.
+  - Also in the log: the 0.1.32 kit's installer at 09:11:21 (it did not change `current`) and the new kit's `-Uninstall`
+    at 09:49:52.
+  - Execution policy: only LocalMachine RemoteSigned (Bypass allowed). Installed there: Surfshark Antivirus (the owner
+    saw no alerts) and PowerShell 7.7.0-rc.1.
+- **So the failing step is narrowed:** the trampoline's `Start-Process` of the hidden helper either fails, or the
+  helper is stopped before its PowerShell engine starts. Possible causes: antivirus blocking a hidden
+  `-ExecutionPolicy Bypass -File` PowerShell started by PowerShell, or the helper being ended together with the quitting
+  app (job object).
+- **Manual test** (scratchpad `bug156-helper-launch-test.ps1`): `Start-Process` of the installed helper exactly as the
+  trampoline does, with a throwaway TEMP install root and version 9.9.9. Expected: exit 1 and a two-line log. PASS on
+  this PC; nothing outside TEMP is touched. Sent to the owner. A first version passed the arguments through a nested
+  `powershell -Command`, and Windows PowerShell 5.1 stripped the inner quotes. That is a test artifact, not the app's path.
 - **Product gap regardless of cause:** when the helper cannot start, the app still quits and says nothing
   (`launchHelper` returns false at `will-quit`, after the windows have closed).
 - **Remaining candidates (before the owner's account):**

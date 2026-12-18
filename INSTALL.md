@@ -251,14 +251,35 @@ your bookmarks and settings.
 
 ## Removing it from a PC
 
-There is no uninstaller. To remove VOID HORIZON by hand:
+Close every VOID HORIZON window first (check the taskbar and system tray). Then either:
 
-1. Close every VOID HORIZON window.
-2. Delete `%LOCALAPPDATA%\Programs\VOID HORIZON`.
-3. Delete the `VOID HORIZON` shortcuts on the Desktop and in the Start menu.
+- **Settings → Apps → Installed apps → VOID HORIZON → Uninstall.** Installs made with a kit
+  from December 18, 2026 or later are listed there. Older installs get the entry the next
+  time you run a newer kit's `Install VOID HORIZON.cmd` (it repairs, nothing is re-copied).
+- **The install kit:** double-click `Uninstall VOID HORIZON.cmd`. Use this on a PC whose
+  install is broken or has no Settings entry yet.
 
-Your profile (bookmarks, history, settings) is in `%APPDATA%\VOID HORIZON` and is not
-removed by the steps above. Delete it only if you want that PC's data gone too.
+Either way it lists what it will remove and asks first (Enter means no). It removes:
+
+- the Desktop and Start menu shortcuts that open VOID HORIZON (other shortcuts stay);
+- the versions in `%LOCALAPPDATA%\Programs\VOID HORIZON`, the `current` link, the update
+  settings and logs, and the folder itself once it is empty;
+- the Settings entry and the bootstrap folders that earlier kit installs left in
+  `%LOCALAPPDATA%` (about 80 MB each).
+
+It keeps anything else you put in the install folder, and shortcuts to other programs that
+the installer once set aside (it asks about those). It refuses, removing nothing, while
+VOID HORIZON is running or an update restart is still under way.
+
+Your **profile** (bookmarks, history, saved sign-ins, settings) is in `%APPDATA%\VOID HORIZON`.
+It is kept unless you answer **y** to "Also delete your profile?". Installing again later
+reuses a kept profile. A taskbar pin stays; right-click it and choose **Unpin from taskbar**.
+
+From PowerShell, the same as the Settings entry:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\VOID HORIZON\uninstall.ps1"
+```
 
 ## More detail
 

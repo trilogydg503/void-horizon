@@ -4,7 +4,7 @@
  * all inside one TEMP folder: never the owner's install folder, shortcuts or profile.
  */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,6 +16,10 @@ import { makeBootstrap, openBootstrap } from '../update/bootstrap';
 const TEMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vh-install-')));
 let bootstrap: string;
 const results: string[] = [];
+// Uninstall stages write a Settings > Apps entry only here, never the real one; removed afterwards.
+const TEST_KEY = `HKCU:\\Software\\VoidHorizonTest-${crypto.randomBytes(8).toString('hex')}`;
+const APPS_KEY = `${TEST_KEY}\\Uninstall\\VOID HORIZON`;
+const REAL_APPS_KEY = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\VOID HORIZON';
 function pass(name: string): void { results.push(name); console.log(`PASS [install] ${name}`); }
 
 // BUG-107: PowerShell 7 puts its Core-only Utility module first on PSModulePath, and a Windows PowerShell
@@ -40,6 +44,12 @@ const shortcutTarget = (link: string): string => powershell(`(New-Object -ComObj
 const linkTarget = (junction: string): string => fs.realpathSync.native(path.resolve(fs.readlinkSync(junction))).toLowerCase();
 const real = (target: string): string => fs.realpathSync.native(target).toLowerCase();
 const entries = (directory: string): string[] => fs.readdirSync(directory).sort();
+/** A Settings > Apps entry's values, or null when the key does not exist. */
+function appsEntry(key: string): Record<string, unknown> | null {
+  const read = powershell(`if (Test-Path -LiteralPath ${quote(key)}) { Get-ItemProperty -LiteralPath ${quote(key)} | Select-Object DisplayName, DisplayIcon, InstallLocation, UninstallString, NoModify, NoRepair | ConvertTo-Json -Compress } else { 'null' }`);
+  assert.equal(read.status, 0, read.output);
+  return JSON.parse(read.output.trim()) as Record<string, unknown> | null;
+}
 
 async function main(): Promise<void> {
   const key = makeReleaseKey(TEMP);
@@ -123,7 +133,11 @@ async function main(): Promise<void> {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'install.json'), 'utf8')) as { schema: number; share: string; checks: boolean };
   assert.deepEqual({ ...config, share: real(config.share) }, { schema: 1, share: real(share), checks: true });
   for (const folder of [desktop, start]) assert.equal(shortcutTarget(path.join(folder, 'VOID HORIZON.lnk')).toLowerCase(), path.join(current, 'VOID HORIZON.exe').toLowerCase());
-  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json']);
+  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json', 'uninstall.ps1']);
+  assert.deepEqual(fs.readFileSync(path.join(root, 'uninstall.ps1')), fs.readFileSync(path.join(ROOT, 'scripts', 'uninstall.ps1')));
+  assert.match(first.output, /To uninstall: run .*uninstall\.ps1/);
+  const realLocation = appsEntry(REAL_APPS_KEY)?.['InstallLocation'];
+  assert.notEqual(typeof realLocation === 'string' ? realLocation.toLowerCase() : '', root.toLowerCase(), 'a custom install folder never writes the real Settings entry');
   pass('installs 0.1.0: every file hash-checked, current junction, install.json, Desktop and Start shortcuts');
   pass('BUG-107: hashes every file although an inherited PowerShell 7 module path hides Get-FileHash');
 
@@ -211,6 +225,9 @@ async function main(): Promise<void> {
   assert.ok(madeKit.output.includes(kitDigest), madeKit.output);
   const launcher = fs.readFileSync(path.join(kit, 'Install VOID HORIZON.cmd'), 'utf8');
   for (const part of ['-File "%~dp0start-install.ps1"', '-Archive "%~dp0install-bootstrap.zip"', `-Sha256 ${kitDigest}`, '-Share "%~dp0updates"', `-UpdateShare "${homeShare}"`]) assert.ok(launcher.includes(part), `${part} in ${launcher}`);
+  const unlauncher = fs.readFileSync(path.join(kit, 'Uninstall VOID HORIZON.cmd'), 'utf8');
+  for (const part of ['-File "%~dp0start-install.ps1"', '-Archive "%~dp0install-bootstrap.zip"', `-Sha256 ${kitDigest}`, ' -Uninstall']) assert.ok(unlauncher.includes(part), `${part} in ${unlauncher}`);
+  assert.match(fs.readFileSync(path.join(kit, 'README.txt'), 'utf8'), /Uninstall: double-click "Uninstall VOID HORIZON\.cmd"/);
   assert.deepEqual(fs.readFileSync(path.join(kit, 'start-install.ps1')), fs.readFileSync(path.join(ROOT, 'scripts', 'start-install.ps1')));
   assert.deepEqual(fs.readFileSync(path.join(kit, 'updates', 'latest.json')), fs.readFileSync(latestPath));
   // The launcher's starter with its default destination under a test LOCALAPPDATA, then the
@@ -249,7 +266,7 @@ async function main(): Promise<void> {
   fs.writeFileSync(locale, Buffer.alloc(2 * 1024 * 1024, 65));
   const oversized = install(share, root, [desktop]);
   assert.notEqual(oversized.status, 0); assert.match(oversized.output, /exceeds manifest size/);
-  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json']);
+  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json', 'uninstall.ps1']);
   assert.equal(linkTarget(current), real(app));
   pass('BUG-097: oversized share bytes are refused before copying and leave current unchanged');
 
@@ -257,7 +274,7 @@ async function main(): Promise<void> {
   const tampered = install(share, root, [desktop]);
   assert.notEqual(tampered.status, 0);
   assert.match(tampered.output, /locales\/en-US\.pak on the share does not match latest\.json; nothing was installed/);
-  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json']);
+  assert.deepEqual(entries(root), ['app-0.1.0', 'current', 'install.json', 'uninstall.ps1']);
   assert.equal(linkTarget(current), real(app));
   pass('a tampered share file is refused; no staging folder is left and current is unchanged');
 
@@ -266,7 +283,7 @@ async function main(): Promise<void> {
   assert.equal(second.status, 0, second.output);
   assert.equal(linkTarget(current), real(path.join(root, 'app-0.1.1')));
   assert.equal(fs.readFileSync(path.join(current, 'resources', 'extra.txt'), 'utf8'), 'new in 0.1.1');
-  assert.deepEqual(entries(root), ['app-0.1.0', 'app-0.1.1', 'current', 'install.json']);
+  assert.deepEqual(entries(root), ['app-0.1.0', 'app-0.1.1', 'current', 'install.json', 'uninstall.ps1']);
   pass('installing 0.1.1 moves current and keeps 0.1.0 for rollback');
 
   const latest = path.join(share, 'latest.json'); const signed = fs.readFileSync(latest, 'utf8');
@@ -310,8 +327,130 @@ async function main(): Promise<void> {
   assert.equal(linkTarget(current), real(path.join(root, 'app-0.2.0')));
   pass('BUG-098: changing keys requires an explicitly authenticated new bootstrap; the old key refuses it');
 
+  await uninstallStages(kit, kitDigest);
   console.log(`Install summary: ${results.length} PASS`);
 
+}
+
+/** Owner request 2026-12-18: an uninstaller that removes only what the installer and updater made. */
+async function uninstallStages(kit: string, kitDigest: string): Promise<void> {
+  const base = path.join(TEMP, 'uninstall');
+  const local = path.join(base, 'LocalAppData'); const roaming = path.join(base, 'RoamingAppData');
+  const root = path.join(base, 'custom', 'VOID HORIZON'); const desktop = path.join(base, 'Desktop'); const start = path.join(base, 'Start');
+  const profile = path.join(base, 'profile'); const pins = path.join(base, 'pins'); const outside = path.join(base, 'outside');
+  for (const folder of [local, roaming, desktop, start, profile, pins, outside]) fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(profile, 'Bookmarks'), 'owner bookmarks');
+  fs.writeFileSync(path.join(outside, 'keep.txt'), 'outside the install folder');
+  const helpers = ['a', 'b'].map((digit) => path.join(local, `VoidHorizonBootstrap-${digit.repeat(32)}`));
+  for (const helper of helpers) { fs.mkdirSync(helper); fs.writeFileSync(path.join(helper, 'install.ps1'), 'old bootstrap'); }
+  fs.mkdirSync(path.join(local, 'VoidHorizonBootstrap-keep'));
+  const realBefore = JSON.stringify(appsEntry(REAL_APPS_KEY));
+
+  const installAt = (target: string, links: string): { status: number | null; output: string } =>
+    powershell(`& ${quote(path.join(bootstrap, 'install.ps1'))} -Share ${quote(path.join(TEMP, 'replacement', 'share'))} -InstallRoot ${quote(target)} -ShortcutFolders ${quote(links)} -Checks off -Yes -AppsEntryKey ${quote(APPS_KEY)}`);
+  const installed = installAt(root, desktop);
+  assert.equal(installed.status, 0, installed.output);
+  assert.match(installed.output, /To uninstall: Settings > Apps > Installed apps > VOID HORIZON/);
+  assert.deepEqual(entries(root), ['app-0.2.0', 'current', 'install.json', 'uninstall.ps1']);
+  const listed = appsEntry(APPS_KEY);
+  const powershellExe = path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  assert.deepEqual(listed, {
+    DisplayName: 'VOID HORIZON', DisplayIcon: `${path.join(root, 'current', 'VOID HORIZON.exe')},0`, InstallLocation: root,
+    UninstallString: `"${powershellExe}" -NoProfile -ExecutionPolicy Bypass -File "${path.join(root, 'uninstall.ps1')}" -InstallRoot "${root}" -PauseAtEnd`,
+    NoModify: 1, NoRepair: 1,
+  });
+  pass('the installer copies uninstall.ps1 beside the versions and lists VOID HORIZON in Settings > Apps (test key)');
+
+  // What an uninstall must leave alone: another program's shortcut, an owner file, a link out of an app folder.
+  const shell = (link: string, target: string): void => { assert.equal(powershell(`$s = (New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)}); $s.TargetPath = ${quote(target)}; $s.Save()`).status, 0); };
+  shell(path.join(desktop, 'Notepad.lnk'), 'C:\\Windows\\notepad.exe');
+  shell(path.join(pins, 'VOID HORIZON.lnk'), path.join(root, 'current', 'VOID HORIZON.exe'));
+  fs.symlinkSync(outside, path.join(root, 'app-0.2.0', 'linked'), 'junction');
+  fs.writeFileSync(path.join(root, 'my notes.txt'), 'owner file');
+  fs.writeFileSync(path.join(root, 'install.json.1234.tmp'), '{}');
+  fs.writeFileSync(path.join(root, 'update-helper.lock'), '');
+  fs.mkdirSync(path.join(root, `staging-${'c'.repeat(16)}`)); fs.writeFileSync(path.join(root, `staging-${'c'.repeat(16)}`, 'part'), 'x');
+  fs.mkdirSync(path.join(root, 'shortcut-backups')); fs.writeFileSync(path.join(root, 'shortcut-backups', '20261218-101010000 Desktop.lnk'), 'set aside');
+
+  const answers = (main: string, profileAnswer: string, backups: string): string => `function global:Read-Host($prompt) { Write-Host "PROMPT: $prompt"; if ($prompt -like 'Remove VOID HORIZON*') { '${main}' } elseif ($prompt -like 'Also delete your profile*') { '${profileAnswer}' } elseif ($prompt -like 'Delete the*') { '${backups}' } else { throw "unexpected prompt: $prompt" } }; `;
+  const uninstall = (target: string, extra: string, prelude = ''): { status: number | null; output: string } =>
+    powershell(`${prelude}& ${quote(path.join(target, 'uninstall.ps1'))} -InstallRoot ${quote(target)} -ShortcutFolders ${quote(desktop)},${quote(start)} -AppsEntryKey ${quote(APPS_KEY)} -ProfileFolder ${quote(profile)} -BootstrapParent ${quote(local)} -PinnedFolder ${quote(pins)} ${extra}; exit $LASTEXITCODE`);
+  const snapshot = (): string => JSON.stringify([root, desktop, start, profile, local].map((folder) => [folder, entries(folder)]).concat([[APPS_KEY, JSON.stringify(appsEntry(APPS_KEY))]]));
+  const before = snapshot();
+
+  fs.copyFileSync(path.join(root, 'uninstall.ps1'), path.join(outside, 'uninstall.ps1'));
+  const notOurs = uninstall(outside, '-Yes');
+  assert.equal(notOurs.status, 0, notOurs.output); assert.match(notOurs.output, /not installed in .*nothing to remove/);
+  assert.equal(fs.readFileSync(path.join(outside, 'keep.txt'), 'utf8'), 'outside the install folder'); fs.rmSync(path.join(outside, 'uninstall.ps1'));
+  assert.equal(snapshot(), before);
+  pass('uninstall: a folder without install.json, a current link or app-<version> folder is left untouched');
+
+  const waitFor = (child: ChildProcess, text: string): Promise<void> => new Promise((resolve, reject) => {
+    let seen = ''; const timer = setTimeout(() => reject(new Error(`no "${text}" from the helper process: ${seen}`)), 30_000);
+    child.stdout?.on('data', (chunk: Buffer) => { seen += chunk.toString(); if (seen.includes(text)) { clearTimeout(timer); resolve(); } });
+  });
+  const stop = (child: ChildProcess): Promise<void> => new Promise((resolve) => { if (child.exitCode !== null) { resolve(); return; } child.once('exit', () => resolve()); child.kill(); });
+  // A running copy: any program named VOID HORIZON.exe inside the install folder (here a copy of Node that waits).
+  fs.copyFileSync(process.execPath, path.join(root, 'app-0.2.0', 'VOID HORIZON.exe'));
+  const waitScript = path.join(base, 'wait.js'); fs.writeFileSync(waitScript, "console.log('ready'); setTimeout(() => undefined, 60000);\n");
+  const running = spawn(path.join(root, 'current', 'VOID HORIZON.exe'), [waitScript], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  await waitFor(running, 'ready');
+  const whileRunning = uninstall(root, '-Yes');
+  await stop(running);
+  assert.notEqual(whileRunning.status, 0); assert.match(whileRunning.output, /VOID HORIZON is still running/);
+  assert.equal(snapshot(), before);
+  pass('uninstall: refused with nothing removed while VOID HORIZON runs from the install folder');
+
+  const holder = (file: string): ChildProcess => spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    `$held = [IO.File]::Open(${quote(file)}, 'OpenOrCreate', 'ReadWrite', 'None'); Write-Host held; Start-Sleep -Seconds 60`], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const helperLock = holder(path.join(root, 'update-helper.lock'));
+  await waitFor(helperLock, 'held');
+  const duringRestart = uninstall(root, '-Yes');
+  await stop(helperLock);
+  assert.notEqual(duringRestart.status, 0); assert.match(duringRestart.output, /update restart is still under way/);
+  assert.equal(snapshot(), before);
+  pass('uninstall: refused with nothing removed while an update restart helper holds its lock');
+
+  const declined = uninstall(root, '', answers('', 'n', 'n'));
+  assert.equal(declined.status, 0, declined.output);
+  assert.match(declined.output, /PROMPT: Remove VOID HORIZON from this PC\? \[y\/N\]/); assert.match(declined.output, /Nothing was removed/);
+  assert.equal(snapshot(), before);
+  pass('uninstall: Enter at the question means no, and nothing is removed');
+
+  const profileLock = holder(path.join(profile, 'lockfile'));
+  await waitFor(profileLock, 'held');
+  const profileBusy = uninstall(root, '', answers('y', 'y', 'n'));
+  await stop(profileLock); fs.rmSync(path.join(profile, 'lockfile'), { force: true });
+  assert.notEqual(profileBusy.status, 0); assert.match(profileBusy.output, /profile is in use/);
+  assert.equal(snapshot(), before);
+  pass('uninstall: deleting a profile that a running browser holds is refused before anything is removed');
+
+  // As Settings > Apps runs it: the copy inside the install folder, which also deletes itself.
+  const removed = uninstall(root, '', answers('y', '', ''));
+  assert.equal(removed.status, 0, removed.output);
+  assert.match(removed.output, /VOID HORIZON was removed from this PC/);
+  assert.deepEqual(entries(root), ['my notes.txt', 'shortcut-backups'], removed.output);
+  assert.match(removed.output, /Kept in .*: my notes\.txt, shortcut-backups/);
+  assert.equal(fs.readFileSync(path.join(outside, 'keep.txt'), 'utf8'), 'outside the install folder', 'a link is never followed');
+  assert.deepEqual(entries(desktop), ['Notepad.lnk']); assert.deepEqual(entries(start), []);
+  assert.equal(appsEntry(APPS_KEY), null);
+  assert.equal(fs.readFileSync(path.join(profile, 'Bookmarks'), 'utf8'), 'owner bookmarks'); assert.match(removed.output, /Your profile was kept in/);
+  assert.deepEqual(entries(local), ['VoidHorizonBootstrap-keep']);
+  assert.deepEqual(entries(pins), ['VOID HORIZON.lnk']); assert.match(removed.output, /still pinned to the taskbar/);
+  pass('uninstall: removes versions, link, settings, shortcuts, Settings > Apps entry, old bootstraps and itself; keeps the profile, owner files and set-aside shortcuts');
+
+  // The kit's Uninstall VOID HORIZON.cmd: default folders under a test LOCALAPPDATA and APPDATA.
+  const kitRoot = path.join(local, 'Programs', 'VOID HORIZON'); const kitProfile = path.join(roaming, 'VOID HORIZON');
+  const kitInstalled = installAt(kitRoot, start);
+  assert.equal(kitInstalled.status, 0, kitInstalled.output);
+  fs.mkdirSync(kitProfile); fs.writeFileSync(path.join(kitProfile, 'Bookmarks'), 'second profile');
+  const fromKit = powershell(`$env:LOCALAPPDATA = ${quote(local)}; $env:APPDATA = ${quote(roaming)}; ${answers('y', 'y', 'n')}& ${quote(path.join(kit, 'start-install.ps1'))} -Archive ${quote(path.join(kit, 'install-bootstrap.zip'))} -Sha256 ${kitDigest} -Uninstall; exit $LASTEXITCODE`);
+  assert.equal(fromKit.status, 0, fromKit.output);
+  assert.match(fromKit.output, /Authenticated bootstrap extracted/); assert.match(fromKit.output, /Your profile in .* was deleted/);
+  assert.equal(fs.existsSync(kitRoot), false, fromKit.output); assert.equal(fs.existsSync(kitProfile), false);
+  assert.deepEqual(entries(local), ['Programs', 'VoidHorizonBootstrap-keep'], 'the kit bootstrap it ran from is gone too');
+  assert.equal(JSON.stringify(appsEntry(REAL_APPS_KEY)), realBefore, 'the real Settings entry is untouched');
+  pass('uninstall from the install kit: authenticated bootstrap, removes the install and its own bootstrap; the profile only after a yes');
 }
 
 main().catch((error: unknown) => {
@@ -320,4 +459,5 @@ main().catch((error: unknown) => {
 }).finally(() => {
   // Junction links are removed as links; rmSync never follows them into their targets.
   try { fs.rmSync(TEMP, { recursive: true, force: true }); } catch (error: unknown) { console.error('Cleanup failed', TEMP, error); }
+  powershell(`Remove-Item -LiteralPath ${quote(TEST_KEY)} -Recurse -Force -ErrorAction SilentlyContinue`);
 });

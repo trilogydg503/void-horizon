@@ -1,6 +1,36 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (morning, later) — Claude Code: 0.1.33 candidate gated; BUG-155 logged (current)
+## 2026-12-18 (afternoon) — Claude Code: uninstaller; BUG-156 logged (current)
+
+- Owner: 0.1.33 installed on this PC and the second PC. On the third PC, opening VOID HORIZON "during the restart part"
+  broke the update and rollback ("A test in the wild"). Asked for an uninstaller.
+- 0.1.33 verified read-only (scratchpad `check-published.mjs`): signature PASS, share / candidate / this PC's `app-0.1.33`
+  79/79 each; this PC's helper result `updated` 0.1.33 (previous 0.1.32) at 16:47:08Z. **`main` fast-forwarded** to
+  `34c2ab0` (the release branch). Not pushed.
+- Logged **BUG-156** (Medium, Investigating): the restart helper's own start becomes a second instance and exits. It is
+  read as a failed start, the owner's window is force-closed, the update is `reverted` and then skipped. Third-PC
+  `update-helper.log` / `update-result.json` asked for. Next free **BUG-157**.
+- Branch **`claude/uninstaller`** from `main` / `34c2ab0`. New `scripts/uninstall.ps1`. Patch `uninstaller.py`
+  (`--tests-only` RED: root lacked `uninstall.ps1`) changes four files:
+  - `install-from-share.ps1` copies the uninstaller into the root. It writes an HKCU Settings > Apps entry only for the
+    default root or an explicit `-AppsEntryKey`, so tests never write the real key.
+  - `start-install.ps1 -Uninstall` runs the authenticated bootstrap's uninstaller.
+  - `release-bootstrap.mjs` adds `uninstall.ps1` to the ZIP.
+  - `release-kit.mjs` adds `Uninstall VOID HORIZON.cmd` and a README line.
+- The uninstaller is not inside the app, so no new release is needed; a new kit carries it. Updates never refresh the
+  root copy; a kit run (repair) does.
+- Verification:
+  - `test:install` **30/30** (8 new: Apps entry with a test key; refusals while running, while the helper lock is held,
+    on Enter and with a held profile lockfile; full removal that keeps the profile, owner files and set-aside shortcuts
+    and never follows a junction; kit `-Uninstall` removing its own bootstrap).
+  - typecheck, lint, build, units 440/440.
+  - Real-world: with the owner's browser running, the uninstaller refused ("still running"), install untouched. The real
+    profile `lockfile` is held exclusively by the running browser, matching the test stand-in.
+  - Full `npm test`, e2e-update and the Settings > Apps button itself: **NOT RUN**.
+- Next: owner tests the uninstaller from a kit on the third PC; merge to `main`; rename the 0.1.32 kit aside on `E:` and
+  build/check the 0.1.33 kit (check script needs six top-level entries now); backup; BUG-156 fix after the logs.
+
+## 2026-12-18 (morning, later) — Claude Code: 0.1.33 candidate gated; BUG-155 logged
 
 - Owner: "run 0.1.33 release gates". Share `latest.json` read first: 0.1.32 published 2026-12-18, so **0.1.33**.
   Electron 45.8.2 still npm `latest`: no runtime change. Radio not plugged in (no COM port).

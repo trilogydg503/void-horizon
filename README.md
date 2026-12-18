@@ -10,7 +10,23 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
-**December 18 — 0.1.33 candidate gated (not yet published):** carries the BUG-154 fix below; Electron stays 45.8.2.
+**December 18 — uninstaller:** VOID HORIZON can now be removed with **Settings → Apps → Installed apps → VOID
+HORIZON → Uninstall** (installs made with a kit from today on; an older install gets the entry when a new kit's
+`Install VOID HORIZON.cmd` repairs it) or with a kit's new **`Uninstall VOID HORIZON.cmd`**, which also works on a broken
+install. It asks first, removes only what the installer and updater made, and keeps your profile unless you say yes.
+Details in [INSTALL.md](INSTALL.md#removing-it-from-a-pc). The uninstaller ships in the install kit and bootstrap, not
+inside the app, so it needed no new release. Automated: install suite 30/30 (8 new uninstall checks).
+
+**December 18 — known issue (BUG-156):** opening VOID HORIZON while it is restarting to finish an update can make the
+update fall back to the old version, and About then offers no way to the new one. Until it is fixed, wait for the new
+version's window to appear by itself. To repair such a PC, run a 0.1.33 kit's `Install VOID HORIZON.cmd`, or
+uninstall with the kit first and then install.
+
+**December 18 — 0.1.33 published and installed:** on the share, on this PC and on your second PC. Share, candidate and
+this PC's install verified (79/79 files each, signature PASS; 0.1.32 kept for rollback). About reads "Version 0.1.33 ·
+Electron 45.8.2".
+
+**December 18 — 0.1.33 candidate gated (published the same day):** carries the BUG-154 fix below; Electron stays 45.8.2.
 All required automated gates PASS in one complete run (the second attempt; the first stopped on an intermittent PDF
 pop-up test timeout, logged as BUG-155): full `npm test` (units 440/440, 717 native PASS lines), audits 0, open bugs
 20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the

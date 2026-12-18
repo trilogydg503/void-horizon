@@ -2,7 +2,36 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-156**
+**Next free ID: BUG-157**
+
+## BUG-156 — Opening VOID HORIZON during an update restart breaks the update, and About offers no way back
+
+- **Severity/status:** Medium (the update is lost and About offers no way to it or back; the browser itself is not
+  known to be damaged) / **Investigating** (owner's logs from the affected PC asked for).
+- **Discovered/environment:** 2026-12-18, owner, third PC, installed 0.1.32 → 0.1.33 (Electron 45.8.2) from
+  `\\DESKTOP-HOME\VoidHorizonUpdates`. This PC and the second PC updated normally. Owner: "What if you were to open void
+  horizon before it got to finish the update, during the restart part ... It breaks the update process. Cant roll back
+  either."
+- **Reproduction (owner):** About → Restart to update; while the browser is closed and before the new version's window
+  appears, open VOID HORIZON from its shortcut. Not yet reproduced here.
+- **Expected:** the update finishes (or cleanly does not happen), and About still offers the newer version or a way back.
+- **Actual:** the update does not finish and About offers no way back; details from that PC are pending.
+- **Root cause (from the code, not yet proven on that PC):** `scripts/update-helper.ps1` points `current` at the new
+  version and starts it itself (lines 94-105). If the owner's own launch got there first, the helper's start is a second
+  instance: it hands over to the owner's window and exits at once. The helper reads that exit as "did not start"
+  (line 103) unless the owner's window had already written `update-started.json`. It then force-closes every VOID HORIZON
+  process from the install folder, the owner's new window included (line 131). It points `current` back, starts the old
+  version and records `reverted`. From then on the new version is "not offered again" (`app-updater.ts` skip). Use
+  previous version offers only an older folder, and Return to is offered only after a rollback the owner chose. So there
+  is nothing to click. A launch at another moment can instead start the old version (the helper then gives up without
+  changing anything), or find no `current` for a moment while the link is being replaced (lines 48-50).
+- **Workaround:** close VOID HORIZON and run a 0.1.33 install kit's `Install VOID HORIZON.cmd`. If `app-0.1.33` is intact,
+  it only repoints `current`; otherwise use the kit's `Uninstall VOID HORIZON.cmd` first (profile kept), then install.
+- **Next step:** read the owner's `update-helper.log` and `update-result.json` from that PC. Then reproduce with the e2e
+  update harness (a launch right after the junction switch). Likely fix: the helper keeps waiting for the start marker when
+  its own start hands over to a window that is already running, and never force-closes a window that reported the target
+  version. Also offer a way back to a version that was reverted only because of such a race.
+- **Fixing commit(s):** none.
 
 ## BUG-155 — PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open
 
@@ -1961,6 +1990,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
 | BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
+| BUG-156 | Medium | Investigating | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

@@ -34,6 +34,7 @@ try {
     [process.execPath, 'node.exe'],
     [path.join(root, pin.license), 'LICENSE-node.txt'],
     [path.join(root, 'scripts/install-from-share.ps1'), 'install.ps1'],
+    [path.join(root, 'scripts/uninstall.ps1'), 'uninstall.ps1'],
     [path.join(root, 'scripts/verify-install.mjs'), 'verify-install.mjs'],
     [path.join(root, 'out/src/main/update/manifest.js'), 'manifest.cjs'],
   ]) fs.copyFileSync(from, path.join(staging, to), fs.constants.COPYFILE_EXCL);

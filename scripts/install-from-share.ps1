@@ -8,12 +8,16 @@
 # another program without asking. Your browser profile (%APPDATA%\VOID HORIZON) is untouched.
 # -Share is where this release is read from. -UpdateShare (default: -Share) is recorded for
 # later update checks, so an install kit on USB can keep the home share (BUG-105).
+# It also copies uninstall.ps1 into the install folder and, for the default install folder, lists VOID HORIZON
+# in Settings > Apps > Installed apps (a per-user entry; no administrator rights).
 param(
     [Parameter(Mandatory = $true)][string]$Share,
     [string]$UpdateShare,
     [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Programs\VOID HORIZON'),
     [string[]]$ShortcutFolders = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')),
     [ValidateSet('ask', 'on', 'off')][string]$Checks = 'ask',
+    # The Settings > Apps entry. Written for the default install folder, or for any folder when given here ('' for none).
+    [string]$AppsEntryKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VOID HORIZON',
     [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
@@ -80,7 +84,7 @@ elseif ($UpdateShare.Length -gt 400 -or $UpdateShare -notmatch '^([A-Za-z]:\\|\\
 else { $updateRoot = $UpdateShare }
 $node = Join-Path $PSScriptRoot 'node.exe'
 $verifier = Join-Path $PSScriptRoot 'verify-install.mjs'
-foreach ($required in @($node, $verifier, (Join-Path $PSScriptRoot 'manifest.cjs'), (Join-Path $PSScriptRoot 'release-public-key.pem'))) {
+foreach ($required in @($node, $verifier, (Join-Path $PSScriptRoot 'manifest.cjs'), (Join-Path $PSScriptRoot 'release-public-key.pem'), (Join-Path $PSScriptRoot 'uninstall.ps1'))) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw 'Run install.ps1 from an independently authenticated install-bootstrap ZIP, not from the share or source folder.' }
 }
 $verifyWork = Join-Path ([IO.Path]::GetTempPath()) ('vh-install-verify-' + [guid]::NewGuid().ToString('N'))
@@ -217,7 +221,27 @@ $checksOn = switch ($Checks) {
 }
 Write-JsonAtomic $configPath ([ordered]@{ schema = 1; share = $updateRoot; checks = [bool]$checksOn })
 
-# 6. Shortcuts to current\VOID HORIZON.exe; a shortcut to anything else is only replaced on request.
+# 6. The uninstaller beside the version folders, where an update never removes it. For the default install
+#    folder (or an explicit -AppsEntryKey) also a per-user Settings > Apps entry that runs it.
+$uninstaller = Join-Path $InstallRoot 'uninstall.ps1'
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination $uninstaller -Force
+$defaultRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs\VOID HORIZON')).TrimEnd('\')
+$listed = $false
+if ($AppsEntryKey -and ($PSBoundParameters.ContainsKey('AppsEntryKey') -or $InstallRoot.TrimEnd('\') -ieq $defaultRoot)) {
+    $powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if (-not (Test-Path -LiteralPath $AppsEntryKey)) { New-Item -Path $AppsEntryKey -Force | Out-Null }
+    $entryValues = [ordered]@{
+        DisplayName = 'VOID HORIZON'
+        DisplayIcon = (Join-Path $current 'VOID HORIZON.exe') + ',0'
+        InstallLocation = $InstallRoot
+        UninstallString = '"' + $powershellExe + '" -NoProfile -ExecutionPolicy Bypass -File "' + $uninstaller + '" -InstallRoot "' + $InstallRoot + '" -PauseAtEnd'
+    }
+    foreach ($name in @($entryValues.Keys)) { New-ItemProperty -LiteralPath $AppsEntryKey -Name $name -PropertyType String -Value $entryValues[$name] -Force | Out-Null }
+    foreach ($name in @('NoModify', 'NoRepair')) { New-ItemProperty -LiteralPath $AppsEntryKey -Name $name -PropertyType DWord -Value 1 -Force | Out-Null }
+    $listed = $true
+}
+
+# 7. Shortcuts to current\VOID HORIZON.exe; a shortcut to anything else is only replaced on request.
 $exe = Join-Path $current 'VOID HORIZON.exe'
 $shell = New-Object -ComObject WScript.Shell
 foreach ($folder in $ShortcutFolders) {
@@ -240,3 +264,5 @@ foreach ($folder in $ShortcutFolders) {
 }
 Write-Host "Installed VOID HORIZON $version in $appDir"
 Write-Host "Automatic update checks: $(if ($checksOn) { 'on' } else { 'off' })"
+if ($listed) { Write-Host 'To uninstall: Settings > Apps > Installed apps > VOID HORIZON, or run uninstall.ps1 in the install folder.' }
+else { Write-Host "To uninstall: run $uninstaller" }

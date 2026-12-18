@@ -86,6 +86,16 @@ try {
     'pause',
     '',
   ].join('\r\n'), { flag: 'wx' });
+  // The same authenticated bootstrap carries the uninstaller, for a PC whose install has none or is broken.
+  fs.writeFileSync(path.join(staging, 'Uninstall VOID HORIZON.cmd'), [
+    '@echo off',
+    'rem VOID HORIZON uninstaller, from the same authenticated bootstrap as the installer (SHA-256 below).',
+    'rem It asks before removing anything and keeps the browser profile unless you say otherwise.',
+    `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-install.ps1" -Archive "%~dp0install-bootstrap.zip" -Sha256 ${digest} -Uninstall`,
+    'echo.',
+    'pause',
+    '',
+  ].join('\r\n'), { flag: 'wx' });
   // The build PC's own calendar day, not UTC's (BUG-148): an evening build is not dated tomorrow.
   const now = new Date();
   const madeOn = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -93,6 +103,8 @@ try {
     `VOID HORIZON ${manifest.version} install kit (Electron ${manifest.electron}), made ${madeOn} on the build PC.`,
     '',
     'Install: double-click "Install VOID HORIZON.cmd" and answer its questions.',
+    'Uninstall: double-click "Uninstall VOID HORIZON.cmd" (or use Settings > Apps once installed).',
+    'It asks first and keeps your bookmarks, history and settings unless you say otherwise.',
     'No administrator rights, Node or network connection are needed to install.',
     'Your browser profile is per device and is not copied or synced.',
     '',

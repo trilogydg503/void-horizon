@@ -32,6 +32,14 @@
   YouTube canary (no Shield/list change), owner hands-on check with a real mouse and the real Windows dialog.
 - Next: owner tries it in a source preview with its own profile (`npx electron . "--user-data-dir=<scratchpad>\vh-preview-profile"`),
   then merge to `main` on request; it ships with the next release candidate's full gate.
+- **Later the same day:** a first preview run from `C:\Void Horizon` showed no menu item, because it started `main`,
+  not the worktree. Run from the worktree, the owner reported "I see it now and tested it. working!" (owner-confirmed,
+  source preview, Save link as on a normal link; a Shield-blocked link was not tried by hand, so BUG-153 stays
+  awaiting verification). Owner: "merge to main now". `main` fast-forwarded `6abeaa2` → `cd2f708`; this note is one
+  more docs commit on `main`. Branch and worktree kept. Not pushed. Not released.
+- PASS (automated, main checkout after the merge): build, typecheck, lint, units **440/440**. Still NOT RUN: full
+  `npm test`, `test:packaged` (native 83 unverified); both belong to the next release candidate's gate.
+- Next: 0.1.32 candidate with the full gate when the owner asks.
 
 ## 2026-12-16 (afternoon, later) — Claude Code: 0.1.31 published, verified, merged; radio PASS; USB kit on E:; D: backup
 

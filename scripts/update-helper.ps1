@@ -58,8 +58,10 @@ function Start-Version([string]$label) {
     Log "starting $label"
     $exe = Join-Path $current 'VOID HORIZON.exe'
     # Backslashes before the closing quote must be doubled, or Chromium reads \" as a quote (BUG-101).
-    if ($UserDataDir) { return Start-Process -FilePath $exe -WorkingDirectory $current -ArgumentList ('"--user-data-dir=' + ($UserDataDir -replace '(\\+)$', '$1$1') + '"') -PassThru }
-    return Start-Process -FilePath $exe -WorkingDirectory $current -PassThru
+    # BUG-156: the browser knows this start is the helper's; a launch by hand during the switch exits at once.
+    $arguments = @('--void-horizon-restart')
+    if ($UserDataDir) { $arguments += '"--user-data-dir=' + ($UserDataDir -replace '(\\+)$', '$1$1') + '"' }
+    return Start-Process -FilePath $exe -WorkingDirectory $current -ArgumentList $arguments -PassThru
 }
 
 # One helper at a time; the lock is released when this process ends.
@@ -119,11 +121,18 @@ try {
 
     # 3. Wait for the new version to report that it started.
     $deadline = (Get-Date).AddSeconds($StartTimeoutSeconds)
+    $handedOver = $false
     while ((Get-Date) -lt $deadline) {
         if (Test-Path -LiteralPath $started) {
             try { if (([string](Get-Content -LiteralPath $started -Raw | ConvertFrom-Json).version) -eq $Version) { $ok = $true; break } } catch { }
         }
-        if ($process.HasExited) { Log "version $Version exited with code $($process.ExitCode) before it started"; break }
+        if ($process.HasExited) {
+            # BUG-156: a start that handed over to a VOID HORIZON window already open (single instance): that window
+            # reports the start instead, so keep waiting while one runs.
+            if (-not $handedOver -and (Get-InstallProcesses).Count -gt 0) { $handedOver = $true; Log "version $Version handed over to a VOID HORIZON window that was already open (exit code $($process.ExitCode)); waiting for its start report" }
+            elseif (-not $handedOver) { Log "version $Version exited with code $($process.ExitCode) before it started"; break }
+            elseif ((Get-InstallProcesses).Count -eq 0) { Log 'that window closed before it reported a start'; break }
+        }
         Start-Sleep -Milliseconds 250
     }
 } catch {

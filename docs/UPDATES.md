@@ -160,6 +160,15 @@ switch.
    app records a failed result, so About says the restart did not finish. A helper
    script without the handshake (0.1.33 and older, for example the update *to* 0.1.34
    run by 0.1.33) is still started at `will-quit`, as before.
+
+   **Opening VOID HORIZON during a restart (BUG-156, from 0.1.35).**
+   - While a restart helper holds `update-helper.lock`, a launch by hand (shortcut, taskbar) exits at once, before it
+     takes the instance lock or opens anything. The new version's window appears by itself a moment later.
+   - The helper starts each version with `--void-horizon-restart`, so its own starts are never turned away.
+   - The quitting browser ignores a launch forwarded to it while it is restarting, since a new window would stop the
+     quit.
+   - If the version the helper started exits by handing over to a VOID HORIZON window that is already open, the helper
+     waits for that window's start report instead of reverting.
 5. **Cleanup**: keep the active and previous versions; remove older `app-*` and stale
    `staging-*` folders.
 

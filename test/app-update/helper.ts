@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launchHelper } from '../../src/main/update/app-updater';
-import { readResult } from '../../src/main/update/install-config';
+import { readResult, restartUnderWay } from '../../src/main/update/install-config';
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const TEMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vh-helper-')));
@@ -36,6 +36,8 @@ const STUB = [
   '    File.AppendAllText(Path.Combine(root, "launches.txt"), version + Environment.NewLine);',
   '    File.WriteAllText(Path.Combine(root, "commandline-" + version + ".txt"), Environment.CommandLine);',
   '    File.WriteAllText(Path.Combine(root, "args-" + version + ".txt"), String.Join("\\n", Environment.GetCommandLineArgs(), 1, Environment.GetCommandLineArgs().Length - 1));',
+  '    if (mode == "handover" && Array.IndexOf(Environment.GetCommandLineArgs(), "--child") < 0) { System.Diagnostics.Process.Start(System.Reflection.Assembly.GetExecutingAssembly().Location, "--child"); return 0; }',
+  '    if (mode == "handover") Thread.Sleep(1500);',
   '    if (mode == "broken") return 3;',
   '    if (mode == "hang") { Thread.Sleep(120000); return 0; }',
   '    string json = "{\\"schema\\":1,\\"version\\":\\"" + version + "\\",\\"pid\\":" + System.Diagnostics.Process.GetCurrentProcess().Id + "}";',
@@ -45,7 +47,7 @@ const STUB = [
   '}',
 ].join('\n');
 
-function appFolder(version: string, mode: 'ok' | 'broken' | 'hang', stub: string): void {
+function appFolder(version: string, mode: 'ok' | 'broken' | 'hang' | 'handover', stub: string): void {
   const folder = path.join(INSTALL, `app-${version}`);
   fs.mkdirSync(path.join(folder, 'resources'), { recursive: true });
   fs.copyFileSync(stub, path.join(folder, 'VOID HORIZON.exe'));
@@ -86,6 +88,7 @@ function main(): void {
   assert.deepEqual({ ...readResult(INSTALL), at: '' }, { outcome: 'updated', version: '0.1.1', previous: '0.1.0', at: '', detail: '' });
   assert.deepEqual(fs.readdirSync(INSTALL).filter((name) => name.startsWith('app-') || name.startsWith('staging-') || name === 'keep-me').sort(), ['app-0.1.0', 'app-0.1.1', 'keep-me']);
   assert.ok(fs.readFileSync(path.join(INSTALL, 'commandline-0.1.1.txt'), 'utf8').includes(`"--user-data-dir=${profileDir}"`), 'the same profile folder is passed on');
+  assert.equal(fs.readFileSync(path.join(INSTALL, 'args-0.1.1.txt'), 'utf8').split('\n')[0], '--void-horizon-restart', 'BUG-156: the helper marks its own start');
   pass('waits for the quitting browser, switches current, starts the new version with the same profile and keeps only active + previous');
 
   stopStubs(); appFolder('0.1.2', 'broken', stub);
@@ -159,7 +162,7 @@ function main(): void {
   const slashed = helper('app-0.1.1', '0.1.1', 'update', quitting.pid, ['-StartTimeoutSeconds', '30', '-UserDataDir', slashedProfile]);
   assert.equal(slashed.status, 0, slashed.output);
   assert.equal(current(), 'app-0.1.1');
-  assert.deepEqual(fs.readFileSync(path.join(INSTALL, 'args-0.1.1.txt'), 'utf8').split('\n'), [`--user-data-dir=${slashedProfile}`]);
+  assert.deepEqual(fs.readFileSync(path.join(INSTALL, 'args-0.1.1.txt'), 'utf8').split('\n'), ['--void-horizon-restart', `--user-data-dir=${slashedProfile}`]);
   pass('BUG-101: the restarted browser receives a profile folder ending in a backslash as one intact argument');
 
   // BUG-156: the handshake. A stand-in for the app waits for the helper's report, then confirms, cancels or just exits.
@@ -197,6 +200,30 @@ function main(): void {
   assert.deepEqual(['update-helper-ready.json', 'update-go.json', 'update-helper-cancel.json'].filter((name) => fs.existsSync(path.join(INSTALL, name))), []);
   assert.equal(helper('app-0.1.1', '0.1.1', 'update', process.pid, ['-Token', 'not-a-token']).status, 1);
   pass('BUG-156: with a token the helper reports that it waits, stands down on cancel, changes nothing without the go note and switches with it');
+
+  // BUG-156: a start that hands over to a VOID HORIZON window already open (single instance) is not a failed start.
+  stopStubs(); appFolder('0.1.5', 'handover', stub);
+  quitting = parent(1);
+  const handed = helper('app-0.1.5', '0.1.5', 'update', quitting.pid, ['-StartTimeoutSeconds', '30']);
+  assert.equal(handed.status, 0, handed.output);
+  assert.match(handed.output, /handed over to a VOID HORIZON window that was already open/);
+  assert.equal(current(), 'app-0.1.5'); assert.equal(readResult(INSTALL)?.outcome, 'updated'); assert.equal(readResult(INSTALL)?.version, '0.1.5');
+  pass('BUG-156: a start that hands over to a window already open waits for that window\'s report instead of reverting');
+
+  // BUG-156: while a restart helper holds its lock, a launch by hand stands back; the helper's own start does not.
+  stopStubs();
+  const sleep = (ms: number): void => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+  assert.equal(restartUnderWay(INSTALL, false), false, 'no helper, no restart');
+  const holder = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    `$f = [IO.File]::Open(${quote(path.join(INSTALL, 'update-helper.lock'))}, 'OpenOrCreate', 'ReadWrite', 'None'); Start-Sleep -Seconds 60`], { stdio: 'ignore', windowsHide: true });
+  try {
+    for (const end = Date.now() + 20_000; !restartUnderWay(INSTALL, false) && Date.now() < end;) sleep(100);
+    assert.equal(restartUnderWay(INSTALL, false), true, 'a launch by hand during the switch');
+    assert.equal(restartUnderWay(INSTALL, true), false, 'the version the helper starts');
+  } finally { holder.kill(); }
+  for (const end = Date.now() + 20_000; restartUnderWay(INSTALL, false) && Date.now() < end;) sleep(100);
+  assert.equal(restartUnderWay(INSTALL, false), false, 'the lock is free again');
+  pass('BUG-156: a held helper lock marks a launch by hand as during a restart; the helper\'s own start is not');
 
   console.log(`Update helper summary: ${results.length} PASS`);
 }

@@ -84,7 +84,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-156 — Opening VOID HORIZON during an update restart breaks the update, and About offers no way back
 
 - **Severity/status:** Medium (the update is lost and About offers no way to it or back; the browser itself is not
-  known to be damaged) / **Partly fixed** (no silent close from 0.1.34; the cause on the third PC is still unknown).
+  known to be damaged) / **Fixed — awaiting verification** (no silent close from 0.1.34; launches during a restart
+  handled from 0.1.35; the morning's cause on the third PC is unknown and was not reproduced).
 - **Discovered/environment:** 2026-12-18, owner, third PC, installed 0.1.32 → 0.1.33 (Electron 45.8.2) from
   `\\DESKTOP-HOME\VoidHorizonUpdates`. This PC and the second PC updated normally. Owner: "What if you were to open void
   horizon before it got to finish the update, during the restart part ... It breaks the update process. Cant roll back
@@ -189,9 +190,31 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
     0.1.34 (0.1.33's old path).
 
   The morning's failure (five silent closes) did not come back, by either path. The cause stays unknown; the handshake
-  now covers it if it returns. Open question for the owner: was the VPN on that morning?
-- **Not done yet:** candidate (a) (a launch while an update restart is pending) and the helper hardening for a start that
-  hands over to an already-running window.
+  now covers it if it returns. Owner: the VPN **was on** that morning. The Return in the evening also ran the old path
+  with the VPN on, and worked. So the VPN alone does not explain it.
+- **Fix for opening VOID HORIZON during a restart (2026-12-18 night, branch `claude/bug-156-launch-during-restart`, patch
+  `tools\patches\BUG-156_launch_during_restart.py`; candidate (a) and the helper hardening):**
+  - `main.ts`: while a restart helper holds `update-helper.lock`, a launch by hand exits at once, before the instance
+    lock, profile stores or any window. The helper passes `--void-horizon-restart` to each version it starts
+    (`RESTART_SWITCH`, `restartUnderWay` in `install-config.ts`).
+  - `main.ts`: the quitting browser ignores a `second-instance` launch while its update status is "restarting".
+  - `update-helper.ps1`: a started version that exits while another VOID HORIZON from the install folder runs has handed
+    over (single instance). The helper keeps waiting for the start report and gives up only if that window closes or
+    the timeout passes. Before, it reverted and force-closed the owner's window.
+  - Validation, RED first:
+    - `test:update-helper` failed: the helper did not mark its own start. The hand-over stage was not reached separately.
+    - `test:e2e-update` with the old `main.ts`: the installed browser launched by hand kept running until the 60 s
+      timeout ended it.
+  - Validation, GREEN:
+    - `test:update-helper` **12/12**: a hand-over start ends `updated` with "handed over …" in the log; a held lock marks a
+      launch by hand but not the helper's own start; the helper's starts carry the switch.
+    - `test:e2e-update` **7/7** on real packages: launched by hand while the lock is held, the browser exits 0 and never
+      reports a start. The restart and rollback stages pass, so the helper's own starts with the switch are not turned
+      away.
+    - `test:app-update` 10/10, `test:instance` 7/7, units 440/440, typecheck, lint, build.
+  - Not covered by an automated test: the `second-instance` ignore in the quitting browser (main.ts glue).
+- **Status:** the silent close and the launch-during-restart cases are handled. The cause of the morning's five failures
+  is unknown and not reproduced. Ships with 0.1.35.
 - **Validation:** RED first (`--tests-only`): the build failed on the missing option, and `test:app-update` timed out on
   the old restart path. GREEN: `test:update-helper` 10/10, with a new stage on the real helper and a stand-in app: cancel
   ends the wait at once and changes nothing, no go note changes nothing, a go note rolls back, and a bad token is refused.
@@ -2159,7 +2182,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
 | BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
-| BUG-156 | Medium | Partly fixed — no silent close (cause on the third PC unknown); awaiting 0.1.34 | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
+| BUG-156 | Medium | Fixed — awaiting verification (0.1.35; morning cause unknown, not reproduced) | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 | BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
 | BUG-158 | Low | Investigating — site-side (per-IP limit; Brave too) | fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN |
 

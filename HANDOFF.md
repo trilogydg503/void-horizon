@@ -1,5 +1,20 @@
 # HANDOFF — VOID HORIZON
 
+## 2026-12-18 (late night) — Claude Code: BUG-156 launch during a restart (current)
+
+- Owner: the VPN was on in the morning (when the five restarts failed). "fix bug-156".
+- Branch **`claude/bug-156-launch-during-restart`** from `main` / `2125f0b`. Not merged, not pushed. Needs 0.1.35.
+- Patch `BUG-156_launch_during_restart.py`:
+  - A launch by hand while the helper holds its lock exits at once.
+  - The helper's starts carry `--void-horizon-restart`.
+  - The quitting browser ignores forwarded launches while restarting.
+  - The helper waits after a hand-over start instead of reverting.
+- Verification:
+  - RED: update-helper (switch missing); e2e-update with the old `main.ts` (the browser ran until the 60 s timeout).
+  - GREEN: update-helper 12/12, e2e-update 7/7, app-update 10/10, instance 7/7, units 440/440, typecheck, lint, build.
+  - NOT RUN: full `npm test`. Not tested automatically: the second-instance ignore.
+- Next: owner merge, then a 0.1.35 gate when wanted.
+
 ## 2026-12-18 (night) — Claude Code: 0.1.34 published, verified, merged; kit; radio and clipboard PASS (current)
 
 - Owner: all PCs installed 0.1.34. Third PC:

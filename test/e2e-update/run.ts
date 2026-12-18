@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launchHelper } from '../../src/main/update/app-updater';
-import { readResult } from '../../src/main/update/install-config';
+import { helperRunning, readResult } from '../../src/main/update/install-config';
 import { makeReleaseKey, publishTo, ROOT, sha256 } from '../update/fixtures';
 import { makeBootstrap } from '../update/bootstrap';
 
@@ -93,6 +93,19 @@ async function main(): Promise<void> {
   assert.equal(current(), 'app-0.1.0');
   const published = publishTo(SHARE, second, key); assert.equal(published.status, 0, published.output);
   pass('publish 0.1.0, install it from the share with checks on, then publish 0.1.1');
+
+  stage = 'launch during a restart';
+  // BUG-156: while a restart helper holds its lock, the installed browser launched by hand exits at once.
+  const lock = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    `$f = [IO.File]::Open(${quote(path.join(INSTALL, 'update-helper.lock'))}, 'OpenOrCreate', 'ReadWrite', 'None'); Start-Sleep -Seconds 120`], { stdio: 'ignore', windowsHide: true });
+  try {
+    await wait(() => helperRunning(INSTALL), 20_000);
+    const byHand = spawnSync(path.join(INSTALL, 'current', 'VOID HORIZON.exe'), [`--user-data-dir=${PROFILE}`], { timeout: 60_000, windowsHide: false });
+    assert.equal(byHand.status, 0, `exits at once (status ${byHand.status}, signal ${byHand.signal})`);
+    assert.equal(started('0.1.0'), undefined, 'it never started a browser');
+  } finally { lock.kill(); }
+  await wait(() => !helperRunning(INSTALL), 20_000);
+  pass('BUG-156: launched by hand while a restart helper holds its lock, the installed browser exits at once and opens nothing');
 
   stage = 'first launch';
   const stderr = fs.openSync(path.join(TEMP, 'browser-0.1.0-stderr.txt'), 'w');

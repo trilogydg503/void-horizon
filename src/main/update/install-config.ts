@@ -101,6 +101,15 @@ export function helperRunning(root: string): boolean {
   catch (error: unknown) { return ['EBUSY', 'EPERM', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? ''); }
   finally { if (handle !== undefined) fs.closeSync(handle); }
 }
+/** BUG-156: the switch the restart helper gives each version it starts. */
+export const RESTART_SWITCH = 'void-horizon-restart';
+/**
+ * BUG-156: true for a launch by hand (shortcut, taskbar) while a restart helper switches versions. Such a launch
+ * must not start a browser: it would block or undo the switch. The helper's own start carries RESTART_SWITCH.
+ */
+export function restartUnderWay(root: string, startedByHelper: boolean): boolean {
+  return !startedByHelper && helperRunning(root);
+}
 /**
  * BUG-156: a go note that no helper took (older than `minAgeMs`, no helper running) means the helper stopped when
  * VOID HORIZON closed. Record it as a failed restart so About says so; true when one was recorded.

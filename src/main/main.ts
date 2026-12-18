@@ -25,15 +25,27 @@ import { forwardedLaunch, launchTarget, parseForwardedLaunch } from './launch';
 import { diagnosticPruningOverride, diagnosticPruningVariant } from './shield/youtube-policy';
 import { isWebsiteTab } from './tabs';
 import { registerUiScheme } from './ui-protocol';
+import { findInstallation, restartUnderWay, RESTART_SWITCH } from './update/install-config';
 import { createAppUpdater } from './update/setup';
 
 // One process per profile. A second launch only forwards its address and exits here,
 // before it loads filter lists or preferences or opens any session.
 const target = launchTarget(process.argv, app.isPackaged);
-const primary = app.requestSingleInstanceLock(forwardedLaunch(target));
+// BUG-156: a launch by hand while the restart helper switches versions exits here at once, before it takes the
+// instance lock or opens anything. The version the helper starts carries RESTART_SWITCH and starts normally.
+const updating = restartUnderWayHere();
+const primary = !updating && app.requestSingleInstanceLock(forwardedLaunch(target));
 let windows: BrowserWindows | undefined;
 let preferenceStore: PreferenceStore | undefined;
 const pending: (string | undefined)[] = [];
+let restarting = (): boolean => false;
+
+function restartUnderWayHere(): boolean {
+  try {
+    const lookup = findInstallation(process.execPath, app.getVersion(), app.isPackaged);
+    return lookup.installed && restartUnderWay(lookup.installation.root, app.commandLine.hasSwitch(RESTART_SWITCH));
+  } catch { return false; }
+}
 
 if (primary) {
   applyAppHardening();
@@ -43,6 +55,8 @@ if (primary) {
   preferenceStore = PreferenceStore.open(app.getPath('userData'));
   applyThirdPartyCookiePolicy(preferenceStore.values.blockThirdPartyCookies);
   app.on('second-instance', (_event, _argv, _directory, data) => {
+    // BUG-156: no window while quitting for an update restart; it would stop the quit. The new version opens itself.
+    if (restarting()) return;
     // Untrusted: an exact shape and the address bar's own parsing (launch.ts).
     const forwarded = parseForwardedLaunch(data).target;
     if (windows) void windows.revealNormal(forwarded).catch(() => undefined);
@@ -106,6 +120,7 @@ async function main(): Promise<void> {
   // App updates from the owner's home share (docs/UPDATES.md): opt-in checks, owner-initiated restart only.
   const appUpdater = createAppUpdater(root, { onChange: () => windows?.refreshNormal(), privateWindows: () => windows?.privateWindows.length ?? 0 });
   app.once('will-quit', () => { appUpdater.willQuit(); appUpdater.dispose(); });
+  restarting = () => appUpdater.state.status === 'restarting';
   windows = new BrowserWindows(root, profile, startup.status, { preferences, updater, schedule, appUpdater, library, savedSession, placement,
     cleanupFailed: () => dialog.showErrorBox('VOID HORIZON', 'Private-window cleanup could not finish. Close VOID HORIZON to discard its in-memory session. Saved downloads remain.'),
   });

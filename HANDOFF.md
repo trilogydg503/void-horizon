@@ -1,6 +1,6 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 — Claude Code: 0.1.32 published, verified, merged; USB kit on E: (current)
+## 2026-12-18 — Claude Code: 0.1.32 published, verified, merged; USB kit on E:; radio PASS; backup script (current)
 
 - Owner: "published and PCs shows currenty Electron 45.8.2, verify and merge to main, then refresh the E: kit".
 - **Published 0.1.32** (`publishedAt` 2026-12-18T14:09:18Z, 06:09 local). Read-only checks PASS: signature with the
@@ -11,9 +11,25 @@
 - **USB kit:** stick still **`E:`**. 0.1.31 kit renamed to `E:\VOID HORIZON Install Kit (0.1.31, replaced 2026-12-18)`,
   not deleted (older kits left for the owner to decide). New kit 0.1.32, bootstrap `663fd303…043b`; stick check PASS,
   14 checks, 0 failures. Ledger `docs/RC-0-1-32-2026-12-17.md` has the details.
-- NOT RUN: installing from the new kit; serial radio stage on 0.1.32; owner hands-on BUG-153 with a Shield-blocked
-  link; D: backup (not requested this time).
+- NOT RUN: installing from the new kit; owner hands-on BUG-153 with a Shield-blocked link.
 - Next: the preview exit list (README "Leaving development preview"), as after 0.1.31.
+- **Later:** owner: "I keep forgetting to plug the radio in everytime 😅 Do the radio check. And then make a back up
+  script so you dont have to do it by hand everytime and back up repo to D: drive."
+- **Radio:** COM4 "USB Serial Device", USB 36B7:FFFF; Brave and VOID HORIZON not running. `test:serial --port=COM4`
+  on `main` (0.1.32 source build, Electron 45.8.2) **8 PASS, 0 NOT RUN**, first run; nothing written to the radio. Log
+  `test-results/rc-0-1-32-serial-com4.log`.
+- **Backup script:** new `tools\backup\Backup-Repo.ps1` (README "Back up the repository"). Same layout as the hand-made
+  backups (bundle `--all`, `repo` clone of main, `RESTORE.txt`), built in `<stamp>.partial` and renamed only after the
+  checks: `git bundle verify`, every branch/tag in the bundle at the same commit, clone at `main` with clean status, and
+  `package.json` byte-identical to the committed blob. Refuses a dirty tree (unless `-AllowDirty`), a missing drive and
+  an existing folder; never deletes older backups. Found while writing it: hand-made `repo\` copies were checked out
+  with the global `core.autocrlf=true` (the 2026-12-16 copy's `package.json` hashes `21d797d…` on disk vs `f0e5427…`
+  committed); the script clones with `core.autocrlf=false`. Bundles were always exact.
+  Tested (automated, scratchpad destination, outputs deleted): Windows PowerShell 5.1 and PowerShell 7 runs PASS;
+  dirty-tree, missing-drive (`Q:`) and same-minute refusals exit 1 and leave existing folders untouched. Two 5.1-only
+  bugs found and fixed before commit (`$PSScriptRoot` empty in parameter defaults; one-line git output unwrapped).
+- **Backup on D:** made with the script right after this docs commit (folder named by the time it ran). Older backups
+  under `D:\Void Horizon Backup` and `D:\Void Horizon` untouched.
 
 ## 2026-12-17 (evening) — Claude Code: 0.1.32 candidate (Electron 45.8.2) gated
 

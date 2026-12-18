@@ -1271,6 +1271,26 @@ HTTP loopback fixtures. No owner profile, Downloads folder or clipboard is used.
 Results: `test-results\strict-results.json`; `strict-panel.png` captures only the UI,
 not the composed native window. Fixture profiles remain for inspection.
 
+### Back up the repository
+
+Commit first, then run from the repository folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\tools\backup\Backup-Repo.ps1"
+```
+
+It makes a new dated folder under `D:\Void Horizon Backup` (another place: add
+`-Destination "<folder>"`) with `void-horizon.bundle` (every branch and tag), `repo\` (a clone
+with the source files, line endings exactly as committed) and `RESTORE.txt` (how to restore,
+what is left out). It checks the bundle, the clone and a byte-for-byte sample before it names the
+folder, and stops with `BACKUP FAILED` otherwise. It never changes the repository and never
+replaces or deletes an older backup. With uncommitted changes it stops; `-AllowDirty` backs up only
+what is committed. **Not included:** the release signing key (`%APPDATA%\VOID HORIZON Release
+Signing`; back it up separately with its passphrase), browser profiles, `node_modules`, `out`,
+`release`, `test-results`, and anything uncommitted. Backups made by hand before December 18 have
+correct bundles, but their `repo\` folders were checked out with Windows line endings; restore those
+from the bundle.
+
 ## Launch and controls
 
 Launcher tests create a new `.lnk` under ignored `test-results\launcher-<id>` and a

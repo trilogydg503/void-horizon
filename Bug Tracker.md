@@ -2,7 +2,29 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-158**
+**Next free ID: BUG-159**
+
+## BUG-158 — fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN
+
+- **Severity/status:** Low / **Investigating** (likely site-side; not shown to be our code).
+- **Discovered/environment:** 2026-12-18, owner. fmstream.org returned 429 in VOID HORIZON; with the third PC's VPN on it
+  loads. Owner's guess: the site thinks the browser is a bot.
+- **What we checked (2026-12-18):**
+  - User agent: VOID HORIZON sends the plain Chrome form (`Chrome/<major>.0.0.0`, no app or `Electron/` token, BUG-120).
+    Client hints are Chromium's own and name no Electron brand. Only Google's sign-in hosts get Electron's own (BUG-129).
+  - Background traffic: the main process's only own web request is the Shield list update (`update-transport.ts`). There is no
+    prefetch, favicon or other fetch to sites, so the app does not hit fmstream.org behind the owner's back.
+  - The site refuses automated clients: a research fetch (from Anthropic's servers, not the owner's network) got
+    **403**. So fmstream.org runs active bot and rate defences. Its rules could not be read.
+- **Reading so far:** a VPN changes the IP address, not the browser. A 429 that goes away with a VPN points to a limit
+  counted per IP address (for example many pages or searches in a short time from the home network, from any browser on
+  it). Not ruled out: Shield blocking a script the site uses to tell people from robots. A per-IP limit would then just
+  be how the site enforces it.
+- **Next step (owner, VPN off, same PC):**
+  1. Open fmstream.org in Brave. A 429 there too means it is the home IP, not VOID HORIZON.
+  2. In VOID HORIZON, turn Shield off for fmstream.org only and reload. If it loads, note what Shield blocked there.
+  3. Note how long the 429 lasts.
+- **Fixing commit(s):** none.
 
 ## BUG-157 — After uninstall and reinstall of an older version, Check now refuses: "app-0.1.33 already exists but does not match the release"
 
@@ -2113,6 +2135,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Partly fixed — no silent close (cause on the third PC unknown); awaiting 0.1.34 | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 | BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
+| BUG-158 | Low | Investigating | fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

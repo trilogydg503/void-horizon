@@ -3,7 +3,8 @@
 ## 2026-12-18 (late afternoon) — Claude Code: BUG-157 and BUG-156 fixes (current)
 
 - Owner: "start those fixes" (BUG-157, BUG-156), plus a new question about an HTTP 429 from fmstream.org (works over the
-  third PC's VPN). Next free ID **BUG-158**.
+  third PC's VPN). Logged **BUG-158** (Investigating: plain Chrome user agent, no background fetches; the site 403s
+  automated clients; a per-IP limit fits the VPN result; three owner checks listed). Next free ID **BUG-159**.
 - Branch **`claude/bug-157-156-update-fixes`** from `main` / `02fcfde`. Not merged, not pushed. Release 0.1.34 not built.
 - **BUG-157** (patch `BUG-157_no_half_deleted_version_folders.py`):
   - The uninstaller renames each version folder to `staging-<16 hex>` before deleting it. A file in use is reported,

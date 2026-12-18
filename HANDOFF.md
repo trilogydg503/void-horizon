@@ -30,6 +30,17 @@
   bugs found and fixed before commit (`$PSScriptRoot` empty in parameter defaults; one-line git output unwrapped).
 - **Backup on D:** made with the script right after this docs commit (folder named by the time it ran). Older backups
   under `D:\Void Horizon Backup` and `D:\Void Horizon` untouched.
+- **Later (06:3x):** owner: "delete the old kits". Deleted from `E:` (each README checked first): the 0.1.29, "0.1.30
+  without warning", 0.1.30 and 0.1.31 VOID HORIZON kits (85 files, ~417 MiB each). Kept: the current 0.1.32 kit and
+  every other project's folder, including `Void Browser Windows Install Kit (0.0.20, replaced 2026-12-15)` (a different
+  project; not asked). E: free 57.3 GiB. The backup on D: was made before this note, so it does not contain it.
+- **BUG-153 hands-on, INCONCLUSIVE (not verified):** owner screenshot 06:32, installed 0.1.32, Shield Strict, right-click
+  on the "Sally's Baking 101" cookbook link (likely an affiliate link) → More link options → Save link as...; owner: "the
+  box just closes out. so the fix works". But a refused transfer is meant to leave an `interrupted` row ("Transfer
+  failed") in Downloads, and `downloads.json` persists every row about 1 s later; its last write was 06:31:52 (a
+  cancelled gumtree Save As), nothing after. So no download item seems to have been created: either the click did not
+  register, or Save link as did nothing for that link (possible new bug). Asked the owner whether Downloads showed a
+  row and for the link address (Copy link address). BUG-153 stays Fixed — awaiting verification.
 
 ## 2026-12-17 (evening) — Claude Code: 0.1.32 candidate (Electron 45.8.2) gated
 

@@ -21,7 +21,11 @@ inside the app, so it needed no new release. Automated: install suite 30/30 (8 n
 VOID HORIZON silently, and the restart helper never started. The cause there is still unknown. To repair such a PC,
 run a 0.1.33 kit's `Install VOID HORIZON.cmd`, or uninstall with the kit first and then install.
 
-**December 18 — fixes for the next release (0.1.34, on branch `claude/bug-157-156-update-fixes`, not released):**
+**December 18 — 0.1.34 candidate gated** (`claude/release-0-1-34`, not yet published): every automated gate passed in
+one run except the clipboard suite, which did not run because the clipboard held a format it cannot restore. Details
+and the publish command are in [docs/RC-0-1-34-2026-12-18.md](docs/RC-0-1-34-2026-12-18.md).
+
+**December 18 — fixes in 0.1.34 (from branch `claude/bug-157-156-update-fixes`):**
 - **BUG-156:** Restart now starts the update helper *before* the browser closes and closes only once the helper says it
   is waiting. If the helper cannot start, the browser stays open and About says so. If the helper stops as the browser
   closes, the next start says the restart did not finish. Updates *to* 0.1.34 still run the old way, so install 0.1.34

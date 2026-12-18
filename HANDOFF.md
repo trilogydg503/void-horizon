@@ -1,6 +1,31 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (late afternoon) — Claude Code: BUG-157 and BUG-156 fixes (current)
+## 2026-12-18 (evening) — Claude Code: 0.1.34 candidate gated; BUG-158 site-side (current)
+
+- Owner: BUG-158 checks: Brave gets 429 too without the VPN; Shield off made no difference; it began the night before,
+  while the owner cancelled MP3 stream downloads. "Run the gates now. At the end, fresh the kit, run the back up
+  script."
+- BUG-158: nothing in VOID HORIZON keeps fetching after Cancel (checked in code and tests). Classified site-side, a
+  per-IP limit. Ways back in recorded in the entry.
+- Share read first: 0.1.33 published 16:46:51Z, so **0.1.34**. Electron 45.8.2 still npm `latest`. No radio (no COM
+  port).
+- Branch **`claude/release-0-1-34`** from `claude/bug-157-156-update-fixes`: **`d5af4e8`** version 0.1.34 (patch
+  `release_0_1_34_version.py`). Not merged, not pushed, **not signed or published**.
+- Gate, one complete run at `d5af4e8`, 12:44–13:10:
+  - Typecheck, lint, audits 0/0.
+  - Full `npm test`: units 440/440, **714** native PASS lines, 0 FAIL. **Clipboard NOT RUN**: the owner's clipboard held
+    `EnterpriseDataProtectionId`, so the suite refused and wrote nothing.
+  - Builds; youtube-regression 7/7; open bugs 20/20 with packaged 103/103; e2e-update 6/6; Strict canary 5/0/0.
+  - Ledger `docs/RC-0-1-34-2026-12-18.md`.
+- **Kit not refreshed:** the kit builder copies the signed release from the share, so it waits for the owner's publish.
+  Backup run after this commit (result below).
+- Next:
+  1. Owner: copy some plain text, then the agent reruns `npm run test:clipboard`.
+  2. Owner: publish (command in the ledger).
+  3. Agent: verify the share and install, merge, then build the 0.1.34 kit on `E:`.
+  4. Third PC: install 0.1.34 from the kit.
+
+## 2026-12-18 (late afternoon) — Claude Code: BUG-157 and BUG-156 fixes
 
 - Owner: "start those fixes" (BUG-157, BUG-156), plus a new question about an HTTP 429 from fmstream.org (works over the
   third PC's VPN). Logged **BUG-158** (Investigating: plain Chrome user agent, no background fetches; the site 403s

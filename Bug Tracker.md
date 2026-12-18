@@ -2,7 +2,32 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-157**
+**Next free ID: BUG-158**
+
+## BUG-157 — After uninstall and reinstall of an older version, Check now refuses: "app-0.1.33 already exists but does not match the release"
+
+- **Severity/status:** Medium (updates on that PC are blocked until the owner deletes a folder by hand) /
+  **Investigating**.
+- **Discovered/environment:** 2026-12-18 10:36, owner, third PC, during the BUG-156 restart test. The owner uninstalled
+  VOID HORIZON 0.1.33, then installed 0.1.32 from the old kit (`... (0.1.32, replaced 2026-12-18)`). About: Version
+  0.1.32 · Electron 45.8.2.
+- **Reproduction (owner):** About → Check now.
+- **Expected:** 0.1.33 is downloaded and verified, then Restart is offered.
+- **Actual:** "app-0.1.33 already exists but does not match the release. Remove that folder from
+  C:\Users\…\Programs\VOID HORIZON, then check again. The installed version is unchanged."
+  (`src/main/update/share-ops.ts:110-115`).
+- **Root cause (likely, unproven until the owner lists that folder):** the uninstaller left a partly deleted
+  `app-0.1.33`. `scripts/uninstall.ps1` `Remove-Tree` deletes a version folder file by file in place. If one file cannot
+  be deleted (held open for a moment by a scanner, the indexer or Explorer), the folder stays half-deleted and the run
+  ends "not completely removed". The 0.1.32 kit installer ignores other version folders, and the updater refuses any
+  existing folder that does not match. Complete release: 79 files, 403,046,768 bytes.
+- **Workaround:** delete `%LOCALAPPDATA%\Programs\VOID HORIZON\app-0.1.33` (not the active `app-0.1.32`), then Check now.
+- **Next step:** the folder's file count and size, and the uninstaller's output, from the owner. Planned fixes:
+  - The uninstaller first renames each version folder to a throwaway name, then deletes it. A failure then never leaves a
+    half folder under a version name, and a locked folder is reported before anything is deleted.
+  - The updater sets aside a non-active `app-<version>` that does not match (as a `staging-` folder, which it already
+    cleans up) and downloads it again, instead of refusing.
+- **Fixing commit(s):** none.
 
 ## BUG-156 — Opening VOID HORIZON during an update restart breaks the update, and About offers no way back
 
@@ -2045,6 +2070,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Investigating | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
+| BUG-157 | Medium | Investigating | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

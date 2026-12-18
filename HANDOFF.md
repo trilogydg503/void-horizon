@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-17 (evening) — Claude Code: 0.1.32 candidate (Electron 45.8.2) gated (current)
+## 2026-12-18 — Claude Code: 0.1.32 published, verified, merged; USB kit on E: (current)
+
+- Owner: "published and PCs shows currenty Electron 45.8.2, verify and merge to main, then refresh the E: kit".
+- **Published 0.1.32** (`publishedAt` 2026-12-18T14:09:18Z, 06:09 local). Read-only checks PASS: signature with the
+  repository key; 79/79 files on the share, in the candidate and in this PC's install (`current` → `app-0.1.32`,
+  `app-0.1.31` kept; helper: `updated 0.1.32 (previous 0.1.31)`, `removed app-0.1.30`). Other PC: owner report only.
+- **Merged:** the main checkout switched from `claude/release-0-1-32` to `main`, fast-forwarded `3c7fdff` → `116632a`;
+  this record is one more docs commit on `main`. Branch kept. Not pushed. Next free **BUG-154**.
+- **USB kit:** stick still **`E:`**. 0.1.31 kit renamed to `E:\VOID HORIZON Install Kit (0.1.31, replaced 2026-12-18)`,
+  not deleted (older kits left for the owner to decide). New kit 0.1.32, bootstrap `663fd303…043b`; stick check PASS,
+  14 checks, 0 failures. Ledger `docs/RC-0-1-32-2026-12-17.md` has the details.
+- NOT RUN: installing from the new kit; serial radio stage on 0.1.32; owner hands-on BUG-153 with a Shield-blocked
+  link; D: backup (not requested this time).
+- Next: the preview exit list (README "Leaving development preview"), as after 0.1.31.
+
+## 2026-12-17 (evening) — Claude Code: 0.1.32 candidate (Electron 45.8.2) gated
 
 - Owner: "add in the electro engine update with 0.1.32 releas". Electron 45.8.2 was npm `latest` (published
   2026-12-18T04:13Z, 20:13 local); 45.8.1 and 45.8.2 are Chromium-only updates (156.0.8078.157 #56364, .159 #56390), no

@@ -44,10 +44,20 @@ async function run(): Promise<void> {
   const mediaFixture = new FixtureServer(); await mediaFixture.start();
   const seen: string[] = [];
   let slowClosed = 0;
+  let streamClosed = 0;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url!, 'http://site.localhost'); seen.push(`${req.headers.host}${url.pathname}`);
     if (url.pathname === '/page') { res.end('<!doctype html><title>Download fixture</title><p>Download fixture</p>'); return; }
     if (url.pathname === '/redirect') { res.writeHead(302, { location: `http://ads.localhost:${(server.address() as AddressInfo).port}/small` }); res.end(); return; }
+    if (url.pathname === '/stream' || url.pathname === '/unsized') {
+      // BUG-154: a radio station's MP3 stream sent as a download has no length; /unsized ends, /stream never does.
+      res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-disposition': 'attachment; filename=station.mp3', 'cache-control': 'no-store' });
+      res.write(Buffer.alloc(65536, 77));
+      if (url.pathname === '/unsized') { res.end(); return; }
+      const timer = setInterval(() => { if (!res.destroyed) res.write(Buffer.alloc(16384, 77)); }, 100);
+      res.on('close', () => { clearInterval(timer); streamClosed++; });
+      return;
+    }
     const payload = Buffer.from('VOID fixture download; never executable.');
     const name = url.pathname === '/hostile' ? '<img src=x onerror=alert(1)>.exe' : 'CON.txt';
     res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
@@ -167,6 +177,34 @@ async function run(): Promise<void> {
     await command({ action: 'download-cancel', id: latest().id });
     await wait(() => latest().status === 'cancelled');
     pass('Retry makes a new Chromium request with a new collision-safe destination');
+
+    stage = 'unknown-size bar';
+    // BUG-154: a running transfer of unknown size may slide; once its row has ended the bar must stand still.
+    const meter = (id: number): Promise<{ value: number | null; max: number }> => evaluate(ui,
+      `(() => { const m = document.querySelector('[data-id="${id}"] progress'); return { value: m.hasAttribute('value') ? m.value : null, max: m.max }; })()`);
+    const shown = (id: number, text: RegExp): Promise<void> => wait(async () => text.test(await evaluate<string>(ui,
+      `document.querySelector('[data-id="${id}"] [data-field=progress]')?.textContent ?? ''`)));
+    tab.contents.downloadURL(origin + '/stream');
+    await wait(() => latest().source === origin + '/stream' && latest().status === 'progressing' && latest().received > 0);
+    const stream = latest();
+    assert.equal(stream.total, 0, 'the stream fixture sends no length');
+    await shown(stream.id, /^progressing/);
+    assert.equal((await meter(stream.id)).value, null, 'a running stream of unknown size shows a sliding bar');
+    await command({ action: 'download-cancel', id: stream.id });
+    await wait(() => downloads().find((record) => record.id === stream.id)?.status === 'cancelled' && streamClosed > 0);
+    await shown(stream.id, /^cancelled/);
+    const cancelledBar = await meter(stream.id);
+    console.log('CHECK [cancelled stream bar]', JSON.stringify(cancelledBar));
+    assert.deepEqual(cancelledBar, { value: 0, max: 1 }, 'a cancelled stream bar stands still, empty');
+    tab.contents.downloadURL(origin + '/unsized');
+    await wait(() => latest().source === origin + '/unsized' && latest().status === 'completed');
+    const unsized = latest();
+    await shown(unsized.id, /^completed/);
+    const completedBar = await meter(unsized.id);
+    console.log('CHECK [completed unknown-size bar]', JSON.stringify(completedBar), unsized.total);
+    assert.notEqual(completedBar.value, null, 'a completed download of unknown size does not slide');
+    assert.equal(completedBar.value, completedBar.max, 'a completed bar is full');
+    pass('BUG-154: an unknown-size stream slides only while it runs; cancelled stands still empty, completed full');
 
     stage = 'download redirect';
     // Wait for Shield's own decision on the redirect target, not a fixed delay (BUG-015).

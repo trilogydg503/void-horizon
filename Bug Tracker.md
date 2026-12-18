@@ -2,7 +2,39 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-154**
+**Next free ID: BUG-155**
+
+## BUG-154 — A cancelled download of unknown size kept its bar sliding back and forth forever
+
+- **Severity/status:** Low (visual; nothing downloads and no protection is lost, but the moving bar looks like the
+  download is still running, and the animation keeps repainting) / **Fixed — awaiting verification** (automated PASS;
+  owner hands-on NOT RUN).
+- **Discovered/environment:** 2026-12-18, owner screenshot from their other PC, installed 0.1.31/0.1.32 (Electron
+  45.8.x), Horizon Shield Strict, fmstream.org. Owner: "Sometimes when you try and click on a MP3 streaming link, it will
+  want to download it and you have to hit cancel ... the bars keeps going back and forth." The download instead of
+  playback is the station's server setup (Brave does the same); the endless bar is ours. Present since the Downloads
+  panel's progress bar was added.
+- **Reproduction:** open a radio stream address that the server sends as a download (an MP3 stream with no length),
+  then Cancel it in Downloads. Rows read "cancelled · 0 bytes (total unknown)", and their bars keep sliding, also as
+  saved history after a restart (Electron Windows, both PCs).
+- **Expected/actual:** an ended row's bar stands still. Actually every row with an unknown total showed an
+  indeterminate (sliding) bar, whatever its status.
+- **Evidence:** RED: new `test:downloads` stage "unknown-size bar" logged `CHECK [cancelled stream bar]
+  {"value":null,"max":1}` (no value = indeterminate) and failed "a cancelled stream bar stands still, empty".
+- **Root cause/affected files:** `src/ui/browser.ts` (Downloads panel rendering) removed the `<progress>` value whenever
+  `total` was 0, without looking at the row's status.
+- **Fix:** only a running transfer (`active`, `progressing`) of unknown size slides; any other row with an unknown total
+  gets a still bar: full when completed, empty otherwise (cancelled, failed, paused, saved history). Known sizes are
+  unchanged. Patch `tools/patches/BUG-154_static_bar_for_ended_downloads.py` (tests and fix; `--tests-only` for RED;
+  replay 0).
+- **Verification (2026-12-18, this PC, automated):** RED then GREEN: `test:downloads` **21/21** (new stage: an endless
+  `audio/mpeg` stream with no length slides while running; after Cancel the server connection closes and the bar is
+  `{"value":0,"max":1}`; a no-length download that ends shows a full bar). Chromium reports the received size as the
+  total once such a download completes, so the "completed, total still 0" branch is not reached by this fixture.
+  No regression: typecheck, lint, build, units 440/440, download-resume 6/6, download-folder 11/11, save-as 23/23,
+  viewer-save-history 7/7, private 12/12, text-editing 27/27. NOT RUN: full `npm test`, packaged gate, owner hands-on
+  check on the real station.
+- **Fixing commit(s):** the ensuing `fix: BUG-154` commit on `claude/bug-154-download-bar`.
 
 ## BUG-153 — A download Shield refused still opened a Save As dialog (Ask mode, Save link as)
 
@@ -1905,6 +1937,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
+| BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

@@ -417,7 +417,10 @@ function renderDownloads(state: BrowserState): void {
     label('progress', `${download.choosing ? `${download.active ? 'progressing' : 'transfer finished'} · destination not chosen` : download.status === 'save-failed' ? 'Save failed' : download.status} · ${download.received.toLocaleString()} bytes${download.total > 0 ? ` / ${download.total.toLocaleString()}` : ' (total unknown)'}`);
     label('detail', download.detail);
     const meter = row.querySelector('progress')!;
-    if (download.total > 0) { meter.max = download.total; meter.value = download.received; } else meter.removeAttribute('value');
+    // BUG-154: only a running transfer of unknown size slides; an ended row's bar stands still.
+    if (download.total > 0) { meter.max = download.total; meter.value = download.received; }
+    else if (download.active && download.status === 'progressing') meter.removeAttribute('value');
+    else { meter.max = 1; meter.value = download.status === 'completed' ? 1 : 0; }
     row.querySelector<HTMLButtonElement>('[data-action="download-pause"]')!.hidden = !download.active || download.status !== 'progressing';
     row.querySelector<HTMLButtonElement>('[data-action="download-resume"]')!.hidden = !download.active || !download.canResume || download.status !== 'paused' && download.status !== 'interrupted';
     row.querySelector<HTMLButtonElement>('[data-action="download-cancel"]')!.hidden = !download.active;

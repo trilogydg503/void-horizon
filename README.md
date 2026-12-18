@@ -10,9 +10,14 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**December 18 — cancelled stream downloads stop moving (BUG-154, in source, not yet released):** when a radio
+station sends its MP3 stream as a download (the station's setup; Brave does the same) and you Cancel it, the row's bar
+in Downloads no longer slides back and forth forever. Only a download that is still running with an unknown size shows
+the sliding bar; a cancelled or failed one stands still (empty), a completed one is full.
+
 **December 18 — 0.1.32 published (06:09 local) and installed on your PCs:** share and this PC's install verified
-(79/79 files, signature PASS; 0.1.31 kept for rollback); a fresh 0.1.32 USB install kit is on **`E:`** (the 0.1.31 kit
-renamed aside, not deleted; stick check 14/14). About should read "Version 0.1.32 · Electron 45.8.2".
+(79/79 files, signature PASS; 0.1.31 kept for rollback); a fresh 0.1.32 USB install kit is on **`E:`** (stick check
+14/14; the older VOID HORIZON kits were deleted on your request the same morning). About should read "Version 0.1.32 · Electron 45.8.2".
 
 **December 17 — 0.1.32 candidate gated on Electron 45.8.2 (published December 18):** carries **Save link as...** and the
 BUG-153 fix (both below) and **Electron 45.8.2** (released today: Chromium 156.0.8078.159, Node.js 24.24.0 unchanged; no

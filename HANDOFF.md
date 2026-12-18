@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 — Claude Code: 0.1.32 published, verified, merged; USB kit on E:; radio PASS; backup script (current)
+## 2026-12-18 (morning) — Claude Code: BUG-154 cancelled stream bar fixed (current)
+
+- Owner: BUG-153 test on Sally's Baking was the wrong kind of link ("a download.html will ask to be downloaded"); they
+  will test on another site. BUG-153 stays awaiting verification.
+- Owner screenshot from the other PC (fmstream.org, Shield Strict): MP3 stream links that download instead of play are
+  the stations' server setup (Brave does the same), but after Cancel "the bars keeps going back and forth". Logged as
+  **BUG-154** (Low). Next free **BUG-155**.
+- Branch **`claude/bug-154-download-bar`** from `main` / `588e14d`. Patch `BUG-154_static_bar_for_ended_downloads.py`
+  (`--tests-only` gave RED: cancelled stream bar `{"value":null,"max":1}`); fix in `src/ui/browser.ts`: only a running
+  transfer of unknown size is indeterminate; ended rows get a still bar (completed full, otherwise empty). Replay 0.
+- PASS (automated, this PC): typecheck, lint, build, units 440/440, `test:downloads` **21/21** (+1 stage), download-resume
+  6/6, download-folder 11/11, save-as 23/23, viewer-save-history 7/7, private 12/12, text-editing 27/27.
+- NOT RUN: full `npm test`, packaged gate, owner hands-on check on a real station. Not merged, not pushed, not released.
+- Next: owner tries it in a source preview with its own profile (from `C:\Void Horizon` while this branch is checked out,
+  `npm run build` first), then merge on request; it ships with the next release.
+
+## 2026-12-18 — Claude Code: 0.1.32 published, verified, merged; USB kit on E:; radio PASS; backup script
 
 - Owner: "published and PCs shows currenty Electron 45.8.2, verify and merge to main, then refresh the E: kit".
 - **Published 0.1.32** (`publishedAt` 2026-12-18T14:09:18Z, 06:09 local). Read-only checks PASS: signature with the

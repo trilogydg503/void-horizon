@@ -6,7 +6,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-158 — fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN
 
-- **Severity/status:** Low / **Investigating** (likely site-side; not shown to be our code).
+- **Severity/status:** Low / **Investigating** (site-side: a per-IP limit; Brave gets it too).
 - **Discovered/environment:** 2026-12-18, owner. fmstream.org returned 429 in VOID HORIZON; with the third PC's VPN on it
   loads. Owner's guess: the site thinks the browser is a bot.
 - **What we checked (2026-12-18):**
@@ -20,11 +20,30 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   counted per IP address (for example many pages or searches in a short time from the home network, from any browser on
   it). Not ruled out: Shield blocking a script the site uses to tell people from robots. A per-IP limit would then just
   be how the site enforces it.
-- **Next step (owner, VPN off, same PC):**
-  1. Open fmstream.org in Brave. A 429 there too means it is the home IP, not VOID HORIZON.
-  2. In VOID HORIZON, turn Shield off for fmstream.org only and reload. If it loads, note what Shield blocked there.
-  3. Note how long the 429 lasts.
-- **Fixing commit(s):** none.
+- **Owner checks (2026-12-18, VPN off):**
+  1. Brave also gets 429, so the limit is on the home IP address, not on VOID HORIZON.
+  2. Shield off for the site: no difference.
+  3. It started the night before, while the owner clicked MP3 stream links that downloaded instead of playing and
+     cancelled them (BUG-154).
+
+  The owner asked whether a cancelled download kept running in the background.
+- **Checked in code (2026-12-18):**
+  - Cancel closes the server connection; `test:downloads` asserts it (BUG-154 stage).
+  - Retry and Resume run only when the owner clicks them (`downloads.ts`); nothing retries or resumes on its own.
+  - Chromium's background-tab throttling is not switched off anywhere, so a hidden tab does not poll faster than in Brave.
+  - At check time no VOID HORIZON ran on this PC (scratchpad `bug158-connections.ps1`).
+
+  So nothing in VOID HORIZON keeps fetching after Cancel. The likeliest trigger is the site's own count of requests from
+  one address: every stream click, each cancelled download, the station pages and any other device at home share it. A
+  limit that lasts past a night suggests the site blocked the address for a while.
+- **Classification:** site-side (upstream), not our code. Kept open until the owner has access again.
+- **Ways back in (owner):**
+  - Keep using the VPN for that site.
+  - Wait for the block to expire.
+  - Restart the router: many home connections then get a new public address.
+  - Ask fmstream.org's webmaster to lift it (their contact page).
+  - Later, click a stream link once and wait, rather than clicking again while it starts.
+- **Fixing commit(s):** none (no code change).
 
 ## BUG-157 — After uninstall and reinstall of an older version, Check now refuses: "app-0.1.33 already exists but does not match the release"
 
@@ -2135,7 +2154,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Partly fixed — no silent close (cause on the third PC unknown); awaiting 0.1.34 | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 | BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
-| BUG-158 | Low | Investigating | fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN |
+| BUG-158 | Low | Investigating — site-side (per-IP limit; Brave too) | fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

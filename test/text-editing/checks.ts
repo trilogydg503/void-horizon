@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
-import { app, nativeImage, type ContextMenuParams, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
+import { app, dialog, nativeImage, type ContextMenuParams, type SaveDialogOptions, type SaveDialogReturnValue, type Input, type MenuItemConstructorOptions, type PopupOptions, type WebContents, type WebFrameMain } from 'electron';
 import { BrowserShell } from '../../src/main/browser-shell';
 import type { DownloadState } from '../../src/shared/browser';
 import type { TextEditingBackend } from '../../src/main/text-editing';
@@ -13,6 +14,7 @@ import { createNormalProfile, createPrivateProfile, disposePrivateProfile } from
 import type { Tab } from '../../src/main/tabs';
 import { HorizonShield } from '../../src/main/shield/shield';
 import { FixtureServer } from '../fixtures/server';
+import { minimalPdf } from '../fixtures/pdf';
 import { listenLoopback } from '../fixtures/loopback';
 import { emulateFocusedPageForTests } from '../harness';
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -122,7 +124,8 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
       response.setHeader('content-type', 'text/html; charset=utf-8');
       response.end(`<!doctype html><meta charset="utf-8"><title>Link fixture</title><style>a,p{display:block;margin:12px;font-size:20px}</style>
         <a id="next" href="${origin()}/linked">Next page</a>
-        <a id="mail" href="mailto:someone@example.com">Mail link</a><p id="plain">Plain text</p>`);
+        <a id="mail" href="mailto:someone@example.com">Mail link</a><p id="plain">Plain text</p>
+        <a id="pdf" href="${origin()}/linked.pdf">PDF link</a><a id="adlink" href="${origin('ads')}/linked">Ad link</a>`);
       return;
     }
     if (request.url === '/linked') {
@@ -133,6 +136,10 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
         <img src="${origin('cdn')}/img/dot.png" alt=""><img src="${origin('ads')}/img/dot.png" alt="">
         <script>document.querySelector('audio').play().then(() => { window.autoplay = 'played'; }, (error) => { window.autoplay = error.name; });</script>`);
       return;
+    }
+    if (request.url === '/linked.pdf') {
+      linkedRequests.push(`${request.headers.host?.split(':')[0]} pdf`);
+      response.writeHead(200, { 'content-type': 'application/pdf', 'cache-control': 'no-store' }); response.end(minimalPdf('Save link fixture')); return;
     }
     if (request.url === '/owner') { response.setHeader('content-type', 'text/html; charset=utf-8'); response.end(OWNER_PAGE); return; }
     if (request.url === '/doc.md') { response.writeHead(200, { 'content-type': 'text/markdown', 'content-disposition': 'attachment; filename="editing.md"' }); response.end('# Document selection\n\nClipboard fixture text.'); return; }
@@ -458,10 +465,10 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     const submenu = (menu: Shown): MenuItemConstructorOptions[] => (menu.items.find((item) => item.label === 'More link options')?.submenu as MenuItemConstructorOptions[] | undefined) ?? [];
     const nextMenu = await linkMenu('next');
     assert.deepEqual(labels(nextMenu.items).slice(0, 3), ['Open link in new tab', 'More link options', 'separator']);
-    assert.deepEqual(labels(submenu(nextMenu)), ['Open link in private window', 'Copy link address']);
+    assert.deepEqual(labels(submenu(nextMenu)), ['Open link in private window', 'Save link as...', 'Copy link address']);
     assert.ok([...nextMenu.items, ...submenu(nextMenu)].every((item) => !item.label?.includes('localhost')), 'link addresses never become menu labels');
     assert.equal(labels((await linkMenu('plain')).items).includes('Open link in new tab'), false);
-    pass('a right-clicked link offers Open link in new tab, with private window and Copy link address under More link options; text does not');
+    pass('a right-clicked link offers Open link in new tab, with private window, Save link as and Copy link address under More link options; text does not');
 
     const tabCount = browser.tabs.all.length; linkedRequests.length = 0; imageRequests.length = 0;
     await linkMenu('next'); await click('Open link in new tab');
@@ -489,9 +496,77 @@ export async function textEditingChecks(root: string, pass: (label: string) => v
     await linkMenu('next'); await click('Copy link address');
     assert.deepEqual(linkCopies, [`${origin()}/linked`]);
     const mailMenu = await linkMenu('mail');
-    assert.equal(mailMenu.items[0]!.enabled, false); assert.deepEqual(submenu(mailMenu).map((item) => item.enabled), [false, true]);
+    assert.equal(mailMenu.items[0]!.enabled, false); assert.deepEqual(submenu(mailMenu).map((item) => item.enabled), [false, false, true]);
     await click('Copy link address'); assert.deepEqual(linkCopies, [`${origin()}/linked`, 'mailto:someone@example.com']);
     pass('Copy link address goes through the clipboard seam; a mailto: link can be copied but never opens a tab or window');
+
+    // Owner request 2026-12-17: Save link as, as in Brave. Ask where to save is off in this profile, yet the
+    // Windows Save As dialog asks for this one download. The dialog is stubbed; its owner and options are recorded.
+    const saveCalls: { window: unknown; options: SaveDialogOptions }[] = []; const saveAnswers: SaveDialogReturnValue[] = [];
+    const chosenFolder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vh-save-link-')));
+    const realSaveDialog = dialog.showSaveDialog.bind(dialog);
+    dialog.showSaveDialog = (...args: unknown[]): Promise<SaveDialogReturnValue> => {
+      saveCalls.push({ window: args.length > 1 ? args[0] : undefined, options: args.at(-1) as SaveDialogOptions });
+      return Promise.resolve(saveAnswers.shift() ?? { canceled: true, filePath: '' });
+    };
+    try {
+      const folder = profile.downloads.folder;
+      const inFolder = (): string[] => fs.existsSync(folder) ? fs.readdirSync(folder).sort() : [];
+      const settled = (count: number): boolean => { const last = downloads().at(-1); return downloads().length === count + 1 && last !== undefined && !last.active && !last.choosing && last.status !== 'progressing'; };
+      assert.equal(profile.downloads.askWhereToSave, false);
+      const before = inFolder(); const tabsBefore = browser.tabs.all.length;
+      linkedRequests.length = 0; let count = downloads().length;
+      saveAnswers.push({ canceled: false, filePath: path.join(chosenFolder, 'Saved link.html') });
+      await linkMenu('next'); await click('Save link as...');
+      await wait(() => settled(count));
+      const savedLink = downloads().at(-1)!;
+      console.log('CHECK [save link as]', saveCalls.map((call) => [call.options.title, path.basename(call.options.defaultPath ?? '')]), savedLink.status, savedLink.name, savedLink.detail);
+      assert.equal(saveCalls.length, 1); assert.equal(saveCalls[0]!.window, browser.window); assert.equal(saveCalls[0]!.options.title, 'Save link as');
+      assert.equal(path.dirname(saveCalls[0]!.options.defaultPath!), folder);
+      assert.equal(savedLink.status, 'completed'); assert.equal(savedLink.path, path.join(chosenFolder, 'Saved link.html'));
+      assert.match(fs.readFileSync(savedLink.path, 'utf8'), /<title>Linked page<\/title>/);
+      assert.match(fs.readFileSync(`${savedLink.path}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+      assert.deepEqual(linkedRequests, ['site.localhost no-referrer']);
+      assert.deepEqual(inFolder(), before, 'nothing is left in the default folder');
+      assert.equal(profile.downloads.askWhereToSave, false); assert.equal(browser.tabs.all.length, tabsBefore); assert.equal(browser.tabs.active, links);
+      pass('Save link as asks with the owner-bound Save As dialog even with Ask off and saves the linked page there from one request without a referrer; the setting, the default folder and the tabs are unchanged');
+
+      count = downloads().length;
+      saveAnswers.push({ canceled: true, filePath: '' });
+      await linkMenu('next'); await click('Save link as...');
+      await wait(() => settled(count));
+      assert.equal(downloads().at(-1)!.status, 'cancelled'); assert.equal(saveCalls.length, 2);
+      assert.deepEqual(inFolder(), before); assert.deepEqual(fs.readdirSync(chosenFolder), ['Saved link.html']);
+      // The request was used up: the same address from the same tab follows the profile's Ask setting (off) again.
+      count = downloads().length;
+      links.contents.downloadURL(`${origin()}/linked`);
+      await wait(() => settled(count));
+      const plainSave = downloads().at(-1)!;
+      assert.equal(plainSave.status, 'completed'); assert.equal(path.dirname(plainSave.path), folder); assert.equal(saveCalls.length, 2);
+      fs.rmSync(plainSave.path);
+      pass('cancelling Save link as keeps nothing; the next download of the same address saves to the default folder without asking');
+
+      count = downloads().length; linkedRequests.length = 0;
+      saveAnswers.push({ canceled: false, filePath: path.join(chosenFolder, 'Saved.pdf') });
+      await linkMenu('pdf'); await click('Save link as...');
+      await wait(() => settled(count));
+      const savedPdf = downloads().at(-1)!;
+      console.log('CHECK [save link as pdf]', path.basename(saveCalls.at(-1)!.options.defaultPath ?? ''), savedPdf.status, savedPdf.detail);
+      assert.equal(saveCalls.length, 3); assert.equal(savedPdf.status, 'completed');
+      assert.deepEqual(fs.readFileSync(path.join(chosenFolder, 'Saved.pdf')), minimalPdf('Save link fixture'));
+      assert.deepEqual(linkedRequests, ['site.localhost pdf']); assert.equal(browser.tabs.all.length, tabsBefore, 'no document viewer tab opens');
+      pass('Save link as on a PDF link saves the PDF itself, byte-exact, instead of opening the document viewer');
+
+      count = downloads().length; linkedRequests.length = 0; const callsBefore = saveCalls.length;
+      await linkMenu('adlink'); await click('Save link as...'); await delay(1000);
+      console.log('CHECK [blocked save link as]', downloads().slice(count).map((record) => [record.status, record.detail]), saveCalls.length - callsBefore);
+      assert.deepEqual(linkedRequests, []); assert.equal(saveCalls.length, callsBefore, 'no Save As dialog for a refused request (BUG-153)');
+      assert.deepEqual(downloads().slice(count).map((record) => record.status), ['interrupted']);
+      assert.deepEqual(inFolder(), before); assert.deepEqual(fs.readdirSync(chosenFolder).sort(), ['Saved link.html', 'Saved.pdf']);
+      pass('Horizon Shield blocks Save link as for a blocked address: no Save As dialog, nothing reaches the server and nothing is saved');
+    } finally {
+      dialog.showSaveDialog = realSaveDialog; fs.rmSync(chosenFolder, { recursive: true, force: true });
+    }
 
     await browser.tabs.closeTab(opened.id);
 

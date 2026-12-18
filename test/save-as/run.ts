@@ -197,6 +197,18 @@ async function run(): Promise<void> {
     assert.deepEqual(staging(), []);
     pass('BUG-046: a page-generated file in Ask mode uses the owner-bound Save As with its suggested name and zone marking');
 
+    stage = 'refused before the transfer in Ask mode';
+    // BUG-153: Shield refuses the request, so Chromium hands over a transfer that already failed: nothing to save.
+    const callsBeforeRefused = calls.length;
+    const refused = await finished(browser, (await start(browser, `${origin.replace('site.localhost', 'ads.localhost')}/file?name=refused.txt&t=refused`)).id);
+    await delay(300);
+    console.log('CHECK [refused in Ask mode]', refused.status, refused.detail, calls.length - callsBeforeRefused);
+    assert.equal(calls.length, callsBeforeRefused, 'no Save As dialog for a refused request');
+    assert.equal(refused.status, 'interrupted'); assert.equal(refused.retryable, true);
+    assert.equal(requests.some((request) => request.includes('t=refused')), false);
+    assert.deepEqual(staging(), []);
+    pass('BUG-153: a download Shield refuses in Ask mode fails in the panel without a Save As dialog; nothing reaches the server and no staging file is left');
+
     stage = 'cancel during transfer';
     const slowGate = deferred(); answers.push(slowGate);
     const before = slowClosed;

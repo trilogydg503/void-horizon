@@ -20,6 +20,8 @@ export interface LinkOpener {
   openTab(url: string): void;
   /** Undefined in private windows and where private windows cannot open. */
   openPrivate?: ((url: string) => void) | undefined;
+  /** Save link as: the link's own tab downloads it through the Save As dialog. Undefined where not offered. */
+  saveLink?: ((contents: WebContents, url: string) => void) | undefined;
 }
 /** The trusted UI's address bar. Only its own focused field offers Paste and go. */
 export interface AddressBar {
@@ -108,11 +110,13 @@ export class TextEditing {
     if (this.privateWindow) items.push({ label: 'Private window: clipboard is shared with Windows', enabled: false }, { type: 'separator' });
     // Owner request 2026-11-14: Brave-style link entries; the extras sit in a submenu.
     const links = this.links ? linkItems(params, ticket.top.url,
-      { privateWindow: this.privateWindow, privateAvailable: this.links.openPrivate !== undefined }) : [];
+      { privateWindow: this.privateWindow, privateAvailable: this.links.openPrivate !== undefined,
+        saveAvailable: this.links.saveLink !== undefined }) : [];
     const linkEntry = (item: LinkItem): MenuItemConstructorOptions => ({ label: item.label, enabled: item.enabled, click: () => {
       if (this.current !== ticket || !item.enabled || !this.valid(ticket)) return;
       if (item.action === 'copyLink') this.backend.copyText(params.linkURL);
       else if (item.action === 'openLinkTab') this.links?.openTab(params.linkURL);
+      else if (item.action === 'saveLink') this.links?.saveLink?.(contents, params.linkURL);
       else this.links?.openPrivate?.(params.linkURL);
     } });
     for (const item of links) if (!item.more) items.push(linkEntry(item));

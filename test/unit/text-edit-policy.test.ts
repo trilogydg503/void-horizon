@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { EditFlags } from 'electron';
-import { addressPasteText, editItems, imageItems, isOpenableLink, LINK_URL_LIMIT, linkItems } from '../../src/main/text-edit-policy';
+import { addressPasteText, editItems, imageItems, isOpenableLink, isSaveableLink, LINK_URL_LIMIT, linkItems, SAVE_LINK_URL_LIMIT } from '../../src/main/text-edit-policy';
 const flags: EditFlags = { canUndo: false, canRedo: false, canCut: false, canCopy: true, canPaste: false, canDelete: false, canSelectAll: true, canEditRichly: false };
 test('read-only native flags never enable Cut/Paste; noneditable selection exposes only Copy/Select all', () => {
   const readonly = editItems({ isEditable: true, editFlags: flags });
@@ -25,24 +25,40 @@ test('website images offer Download/Copy image; unsupported sources, other targe
   assert.deepEqual(imageItems({ ...image, mediaType: 'none' }, page), []);
   for (const top of ['void://app/index.html', 'horizon-viewer://document/1', 'about:blank']) assert.deepEqual(imageItems(image, top), [], top);
 });
-test('website links open in a new tab, with private window and copy under More; unsafe targets never open', () => {
+test('website links open in a new tab, with private window, save and copy under More; unsafe targets never open', () => {
   const page = 'https://site.example/post';
-  const normal = { privateWindow: false, privateAvailable: true };
+  const normal = { privateWindow: false, privateAvailable: true, saveAvailable: true };
   assert.deepEqual(linkItems({ linkURL: 'https://other.example/a?b=1' }, page, normal).map((item) => [item.action, item.label, item.enabled, item.more ?? false]), [
     ['openLinkTab', 'Open link in new tab', true, false],
     ['openLinkPrivate', 'Open link in private window', true, true],
+    ['saveLink', 'Save link as...', true, true],
     ['copyLink', 'Copy link address', true, true]]);
-  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: true, privateAvailable: true }).map((item) => item.action), ['openLinkTab', 'copyLink']);
-  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: false, privateAvailable: false }).map((item) => item.action), ['openLinkTab', 'copyLink']);
+  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: true, privateAvailable: true, saveAvailable: true }).map((item) => item.action), ['openLinkTab', 'saveLink', 'copyLink']);
+  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: false, privateAvailable: false, saveAvailable: true }).map((item) => item.action), ['openLinkTab', 'saveLink', 'copyLink']);
+  assert.deepEqual(linkItems({ linkURL: 'http://router.lan/' }, page, { privateWindow: false, privateAvailable: true, saveAvailable: false }).map((item) => item.action), ['openLinkTab', 'openLinkPrivate', 'copyLink']);
   const huge = `https://site.example/${'a'.repeat(LINK_URL_LIMIT)}`;
   for (const linkURL of ['mailto:someone@example.com', 'javascript:alert(1)', 'file:///C:/secret.txt', 'void://app/index.html', 'http://forum.i2p/', 'https://abc.onion/', 'https://user:pw@site.example/', huge]) {
-    const [tab, privateWindow, copy] = linkItems({ linkURL }, page, normal);
+    const [tab, privateWindow, save, copy] = linkItems({ linkURL }, page, normal);
     assert.equal(tab!.enabled, false, linkURL.slice(0, 40)); assert.equal(privateWindow!.enabled, false, linkURL.slice(0, 40));
+    assert.equal(save!.enabled, false, linkURL.slice(0, 40)); assert.equal(isSaveableLink(linkURL), false, linkURL.slice(0, 40));
     assert.equal(copy!.enabled, linkURL !== huge, linkURL.slice(0, 40)); assert.equal(isOpenableLink(linkURL), false);
   }
   assert.deepEqual(linkItems({ linkURL: '' }, page, normal), []);
   for (const top of ['void://app/index.html', 'horizon-viewer://document/1', 'about:blank']) assert.deepEqual(linkItems({ linkURL: 'https://other.example/' }, top, normal), [], top);
   assert.ok(linkItems({ linkURL: 'https://other.example/' }, page, normal).every((item) => !item.label.includes('example')), 'addresses never become labels');
+});
+test('Save link as takes the download manager\'s sources: web links up to 8 KiB and files the page made', () => {
+  const page = 'https://site.example/post';
+  const save = (linkURL: string): boolean => linkItems({ linkURL }, page, { privateWindow: false, privateAvailable: true, saveAvailable: true })
+    .find((item) => item.action === 'saveLink')!.enabled;
+  for (const linkURL of ['https://site.example/file.zip', 'http://router.lan/config.bin', 'data:text/plain,hello', 'blob:https://site.example/1f0c2a9e-0000-4000-8000-000000000000'])
+    assert.equal(save(linkURL), true, linkURL);
+  const longest = `https://site.example/${'a'.repeat(SAVE_LINK_URL_LIMIT - 'https://site.example/'.length)}`;
+  assert.equal(longest.length, SAVE_LINK_URL_LIMIT); assert.equal(save(longest), true);
+  assert.equal(save(`${longest}a`), false, 'longer than the download manager accepts');
+  assert.equal(isOpenableLink(`${longest}a`), true, 'it still opens');
+  for (const linkURL of ['blob:null/1f0c2a9e', 'blob:http://forum.i2p/1', `data:text/plain,${'a'.repeat(LINK_URL_LIMIT)}`])
+    assert.equal(save(linkURL), false, linkURL.slice(0, 40));
 });
 test('Paste and go text joins wrapped links, collapses spaces and keeps other control characters for the parser', () => {
   assert.equal(addressPasteText('  https://site.example/a\r\n   b/c \n'), 'https://site.example/ab/c');

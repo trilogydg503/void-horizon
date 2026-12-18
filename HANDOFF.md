@@ -1,6 +1,39 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-16 (afternoon, later) — Claude Code: 0.1.31 published, verified, merged; radio PASS; USB kit on E:; D: backup (current)
+## 2026-12-17 — Claude Code: Save link as (right-click link menu); BUG-153 fixed (current)
+
+- Owner: "Next feature I want is, save link as. Same as Brave Browser." (screenshot of the current link menu).
+- Branch **`claude/save-link-as-feature-453e2c`** (worktree) from `main` / `6abeaa2`. One implementation commit
+  (`feat: Save link as ...`), this record included. Not merged, not pushed, **not released** (app still 0.1.31).
+- Menu: **More link options ▸ Open link in private window, Save link as..., Copy link address** (Chromium's order;
+  private windows: Save link as..., Copy link address). Placement in the submenu is my choice from the owner's earlier
+  "submenu like Brave" decision; easy to move to the top level if the owner prefers.
+- Behavior: the link's own tab downloads it (`downloadURL`), so Shield sees the request first; Windows' Save As
+  (title "Save link as") always asks for that one transfer, even with Ask where to save off (the setting is unchanged);
+  a PDF link is saved, not shown in the viewer; Retry asks again; no Referer (as Download image). Enabled for web links
+  up to 8 KiB and `data:`/`blob:` page files. Files: `text-edit-policy.ts` (`isSaveableLink`, `SAVE_LINK_URL_LIMIT`),
+  `text-editing.ts` (`LinkOpener.saveLink`), `browser-shell.ts` (`saveLinkAs`), `downloads.ts` (`saveLinkAs`,
+  bounded per-tab requests claimed in `will-download` by first URL-chain address). No new listener or session hook.
+- **BUG-153** (new, Low, Fixed — awaiting verification): with Ask on (and for Save link as), a Shield-refused download
+  opened a Save As dialog. Probe: such an item reaches `will-download` as `progressing`, MIME `""`, 0 bytes, and ends
+  `interrupted` ~2 ms later. Ask-path items with no MIME now wait for progress or `done` before asking. Next free
+  **BUG-154**.
+- Patches: `tools/patches/save_link_as.py` (39 hunks) then `tools/patches/BUG-153_no_save_as_for_refused_download.py`
+  (9 hunks); both replay 0. `save_link_as.py` has an `already_applied` guard because BUG-153 edits lines inside its
+  native-check insertion (a replay without it inserted the block twice during this session; caught by the build).
+- PASS (automated, this PC, Electron 45.8.0, after `npm ci` in the worktree): baseline typecheck/lint/build, units
+  439/439 (first baseline run had 1 timing failure in `update-transfer-activity`, clean on rerun). After: typecheck,
+  lint, build; units **440/440**; `test:text-editing` **27/27** (+4: save with Ask off, cancel then plain download,
+  PDF link, Shield-blocked link); `test:save-as` **23/23** (+1, BUG-153; RED first); downloads 20/20, download-resume
+  6/6, download-folder 11/11, viewer 26/26, viewer-save-history 7/7, private 12/12. The Save As dialog is stubbed in
+  the native checks (owner window and options recorded); the transfers, files and zone marks are real.
+- Bumped markers: `test/packaged/run.ts` native 79 → **83**; `test/open-bugs/plan.ts` Save As 22 → **23**.
+- NOT RUN: full `npm test`, package build and `test:packaged` (the 83 is unverified until then), open-bugs runner,
+  YouTube canary (no Shield/list change), owner hands-on check with a real mouse and the real Windows dialog.
+- Next: owner tries it in a source preview with its own profile (`npx electron . "--user-data-dir=<scratchpad>\vh-preview-profile"`),
+  then merge to `main` on request; it ships with the next release candidate's full gate.
+
+## 2026-12-16 (afternoon, later) — Claude Code: 0.1.31 published, verified, merged; radio PASS; USB kit on E:; D: backup
 
 - Owner: "confirmed installed on my PCs. also the radio is plugged in via USB to do the radio test if needed. then
   publish, merged to main. refresh E: kit and back up repo on D: drive."

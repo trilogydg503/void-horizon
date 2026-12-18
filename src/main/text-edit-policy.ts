@@ -66,7 +66,7 @@ export function imageItems(params: Pick<ContextMenuParams, 'mediaType' | 'srcURL
   ];
 }
 
-export type LinkAction = 'openLinkTab' | 'openLinkPrivate' | 'copyLink';
+export type LinkAction = 'openLinkTab' | 'openLinkPrivate' | 'saveLink' | 'copyLink';
 /** `more` entries sit in the "More link options" submenu (owner request 2026-11-14, as in Brave). */
 export interface LinkItem { action: LinkAction; label: string; enabled: boolean; more?: true }
 /** Chromium's URL length limit: longer link addresses are neither opened nor copied. */
@@ -78,18 +78,33 @@ export function isOpenableLink(raw: string): boolean {
   try { const url = new URL(raw); return !url.username && !url.password; } catch { return false; }
 }
 
+/** The download manager's limit for web addresses (as for Download image); longer links cannot be saved. */
+export const SAVE_LINK_URL_LIMIT = 8192;
+
+/**
+ * A link Save link as can fetch: an openable web link up to 8 KiB, or a file the page made (data:/blob:),
+ * the same sources the download manager accepts.
+ */
+export function isSaveableLink(raw: string): boolean {
+  if (raw.length > LINK_URL_LIMIT) return false;
+  const kind = downloadKind(raw);
+  return kind === 'page' || kind === 'web' && raw.length <= SAVE_LINK_URL_LIMIT && isOpenableLink(raw);
+}
+
 /**
  * Link entries for a link on a website page. The address never becomes a label; trusted UI and
  * viewer pages get none. A private window opens links only in its own private tabs.
+ * Save link as (owner request 2026-12-17, as in Brave) sits in the submenu before Copy link address.
  */
 export function linkItems(params: Pick<ContextMenuParams, 'linkURL'>, page: string,
-  options: { privateWindow: boolean; privateAvailable: boolean }): LinkItem[] {
+  options: { privateWindow: boolean; privateAvailable: boolean; saveAvailable: boolean }): LinkItem[] {
   const link = params.linkURL;
   if (!link || !isWebUrl(page)) return [];
   const open = isOpenableLink(link);
   const items: LinkItem[] = [{ action: 'openLinkTab', label: 'Open link in new tab', enabled: open }];
   if (!options.privateWindow && options.privateAvailable)
     items.push({ action: 'openLinkPrivate', label: 'Open link in private window', enabled: open, more: true });
+  if (options.saveAvailable) items.push({ action: 'saveLink', label: 'Save link as...', enabled: isSaveableLink(link), more: true });
   items.push({ action: 'copyLink', label: 'Copy link address', enabled: link.length <= LINK_URL_LIMIT, more: true });
   return items;
 }

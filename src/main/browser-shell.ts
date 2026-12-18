@@ -35,7 +35,7 @@ import { installUiProtocol } from './ui-protocol';
 import { thirdPartyCookiesBlocked } from './cookie-policy';
 import { currentTheme, forceDarkError, forceDarkPagesEnabled, onColorsChange, setForceDarkPages, setTheme, windowBackground } from './appearance';
 import { TextEditing, type TextEditingBackend } from './text-editing';
-import { isOpenableLink } from './text-edit-policy';
+import { isOpenableLink, isSaveableLink } from './text-edit-policy';
 import type { SerialRequest } from './serial';
 
 const DEFAULT_MESSAGE = 'Development preview';
@@ -119,7 +119,8 @@ export class BrowserShell {
     this.editing = new TextEditing(this.window, (contents) => contents === this.ui.webContents
       || contents === this.tabs.active?.contents && this.openPanel() === undefined, profile.kind === 'private', windows.editing,
       { openTab: (url) => this.openLinkTab(url),
-        openPrivate: profile.kind === 'normal' && windows.openPrivate ? (url) => this.openLinkPrivate(url) : undefined },
+        openPrivate: profile.kind === 'normal' && windows.openPrivate ? (url) => this.openLinkPrivate(url) : undefined,
+        saveLink: (contents, url) => this.saveLinkAs(contents, url) },
       { contents: this.ui.webContents, focused: () => this.addressFocused(), go: (text) => this.pasteAndGo(text) });
     this.editing.attach(this.ui.webContents);
     this.tabs = new TabManager(this.window, { onContents: (contents) => { this.editing.attach(contents); this.explainCrashes(contents); this.forgetHttpOffer(contents); }, topInset: 132, onChange: () => this.publish(), onInput: (input) => this.shortcut(input),
@@ -772,6 +773,19 @@ export class BrowserShell {
       if (tab.contents.isDestroyed() || !this.tabs.all.includes(tab)) return;
       this.navigationError(tab.id, error, url);
     });
+  }
+
+  /**
+   * Page-menu "Save link as..." (owner request 2026-12-17, as in Brave): the link's own tab downloads it, so
+   * Shield and the download panel apply, and Windows' Save As dialog asks where to save it even when "Ask where
+   * to save each file" is off. A viewable document is saved, not shown. No referrer, as for Download image.
+   */
+  private saveLinkAs(contents: WebContents, url: string): void {
+    if (this.closing || this.window.isDestroyed() || contents.isDestroyed() || !this.tabs.has(contents.id) || !isSaveableLink(url)) return;
+    try { this.profile.downloads.saveLinkAs(this.downloadOwner, contents, url); } catch (error: unknown) {
+      this.messages.set(contents.id, error instanceof Error ? error.message : 'Save link as could not start.');
+      this.publish();
+    }
   }
 
   /** Page-menu "Open link in private window": a new private window opens the link as its launch address. */

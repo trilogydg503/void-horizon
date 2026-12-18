@@ -30,7 +30,15 @@ interface Entry {
   staging?: string; stagingId?: bigint; transferred?: boolean; choice?: Choice;
   /** Completed bytes retained after a destination refusal; never discarded on close. */
   retainedId?: bigint;
+  /** BUG-153: raised before any server response; Save As waits until the transfer progresses or finishes. */
+  unanswered?: true;
+  /** Started by Save link as: this transfer always asks where to save, and Retry asks again. */
+  saveLink?: true;
 }
+/** A Save link as request waiting for its transfer to start. */
+interface SaveRequest { contents: number; url: string; timer: NodeJS.Timeout }
+/** Unclaimed Save link as requests (refused before a transfer started) lapse after this long. */
+const SAVE_LINK_WAIT = 60000;
 const managers = new WeakMap<Session, DownloadManager>();
 const ASKING = 'Choose where to save this file. The transfer continues meanwhile.';
 const DECLINED = 'Save cancelled. No file was kept.';
@@ -68,6 +76,8 @@ export class DownloadManager {
   private ask = false;
   /** Last folder chosen in Save As; this run and profile session only. */
   private lastFolder: string | undefined;
+  /** Save link as requests by tab and address, oldest first; each is claimed by one transfer. */
+  private readonly saveRequests: SaveRequest[] = [];
 
   static install(session: Session, kind: 'normal' | 'private' = 'normal'): DownloadManager {
     let manager = managers.get(session);
@@ -82,19 +92,23 @@ export class DownloadManager {
       // Unregistered contents (including trusted UI) never get a filesystem destination.
       if (!owner) { event.preventDefault(); return; }
       const [ownerId, handlers] = owner;
+      // Save link as: this one transfer asks where to save even with Ask off, and is saved rather than viewed.
+      const saving = this.claimSave(contents.id, item);
+      const ask = this.ask || saving;
       if (handlers.viewerSave?.(item, contents)) { event.preventDefault(); return; }
       const url = item.getURL();
       // Page-generated files keep no URL: a data: URL can be large, and Retry cannot use it.
       const pdfSource = handlers.pdfExport?.(url, contents);
       const kind = pdfSource === undefined ? downloadKind(url) : 'page';
       // Viewable documents open in the owner's viewer: the bytes land in its cache, never here.
-      if (pdfSource === undefined && handlers.viewer && kind !== undefined && !(kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
+      if (!saving && pdfSource === undefined && handlers.viewer && kind !== undefined && !(kind === 'web' && (url.length > 8192 || item.getURLChain().some((target) => !isWebUrl(target))))
         && handlers.viewer(item, contents)) return;
       const entry: Entry = { owner: ownerId, folder: this.folder, url: kind === 'web' ? url : '', state: {
         id: this.nextId++, name: safeDownloadName(item.getFilename()), source: pdfSource ?? (kind === 'page' ? pageSource(url) : downloadSource(url)),
         initiator: downloadSource(item.getInitiatorOrigin()), received: 0, total: item.getTotalBytes(),
         status: 'progressing', path: '', detail: '', retryPending: false, retryable: kind === 'web', choosing: false, startedAt: Date.now(), canResume: false,
       } };
+      if (saving) entry.saveLink = true;
       for (const previous of this.entries.values()) {
         if (previous.owner === ownerId && previous.url === url && previous.state.retryPending) {
           clearTimeout(previous.retryTimer); previous.retryTimer = undefined; previous.state.retryPending = false;
@@ -110,14 +124,16 @@ export class DownloadManager {
         // Completed transfers can still await Save As. Bound these separately from live items.
         const waiting = [...this.entries.values()].filter((record) => record.owner === ownerId
           && (record.choice?.phase === 'waiting' || record.choice?.phase === 'choosing')).length;
-        if (this.ask && waiting >= 8) throw new Error('Eight downloads are waiting for a save destination; finish a Save As choice before starting another');
+        if (ask && waiting >= 8) throw new Error('Eight downloads are waiting for a save destination; finish a Save As choice before starting another');
         if (this.customFolder !== null) entry.folder = chosenDownloadFolder(entry.folder);
-        if (this.ask) {
+        if (ask) {
           // As in Chromium, the transfer starts into a reserved staging file while the owner chooses.
           entry.staging = reserveDownload(entry.folder, `Unconfirmed ${entry.state.id}.vhpart`);
           entry.stagingId = fileId(entry.staging); entry.choice = { phase: 'waiting' };
           entry.state.choosing = true; entry.state.detail = ASKING;
           item.setSavePath(entry.staging);
+          // BUG-153: Shield or the network refused the request before any response, so it is about to fail.
+          if (!item.getMimeType()) entry.unanswered = true;
         } else {
           entry.state.path = reserveDownload(entry.folder, entry.state.name);
           entry.state.name = path.basename(entry.state.path);
@@ -136,6 +152,7 @@ export class DownloadManager {
         entry.state.detail = status === 'interrupted'
           ? item.canResume() ? 'Transfer interrupted. Resume can continue it; the server may restart it from zero.' : entry.state.retryable ? 'Transfer interrupted. Cancel, then Retry to start again.' : 'Transfer interrupted. Cancel, then download it again from the page.'
           : this.pendingDetail(entry);
+        if (entry.unanswered && status !== 'interrupted') { entry.unanswered = undefined; this.pump(ownerId); }
         handlers.changed();
       };
       const done = (_event: Electron.Event, status: string): void => {
@@ -146,6 +163,8 @@ export class DownloadManager {
           entry.state.status = status === 'completed' ? 'completed' : status === 'cancelled' ? 'cancelled' : 'interrupted';
           entry.state.detail = status === 'interrupted' ? this.failed(entry) : '';
         }
+        // A refused transfer has ended without asking; a finished one now asks where to save it.
+        if (entry.unanswered) { entry.unanswered = undefined; this.pump(ownerId); }
         handlers.changed();
       };
       const cleanup = (): void => {
@@ -162,6 +181,7 @@ export class DownloadManager {
   dispose(): void {
     if (this.kind !== 'private' || this.owners.size) throw new Error('Close private download owners before disposal');
     this.session.off('will-download', this.onWillDownload);
+    for (const request of this.saveRequests.splice(0)) clearTimeout(request.timer);
     managers.delete(this.session); this.entries.clear(); this.dialogs.clear();
     this.lastFolder = undefined; this.ask = false; this.customFolder = null; this.folderChoice = undefined; this.folderNotice = '';
   }
@@ -173,6 +193,39 @@ export class DownloadManager {
     if (this.ask === value) return;
     this.ask = value;
     for (const owner of this.owners.values()) owner.changed();
+  }
+
+  /**
+   * Save link as (owner request 2026-12-17): the link's own tab requests it, and that transfer asks where to
+   * save through the owner-bound Save As dialog, whatever Ask says. Shield still sees the request first.
+   */
+  saveLinkAs(ownerId: number, contents: WebContents, url: string): void {
+    const owner = this.owners.get(ownerId);
+    if (!owner || owner.window.isDestroyed() || contents.isDestroyed() || !owner.owns(contents.id)) throw new Error('Save link as needs a tab in this window');
+    this.expectSave(contents.id, url);
+    contents.downloadURL(url);
+  }
+
+  /** Bounded: at most 16 waiting requests, each for a minute at most. */
+  private expectSave(contents: number, url: string): void {
+    if (this.saveRequests.length >= 16) clearTimeout(this.saveRequests.shift()!.timer);
+    const request: SaveRequest = { contents, url, timer: setTimeout(() => {
+      const index = this.saveRequests.indexOf(request);
+      if (index >= 0) this.saveRequests.splice(index, 1);
+    }, SAVE_LINK_WAIT) };
+    request.timer.unref();
+    this.saveRequests.push(request);
+  }
+
+  /** The oldest request from this tab for the transfer's first address, used up by this transfer. */
+  private claimSave(contents: number, item: DownloadItem): boolean {
+    if (!this.saveRequests.length) return false;
+    const first = item.getURLChain()[0] ?? item.getURL();
+    const index = this.saveRequests.findIndex((request) => request.contents === contents && request.url === first);
+    if (index < 0) return false;
+    const [request] = this.saveRequests.splice(index, 1);
+    clearTimeout(request!.timer);
+    return true;
   }
 
   /** Restore a validated saved path before the first transfer; unavailable drives stay explicit. */
@@ -323,6 +376,7 @@ export class DownloadManager {
       entry.state.detail = 'Retry did not start. The server or Shield may have refused it.';
       this.owners.get(owner)?.changed();
     }, 15000);
+    if (entry.saveLink) this.expectSave(contents.id, entry.url);
     contents.downloadURL(entry.url);
     this.owners.get(owner)?.changed();
   }
@@ -390,7 +444,7 @@ export class DownloadManager {
   private pump(ownerId: number): void {
     const owner = this.owners.get(ownerId);
     if (!owner || this.dialogs.has(ownerId) || this.folderChoice?.owner === ownerId || owner.window.isDestroyed()) return;
-    const next = [...this.entries.values()].find((entry) => entry.owner === ownerId && entry.choice?.phase === 'waiting');
+    const next = [...this.entries.values()].find((entry) => entry.owner === ownerId && entry.choice?.phase === 'waiting' && !entry.unanswered);
     if (!next) return;
     this.dialogs.add(ownerId); next.choice = { phase: 'choosing' };
     void this.chooseDestination(owner, next).catch(() => undefined).finally(() => { this.dialogs.delete(ownerId); this.pump(ownerId); });
@@ -403,7 +457,7 @@ export class DownloadManager {
     try {
       // Modal to the owning window. Windows itself asks before an existing file is replaced.
       result = await dialog.showSaveDialog(owner.window, {
-        title: 'Save download as', buttonLabel: 'Save', defaultPath: path.join(this.lastFolder ?? entry.folder, name),
+        title: entry.saveLink ? 'Save link as' : 'Save download as', buttonLabel: 'Save', defaultPath: path.join(this.lastFolder ?? entry.folder, name),
         filters: [...(/^[\p{L}\p{N}]{1,16}$/u.test(extension) ? [{ name: `.${extension} file`, extensions: [extension] }] : []), { name: 'All files', extensions: ['*'] }],
         properties: this.kind === 'private' ? ['showOverwriteConfirmation', 'dontAddToRecent'] : ['showOverwriteConfirmation'],
       });

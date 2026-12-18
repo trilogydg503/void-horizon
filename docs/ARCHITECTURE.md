@@ -455,6 +455,20 @@ text-editing suite asserts this. Top-level documents are not blocked by plain ne
 (no `$document`), on this route as on any other. The suite instead asserts that an ad image
 in the background tab never reaches the fixture server.
 
+**Save link as (2026-12-17, owner request).** `linkItems` adds "Save link as..." to the submenu,
+before Copy link address (Chromium's order), enabled by `isSaveableLink` (the download manager's
+sources: openable web links up to 8 KiB, or `data:`/`blob:` files made by the page). The
+`LinkOpener.saveLink` seam passes the menu's own tab to `BrowserShell.saveLinkAs` →
+`DownloadManager.saveLinkAs`, which records a request (tab id + address, at most 16, each lapsing
+after a minute) and calls `downloadURL` from that tab, so Shield sees the request. The
+`will-download` handler claims the request by the item's first URL-chain address: that one
+transfer takes the Ask path (staging file, owner-bound Save As titled "Save link as") whatever
+the profile's Ask setting, skips the document viewer, and Retry records a new request. No new
+session or `webRequest` listener. **BUG-153:** measured on Electron 45.8.0, a Shield-refused
+download reaches `will-download` as `progressing` with an empty MIME type and 0 bytes, then ends
+`interrupted` about 2 ms later. Such an Ask-path entry is marked `unanswered`; its Save As waits
+for the first non-interrupted `updated` or for `done`, so a refused request never opens a dialog.
+
 **Paste and go (2026-11-29, owner request).** The address bar's menu adds "Paste and go" right
 after Paste. BrowserShell gives `TextEditing` an `AddressBar` (`contents` = the trusted UI,
 `focused()`, `go(text)`). Chromium's context-menu parameters do not say which field was

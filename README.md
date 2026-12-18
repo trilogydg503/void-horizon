@@ -15,6 +15,13 @@ tracker blocking (**Horizon Shield**).
 0.1.31 USB install kit is on **`E:`** (the 0.1.30 kit renamed aside, not deleted; stick check 13/13). About should read
 "Version 0.1.31 · Electron 45.8.0".
 
+**December 17 — Save link as (in source, not yet released):** right-click a link on a website, then **More link
+options** → **Save link as...**, as in Brave. Windows' Save As dialog always asks where to save that file, even with
+**Ask where to save each file** off (the setting itself is unchanged). A PDF link saves the PDF instead of opening the
+document viewer. Horizon Shield still checks the request first. Also fixed (**BUG-153**): with Ask on, a download that
+Shield refused opened a Save As dialog for a file that could never arrive; it now just shows as failed in Downloads.
+See **Links** under Downloads below.
+
 **December 16 — 0.1.31 candidate gated on Electron 45.8.0:** carries YouTube ad removal on by
 default, the BUG-152 dependency fix and **Electron 45.8.0** (released today: Chromium 156.0.8078.149, Node.js 24.24.0,
 backported upstream Chromium/V8/PDFium/Skia fixes; no CVEs or breaking changes listed). All required automated gates PASS
@@ -1333,7 +1340,7 @@ private windows remain, the launch opens a normal window with dormant normal sav
 | Ctrl+Shift+V | Paste as plain text |
 | Ctrl+A / Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Select all / Undo / Redo |
 | Ctrl+Insert / Shift+Insert / Shift+Delete | Copy / Paste / Cut alternatives |
-| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; in the address bar also Paste and go; on selected website text also Print selection; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Copy link address) |
+| Shift+F10 / context-menu key / right-click | Native text editing menu for the focused field/selection; in the address bar also Paste and go; on selected website text also Print selection; on a website image also Download image / Copy image; on a website link also Open link in new tab and More link options (Open link in private window, Save link as..., Copy link address) |
 | Ctrl+D | Bookmark the current page / remove its bookmark |
 | Ctrl+Shift+O / Ctrl+H | Open / close Bookmarks / History |
 | F11 | Toggle native window fullscreen; browser toolbar stays available |
@@ -1837,6 +1844,16 @@ requests without one fails visibly in the panel (Retry available).
   start sound by itself. Click play when you switch to it.
 - **More link options** → **Open link in private window** opens the link in a new private
   window (not offered inside a private window).
+- **More link options** → **Save link as...** downloads the link from its own tab and always opens Windows'
+  **Save As** dialog, whatever **Ask where to save each file** says (that setting is unchanged). The dialog suggests
+  the name the site gives (a web page usually ends in `.htm`), in the last folder you chose this run or the
+  download folder. The file then follows the **Ask where to save each file** rules below: the transfer starts while
+  the dialog is open, **Cancel** keeps nothing, and Downloads shows it like any other download (Retry asks again). A
+  PDF or other document link saves the file itself instead of opening the document viewer. Horizon Shield checks
+  the request first, so a blocked address is not fetched and shows as failed in Downloads, with no dialog. It works
+  in private windows too. Web addresses up to 8 KiB and files made by the page (`data:`/`blob:` links) can be saved;
+  others show the entry greyed out. As with Download image, no Referer is sent, so a site that refuses requests
+  without one fails visibly in Downloads.
 - **More link options** → **Copy link address** puts the link's address on the Windows
   clipboard as plain text (also for `mailto:` links). In private windows the clipboard is
   shared with Windows, as the menu says.
@@ -1846,7 +1863,7 @@ addresses with a user name or password show the open entries greyed out. The add
 never appears in the menu text. No Referer is sent, the same as typing the address.
 A plain filter rule such as `||ads.example^` does not block the page you open, only what that
 page loads, the same as clicking the link or typing the address. The browser's own pages and
-the document viewer show no link entries. Not yet: Save link as, Open link in new window,
+the document viewer show no link entries. Not yet: Open link in new window,
 placing the new tab next to the current one.
 
 **Address bar:** right-click the address bar (or press Shift+F10 or the context-menu key in it) and
@@ -1950,6 +1967,10 @@ and its dialog keeps the file out of Windows' recent documents.
 - Each new download opens a native Windows **Save As** dialog attached to its window.
   It suggests the sanitized name in the last folder you chose this run, or the default folder.
   Dialogs never stack: a second download waits until the first answer.
+- **BUG-153:** a download that Horizon Shield (or the network) refuses before anything arrives
+  shows as failed in Downloads (Retry where possible) and opens no dialog.
+- **Save link as...** on a right-clicked link uses this same dialog for that one download even
+  when this setting is off (see **Links** above).
 - As in Chromium, the transfer starts while the dialog is open. It goes into a reserved
   `Unconfirmed <n>.vhpart` file in the default folder. When both the transfer and your
   choice are done, the file moves to the chosen folder. On the same drive it moves as the

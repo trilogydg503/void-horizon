@@ -2,7 +2,37 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-153**
+**Next free ID: BUG-154**
+
+## BUG-153 — A download Shield refused still opened a Save As dialog (Ask mode, Save link as)
+
+- **Severity/status:** Low (a pointless dialog for a file that could never arrive; nothing saved, no protection lost) /
+  **Fixed — awaiting verification** (automated PASS; owner hands-on NOT RUN).
+- **Discovered/environment:** 2026-12-17, Windows 11, Electron 45.8.0, branch `claude/save-link-as-feature-453e2c` from
+  `main` / `6abeaa2`, found by the new Save link as native check on a Shield-blocked link. The same code path serves
+  **Ask where to save each file**, so it was there before Save link as (since Phase 3d).
+- **Reproduction:** turn on Ask where to save each file, then start a download from an address Horizon Shield blocks
+  (or, with the fix's feature, Save link as on such a link).
+- **Expected/actual:** the download shows as failed, with no dialog (as in Chromium). Actually a Save As dialog opened;
+  whatever the answer, nothing was fetched (Shield did block it), and the row then read "Save cancelled" or failed.
+- **Evidence:** RED: `test:save-as` new stage "refused before the transfer in Ask mode" failed with 1 dialog call; the
+  text-editing check logged `[ [ 'cancelled', 'Save cancelled. No file was kept.' ] ] 1`. A probe (compiled test only)
+  showed the item at `will-download` as `progressing`, MIME `""`, 0 of 0 bytes, then `done` about 2 ms later.
+- **Root cause/affected files:** `src/main/downloads.ts`. Chromium hands over a transfer for a refused request before
+  failing it, and the Ask path opened the dialog straight away from `will-download`. Checking the state there or in
+  `pump` is too early (still `progressing`).
+- **Fix:** an Ask-path transfer that arrives with no MIME type (no server response yet) is marked `unanswered`; its
+  Save As waits for the first non-interrupted `updated` event or for `done`. A refused transfer ends as failed (Retry
+  where possible) and its staging file is removed as before; a real one asks as soon as it progresses or finishes.
+  A server response normally carries a MIME type, so its timing is unchanged; one without asks when its first bytes
+  arrive or it finishes. Patch
+  `tools/patches/BUG-153_no_save_as_for_refused_download.py` (tests and fix; replay 0).
+- **Verification (2026-12-17, this PC, automated):** RED then GREEN: `test:save-as` **23/23** (new stage: Ask on, a
+  Shield-refused download ends `interrupted`, Retry offered, 0 dialogs, no staging file, nothing reached the server);
+  `test:text-editing` **27/27** (blocked Save link as: 0 dialogs, one `interrupted` row). No regression in downloads
+  20/20, download-resume 6/6, download-folder 11/11, viewer 26/26, viewer-save-history 7/7, private 12/12, units
+  440/440. NOT RUN: full `npm test`, packaged gate, owner hands-on check.
+- **Fixing commit(s):** the ensuing `feat: Save link as` commit (fix shipped with the feature that exposed it).
 
 ## BUG-152 — semver 7.8.5 in the dependency tree is inside a new ReDoS advisory
 
@@ -1874,6 +1904,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
+| BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

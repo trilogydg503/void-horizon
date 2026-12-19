@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (late night) — Claude Code: BUG-156 merged; 0.1.35 candidate gated (current)
+## 2026-12-18 (late night) — Claude Code: 0.1.35 published, verified, merged; serial COM4 default; kit; backup (current)
+
+- Owner: all PCs on 0.1.35. The radio was plugged in during the gate (USB-C, COM4): "have the test check com 4
+  everytime". Refresh the kit, run the backup.
+- Published 0.1.35 (04:01:07Z) verified read-only: signature PASS; share, candidate and this PC's install 79/79 each;
+  helper `updated 0.1.35 (previous 0.1.34)` through the handshake.
+- **Serial default COM4** (`8e446a5`, patch `serial_default_com4.py`): without `--port` the hardware stage connects COM4
+  when Windows lists it, else NOT RUN; `--port=COMn` must find it; `--port=none` skips; `VOID_SERIAL_DEFAULT_PORT`
+  overrides. Default 8/8 on the radio; none / COM99 default 7 + 1 NOT RUN; `--port=COM99` exit 1. Units 440/440.
+  Full `npm test` not rerun (next gate: expect 731 PASS lines with the radio).
+- **`main` fast-forwarded** to `8e446a5` (release + serial). Not pushed.
+- USB kit on `E:`: 0.1.34 kit renamed aside; new 0.1.35 kit, bootstrap `db32b41f…71ee`; stick check 17/0.
+- Ledger `docs/RC-0-1-35-2026-12-18.md` has the after-the-gate record (and corrects "no radio plugged in").
+- Backup to `D:\Void Horizon Backup` with `tools\backup\Backup-Repo.ps1` right after this docs commit.
+- Next: nothing open from this release. BUG-156 still awaits a real restart-with-a-click check in the wild.
+
+## 2026-12-18 (late night) — Claude Code: BUG-156 merged; 0.1.35 candidate gated
 
 - Owner: "merge it and run the 0.1.35 gates". Owner closed the installed app; Brave closed; clipboard held an image.
 - **`main` fast-forwarded** `2125f0b` → `e903335` (BUG-156 branch). Not pushed.

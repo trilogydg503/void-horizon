@@ -6,7 +6,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-158 — fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN
 
-- **Severity/status:** Low / **Investigating** (site-side: a per-IP limit; Brave gets it too).
+- **Severity/status:** Low / **Closed** 2026-12-18 (site-side: a per-IP limit that expired; Brave got it too; no code
+  change).
 - **Discovered/environment:** 2026-12-18, owner. fmstream.org returned 429 in VOID HORIZON; with the third PC's VPN on it
   loads. Owner's guess: the site thinks the browser is a bot.
 - **What we checked (2026-12-18):**
@@ -37,6 +38,9 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   one address: every stream click, each cancelled download, the station pages and any other device at home share it. A
   limit that lasts past a night suggests the site blocked the address for a while.
 - **Classification:** site-side (upstream), not our code. Kept open until the owner has access again.
+- **Owner-confirmed (2026-12-18, 7:18 PM, this PC, installed 0.1.34, Shield Strict, no VPN):** fmstream.org loads
+  again (station search page and a stream download in the BUG-154 screenshot). Owner: "no vpn!". The block expired
+  on its own, about a day after it began; nothing was changed in VOID HORIZON. Closed.
 - **Ways back in (owner):**
   - Keep using the VPN for that site.
   - Wait for the block to expire.
@@ -2188,7 +2192,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Fixed — awaiting verification (0.1.35; morning cause unknown, not reproduced) | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 | BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
-| BUG-158 | Low | Investigating — site-side (per-IP limit; Brave too) | fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

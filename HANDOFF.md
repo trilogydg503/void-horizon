@@ -5,7 +5,8 @@
 - Owner screenshot, this PC, installed 0.1.34 (running EXE checked): fmstream.org loads again; cancelling a stream
   download leaves a still, empty bar ("no more graphic"). BUG-154 **Verified/Closed**, removed from the open summary.
 - The Save As box appears because **Ask where to save each file** is on in this profile (as designed). Not changed.
-- BUG-158: whether the VPN was on this time is not yet asked; entry unchanged.
+- BUG-158: owner confirms no VPN ("no vpn!"), so the site's per-IP block expired on its own. **Closed**, removed
+  from the open summary; no code change.
 - Docs-only commit on `claude/bug-156-launch-during-restart`. Not pushed.
 
 ## 2026-12-18 (late night) — Claude Code: BUG-156 launch during a restart

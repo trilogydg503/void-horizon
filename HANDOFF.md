@@ -1,6 +1,14 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (late night) — Claude Code: BUG-156 launch during a restart (current)
+## 2026-12-18 (late night) — Claude Code: BUG-154 owner-confirmed (current)
+
+- Owner screenshot, this PC, installed 0.1.34 (running EXE checked): fmstream.org loads again; cancelling a stream
+  download leaves a still, empty bar ("no more graphic"). BUG-154 **Verified/Closed**, removed from the open summary.
+- The Save As box appears because **Ask where to save each file** is on in this profile (as designed). Not changed.
+- BUG-158: whether the VPN was on this time is not yet asked; entry unchanged.
+- Docs-only commit on `claude/bug-156-launch-during-restart`. Not pushed.
+
+## 2026-12-18 (late night) — Claude Code: BUG-156 launch during a restart
 
 - Owner: the VPN was on in the morning (when the five restarts failed). "fix bug-156".
 - Branch **`claude/bug-156-launch-during-restart`** from `main` / `2125f0b`. Not merged, not pushed. Needs 0.1.35.
@@ -15,7 +23,7 @@
   - NOT RUN: full `npm test`. Not tested automatically: the second-instance ignore.
 - Next: owner merge, then a 0.1.35 gate when wanted.
 
-## 2026-12-18 (night) — Claude Code: 0.1.34 published, verified, merged; kit; radio and clipboard PASS (current)
+## 2026-12-18 (night) — Claude Code: 0.1.34 published, verified, merged; kit; radio and clipboard PASS
 
 - Owner: all PCs installed 0.1.34. Third PC:
   - Restart to update without the VPN: worked.

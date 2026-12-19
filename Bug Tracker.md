@@ -250,8 +250,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-154 — A cancelled download of unknown size kept its bar sliding back and forth forever
 
 - **Severity/status:** Low (visual; nothing downloads and no protection is lost, but the moving bar looks like the
-  download is still running, and the animation keeps repainting) / **Fixed — awaiting verification** (automated PASS;
-  owner hands-on NOT RUN).
+  download is still running, and the animation keeps repainting) / **Verified/Closed** 2026-12-18 (automated PASS;
+  owner-confirmed on installed 0.1.34).
 - **Discovered/environment:** 2026-12-18, owner screenshot from their other PC, installed 0.1.31/0.1.32 (Electron
   45.8.x), Horizon Shield Strict, fmstream.org. Owner: "Sometimes when you try and click on a MP3 streaming link, it will
   want to download it and you have to hit cancel ... the bars keeps going back and forth." The download instead of
@@ -277,7 +277,12 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   No regression: typecheck, lint, build, units 440/440, download-resume 6/6, download-folder 11/11, save-as 23/23,
   viewer-save-history 7/7, private 12/12, text-editing 27/27. After the merge to `main`: full `npm test` exit 0, units
   440/440, 717 native PASS lines, 0 FAIL. NOT RUN: packaged gate, owner hands-on check on the real station.
-- **Fixing commit(s):** `2d07c19` (on `main` since 2026-12-18, fast-forward).
+- **Owner-confirmed (2026-12-18, 7:18 PM, this PC, installed 0.1.34, Shield Strict, Ask where to save on):** on
+  fmstream.org the owner started the `79.120.12.130:8004/jumpstyle` stream download and cancelled the Save As dialog:
+  "click cancel and no more graphic". Screenshot: the row reads "cancelled · 0 bytes (total unknown)" with a still,
+  empty bar. The Save As dialog appeared because Ask where to save each file is on (as designed); with it off the stream
+  starts saving straight to the download folder, as on the other PC.
+- **Fixing commit(s):** `2d07c19` (on `main` since 2026-12-18, fast-forward; shipped in 0.1.34).
 
 ## BUG-153 — A download Shield refused still opened a Save As dialog (Ask mode, Save link as)
 
@@ -2180,7 +2185,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
-| BUG-154 | Low | Fixed — awaiting verification | A cancelled download of unknown size kept its bar sliding back and forth forever |
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Fixed — awaiting verification (0.1.35; morning cause unknown, not reproduced) | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 | BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |

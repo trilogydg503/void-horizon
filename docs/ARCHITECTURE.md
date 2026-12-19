@@ -1239,8 +1239,11 @@ There is no per-site "always block serial" choice; Cancel is the refusal. Blueto
 virtual ports appear only if Windows lists them.
 
 **Verification.** Unit `test/unit/serial.test.ts` (8, fake session). Native `test:serial`: 7 PASS
-plus one hardware stage, NOT RUN without `--port`. With `--port=COM3` on the owner's cable: 8/8
+plus one hardware stage. With `--port=COM3` on the owner's cable: 8/8
 (connect, open/close, origin-scoped `getPorts`, private isolation, Block all → `NetworkError`).
+Since 2026-12-18 the hardware stage runs by default on **COM4** (the owner's radio, USB-C) when
+Windows lists it, so every `npm test` checks it; it is NOT RUN when COM4 is absent.
+`--port=COMn` must find that port; `--port=none` skips the stage.
 
 ## Phase 3l per-list Shield choices (Claude Code, 2026-10-11)
 

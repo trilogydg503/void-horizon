@@ -1,8 +1,9 @@
 /**
  * BUG-139: Web Serial through real Chromium and the real window shell. No fake permission UI.
- * Ports are whatever Windows reports. Without `--port=COMn` nothing is connected; with it, the
- * suite connects that port through the trusted chooser, opens it at 38400 baud, writes nothing
- * and closes it (the owner's programming cable on COM3 was used on 2026-11-24).
+ * Ports are whatever Windows reports. The hardware stage connects a port through the trusted
+ * chooser, opens it at 38400 baud, writes nothing and closes it. Without `--port` it uses the
+ * owner's radio on COM4 (USB-C cable, 2026-12-18) when Windows lists it, and is NOT RUN when it
+ * does not. `--port=COMn` names a port that must be listed; `--port=none` skips the stage.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,8 +26,14 @@ import { disableNativeOcclusionForTests } from '../harness';
 
 const ROOT = path.join(__dirname, '../../..');
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'void-horizon-serial-')); app.setPath('userData', path.join(DATA, 'profile'));
-const PORT_NAME = process.argv.find((arg) => arg.startsWith('--port='))?.slice('--port='.length);
-if (PORT_NAME !== undefined && !/^COM\d{1,3}$/.test(PORT_NAME)) throw new Error('--port must look like COM3');
+const PORT_ARG = process.argv.find((arg) => arg.startsWith('--port='))?.slice('--port='.length);
+if (PORT_ARG !== undefined && PORT_ARG !== 'none' && !/^COM\d{1,3}$/.test(PORT_ARG)) throw new Error('--port must look like COM4, or be none');
+/** The owner's radio (owner, 2026-12-18: check COM4 every time). Used when no --port is given and Windows lists it.
+ *  VOID_SERIAL_DEFAULT_PORT replaces it (for example COM99 to check the not-listed path with the radio plugged in). */
+const DEFAULT_PORT = process.env.VOID_SERIAL_DEFAULT_PORT ?? 'COM4';
+if (!/^COM\d{1,3}$/.test(DEFAULT_PORT)) throw new Error('VOID_SERIAL_DEFAULT_PORT must look like COM4');
+const PORT_NAME = PORT_ARG === 'none' ? undefined : PORT_ARG ?? DEFAULT_PORT;
+const PORT_REQUIRED = PORT_ARG !== undefined && PORT_ARG !== 'none';
 disableNativeOcclusionForTests(); applyAppHardening(); registerUiScheme(); app.on('window-all-closed', () => undefined);
 const results: string[] = []; const notRun: string[] = []; let stage = 'startup';
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -166,13 +173,20 @@ async function run(): Promise<void> {
     pass('private windows show their own chooser and grant nothing on Cancel');
 
     stage = 'hardware';
+    const listed = PORT_NAME === undefined ? null : (await ask(tab.contents))!;
+    const port = listed?.ports.find((p) => p.name.endsWith(`(${PORT_NAME})`) || p.name === PORT_NAME);
+    const names = listed?.ports.map((p) => p.name).join(', ') || 'none';
     if (PORT_NAME === undefined) {
-      notRun.push('connect a real port (run with --port=COM3 and the cable plugged in)');
-      console.log('NOT RUN [serial] connect a real port: pass --port=COMn with a device plugged in');
+      notRun.push('connect a real port (skipped with --port=none)');
+      console.log('NOT RUN [serial] connect a real port: skipped with --port=none');
+    } else if (!port && !PORT_REQUIRED) {
+      await command({ action: 'serial-cancel', request: listed!.request });
+      assert.equal(await answer(tab.contents), 'NotFoundError');
+      await wait(() => shell.state().serialChooser === null && !raised(), 'chooser closed after the default port was missing');
+      notRun.push(`connect ${PORT_NAME} (Windows does not list it; listed: ${names})`);
+      console.log(`NOT RUN [serial] connect ${PORT_NAME}: Windows does not list it (radio unplugged?); listed: ${names}`);
     } else {
-      const listed = (await ask(tab.contents))!;
-      const port = listed.ports.find((p) => p.name.endsWith(`(${PORT_NAME})`) || p.name === PORT_NAME);
-      assert.ok(port, `${PORT_NAME} is listed (got: ${listed.ports.map((p) => p.name).join(', ') || 'none'})`);
+      assert.ok(port, `${PORT_NAME} is listed (got: ${names})`);
       await ui(`(()=>{const s=document.getElementById('serial-ports');s.value=${JSON.stringify(port.id)};s.dispatchEvent(new Event('change'))})()`);
       assert.equal(await ui("document.getElementById('serial-connect').disabled"), false);
       await ui("document.getElementById('serial-connect').click()");

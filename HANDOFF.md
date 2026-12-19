@@ -1,6 +1,24 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (late night) — Claude Code: BUG-154 owner-confirmed (current)
+## 2026-12-18 (late night) — Claude Code: BUG-156 merged; 0.1.35 candidate gated (current)
+
+- Owner: "merge it and run the 0.1.35 gates". Owner closed the installed app; Brave closed; clipboard held an image.
+- **`main` fast-forwarded** `2125f0b` → `e903335` (BUG-156 branch). Not pushed.
+- Share read first: 0.1.34 published 21:11:28Z, so **0.1.35**. Electron 45.8.2 still npm `latest`.
+- Branch **`claude/release-0-1-35`** from `main`: **`be889e8`** version 0.1.35 (patch `release_0_1_35_version.py`).
+  Not merged, not pushed, **not signed or published**.
+- Gate, one complete run at `be889e8`, 19:25–19:54, all PASS:
+  - Typecheck, lint, audits 0/0.
+  - Full `npm test`: units 440/440, **730** native PASS lines, 0 FAIL; clipboard 14/14 (image restored).
+  - Builds; youtube-regression 7/7; open bugs 20/20 with packaged 103/103; e2e-update 7/7; Strict canary 5/0/0.
+  - Ledger `docs/RC-0-1-35-2026-12-18.md`.
+- Kit and backup not done: the kit waits for the publish; no backup asked this time.
+- Next:
+  1. Owner: publish (command in the ledger).
+  2. Agent: verify the share and install, merge, then build the 0.1.35 kit on `E:`.
+  3. Each PC: About → Check now → Restart to update (all PCs on 0.1.34, so the handshake path is used).
+
+## 2026-12-18 (late night) — Claude Code: BUG-154 owner-confirmed
 
 - Owner screenshot, this PC, installed 0.1.34 (running EXE checked): fmstream.org loads again; cancelling a stream
   download leaves a still, empty bar ("no more graphic"). BUG-154 **Verified/Closed**, removed from the open summary.

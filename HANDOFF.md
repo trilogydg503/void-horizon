@@ -9,8 +9,10 @@
   `tools/patches/BUG-159_live_mp3_gate.py` (replay 0); a lint block lets the Fiddle stay plain CommonJS.
 - Results (automated): typecheck/lint/build PASS, units 440/440. Pinned 45.8.2: 3 PASS (1.97 s). 46.0.0-beta.6 via
   `--electron=`: 3 PASS. RED on 47 nightly 20261216: 1 PASS, 2 FAIL, BLOCKED message, exit 1 in 31 s.
-- NOT RUN: full `npm test` and the full open-bug gate run. Expect **21** open-bug gates with the package stage next time
-  (was 20).
+- Full `npm test` at `1403048` (owner asked; radio plugged in on COM4; no browsers open): **PASS, exit 0** in 10.5 min.
+  Units 440/440, **734** PASS lines (731 with the radio + 3 live-MP3), 0 FAIL, live MP3 3/3, serial 8/8, clipboard
+  14/14 (backup restored). Log `test-results/full-2026-12-21-bug159.log`. Next full run with the radio: expect 734.
+- NOT RUN: the full open-bug gate run. Expect **21** open-bug gates with the package stage next time (was 20).
 - Next: before any Electron bump, run `npm run test:live-mp3 -- --electron="<candidate electron.exe>"`. A FAIL means
   stay on the current runtime.
 

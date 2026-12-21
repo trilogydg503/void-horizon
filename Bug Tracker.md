@@ -46,8 +46,11 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   `tools/patches/BUG-159_live_mp3_gate.py` (replay: 0 hunks).
 - **Verification (automated, 2026-12-21):** typecheck, lint and build PASS; units 440/440. `test:live-mp3` on the pinned
   45.8.2: **3 PASS** (1.97 s, 2.1 s of audio). With `--electron=` 46.0.0-beta.6: 3 PASS (1.98 s). RED: 47.0.0-nightly.20261216
-  (Chromium 161.0.8219.0) gave **1 PASS, 2 FAIL**, exit 1 after 31 s. An unknown option is refused. NOT RUN: full `npm
-  test` and the full open-bug gate run (the next release gate should show 21 gates with the package stage).
+  (Chromium 161.0.8219.0) gave **1 PASS, 2 FAIL**, exit 1 after 31 s. An unknown option is refused.
+  Full `npm test` at `1403048` (2026-12-21, 13:29–13:39, radio on COM4): **PASS, exit 0**. Units 440/440, **734** PASS
+  lines (731 with the radio + 3 live-MP3), no line starting with FAIL. Live MP3 3/3 (1.96 s), serial 8/8 on COM4,
+  clipboard 14/14 with the backup restored. Log `test-results/full-2026-12-21-bug159.log`. NOT RUN: the full open-bug
+  gate run (the next release gate should show 21 gates with the package stage).
 - **Close when:** a released Electron that VOID HORIZON adopts passes `test:live-mp3`. Also watch both upstream issues.
 - **Fixing commit(s):** none (upstream). The standing check is in the commit after `67d4cc8`.
 

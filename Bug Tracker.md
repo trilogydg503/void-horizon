@@ -2,7 +2,44 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-159**
+**Next free ID: BUG-160**
+
+## BUG-159 — Upstream: Electron 47 (Chromium 161) starts live MP3 streams only after ~60 s of audio
+
+- **Severity/status:** Medium / **Blocked** (upstream Chromium; not in the shipped runtime). Blocks the Electron 47
+  upgrade until fixed upstream. The owner streams MP3 radio, so this is an "Audio is King" item.
+- **Discovered/environment:** 2026-12-20, owner, in another of the owner's apps (WebView2 159.0.4402.72; .55 is fine).
+  Checked for VOID HORIZON on 2026-12-21, this PC, Windows 11 Pro 10.0.26300 x64.
+- **Upstream reports (filed by the owner):** Chromium https://issues.chromium.org/issues/599011115 (2026-12-20);
+  Electron https://github.com/electron/electron/issues/56431 (2026-12-21; owner reviewed the text before filing).
+  At 2026-12-21 21:04Z the Electron issue was open, with labels `47-x-y`, `has-repro-gist` and `platform/windows`, and
+  no comments yet.
+- **Reproduction:** an `<audio>` element on a live MP3 stream (HTTP 200, `audio/mpeg`, chunked, `Accept-Ranges: none`,
+  no `Content-Length`, sent in real time). It needs the owner's repro bundle `electron_mp3_bug.zip`: its Electron Fiddle
+  (`fiddle/`), or `live_mp3_server.py` driven by `run_electron_probe.py` (hidden, muted window, loopback only).
+- **Expected/actual:** expected `loadedmetadata` about 2 s after the first bytes. Actual on Chromium 161: `readyState`
+  stays 0 until ~61.4 s of **audio** has been read, then playback starts normally.
+- **Evidence (automated, 2026-12-21, one run per build, 128 kbps):**
+
+  | Electron | Chromium | `loadedmetadata` |
+  | --- | --- | --- |
+  | 45.8.2 (shipped) | 156.0.8078.159 | 1.95–1.99 s |
+  | 46.0.0-beta.6 | 160.0.8195.45 | 1.96–1.99 s |
+  | 47.0.0-nightly.20261204 | 160.0.8193.0 | 1.99 s |
+  | 47.0.0-nightly.20261207 / 1208 / 1210 / 1216 | 161.0.8200.0 – 161.0.8219.0 | **61.34–61.36 s** |
+
+  Regression range: Chromium 160.0.8193.0 (good) to 161.0.8200.0 (bad).
+- **Root cause (upstream, likely, not bisected to one commit):** Chromium `7db28d571d` "[ffmpeg] Only allow FFmpeg to
+  decode AAC audio" (crrev.com/c/8882900, 2026-12-03). With no MP3 decoder in FFmpeg, the stream probe probably keeps
+  reading up to FFmpegDemuxer's `max_analyze_duration = 60 * AV_TIME_BASE` (`media/filters/ffmpeg_demuxer.cc`).
+- **Affected files:** none in VOID HORIZON. Runtime pin `package.json` / `package-lock.json` (`electron` 45.8.2).
+- **Workaround:** stay on Electron 45.x. 46.0.0-beta.6 is clean today, but Edge took the change mid-milestone
+  (159.0.4402.55 → .72), so a later 46.x could too. Untested idea: play the stream through MediaSource
+  (`audio/mpeg`), which may skip the FFmpeg probe.
+- **Verification plan:** before any Electron bump (46.x or 47), run the Fiddle against the candidate build and expect
+  `GOOD` (about 2 s). Also check both upstream issues for a fix. Close when a released Electron that VOID HORIZON
+  adopts plays a live MP3 stream within a few seconds.
+- **Fixing commit(s):** none (upstream).
 
 ## BUG-158 — fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN
 
@@ -2192,6 +2229,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Fixed — awaiting verification (0.1.35; morning cause unknown, not reproduced) | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |
 | BUG-157 | Medium | Fixed — awaiting verification (0.1.34) | After uninstall and reinstall of an older version, Check now refuses: app-0.1.33 exists but does not match |
+| BUG-159 | Medium | Blocked (upstream; electron/electron#56431, crbug 599011115) | Electron 47 (Chromium 161) starts live MP3 streams only after ~60 s of audio; 45.8.2 unaffected |
 
 ## BUG-119 — Canary run from Windows PowerShell 5.1 records no summary row
 

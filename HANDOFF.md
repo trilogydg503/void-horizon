@@ -1,6 +1,19 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-18 (late night) — Claude Code: 0.1.35 published, verified, merged; serial COM4 default; kit; backup (current)
+## 2026-12-21 — Claude Code: BUG-159 logged (upstream live-MP3 delay in Electron 47); docs only (current)
+
+- Owner found a live-MP3 start delay in WebView2 159.0.4402.72 and reported it to Chromium (599011115). Asked whether it
+  reaches Electron.
+- Measured (automated, owner's repro, hidden muted window, loopback only): **45.8.2 (shipped) and 46.0.0-beta.6 are
+  fine (~2 s)**. Electron 47 nightlies on Chromium 161.0.8200.0+ wait ~61 s. Range 160.0.8193.0 → 161.0.8200.0;
+  likely Chromium `7db28d571d` (FFmpeg lost its MP3 decoder, so the probe reads to its 60 s limit).
+- Built the owner's `electron_mp3_bug.zip` (REPORT.md, Fiddle, Python repro, results). The owner filed
+  **electron/electron#56431**, with the text written by Claude Code on the web and reviewed by the owner.
+- Logged **BUG-159** (Medium, Blocked upstream). Next free ID **BUG-160**. No source or runtime change.
+- Next: before any Electron bump (46.x or 47), run the Fiddle from the zip against the candidate and expect `GOOD`.
+  Check #56431 and crbug 599011115 for a fix.
+
+## 2026-12-18 (late night) — Claude Code: 0.1.35 published, verified, merged; serial COM4 default; kit; backup
 
 - Owner: all PCs on 0.1.35. The radio was plugged in during the gate (USB-C, COM4): "have the test check com 4
   everytime". Refresh the kit, run the backup.

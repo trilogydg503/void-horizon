@@ -16,7 +16,7 @@ test('all unresolved bugs have explicit evidence limits; package checks cannot s
   assert.equal(candidate.at(-1)!.id, 'package');
   assert.ok(candidate.find(gate => gate.id === 'startup')!.args.some(arg => arg.includes('personal-gates') && arg.startsWith('--packaged-exe=')));
   assert.equal(new Set(candidate.map(gate => gate.id)).size, candidate.length);
-  for (const bug of ['BUG-021', 'BUG-041', 'BUG-056', 'BUG-058', 'BUG-064', 'BUG-065', 'BUG-071', 'BUG-083']) {
+  for (const bug of ['BUG-021', 'BUG-041', 'BUG-056', 'BUG-058', 'BUG-064', 'BUG-065', 'BUG-071', 'BUG-083', 'BUG-159']) {
     assert.ok(candidate.some(gate => gate.bugs.includes(bug)), `Missing gate for ${bug}`);
     assert.ok(remaining.some(item => item.bug === bug), `Missing acceptance limit for ${bug}`);
   }

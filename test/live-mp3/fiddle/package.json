@@ -1,0 +1,7 @@
+{
+  "name": "live-mp3-start-delay",
+  "version": "1.0.0",
+  "description": "Live MP3 stream in <audio> starts only after ~60 s of audio on Chromium 161+",
+  "main": "main.js",
+  "private": true
+}

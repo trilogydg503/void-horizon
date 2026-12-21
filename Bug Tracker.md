@@ -36,10 +36,20 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Workaround:** stay on Electron 45.x. 46.0.0-beta.6 is clean today, but Edge took the change mid-milestone
   (159.0.4402.55 → .72), so a later 46.x could too. Untested idea: play the stream through MediaSource
   (`audio/mpeg`), which may skip the FFmpeg probe.
-- **Verification plan:** before any Electron bump (46.x or 47), run the Fiddle against the candidate build and expect
-  `GOOD` (about 2 s). Also check both upstream issues for a fix. Close when a released Electron that VOID HORIZON
-  adopts plays a live MP3 stream within a few seconds.
-- **Fixing commit(s):** none (upstream).
+- **Standing check (owner, 2026-12-21: "add the Fiddle to the repo as a standing check; it fails, the update is
+  blocked"):** `npm run test:live-mp3` (`test/live-mp3/run.ts`) runs the Fiddle filed upstream (`test/live-mp3/fiddle/`)
+  on the pinned runtime. It runs hidden and muted, with a fresh TEMP profile that is deleted afterwards, on loopback
+  only. Three checks: the runtime starts; `loadedmetadata` arrives within 10 s of audio; the media clock advances 3 s.
+  An affected runtime is stopped after 30 s and fails with "The Electron upgrade is BLOCKED". The check is part of `npm
+  test`, of the open-bug gates (`live-mp3`; `remaining` lists BUG-159 as BLOCKED) and of the upgrade steps in
+  `docs/RELEASE.md`. `--electron=<exe>` tries a candidate before the pin moves. Patch
+  `tools/patches/BUG-159_live_mp3_gate.py` (replay: 0 hunks).
+- **Verification (automated, 2026-12-21):** typecheck, lint and build PASS; units 440/440. `test:live-mp3` on the pinned
+  45.8.2: **3 PASS** (1.97 s, 2.1 s of audio). With `--electron=` 46.0.0-beta.6: 3 PASS (1.98 s). RED: 47.0.0-nightly.20261216
+  (Chromium 161.0.8219.0) gave **1 PASS, 2 FAIL**, exit 1 after 31 s. An unknown option is refused. NOT RUN: full `npm
+  test` and the full open-bug gate run (the next release gate should show 21 gates with the package stage).
+- **Close when:** a released Electron that VOID HORIZON adopts passes `test:live-mp3`. Also watch both upstream issues.
+- **Fixing commit(s):** none (upstream). The standing check is in the commit after `67d4cc8`.
 
 ## BUG-158 — fmstream.org answers HTTP 429 (Too Many Requests); it works over a VPN
 

@@ -37,6 +37,7 @@ export function plan(root: string, repeat: number, label?: string): Gate[] {
     gate('permissions', [], 'electron', 'permissions/run', [], /Permission summary: \d+ PASS/),
     ...Array.from({ length: repeat }, (_, index) => gate(`lifecycle-${index + 1}`, ['BUG-065'], 'electron', 'beforeunload/run', [], /Beforeunload summary: 5 PASS/, 90000)),
     gate('fullscreen-denial', ['BUG-021'], 'electron', 'media/run', [], /Media summary: 13 PASS/),
+    gate('live-mp3', ['BUG-159'], 'node', 'live-mp3/run', [], /Live MP3 summary: 3 PASS/, 90000),
     ...(label === undefined ? [] : [gate('package', ['BUG-056', 'BUG-058', 'BUG-064', 'BUG-071', 'BUG-083'], 'node', 'packaged/run', [`--build-label=${label}`], /Packaged summary: \d+ PASS/, 600000)]),
   ];
 }
@@ -51,4 +52,5 @@ export const remaining = [
   { bug: 'BUG-065', status: 'CLOSED', reason: 'Owner accepted on October 26 without a proven cause. The single failure matches an external close (tab close input or window close); no product route closes a tab unprompted. The lifecycle gate and close-source tracing remain.' },
   { bug: 'BUG-071', status: 'CLOSED', reason: 'Owner approved a fixture in place of the forgotten site; genuine scripted blank popup labeling is guarded by the shell suite.' },
   { bug: 'BUG-083', status: 'CLOSED', reason: 'GHSA-hp3w-g68c-fv3c withdrawn upstream October 22, verified October 23; packaged exclusion remains guarded. Advisory status must be refreshed during maintenance.' },
+  { bug: 'BUG-159', status: 'BLOCKED', reason: 'Upstream Chromium 161 live-MP3 start delay (electron/electron#56431, crbug 599011115). The gate passes on the pinned runtime and fails a runtime that carries it, which blocks that Electron upgrade.' },
 ] as const;

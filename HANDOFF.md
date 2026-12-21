@@ -1,6 +1,20 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-21 — Claude Code: BUG-159 logged (upstream live-MP3 delay in Electron 47); docs only (current)
+## 2026-12-21 (later) — Claude Code: BUG-159 standing check blocks affected Electron upgrades (current)
+
+- Owner: "add the Fiddle to the repo as a standing check; it fails, the update is blocked".
+- New `npm run test:live-mp3` (`test/live-mp3/run.ts` + `test/live-mp3/fiddle/`, the Fiddle filed as
+  electron/electron#56431). It is in `npm test` (after `test:media`), in the open-bug gates (`live-mp3`, BUG-159
+  BLOCKED in `remaining`), in `docs/RELEASE.md` upgrade steps and in the README test table. Patch
+  `tools/patches/BUG-159_live_mp3_gate.py` (replay 0); a lint block lets the Fiddle stay plain CommonJS.
+- Results (automated): typecheck/lint/build PASS, units 440/440. Pinned 45.8.2: 3 PASS (1.97 s). 46.0.0-beta.6 via
+  `--electron=`: 3 PASS. RED on 47 nightly 20261216: 1 PASS, 2 FAIL, BLOCKED message, exit 1 in 31 s.
+- NOT RUN: full `npm test` and the full open-bug gate run. Expect **21** open-bug gates with the package stage next time
+  (was 20).
+- Next: before any Electron bump, run `npm run test:live-mp3 -- --electron="<candidate electron.exe>"`. A FAIL means
+  stay on the current runtime.
+
+## 2026-12-21 — Claude Code: BUG-159 logged (upstream live-MP3 delay in Electron 47); docs only
 
 - Owner found a live-MP3 start delay in WebView2 159.0.4402.72 and reported it to Chromium (599011115). Asked whether it
   reaches Electron.

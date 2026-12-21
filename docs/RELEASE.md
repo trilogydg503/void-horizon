@@ -694,6 +694,12 @@ does not add telemetry or remote diagnostics.
   Then run the live YouTube canary (`tools\canary\Invoke-YouTubeCanary.ps1`; the
   player-data hook uses an experimental Electron API) and record its row in
   [YOUTUBE-CANARY.md](YOUTUBE-CANARY.md).
+- **BUG-159 live-MP3 gate (blocks the upgrade):** `npm run test:live-mp3` must PASS on the new runtime. It is
+  part of `npm test` and the open-bug gates. To try a candidate Electron before bumping the pin:
+  `npm run build; npm run test:live-mp3 -- --electron="C:\path\to\candidate\electron.exe"`. A FAIL means
+  that runtime carries the upstream Chromium 161 live-MP3 start delay
+  ([electron/electron#56431](https://github.com/electron/electron/issues/56431)): live radio would wait about a
+  minute, so keep the current runtime.
 - Run an online `npm audit` and review advisories; a zero-advisory result is not a
   security certification. Audit again for every release candidate. Review the
   packager/ASAR/fuse tools too; they are development dependencies.

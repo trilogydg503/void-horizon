@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src http://127.0.0.1:*">
+    <title>Live MP3 start delay</title>
+  </head>
+  <body style="font: 14px system-ui; margin: 2em">
+    <h1>Live MP3 start delay</h1>
+    <p>Muted. Watch the console: Electron 46.0.0-beta.6 reaches <code>loadedmetadata</code> after ~2 s,
+       Electron 47 nightly (Chromium 161.0.8200.0+) after ~61 s.</p>
+    <audio id="a" controls preload="none"></audio>
+    <pre id="log"></pre>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

@@ -12,7 +12,10 @@
 - Full `npm test` at `1403048` (owner asked; radio plugged in on COM4; no browsers open): **PASS, exit 0** in 10.5 min.
   Units 440/440, **734** PASS lines (731 with the radio + 3 live-MP3), 0 FAIL, live MP3 3/3, serial 8/8, clipboard
   14/14 (backup restored). Log `test-results/full-2026-12-21-bug159.log`. Next full run with the radio: expect 734.
-- NOT RUN: the full open-bug gate run. Expect **21** open-bug gates with the package stage next time (was 20).
+- Open-bug gates (owner asked), `npm run test:open-bugs -- --build-label=rc-0-1-35-2026-12-18 --repeat=10`. That 0.1.35
+  package is the current app: no `src`, `scripts` or `assets` change since `be889e8`. **21/21 PASS**, 0 FAIL, 0 NOT RUN,
+  in 4 min. `live-mp3` passed (1.95 s), package 103/103, BUG-159 listed BLOCKED. Evidence
+  `test-results/open-bugs-tKPsmw/report.json`. Expect 21 open-bug gates from now on (was 20).
 - Next: before any Electron bump, run `npm run test:live-mp3 -- --electron="<candidate electron.exe>"`. A FAIL means
   stay on the current runtime.
 

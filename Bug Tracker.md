@@ -49,8 +49,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   (Chromium 161.0.8219.0) gave **1 PASS, 2 FAIL**, exit 1 after 31 s. An unknown option is refused.
   Full `npm test` at `1403048` (2026-12-21, 13:29–13:39, radio on COM4): **PASS, exit 0**. Units 440/440, **734** PASS
   lines (731 with the radio + 3 live-MP3), no line starting with FAIL. Live MP3 3/3 (1.96 s), serial 8/8 on COM4,
-  clipboard 14/14 with the backup restored. Log `test-results/full-2026-12-21-bug159.log`. NOT RUN: the full open-bug
-  gate run (the next release gate should show 21 gates with the package stage).
+  clipboard 14/14 with the backup restored. Log `test-results/full-2026-12-21-bug159.log`.
+  Open-bug gates (`--build-label=rc-0-1-35-2026-12-18 --repeat=10`; that package is the current app, since no `src`,
+  `scripts` or `assets` change after `be889e8`): **21/21 PASS**, 0 FAIL, 0 NOT RUN, 13:41–13:45. The `live-mp3` gate
+  passed (1.95 s) and the package stage gave 103/103. Evidence `test-results/open-bugs-tKPsmw/report.json`.
 - **Close when:** a released Electron that VOID HORIZON adopts passes `test:live-mp3`. Also watch both upstream issues.
 - **Fixing commit(s):** none (upstream). The standing check is in the commit after `67d4cc8`.
 

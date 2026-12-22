@@ -6,8 +6,8 @@
 import type { ShieldStatus } from '../../shared/browser';
 import { type BaselineResult, loadBaseline } from './baseline';
 import { FilterCache, type ListRecord } from './filter-cache';
-import { enginesFromRecords } from './filter-updates';
-import { selectLists } from './list-selection';
+import { type EngineSet, enginesFromRecords, setOverblocks } from './filter-updates';
+import { type ListSelection, selectLists } from './list-selection';
 import { HorizonShield } from './shield';
 
 export interface ShieldStartup {
@@ -58,17 +58,33 @@ export async function initializeShield(
       const cached = cacheDir === undefined ? { records: bundled, notice: '', updatedAt: '' } : new FilterCache(cacheDir).load(bundled);
       let selected = cached;
       // Only lists the owner keeps on are parsed; every approved list stays in `records`.
-      let chosen = selectLists(selected.records, disabled);
-      let set;
+      const build = (candidate: readonly ListRecord[]): { chosen: ListSelection; set: EngineSet } => {
+        const chosen = selectLists(candidate, disabled);
+        const set = enginesFromRecords(chosen.enabled, strictError || chosen.strictError);
+        // Lists saved by an earlier version may never have been asked this (BUG-160). Bundled lists are the floor.
+        const problem = candidate.some((record) => record.origin === 'downloaded') ? setOverblocks(set) : undefined;
+        if (problem !== undefined) throw new Error(problem);
+        return { chosen, set };
+      };
+      let active: ReturnType<typeof build> | undefined;
       try {
-        set = enginesFromRecords(chosen.enabled, strictError || chosen.strictError);
+        active = build(cached.records);
       } catch (cacheError: unknown) {
-        if (selected.records.every((record) => record.origin === 'bundled')) throw cacheError;
-        selected = { records: bundled, updatedAt: '',
-          notice: `Downloaded lists could not be parsed (${cacheError instanceof Error ? cacheError.message : String(cacheError)}). The bundled lists are in use.` };
-        chosen = selectLists(bundled, disabled);
-        set = enginesFromRecords(chosen.enabled, strictError || chosen.strictError);
+        if (cached.records.every((record) => record.origin === 'bundled')) throw cacheError;
+        const reason = `Downloaded lists are not in use (${cacheError instanceof Error ? cacheError.message : String(cacheError)}).`;
+        try {
+          const previous = new FilterCache(cacheDir!).previous(bundled);
+          if (previous?.records.some((record) => record.origin === 'downloaded')) {
+            active = build(previous.records);
+            selected = { ...previous, notice: `${reason} The previous downloaded lists are in use.` };
+          }
+        } catch { /* The previous lists are unusable too: the bundled ones follow. */ }
+        if (active === undefined) {
+          active = build(bundled);
+          selected = { records: bundled, updatedAt: '', notice: `${reason} The bundled lists are in use.` };
+        }
       }
+      const { chosen, set } = active;
       // A Strict list the owner turned off is a choice, not a startup failure to carry forward.
       return { shield: set.balanced.shield, status: set.balanced.status, strict: set.strict,
         strictError: chosen.strictError && !strictError ? '' : set.balanced.status.strictError ?? '',

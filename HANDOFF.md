@@ -1,6 +1,22 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-22 (later) — Claude Code: BUG-160 closed; all PCs on 0.1.36; USB kit refreshed (current)
+## 2026-12-22 (afternoon) — Claude Code: old kits deleted; BUG-161 fixed; Shield overblocking guard (current)
+
+- Owner: "delete the four old kits. Fix Bug-161 next and then do the Horizon Shield tweak last".
+- **Kits:** the 0.1.32–0.1.35 VOID HORIZON kits were checked and deleted from `E:`. Only the 0.1.36 kit remains; other
+  projects' folders were not touched.
+- **BUG-161 closed** (`6c0c9b1`): adapter `tools/plist-compat` over plist 5.2.2. Full `npm audit` is 0 again, so the gate's
+  audit step should pass. The package is byte-identical to 0.1.36. Remove it when electron/packager#1989 ships.
+- **Overblocking guard** (`src/main/shield/ordinary-traffic.ts`, patch `shield_overblocking_guard.py`): list updates, list
+  choices and rollback refuse a set that blocks 3 or more of 70 ordinary addresses; startup falls back to previous,
+  then bundled lists. Replay of the 2026-12-22 lists with the BUG-160 fix off: 22 of 70 blocked, refused; the day before's: accepted.
+- Automated: typecheck, lint, build PASS; units **450/450** (expect 450). Window suites: updates 6, lists 8, scheduled 7,
+  strict 12, all PASS. NOT RUN: full `npm test`, package gate.
+- **Not released:** 0.1.36 on the PCs has the BUG-160 fix but not the guard. No urgency; it can ride with the next release.
+- If good lists are ever refused, look at which samples they block before touching the limit; never remove the guard.
+- Next: nothing open. Optional: report the parser defect to Ghostery (owner's decision). Next free ID **BUG-162**.
+
+## 2026-12-22 (later) — Claude Code: BUG-160 closed; all PCs on 0.1.36; USB kit refreshed
 
 - Owner: claude.ai works signed in on 0.1.36, so **BUG-160 is Verified/Closed**. The owner's other PCs are on 0.1.36.
 - USB kit on `E:`: the 0.1.35 kit was renamed to `VOID HORIZON Install Kit (0.1.35, replaced 2026-12-22)`. New 0.1.36 kit,

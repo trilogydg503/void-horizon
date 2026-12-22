@@ -1457,7 +1457,8 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
     named inside a list are never followed, and list content is never run as code.
   - All lists must pass, or nothing changes. New engines are built in a background
     thread (a measured 12–35 ms longest pause on the main thread, against about 550 ms
-    for a foreground parse). They must still allow ordinary content and, for each list
+    for a foreground parse). They must leave ordinary web addresses alone (a fixed
+    sample of 70, never fetched; three or more blocked samples refuse the update) and, for each list
     that is on, block a known request (EasyList: an ad script; EasyPrivacy: a tracking
     script) before they replace anything. Lists you turned off are not downloaded.
   - The lists are then saved to `%APPDATA%\VOID HORIZON\filters\`
@@ -1469,7 +1470,7 @@ DPI/Narrator, PDF-plugin text and image/file clipboard support remain unverified
   - **Use previous lists** restores the set that was active before the last change
     (the first time, that is the bundled lists). Click it again to switch back.
   - At startup, downloaded lists are verified again (hash, size, header). If they are
-    damaged, the previous set is used, otherwise the bundled lists, and the panel
+    damaged, or would block ordinary web addresses, the previous set is used, otherwise the bundled lists, and the panel
     explains why. A failed check keeps the current lists. Protection never turns off
     because of an update. A bundled list newer than a downloaded one wins.
     Current and previous cache manifests must be regular UTF-8 files within 64 KiB;
@@ -2330,6 +2331,12 @@ automatic list checks make network requests. Automatic checks are off by default
 Dated release and test history, kept as written and not always in date order. "Latest" and "not yet released" mean
 at the time of each note, and "below" often points to sections that are now above. The current state is in
 [HANDOFF.md](HANDOFF.md).
+
+**December 22 — Shield refuses list updates that would break the web (in source, not yet released):** every new set of
+filter lists is asked about 70 ordinary web addresses before it is used. If three or more would be blocked, the update
+is refused, the current lists stay active and the Shield panel says why. Saved lists get the same check at startup.
+It cannot catch a rule that breaks a single site. Automated: units 450/450; the list set that caused BUG-160 is refused
+even without that fix.
 
 **December 22 — sites broken by a filter-list update (BUG-160, fixed in 0.1.36):** a uBlock filters
 update made 0.1.35 block every address containing "de", so claude.ai and other sites stopped loading. Update to

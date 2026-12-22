@@ -22,6 +22,7 @@ import { MAX_LIST_BYTES } from './baseline';
 import { BUNDLED_MANIFEST, type FilterCache, listHeader, type ListRecord, type Manifest, manifestFor } from './filter-cache';
 import { formatProblem, listVersion } from './list-format';
 import { LIST_PURPOSE, selectLists } from './list-selection';
+import { overblockingProblem } from './ordinary-traffic';
 import { parseOffThread } from './parse-off-thread';
 import type { ParsedEngine } from './engine-options';
 import { HorizonShield } from './shield';
@@ -110,8 +111,19 @@ const LIST_PROBES: Readonly<Record<string, readonly [string, string]>> = {
   easyprivacy: ['https://www.google-analytics.com/analytics.js', 'a known tracking script'],
 };
 
-/** Parser compatibility check: a new engine must still make well-known decisions for the lists it contains. */
+/** Why a set would block ordinary web addresses in either mode, or undefined (`ordinary-traffic.ts`). */
+export function setOverblocks(set: EngineSet): string | undefined {
+  for (const [label, engine] of [['Balanced', set.balanced.shield], ['Strict', set.strict?.shield]] as const) {
+    const problem = engine === undefined ? undefined : overblockingProblem(engine);
+    if (problem !== undefined) return `${label} engine ${problem}`;
+  }
+  return undefined;
+}
+
+/** Compatibility check: a new engine must leave ordinary addresses alone and still make well-known decisions for its lists. */
 export function compatibilityProblem(set: EngineSet, names: readonly string[] = ['easylist']): string | undefined {
+  const overblocks = setOverblocks(set);
+  if (overblocks !== undefined) return overblocks;
   for (const [label, engine] of [['Balanced', set.balanced.shield], ['Strict', set.strict?.shield]] as const) {
     if (engine === undefined) continue;
     for (const name of names) {

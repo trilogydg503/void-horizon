@@ -24,7 +24,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   tree, a parse/build round trip and that the packaging tool loads. macOS packaging is not used and NOT RUN.
 - **Remove the adapter when:** `@electron/packager` itself depends on a patched plist (electron/packager#1989 is open;
   20.3.1 still asks for `^3.x`).
-- **Fixing commit(s):** the commit that adds this fix.
+- **Fixing commit(s):** `6c0c9b1`.
 
 ## BUG-160 — A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading
 

@@ -66,6 +66,17 @@ Ghostery 2.20.1 splits a network rule at the last unescaped `$`. When an option'
 `to=`/`from=` separates alternatives. `regex-rules.ts` removes such lines from the text of both engine paths. The engine does
 not support those two options, so correctly read rules of this kind are dropped as well. Recheck after an engine upgrade.
 
+## Overblocking guard for list sets (Claude Code, 2026-12-22)
+
+`ordinary-traffic.ts` holds 70 everyday addresses (own files, other sites, country domains, widely used services). A new
+engine is asked about each as script, XHR, image and stylesheet from `news.example`; nothing is fetched. Three or more
+blocked samples (`OVERBLOCKING_LIMIT`) refuse the set; one or two can be a legitimate rule, and refusing good lists
+would leave protection stale. It runs in `compatibilityProblem` (update, list on/off, rollback) and in `initializeShield`
+for downloaded sets: saved, then previous, then bundled lists. Bundled lists are the floor and are checked by the unit
+tests instead. A startup fallback changes no saved file; the next successful update replaces them.
+Cost: 2–7 ms per engine measured in Node (54 ms for the first one in a cold process). Limits: it cannot see a rule that
+breaks one site, or cosmetic rules that hide ordinary content.
+
 ## BUG-143 filter-list scriptlets (Claude Code, 2026-11-28)
 
 **Owner decisions:** scriptlets on, in Balanced and Strict; rule source uBlock Origin's "uBlock

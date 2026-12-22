@@ -1,6 +1,19 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-22 — Claude Code: BUG-160, a uBlock list update broke claude.ai and other sites (current)
+## 2026-12-22 (later) — Claude Code: 0.1.36 candidate gated; ready for the owner to publish (current)
+
+- Owner: "yes, build 0.1.36 and run the full release checks". Branch `claude/release-0-1-36`, gated at `b8cf8e9`, label
+  `rc-0-1-36-2026-12-22`. Ledger with hashes and the publish command: `docs/RC-0-1-36-2026-12-22.md`.
+- PASS on the first attempt: full `npm test` (units 443/443, 734 PASS lines, 0 FAIL, serial 8/8 on COM4), builds, YouTube
+  regression 7/7, open-bug gates 21/21, update E2E 7/7, canary 5/0/0 on the list set that broke 0.1.35. The packaged code
+  loads claude.ai's sign-in page with that list set.
+- **Exception:** the full `npm audit` reports 4 high from `plist` in the packaging tool (**BUG-161**, Blocked upstream; the
+  flagged code is not in our version and nothing ships). Production audit 0. Expect the audit step to exit 1 until upstream moves.
+- Not published, not merged, branch not pushed. Next free ID **BUG-162**.
+- Next: owner publishes and updates; then verify the share and install read-only, merge to `main`, push, update the
+  README Status line, offer the USB kit. Owner check that closes BUG-160: claude.ai signed in, current lists.
+
+## 2026-12-22 — Claude Code: BUG-160, a uBlock list update broke claude.ai and other sites
 
 - Owner: claude.ai stopped loading today in the installed 0.1.35; Brave fine.
 - Cause: the 09:05 daily update brought a uBlock rule that Ghostery misreads as one big regex, options included. Its

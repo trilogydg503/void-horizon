@@ -2,11 +2,27 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-161**
+**Next free ID: BUG-162**
+
+## BUG-161 — Full `npm audit` flags plist 3.1.1 in the packaging tool; no compatible patched version
+
+- **Severity/status:** Low / **Blocked** (upstream; development tooling only, nothing ships in the package).
+- **Discovered/environment:** 2026-12-22, 0.1.36 gate at `b8cf8e9`. `npm audit`: 4 high, exit 1. `npm audit --omit=dev`: 0.
+- **Evidence:** [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp), plist <5.0.1: uncontrolled recursion
+  in `parseBinary`. It is one package; `@electron/packager` 20.3.0, `@electron/osx-sign` and `@electron/universal` are counted
+  because they depend on it.
+- **Assessment:** the installed 3.1.1 has no binary parser (no `parseBinary` or `bplist` anywhere in the package), and the
+  packaging tool uses plist only for macOS builds. We build Windows only. So the flagged code is not present.
+- **Tried:** an exact override to 5.0.1 makes the audit clean but breaks packaging: plist 5.x has no default export, and
+  the packaging tool uses `import plist from 'plist'`. 5.1.3, 5.2.2 and 6.0.1 have none either. Reverted; no file changed. `npm audit fix
+  --force` proposes `@electron/packager@0.0.0`: do not run it.
+- **Close when:** `@electron/packager` (20.3.1 and its siblings still ask for `^3.x`) moves to a patched plist, or the
+  advisory's range is corrected.
+- **Fixing commit(s):** none.
 
 ## BUG-160 — A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading
 
-- **Severity/status:** High / **Fixed — awaiting verification** (in source; the installed 0.1.35 still has it).
+- **Severity/status:** High / **Fixed — awaiting verification** (0.1.36 candidate; published 0.1.35 still has it).
 - **Discovered/environment:** 2026-12-22, owner, installed 0.1.35, Windows 11 Pro 10.0.26300, Shield Strict. claude.ai showed
   "Couldn't finish loading … allow assets-proxy.anthropic.com". Brave was fine. Balanced uses the same list.
 - **Reproduction:** Shield on with uBlock filters `202612221550` (fetched by the daily check at 09:05 that day). Open
@@ -29,12 +45,14 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
     still blocked.
   - `test/unit/regex-rules.test.ts` (3 tests, the real rule through both engine paths): failed before the fix, passes after.
   - Typecheck, lint and build PASS; units **443/443**.
-  - NOT RUN: native window suites, full `npm test`, package gate, signed-in claude.ai in the fixed build.
+  - 0.1.36 candidate gate (`b8cf8e9`, `docs/RC-0-1-36-2026-12-22.md`): full `npm test` exit 0, open-bug gates 21/21,
+    update E2E 7/7, canary 5/0/0. The packaged code loads claude.ai's sign-in page with today's lists.
+  - NOT RUN: signed-in claude.ai in the fixed build.
 - **Workaround on 0.1.35:** Shield panel → **Use previous lists**. That also pauses the daily list check for a day. If the
   next check brings the rule back, turn off **uBlock filters** under Shield panel → Filter lists until the fix is installed.
 - **Upstream:** the parser defect is in `@ghostery/adblocker` (`NetworkFilter.parse`). Not reported yet.
 - **Close when:** the owner confirms claude.ai on a release with the fix and current lists.
-- **Fixing commit(s):** the commit that adds this entry.
+- **Fixing commit(s):** `31ebd36`.
 
 ## BUG-159 — Upstream: Electron 47 (Chromium 161) starts live MP3 streams only after ~60 s of audio
 
@@ -2260,6 +2278,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
+| BUG-161 | Low | Blocked | Full `npm audit` flags plist 3.1.1 in the packaging tool; no compatible patched version |
 | BUG-160 | High | Fixed — awaiting verification | A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |

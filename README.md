@@ -10,6 +10,10 @@ multi-day acceptance and installed taskbar checks are now done (owner, November 
 **Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
 tracker blocking (**Horizon Shield**).
 
+**Source:** [github.com/trilogydg503/void-horizon](https://github.com/trilogydg503/void-horizon). In these docs `DESKTOP-HOME` stands for the PC that
+holds the update share; use your own PC name. Commit IDs quoted before December 21, 2026 are from before the history
+was cleaned for publishing; [docs/COMMIT-MAP.txt](docs/COMMIT-MAP.txt) lists the old and new IDs.
+
 **December 18 — uninstaller:** VOID HORIZON can now be removed with **Settings → Apps → Installed apps → VOID
 HORIZON → Uninstall** (installs made with a kit from today on; an older install gets the entry when a new kit's
 `Install VOID HORIZON.cmd` repairs it) or with a kit's new **`Uninstall VOID HORIZON.cmd`**, which also works on a broken

@@ -1,6 +1,23 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-21 (later) — Claude Code: BUG-159 standing check blocks affected Electron upgrades (current)
+## 2026-12-21 (evening) — Claude Code: source on GitHub, history cleaned first (current)
+
+- Owner: "setup the repo on github and start pushing commits there. this can be public". That authorizes normal
+  pushes of `main`. Force pushes and further history rewrites still need the owner's explicit OK.
+- Public repository: https://github.com/trilogydg503/void-horizon (remote `origin`). Only `main` is pushed; the `claude/*` branches stay local.
+- Before the first push, with the owner's OK, the history was rewritten once (git-filter-repo 2.47.0) to remove the
+  owner's email, PC name, Windows user folder and router model. 532 commits before and after; no `src` change.
+- **All commit IDs changed.** IDs quoted in entries below this one and in the Bug Tracker are the old ones: look
+  them up in `docs/COMMIT-MAP.txt` (old, new).
+- `DESKTOP-HOME` in the docs is now a placeholder for the PC that holds the update share. Use the real PC name.
+- The repository-local Git email is GitHub's no-reply address (AGENTS.md owner rule 3). Do not put the real
+  email, PC name or user folder in any tracked file or commit message.
+- The unchanged pre-rewrite repository is in the backup `D:\Void Horizon Backup\2026-12-21-1659`. Never push from
+  it or from an older backup or clone: that would publish the removed details.
+- `refs/codex/*` in the local repository still point at old commits. Never use `git push --mirror` or `--all`.
+- Next: push `main` after each verified milestone with `git push origin main`.
+
+## 2026-12-21 (later) — Claude Code: BUG-159 standing check blocks affected Electron upgrades
 
 - Owner: "add the Fiddle to the repo as a standing check; it fails, the update is blocked".
 - New `npm run test:live-mp3` (`test/live-mp3/run.ts` + `test/live-mp3/fiddle/`, the Fiddle filed as

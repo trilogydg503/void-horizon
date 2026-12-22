@@ -5,7 +5,8 @@ update share on the main PC. After that, each time you publish a new version on 
 main PC, the other PC finds it, checks it and offers to update.
 
 No administrator rights, Node, GitHub or cloud account are needed on the other PC.
-All commands are PowerShell and can be copied as they are.
+All commands are PowerShell. Replace `DESKTOP-HOME` with your main PC's name (run `hostname` there to see it);
+the rest can be copied as it is.
 
 ## How it works
 

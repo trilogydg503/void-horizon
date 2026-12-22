@@ -1,6 +1,21 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-21 (evening) — Claude Code: README introduction for visitors (current)
+## 2026-12-22 — Claude Code: BUG-160, a uBlock list update broke claude.ai and other sites (current)
+
+- Owner: claude.ai stopped loading today in the installed 0.1.35; Brave fine.
+- Cause: the 09:05 daily update brought a uBlock rule that Ghostery misreads as one big regex, options included. Its
+  `to=com|de|in` then blocked every address containing "de", on all sites. Details in the Bug Tracker.
+- Fixed in source: `src/main/shield/regex-rules.ts`, used at startup and by the update worker. Patch
+  `tools/patches/BUG-160_misread_regex_rules.py`. Regression `test/unit/regex-rules.test.ts`.
+- Automated: typecheck, lint, build PASS; units 443/443 (expect 443 from now on). A hidden probe loads claude.ai's
+  sign-in page with today's lists. NOT RUN: native window suites, full `npm test`, package gate.
+- **Every installed 0.1.35 is affected** once it has today's uBlock list. Workaround: Shield panel → Use previous lists.
+- Next free ID **BUG-161**.
+- Next: gate and publish **0.1.36** with this fix (read the share's `latest.json` first; it offered 0.1.35 on
+  2026-12-22). Then the owner checks claude.ai with current lists. Consider reporting the parser defect to Ghostery, and
+  a check that refuses a list update which blocks ordinary addresses.
+
+## 2026-12-21 (evening) — Claude Code: README introduction for visitors
 
 - Owner approved: README now opens with a short introduction. The dated notes moved unchanged to **Status notes**
   at the end; put new dated notes at the top of that section, not at the top of the README.

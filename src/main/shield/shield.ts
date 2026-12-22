@@ -2,7 +2,8 @@ import { parse as parseDomain } from 'tldts';
 import { ENGINE_OPTIONS, POPUP_ENGINE_OPTIONS, SHIELD_ENV, type ParsedEngine } from './engine-options';
 import { ElectronBlocker, Request } from './ghostery';
 import { popupFilterText, popupRuleLabel } from './popup-filters';
-import { boundProceduralRules, proceduralFilterText, type ProceduralRules } from './procedural';
+import { boundProceduralRules, type ProceduralRules } from './procedural';
+import { engineFilterText } from './regex-rules';
 import { planScriptlets, scriptletsExcluded, type ParsedScript, type ScriptletPlan } from './scriptlets';
 import { requestSource } from './source-context';
 
@@ -49,8 +50,8 @@ export class HorizonShield {
 
   static fromLists(sources: readonly FilterListSource[]): HorizonShield {
     const text = sources.map((source) => source.text).join('\n');
-    // BUG-142: `#?#` procedural rules in the form Ghostery parses (`procedural.ts`).
-    const engine = ElectronBlocker.parse(proceduralFilterText(text), ENGINE_OPTIONS);
+    // BUG-142/160: procedural rules in the form Ghostery parses, without regex rules it misreads (`regex-rules.ts`).
+    const engine = ElectronBlocker.parse(engineFilterText(text), ENGINE_OPTIONS);
     const popups = ElectronBlocker.parse(popupFilterText(text).text, POPUP_ENGINE_OPTIONS);
     return new HorizonShield(engine, sources.map((source) => source.name), popups);
   }

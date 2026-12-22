@@ -2,7 +2,39 @@
 
 Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
-**Next free ID: BUG-160**
+**Next free ID: BUG-161**
+
+## BUG-160 — A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading
+
+- **Severity/status:** High / **Fixed — awaiting verification** (in source; the installed 0.1.35 still has it).
+- **Discovered/environment:** 2026-12-22, owner, installed 0.1.35, Windows 11 Pro 10.0.26300, Shield Strict. claude.ai showed
+  "Couldn't finish loading … allow assets-proxy.anthropic.com". Brave was fine. Balanced uses the same list.
+- **Reproduction:** Shield on with uBlock filters `202612221550` (fetched by the daily check at 09:05 that day). Open
+  claude.ai.
+- **Expected/actual:** expected: only ads and trackers are blocked. Actual: any subresource whose address contains "de" is
+  blocked, on every site (`claude`, `index.js`, `video`, `node`, …).
+- **Root cause:** Ghostery 2.20.1 looks for a rule's options at the **last** unescaped `$`. uBlock's rule
+  `/^https:…$/$script,…,to=com|de|in,ipaddress=/^64\.120\.116\.15[34]$/` ends in a regex option, so that `$` belongs to the
+  option's value. The engine then takes the whole line as one regular expression, and each `|` in the options separates
+  alternatives. The day before, the rule had `to=com|in` and matched nothing; the new `|de|` matches "de" anywhere. Nine rules
+  in the bundled list have the same shape and are misread too, without visible harm so far.
+- **Fix:** new `src/main/shield/regex-rules.ts`: `engineFilterText` leaves out regex rules whose options the engine would
+  misread. Startup (`shield.ts`) and the update worker (`parse-worker.ts`) both use it, so cached lists are covered too. No
+  working rule is lost: all of them use `header=` or `ipaddress=`, which the engine drops whenever it reads them
+  correctly. Patch `tools/patches/BUG-160_misread_regex_rules.py` (replay: 0 hunks).
+- **Verification (automated, 2026-12-22):**
+  - Hidden, muted probe with throwaway profiles: the app's compiled pipeline (Strict) and copies of the real list cache,
+    loading claude.ai's sign-in page. Today's lists before the fix: page assets, fonts and scripts blocked. Yesterday's lists,
+    and no Shield: page loads. Today's lists with the fix: page loads (151 asset responses); the analytics calls are
+    still blocked.
+  - `test/unit/regex-rules.test.ts` (3 tests, the real rule through both engine paths): failed before the fix, passes after.
+  - Typecheck, lint and build PASS; units **443/443**.
+  - NOT RUN: native window suites, full `npm test`, package gate, signed-in claude.ai in the fixed build.
+- **Workaround on 0.1.35:** Shield panel → **Use previous lists**. That also pauses the daily list check for a day. If the
+  next check brings the rule back, turn off **uBlock filters** under Shield panel → Filter lists until the fix is installed.
+- **Upstream:** the parser defect is in `@ghostery/adblocker` (`NetworkFilter.parse`). Not reported yet.
+- **Close when:** the owner confirms claude.ai on a release with the fix and current lists.
+- **Fixing commit(s):** the commit that adds this entry.
 
 ## BUG-159 — Upstream: Electron 47 (Chromium 161) starts live MP3 streams only after ~60 s of audio
 
@@ -2228,6 +2260,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
+| BUG-160 | High | Fixed — awaiting verification | A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |

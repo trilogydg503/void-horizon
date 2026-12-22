@@ -59,6 +59,13 @@ playing tab and a dormant saved tab), `test:restore` (order and selection surviv
 and units. Injected input goes straight to the UI's renderer, so a real cursor leaving the strip over the page
 view during a drag is an owner check.
 
+## BUG-160 regex rules the engine misreads (Claude Code, 2026-12-22)
+
+Ghostery 2.20.1 splits a network rule at the last unescaped `$`. When an option's value is a regex containing `$/`
+(`ipaddress=/…$/`, `header=x:/…$/`), it finds no options and compiles the whole line as one regex, where `|` in
+`to=`/`from=` separates alternatives. `regex-rules.ts` removes such lines from the text of both engine paths. The engine does
+not support those two options, so correctly read rules of this kind are dropped as well. Recheck after an engine upgrade.
+
 ## BUG-143 filter-list scriptlets (Claude Code, 2026-11-28)
 
 **Owner decisions:** scriptlets on, in Balanced and Strict; rule source uBlock Origin's "uBlock

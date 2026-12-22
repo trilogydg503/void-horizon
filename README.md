@@ -2331,6 +2331,11 @@ Dated release and test history, kept as written and not always in date order. "L
 at the time of each note, and "below" often points to sections that are now above. The current state is in
 [HANDOFF.md](HANDOFF.md).
 
+**December 22 — sites broken by a filter-list update (BUG-160, fixed in source, not yet released):** a uBlock filters
+update made 0.1.35 block every address containing "de", so claude.ai and other sites stopped loading. Until the fixed
+version is out, open the Shield panel and choose **Use previous lists**. The fix leaves out the few rules the filter
+engine misreads; they never worked as intended, so no blocking is lost. Automated: units 443/443.
+
 **November 4 independent review:** the minimized-window fix and 0.1.13's experimental
 YouTube mitigation match their implementations. BUG-134's diagnostic probe exit status is now
 fixed: automatic runs report completed cycles and fail on incomplete runs, invalid layout,

@@ -22,7 +22,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-160 — A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading
 
-- **Severity/status:** High / **Fixed — awaiting verification** (0.1.36 candidate; published 0.1.35 still has it).
+- **Severity/status:** High / **Fixed — awaiting verification** (fixed in 0.1.36, published 2026-12-22; 0.1.35 still has it).
 - **Discovered/environment:** 2026-12-22, owner, installed 0.1.35, Windows 11 Pro 10.0.26300, Shield Strict. claude.ai showed
   "Couldn't finish loading … allow assets-proxy.anthropic.com". Brave was fine. Balanced uses the same list.
 - **Reproduction:** Shield on with uBlock filters `202612221550` (fetched by the daily check at 09:05 that day). Open

@@ -5,7 +5,7 @@ browsing. It is built with TypeScript and Electron (Chromium), and its blocker i
 
 ![VOID HORIZON showing this project's GitHub page, with the Horizon Shield panel open and 8 requests blocked on the page](docs/images/void-horizon.png)
 
-> **Status: personal project, early version (0.1.35).** Its author uses it daily, but it has not had an outside
+> **Status: personal project, early version (0.1.36).** Its author uses it daily, but it has not had an outside
 > security review and is not presented as a replacement for Brave or Chrome. There is no ready-made download yet:
 > you build it from source.
 
@@ -2331,9 +2331,9 @@ Dated release and test history, kept as written and not always in date order. "L
 at the time of each note, and "below" often points to sections that are now above. The current state is in
 [HANDOFF.md](HANDOFF.md).
 
-**December 22 — sites broken by a filter-list update (BUG-160, fixed in the 0.1.36 candidate, not yet published):** a uBlock filters
-update made 0.1.35 block every address containing "de", so claude.ai and other sites stopped loading. Until the fixed
-version is out, open the Shield panel and choose **Use previous lists**. The fix leaves out the few rules the filter
+**December 22 — sites broken by a filter-list update (BUG-160, fixed in 0.1.36):** a uBlock filters
+update made 0.1.35 block every address containing "de", so claude.ai and other sites stopped loading. Update to
+0.1.36; on a PC still on 0.1.35, open the Shield panel and choose **Use previous lists** meanwhile. The fix leaves out the few rules the filter
 engine misreads; they never worked as intended, so no blocking is lost. Automated: units 443/443.
 
 **November 4 independent review:** the minimized-window fix and 0.1.13's experimental

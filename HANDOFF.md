@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-22 (later) — Claude Code: 0.1.36 candidate gated; ready for the owner to publish (current)
+## 2026-12-22 (10:04) — Claude Code: 0.1.36 published, verified, merged (current)
+
+- Owner published 0.1.36 (`publishedAt` 2026-12-22T18:03:57.705Z). Read-only check: signature PASS with the repository key;
+  share, candidate and this PC's install **80/80** files each. Helper log: "result: updated 0.1.36
+  (previous 0.1.35)". The running browser is 0.1.36 and holds the list set that broke 0.1.35 (uBlock `202612221550`).
+- Owner: "verify it and merge to main". `main` fast-forwarded to the release branch and pushed.
+- NOT confirmed yet: claude.ai signed in on 0.1.36 (closes BUG-160); the other PCs on 0.1.36. USB kit still 0.1.35, which has
+  BUG-160 as soon as it downloads current lists.
+- Next: owner's claude.ai check, update the other PCs, refresh the USB kit when the stick is plugged in.
+
+## 2026-12-22 (later) — Claude Code: 0.1.36 candidate gated; ready for the owner to publish
 
 - Owner: "yes, build 0.1.36 and run the full release checks". Branch `claude/release-0-1-36`, gated at `b8cf8e9`, label
   `rc-0-1-36-2026-12-22`. Ledger with hashes and the publish command: `docs/RC-0-1-36-2026-12-22.md`.

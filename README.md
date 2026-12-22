@@ -3,6 +3,8 @@
 **Own your horizon.** A Windows 11 web browser with ad and tracker blocking built in, made for everyday
 browsing. It is built with TypeScript and Electron (Chromium), and its blocker is called **Horizon Shield**.
 
+![VOID HORIZON showing this project's GitHub page, with the Horizon Shield panel open and 8 requests blocked on the page](docs/images/void-horizon.png)
+
 > **Status: personal project, early version (0.1.35).** Its author uses it daily, but it has not had an outside
 > security review and is not presented as a replacement for Brave or Chrome. There is no ready-made download yet:
 > you build it from source.

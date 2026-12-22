@@ -5,6 +5,8 @@
 - Owner approved: README now opens with a short introduction. The dated notes moved unchanged to **Status notes**
   at the end; put new dated notes at the top of that section, not at the top of the README.
 - Keep the version in the introduction's Status line current at each release. Docs only; no tests rerun.
+- Screenshot `docs/images/void-horizon.png`: source build of 0.1.35 in an empty throwaway profile, own window only,
+  signed out. Never replace it with a capture of the owner's real profile.
 
 ## 2026-12-21 (evening) — Claude Code: licensed GPL-3.0-or-later
 

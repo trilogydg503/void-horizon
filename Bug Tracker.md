@@ -22,7 +22,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-160 — A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading
 
-- **Severity/status:** High / **Fixed — awaiting verification** (fixed in 0.1.36, published 2026-12-22; 0.1.35 still has it).
+- **Severity/status:** High / **Verified/Closed** 2026-12-22 (fixed in 0.1.36; 0.1.35 still has it).
 - **Discovered/environment:** 2026-12-22, owner, installed 0.1.35, Windows 11 Pro 10.0.26300, Shield Strict. claude.ai showed
   "Couldn't finish loading … allow assets-proxy.anthropic.com". Brave was fine. Balanced uses the same list.
 - **Reproduction:** Shield on with uBlock filters `202612221550` (fetched by the daily check at 09:05 that day). Open
@@ -47,11 +47,10 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   - Typecheck, lint and build PASS; units **443/443**.
   - 0.1.36 candidate gate (`b8cf8e9`, `docs/RC-0-1-36-2026-12-22.md`): full `npm test` exit 0, open-bug gates 21/21,
     update E2E 7/7, canary 5/0/0. The packaged code loads claude.ai's sign-in page with today's lists.
-  - NOT RUN: signed-in claude.ai in the fixed build.
+  - Owner-confirmed (2026-12-22, installed 0.1.36): "claude.ai works signed in, close BUG-160".
 - **Workaround on 0.1.35:** Shield panel → **Use previous lists**. That also pauses the daily list check for a day. If the
   next check brings the rule back, turn off **uBlock filters** under Shield panel → Filter lists until the fix is installed.
 - **Upstream:** the parser defect is in `@ghostery/adblocker` (`NetworkFilter.parse`). Not reported yet.
-- **Close when:** the owner confirms claude.ai on a release with the fix and current lists.
 - **Fixing commit(s):** `31ebd36`.
 
 ## BUG-159 — Upstream: Electron 47 (Chromium 161) starts live MP3 streams only after ~60 s of audio
@@ -2279,7 +2278,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
 | BUG-161 | Low | Blocked | Full `npm audit` flags plist 3.1.1 in the packaging tool; no compatible patched version |
-| BUG-160 | High | Fixed — awaiting verification | A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |

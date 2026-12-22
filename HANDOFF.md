@@ -1,6 +1,15 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-22 (10:04) — Claude Code: 0.1.36 published, verified, merged (current)
+## 2026-12-22 (later) — Claude Code: BUG-160 closed; all PCs on 0.1.36; USB kit refreshed (current)
+
+- Owner: claude.ai works signed in on 0.1.36, so **BUG-160 is Verified/Closed**. The owner's other PCs are on 0.1.36.
+- USB kit on `E:`: the 0.1.35 kit was renamed to `VOID HORIZON Install Kit (0.1.35, replaced 2026-12-22)`. New 0.1.36 kit,
+  bootstrap `13f19ab0b524a9b5c1a4cb91f6efc50961cb3228d7a65fb08eade5465ff4e4e3`. Stick check 17 checks, 0 failures
+  (`test-results/kit-0-1-36-check.log`). NOT RUN: an install from the new kit.
+- Next: nothing open from this release. BUG-161 waits for upstream (recheck at the next gate). Two ideas, not started:
+  report the parser defect to Ghostery, and refuse a list update that blocks ordinary addresses.
+
+## 2026-12-22 (10:04) — Claude Code: 0.1.36 published, verified, merged
 
 - Owner published 0.1.36 (`publishedAt` 2026-12-22T18:03:57.705Z). Read-only check: signature PASS with the repository key;
   share, candidate and this PC's install **80/80** files each. Helper log: "result: updated 0.1.36

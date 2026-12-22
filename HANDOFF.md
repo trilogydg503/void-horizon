@@ -5,7 +5,10 @@
 - Owner published 0.1.37 (`publishedAt` 2026-12-22T18:51:40.984Z). Read-only check: signature PASS with the repository key;
   share, candidate and this PC's install **80/80** files each. Helper log: "result: updated 0.1.37 (previous 0.1.36)".
 - Owner: "verify it and merge to main". `main` fast-forwarded to the release branch and pushed.
-- Next: update the other PCs (not confirmed yet); refresh the USB kit (still 0.1.36, which works but lacks the guard).
+- USB kit on `E:`: the 0.1.36 kit was renamed to `VOID HORIZON Install Kit (0.1.36, replaced 2026-12-22)`. New 0.1.37 kit,
+  bootstrap `7360fabd9102dabf3e8a808197d617175280ae0896c998a4749c9efc040468c7`. Stick check 17 checks, 0 failures
+  (`test-results/kit-0-1-37-check.log`). NOT RUN: an install from the new kit.
+- Next: update the other PCs (not confirmed yet).
   No open work from this release. Next free ID **BUG-162**.
 
 ## 2026-12-22 (10:48) — Claude Code: 0.1.37 candidate gated; ready for the owner to publish

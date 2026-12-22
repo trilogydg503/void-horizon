@@ -1,6 +1,12 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-21 (evening) — Claude Code: licensed GPL-3.0-or-later (current)
+## 2026-12-21 (evening) — Claude Code: README introduction for visitors (current)
+
+- Owner approved: README now opens with a short introduction. The dated notes moved unchanged to **Status notes**
+  at the end; put new dated notes at the top of that section, not at the top of the README.
+- Keep the version in the introduction's Status line current at each release. Docs only; no tests rerun.
+
+## 2026-12-21 (evening) — Claude Code: licensed GPL-3.0-or-later
 
 - Owner: "go with GPL-3.0 or later and push it". Added `LICENSE` (unmodified GPL text), package metadata, README
   License section and docs. Patch `tools/patches/license_gpl_3_0_or_later.py`. No `src` change.

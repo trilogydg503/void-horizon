@@ -1,972 +1,57 @@
 # VOID HORIZON
 
-**November 4 independent review:** the minimized-window fix and 0.1.13's experimental
-YouTube mitigation match their implementations. BUG-134's diagnostic probe exit status is now
-fixed: automatic runs report completed cycles and fail on incomplete runs, invalid layout,
-hidden pages or capture errors. Dark pixels alone remain diagnostic. Signed-in
-multi-day acceptance and installed taskbar checks are now done (owner, November 11; see below).
-[Findings, verification and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
-
-**Own your horizon.** A Windows 11 browser for the clear web with built-in ad and
-tracker blocking (**Horizon Shield**).
-
-**Source:** [github.com/trilogydg503/void-horizon](https://github.com/trilogydg503/void-horizon). In these docs `DESKTOP-HOME` stands for the PC that
-holds the update share; use your own PC name. Commit IDs quoted before December 21, 2026 are from before the history
-was cleaned for publishing; [docs/COMMIT-MAP.txt](docs/COMMIT-MAP.txt) lists the old and new IDs.
-
-**December 18 — uninstaller:** VOID HORIZON can now be removed with **Settings → Apps → Installed apps → VOID
-HORIZON → Uninstall** (installs made with a kit from today on; an older install gets the entry when a new kit's
-`Install VOID HORIZON.cmd` repairs it) or with a kit's new **`Uninstall VOID HORIZON.cmd`**, which also works on a broken
-install. It asks first, removes only what the installer and updater made, and keeps your profile unless you say yes.
-Details in [INSTALL.md](INSTALL.md#removing-it-from-a-pc). The uninstaller ships in the install kit and bootstrap, not
-inside the app, so it needed no new release. Automated: install suite 30/30 (8 new uninstall checks).
-
-**December 18 — known issue (BUG-156):** on the third PC every Restart to update (and Use previous version) closed
-VOID HORIZON silently, and the restart helper never started. The cause there is still unknown. To repair such a PC,
-run a 0.1.33 kit's `Install VOID HORIZON.cmd`, or uninstall with the kit first and then install.
-
-**December 18 — next release (0.1.35, branch `claude/bug-156-launch-during-restart`, not released):** opening VOID
-HORIZON while it restarts for an update no longer gets in the way. The click does nothing, and the new version opens by
-itself a moment later (BUG-156).
-
-**December 18 — 0.1.34 published and installed** on all three PCs (Electron 45.8.2). Every automated gate passed. The
-clipboard suite (14/14) and the radio check on COM4 (8/8) passed afterwards. On the third PC, Restart, Use previous
-version and Return all worked. The USB kit on `E:` is 0.1.34. Details in
-[docs/RC-0-1-34-2026-12-18.md](docs/RC-0-1-34-2026-12-18.md).
-
-**December 18 — fixes in 0.1.34 (from branch `claude/bug-157-156-update-fixes`):**
-- **BUG-156:** Restart now starts the update helper *before* the browser closes and closes only once the helper says it
-  is waiting. If the helper cannot start, the browser stays open and About says so. If the helper stops as the browser
-  closes, the next start says the restart did not finish. Updates *to* 0.1.34 still run the old way, so install 0.1.34
-  on the third PC with the kit.
-- **BUG-157:** a damaged or half-deleted `app-<version>` folder no longer blocks Check now: it is set aside and copied
-  again. The uninstaller never leaves a half version folder; a file in use is reported and the folder kept whole.
-
-Automated: update-helper 10/10, app-update 10/10, install 31/31, units 440/440, typecheck and lint clean.
-
-**December 18 — 0.1.33 published and installed:** on the share, on this PC and on your second PC. Share, candidate and
-this PC's install verified (79/79 files each, signature PASS; 0.1.32 kept for rollback). About reads "Version 0.1.33 ·
-Electron 45.8.2".
-
-**December 18 — 0.1.33 candidate gated (published the same day):** carries the BUG-154 fix below; Electron stays 45.8.2.
-All required automated gates PASS in one complete run (the second attempt; the first stopped on an intermittent PDF
-pop-up test timeout, logged as BUG-155): full `npm test` (units 440/440, 717 native PASS lines), audits 0, open bugs
-20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the
-[candidate ledger](docs/RC-0-1-33-2026-12-18.md).
-
-**December 18 — cancelled stream downloads stop moving (BUG-154, in the 0.1.33 candidate):** when a radio
-station sends its MP3 stream as a download (the station's setup; Brave does the same) and you Cancel it, the row's bar
-in Downloads no longer slides back and forth forever. Only a download that is still running with an unknown size shows
-the sliding bar; a cancelled or failed one stands still (empty), a completed one is full.
-
-**December 18 — 0.1.32 published (06:09 local) and installed on your PCs:** share and this PC's install verified
-(79/79 files, signature PASS; 0.1.31 kept for rollback); a fresh 0.1.32 USB install kit is on **`E:`** (stick check
-14/14; the older VOID HORIZON kits were deleted on your request the same morning). About should read "Version 0.1.32 · Electron 45.8.2".
-
-**December 17 — 0.1.32 candidate gated on Electron 45.8.2 (published December 18):** carries **Save link as...** and the
-BUG-153 fix (both below) and **Electron 45.8.2** (released today: Chromium 156.0.8078.159, Node.js 24.24.0 unchanged; no
-CVEs or breaking changes listed). All required automated gates PASS in one run: full `npm test` (units 440/440, 716
-native PASS lines), audits 0, open bugs 20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict
-canary 5/0/0. Publish with the command in the [candidate ledger](docs/RC-0-1-32-2026-12-17.md).
-
-**December 16 — 0.1.31 published (13:09 local) and installed on your PCs:** share and this PC's install verified
-(79/79 files, signature PASS; 0.1.30 kept for rollback); the radio's serial stage passes on COM4 (8/8); a fresh
-0.1.31 USB install kit is on **`E:`** (the 0.1.30 kit renamed aside, not deleted; stick check 13/13). About should read
-"Version 0.1.31 · Electron 45.8.0".
-
-**December 17 — Save link as (released in 0.1.32):** right-click a link on a website, then **More link
-options** → **Save link as...**, as in Brave. Windows' Save As dialog always asks where to save that file, even with
-**Ask where to save each file** off (the setting itself is unchanged). A PDF link saves the PDF instead of opening the
-document viewer. Horizon Shield still checks the request first. Also fixed (**BUG-153**): with Ask on, a download that
-Shield refused opened a Save As dialog for a file that could never arrive; it now just shows as failed in Downloads.
-See **Links** under Downloads below.
-
-**December 16 — 0.1.31 candidate gated on Electron 45.8.0:** carries YouTube ad removal on by
-default, the BUG-152 dependency fix and **Electron 45.8.0** (released today: Chromium 156.0.8078.149, Node.js 24.24.0,
-backported upstream Chromium/V8/PDFium/Skia fixes; no CVEs or breaking changes listed). All required automated gates PASS
-in one run: full `npm test` (units 439/439, 711 native PASS lines), audits 0, open bugs 20/20 with packaged 99/99, update
-E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the
-[candidate ledger](docs/RC-0-1-31-2026-12-16.md).
-
-**December 16 — dependency advisory fixed (BUG-152, in source):** the build and download tools' `semver` moves from
-7.8.5 to 7.8.6 (moderate ReDoS advisory GHSA-rfgr-cjwv-66j6); `npm audit` and `npm audit --omit=dev` are 0 again. Only
-the lockfile changes; nothing inside the packaged app does (its bundled modules are byte-identical).
-
-**December 16 — YouTube ad removal is on by default (in source, not yet released):** the Shield panel setting is now
-**Remove YouTube video ads**, without "(experimental)", and it is on for a new profile. Profiles from before the setting
-existed read it as on too. If you saved a choice, on or off, it is kept: both PCs already have it ticked, so nothing
-changes there. If YouTube ever shows its ad-blocker warning, the panel says what to do: turn it off and reload the page.
-This means no ad seen in your plays and in every canary since October 31, not that every ad is blocked.
-[Details](docs/YOUTUBE-ADS.md#december-16-no-longer-experimental-on-by-default-owner-decision).
-
-**December 13 — 0.1.30 published on Electron 45.7.0 (14:57 local):** Chromium 156.0.8078.129 and Node.js
-24.23.0 are unchanged; this version adds backported upstream fixes (Chromium, V8, ANGLE, Skia, WebRTC and others). App
-features as 0.1.29. Required automated gates PASS: full `npm test` (710 native PASS lines, units 438/438), audits 0,
-package 99/99, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0 (after a test-harness fix, BUG-149). Share and
-this PC's install verified (79/79), 0.1.29 kept for rollback; USB install kit rebuilt on `F:` and checked. The owner's
-other PC updated too. **Known limit:** a PC with Windows **Smart App Control** on installs it but blocks it from starting,
-because the app has no Windows code-signing certificate (BUG-150; see [INSTALL.md](INSTALL.md)). The installer
-in the current install kit on `F:` warns about this first and installs only after a clear yes. [Candidate and evidence](docs/RC-0-1-30-2026-12-13.md).
-
-**December 8 — install kit date (BUG-148, in source):** the kit's `README.txt` now says the day the kit was made on
-this PC. Before, a kit made in the evening (after 4 PM Pacific) was dated the next day because the date was in UTC.
-The 0.1.29 kit on the stick still says 2026-12-09; the next kit will be right.
-
-**December 8 — 0.1.29 published (16:34 local):** owner reports the PCs on 45.6.2; share and this PC's install
-verified (79/79), 0.1.28 kept for rollback; USB install kit rebuilt on `F:` and checked. Tab rearrangement and the YouTube Shorts window fix
-(BUG-146), both below, on Electron **45.6.2** (Chromium 156.0.8078.129 and Node.js 24.23.0 unchanged; fixes Ctrl+C in
-child console windows and slow script loading from the V8 code cache). Required automated gates PASS: full `npm test`
-(709 native PASS lines, units 438/438), audits 0, package 99/99, open bugs 20/20 (after a one-line test-harness fix,
-BUG-147: the gate still expected 32 tab-strip test stages), update E2E 6/6, Strict canary 5/0/0.
-[Candidate and evidence](docs/RC-0-1-29-2026-12-08.md).
-
-**December 7 — YouTube Shorts fit at 100 % (BUG-146, in source, not yet released):** VOID HORIZON now opens as tall
-as the screen the first time and remembers its window size, position and Maximize between launches (like Brave). A
-window saved partly off screen, or on a monitor that is gone, opens fully on screen. Private windows open just beside
-the normal window and remember nothing. Before, every launch opened at 1280×800, which left YouTube 633 px of page;
-the Shorts player needs 632 px before YouTube stops shrinking it and cuts it off. On screens shorter than about 800
-px (after Windows scaling) Shorts can still be cut, because VOID HORIZON's toolbar is taller than Brave's. With the
-comments panel open, YouTube moves the player left of centre in every browser. Owner-confirmed on a source preview;
-full `npm test` (709 native PASS lines, units 438/438) and the package gate (99/99) PASS.
-
-**December 7 — rearrange tabs (in source, not yet released):** drag a tab sideways along the tab strip to move it,
-or press **Ctrl+Shift+PageUp / Ctrl+Shift+PageDown** to move the current tab one place left / right (the same keys as
-Brave). Escape while dragging puts the tab back. Dragging never selects a tab, so a saved tab stays unloaded, and a
-playing tab keeps playing. The new order is what Ctrl+1…9 and Ctrl+Tab follow and what returns after a restart.
-Not yet: dragging a tab into another window or out into a new one, and dragging with touch (a finger scrolls the
-strip). Owner-confirmed on a source preview; full `npm test` (708 native PASS lines, units 432/432) and the package
-gate (99/99) PASS.
-
-**December 2 — latest daily app published: 0.1.27 on Electron 45.6.0:** Chromium 156.0.8078.114, Node.js 24.23.0;
-build tooling past new audit advisories (BUG-144); app features as 0.1.26. Every required automated gate PASS on the
-first run (full `npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6,
-Strict canary 5/0/0, audits 0). Share and this PC's install verified (79/79); owner reports the PCs on 45.6.0; 0.1.26
-is kept for rollback. USB install kit on `D:` rebuilt for 0.1.27 and checked.
-[Candidate and evidence](docs/RC-0-1-27-2026-12-02.md). `npm run lint` no longer lints Claude Code's `.claude`
-folder (worktree copies); project source, tests, scripts and tools are linted as before.
-
-**December 5 — 0.1.28 published (09:42 local):** owner reports all PCs on 45.6.1; share and this PC's install
-verified (79/79), 0.1.27 kept for rollback; USB install kit rebuilt on the stick (`F:` this time) and checked.
-Print selection (below), Electron **45.6.1** (Chromium
-156.0.8078.129 with backported upstream security fixes) and DOMPurify 3.5.1 (BUG-145). Required automated gates PASS:
-full `npm test` (706 native PASS lines, units 431/431), audits 0, package 99/99, open bugs 20/20 (after one rerun: the
-first run's test helper could not fill the Windows Save dialog), update E2E 6/6, Strict canary 5/0/0.
-[Candidate and evidence](docs/RC-0-1-28-2026-12-05.md).
-
-**December 5 — Print selection (in source, not yet released):** highlight text on a website, right-click it and
-choose **Print selection** to print just that text through the Windows print dialog. It prints plain text: bold,
-images and links are not kept. See **Print selection** under Downloads below. Owner-confirmed on a source preview;
-full `npm test` (706 native PASS lines, units 431/431) and the package gate (99/99) PASS.
-
-**November 29 — 0.1.26 published (17:25 local):** address bar **Paste and go** and Downloads **Open**;
-Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full
-`npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6, Strict canary
-5/0/0, audits 0). [Candidate and evidence](docs/RC-0-1-26-2026-11-29.md).
-
-**November 29 — Open a download (in source, not yet released):** a finished download in the Downloads panel
-(Ctrl+J) now has **Open** next to **Show in folder**. It opens the file with its usual Windows app. Programs, installers,
-scripts, shortcuts and disk images ask first, and Cancel is the default. See **Downloads** below.
-
-**November 29 — Paste and go (in source, not yet released):** right-click the address bar (or press Shift+F10 in it)
-and choose **Paste and go** to open a copied link, or search for copied text, in one step. See **Address bar** under
-Downloads below.
-
-**November 28 — text-based hiding rules now apply (BUG-142, in source, not yet released):** EasyList and Fanboy
-ship ~690 rules that hide page parts by their text (e.g. a card containing "Sponsored"), written as `#?#…:has-text(…)`.
-The engine silently dropped all of them. Horizon Shield now applies them, hide-only, with Ghostery's own matcher. Engine
-question answered in [ARCHITECTURE](docs/ARCHITECTURE.md): we stay on Ghostery. Brave's `adblock-rs` needs a Rust
-build toolchain, AdGuard's TSUrlFilter is GPL-3.0, and uBlock Origin Lite's `declarativeNetRequest` isn't available in
-Electron. Units 393/393, native `test:procedural` 7/7 (new).
-
-**November 27 — pop-up ad rules now apply (BUG-141, in source, not yet released):** EasyList ships ~2,978
-pop-up rules (`$popup`, including its adult pop-up ad-server sections), but the filter engine dropped every one of them,
-so a click anywhere on a page could open an ad tab. Horizon Shield now applies them to clicked pop-ups, `target=_blank`
-links, blank pop-ups a script sends elsewhere, and redirect hops inside a fresh pop-up. Normal pop-ups (sign-in windows,
-real links) still open. Units 381/381, native `test:popups` 11/11 (new), spike 87/0/0. Reaches installed copies with
-the next release. Pre-roll video ads and fake download buttons are separate, not yet addressed (see "Horizon Shield").
-
-**November 28 — latest daily app published: 0.1.25:** filter scripts and the bundled uBlock filters list
-(BUG-143), the lists' procedural hiding rules (BUG-142) and pop-up rules (BUG-141); Electron 45.5.0 unchanged. Every
-required automated gate PASS (full `npm test` 696 native PASS lines and units 420/420, package 95/95, open bugs 20/20,
-update E2E 6/6, Strict canary 5/0/0, audits 0). Owner-confirmed on a preview: adult-site ads no longer slip in, YouTube
-works. Share and this PC's install verified (79/79); the owner reports both PCs on 0.1.25; 0.1.24 is kept for
-rollback. Merged to `main`. A fresh 0.1.25 USB install kit is on the stick (`D:`), checked read-only.
-[Candidate and evidence](docs/RC-0-1-25-2026-11-28.md).
-
-**November 24, later — latest daily app published: 0.1.24:** Electron 45.5.0 (Chromium 156.0.8078.109,
-renderer crash fixes including Web Audio); app source unchanged. Every required automated gate PASS on the first run
-(full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0).
-Share and this PC's install verified (78/78); the owner reports every PC on 45.5.0; 0.1.23 is kept for rollback. A
-fresh 0.1.24 USB install kit is on the stick (`F:`), checked read-only. [Candidate and evidence](docs/RC-0-1-24-2026-11-24.md).
-
-**November 24 — published: 0.1.23:** the Web Serial port chooser (BUG-139; owner flashed a
-radio through UV Studio with it) plus the version bump; Electron 45.4.1 unchanged. Every required automated gate PASS on
-the first run (full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary
-5/0/0, audits 0). Share and this PC's install verified (78/78); 0.1.22 is kept for rollback.
-[Candidate and evidence](docs/RC-0-1-23-2026-11-24.md).
-
-**November 23 — latest daily app published: 0.1.22:** the refreshed bundled filter lists below; Electron 45.4.1
-unchanged. Every required automated gate PASS on the first run (full `npm test` 661 native PASS lines, package 95/95,
-open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0). Share and this PC's install verified; other PC not
-yet reported; 0.1.21 is kept for rollback. A fresh 0.1.22 USB install kit is on the stick (`F:` that day) and installed
-cleanly in Windows Sandbox. [Candidate and evidence](docs/RC-0-1-22-2026-11-23.md).
-
-**November 23 — bundled filter lists refreshed (in source, not yet released):** EasyList, EasyPrivacy and
-Fanboy's Annoyance List are now version `202611232117` (were `202610101521`/`202610101929`), fetched with
-`tools\update_baseline.py`, unmodified. Fresh installs get them with the next release and USB kit. Installed copies
-that check lists (daily or **Check for list updates**) already use their own newer downloads. Units 367 (366 PASS, 1
-NOT RUN: see HANDOFF), native strict/https/lists/youtube/youtube-variants PASS, youtube-regression 7/7, live YouTube
-canary on the bundled lists Balanced 5/0/0 and Strict 5/0/0.
-
-**November 23 — clean-Windows install test PASS:** the 0.1.21 USB kit installed and ran in Windows Sandbox (a
-Windows with no VOID HORIZON, Node, profile or share access). Shield blocked the fixture ads before they reached the
-server in normal and private windows, About reported the unreachable share honestly, close/relaunch/restore worked,
-and no crash or error was logged. No defect found. [Evidence](docs/VERIFY-SANDBOX-2026-11-23.md).
-
-**November 19 — latest daily app published: 0.1.21:** Electron 45.4.1 (upstream security backports for
-ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8; same Chromium 156 and Node 24); no app change. All required automated gates
-PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Share and
-this PC's install verified; the other PC updated (owner-reported); 0.1.20 is kept for rollback. A fresh 0.1.21 USB
-install kit is on `E:`.
-[Candidate and evidence](docs/RC-0-1-21-2026-11-19.md).
-
-**November 17 — published: 0.1.20:** Electron 45.3.4 (one upstream fix: right-clicked page elements
-no longer leak after removal); no app change. All required automated gates PASS on the first run, including the YouTube
-canary (5 PASS). A new advisory in `picomatch`, used only by the lint tool, makes the full `npm audit` report 9 high
-findings; the shipped app's audit is 0 (owner chose to note it and continue). Share and this PC's install verified; the
-other PC updated (owner-reported); 0.1.19 is kept for rollback. A fresh 0.1.20 USB install kit is on `E:`.
-[Candidate and evidence](docs/RC-0-1-20-2026-11-17.md).
-
-**November 16 (evening) — published: 0.1.19:** a bigger **VOID HORIZON** label with a soft emerald
-glow (see [Appearance](#appearance)); Electron 45.3.3 and everything else unchanged, so rolling back to 0.1.18 is safe.
-All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install
-verified; 0.1.18 is kept for rollback. A fresh 0.1.19 USB install kit is on `E:`.
-[Candidate and evidence](docs/RC-0-1-19-2026-11-16.md).
-
-**November 16 — published earlier that day: 0.1.18.** Appearance (below), the right-click link menu and Electron
-45.3.3 (Node.js 24.22.3; a DevTools-extension timing fix). All required automated gates PASS, including the YouTube canary
-(5 PASS); one package-gate count was stale and fixed (BUG-138, test only). Share and this PC's install verified; 0.1.17
-is kept for rollback. A fresh 0.1.18 USB install kit is on `E:`. Saved preferences become schema 8, so after you
-change Appearance choices, **Use previous version** (0.1.17) runs on default preferences until you return.
-[Candidate and evidence](docs/RC-0-1-18-2026-11-16.md).
-
-**November 14 — Appearance (released in 0.1.18):** **About VOID HORIZON → Appearance** has a **Theme**
-choice (**Dark**, the default; **Light**; **Match Windows**) and **Force dark mode on light websites** (off by default).
-Both apply live in every window without reloading pages, and playing audio/video continues. With the default Dark
-theme, websites are told you prefer dark, so sites with their own dark design (YouTube's "device theme", for example)
-use it. Before, they followed Windows' app mode, which is Light on this PC. See [Appearance](#appearance).
-
-**November 11 — YouTube ad removal accepted (BUG-128 closed):** with **Remove YouTube video ads (experimental)**
-ticked and signed in on both PCs, the owner has seen no video ads and no ad-blocker warning since 0.1.13 (November 4),
-including first use in the morning, playlists, the mini player and taskbar minimize/restore. Expect a few seconds of
-spinner and YouTube's "Experiencing interruptions?" popup when a video starts. The setting stays off by default.
-This means no ad seen in the owner's plays, not that every ad is blocked.
-[Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
-
-**November 14 — right-click a link (released in 0.1.18).** Right-clicking a link on a website now
-offers **Open link in new tab** (opens behind the current page, which keeps keyboard focus) and a **More link options**
-submenu with **Open link in private window** and **Copy link address**. See **Links** under Downloads below.
-
-**November 13 — daily app published: 0.1.17.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
-upstream fix for cookies set just before quitting not being saved; eMudhra's revoked certificate intermediates no longer
-trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's
-install verified; 0.1.16 is kept for rollback. A fresh 0.1.17 USB install kit is on `E:`.
-[Candidate and evidence](docs/RC-0-1-17-2026-11-13.md).
-
-**November 10 (evening) — 0.1.16 published (now the rollback version).** Electron runtime 45.3.0 only (Chromium
-156.0.8078.96; upstream fixes for webRequest redirect-loop crashes and hidden-window display on Windows). All required
-automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the
-other PC updated (owner-reported). 0.1.15 is kept for rollback.
-[Candidate and evidence](docs/RC-0-1-16-2026-11-10.md).
-
-**November 10 — 0.1.15 published (now the rollback version).** Electron runtime 45.2.3 (upstream Chromium/V8/PDFium
-and other backports) and Electron's atom mark beside the runtime version in About. All required automated gates PASS on the
-first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the other PC updated
-(owner-reported). 0.1.14 is kept for rollback.
-[Candidate and evidence](docs/RC-0-1-15-2026-11-10.md).
-
-**November 7 — latest daily app published: 0.1.14.** It carries the Google sign-in fix (BUG-129) and the router
-**Open over HTTP** offer (BUG-136). All required automated gates PASS (one `npm test` rerun after the new intermittent
-BUG-137), and the YouTube canary got 5 PASS. Share and this PC's install verified; the other PC updated (owner-reported).
-**Google sign-in works on the other PC now** (owner PASS: fresh sign-in, YouTube videos there). Pending: the router
-check on this package (M14).
-[Candidate and evidence](docs/RC-0-1-14-2026-11-07.md).
-
-**November 7 — Google sign-in fixed (BUG-129, released in 0.1.14, owner-verified):** on a PC Google doesn't know yet,
-Google's sign-in refused VOID HORIZON with "This browser or app may not be secure". Google turns away
-browsers that claim to be Chrome but aren't, and since BUG-120 every site saw a Chrome-shaped user agent.
-Now only Google's two sign-in addresses (`accounts.google.com`, `accounts.youtube.com`) see VOID HORIZON's
-own Electron user agent. Every other site still sees the plain one. On 0.1.14 the other PC signed in fresh.
-Details: `Bug Tracker.md` BUG-129.
-
-**Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
-kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
-receive updates whenever the main PC publishes. A verified 0.1.22 kit is on the owner's USB stick
-(`F:\VOID HORIZON Install Kit`, built November 23; the 0.1.21 and 0.1.20 kits are renamed aside next to it). The drive
-letter depends on what else is plugged in (it has been `E:` and `F:`). The kit passed a clean-Windows install test in
-Windows Sandbox the day it was built ([ledger](docs/RC-0-1-22-2026-11-23.md), [method](docs/VERIFY-SANDBOX-2026-11-23.md)). BUG-135 fixed `npm run release:kit` for kit folders
-on a drive root and for arguments with spaces.
-
-**November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`
-only, after that avoided YouTube's refusal in owner test-mode runs. It stays off by default, and it is a mitigation, not a closed
-cause. Full gates PASS on the first run; share and installed hashes verified. The owner's first report on it is no ads and a spinner
-of about 4 seconds at the start. Real clipboard and full manual acceptance NOT RUN.
-[Candidate and evidence](docs/RC-0-1-13-2026-11-04.md).
-
-**November 4 — previous daily app:** **0.1.12** moves the runtime to **Electron 45.2.2** (Chromium
-156.0.8078.80) with no other product change. Full gates PASS; one first-run test-helper failure (BUG-113) passed on an
-unchanged rerun. Share and installed hashes verified, and the owner confirms rollback and return work. Real clipboard and
-full manual acceptance NOT RUN. Known: with **YouTube's refusal showing**, its mini player has no X (BUG-133).
-[Candidate and evidence](docs/RC-0-1-12-2026-11-04.md).
-
-**November 4 — previous daily app:** **0.1.11** fixes the window staying blank after being minimized
-(BUG-132). `rc-0-1-11-2026-11-04`: audits 0, typecheck/lint/build PASS, full source (345 units + 616 native PASS
-lines), focused YouTube 7/7 stages, repeated/package 20/20 groups and 91/91, update/rollback E2E 6/6, signed-out
-live canary 5 PASS. Owner signed/published it; signature and all 78 files match the tested candidate through
-local/UNC paths, and this PC's installed EXE/ASAR match. Real clipboard and full manual acceptance NOT RUN.
-[Candidate and delivery state](docs/RC-0-1-11-2026-11-04.md).
-
-**November 1 — latest daily app published:** **0.1.10** candidate
-`rc-0-1-10-2026-11-01` is gated: typecheck/lint/build and audits 0, full source
-(339 units + 614 native PASS lines), focused YouTube 7/7 stages, repeated/package
-20/20 groups and 91/91, update/rollback E2E 6/6, signed-out live canary 5 PASS.
-Artifacts/freshness/bootstrap reverified unchanged after gates. Real clipboard
-and full manual behavior acceptance NOT RUN. Owner signed/published **0.1.10**;
-signature, inventory and all 78 files match the tested candidate through local/UNC
-share paths. Follow-up verifies this PC installed **0.1.10** (EXE/ASAR match).
-The second PC's share-read `UNKNOWN` cleared after Windows authentication;
-the owner confirms its **0.1.8 → 0.1.10 update completed**. Remote file hashes and
-credential persistence across reboot were not independently checked.
-[Second-PC checks](docs/UPDATES.md#when-the-second-pc-asks-for-network-credentials).
-This supersedes older status lines below.
-Production YouTube behavior and the default-off
-experimental choice remain unchanged; source diagnostic flags are ignored in packages.
-[Current candidate and delivery state](docs/RC-0-1-10-2026-11-01.md).
-
-**November 1 — YouTube parity investigation (YT-1):** a pinned Brave/uBlock source
-audit, synthetic tests of our current player-hook boundaries, and aggregate player
-endpoint counts in the test-only canary. Playback behavior and the experimental
-default-off choice are unchanged. This does not establish signed-in Brave parity;
-the owner comparison now shows an ad with removal Off and refusal with it On
-(EasyList reported on; Strict and third-party cookie blocking visibly on).
-BUG-128 is Investigating; reliable signed-in removal remains unresolved.
-Checks PASS: 331 units, 14 native player
-checks, and five signed-out canary plays with no ad/refusal observed. Commands,
-evidence and the next slices:
-[YouTube compatibility plan](docs/PLAN-YOUTUBE-PARITY.md).
-
-**0.1.9 candidate gated (October 31):** includes download-history fixes
-BUG-125/126/127 and the independent, default-off YouTube video-ad setting (BUG-128).
-The October 31 owner source comparison passed; November 1 refusal recurred with
-the experimental choice On. Automated release gates PASS for their recorded scope;
-published version remains 0.1.8. BUG-130 updates build/lint transitives through exact
-overrides (`glob` 14.0.3, `minimatch` 11.0.3): clean install 190 packages, audit 0,
-typecheck/lint/build and units 323/323 PASS. Direct dependencies and Electron 45.0.0
-are unchanged. Full source gate PASS (323 units + 607 native PASS lines, including
-one repeated fresh-process child check), repeat groups 20/20, package 91/91, E2E
-6/6, live Strict canary 5 PASS (experimental removal on, signed out; no ad/refusal
-observed in five plays). All artifact hashes unchanged after gates. Real clipboard
-NOT RUN. Ready for owner signing/publication; installed 0.1.9 acceptance pending.
-[Candidate ledger and signing command](docs/RC-0-1-9-2026-10-31.md).
-
-**Published version: 0.1.7** (October 28). Includes the BUG-122 document-history
-fix. Clean install/audit 0, typecheck/lint/build, source **912/912**, repeated
-native/package **20/20 groups**, package **91/91**, E2E **6/6**, live canary **5 PASS**.
-Signed update share verified through local/UNC paths: all 78 files match the
-tested package. Installed 0.1.7 EXE/ASAR also match (read-only observation).
-Real clipboard and hands-on installed acceptance NOT RUN.
-[0.1.7 release ledger and artifact hashes](docs/RC-0-1-7-2026-10-28.md).
-The owner confirmed saved DOCX/PDF copies appear as Completed rows in installed 0.1.7.
-
-**Published version: 0.1.8** (October 28, evening; supersedes the 0.1.7 line
-above). `rc2-0-1-8-2026-10-28` carries BUG-123 (site-first history suggestions)
-and BUG-124 (folder name feedback). Source **914/914**, groups **20/20**, package
-**91/91**, E2E **6/6**, canary **5 PASS**. Signed share verified via local/UNC paths
-(78 files match); installed EXE/ASAR match. Owner confirmed both fixes and
-download-history persistence after restart.
-[0.1.8 ledger](docs/RC-0-1-8-2026-10-28.md).
-
-**October 28 — document-save history fix (BUG-122, source):** saving a document
-from the viewer now adds one Completed entry to Downloads, with its actual saved
-name, path and byte count. This covers PDF (including the built-in Save button),
-DOC/DOCX and the other previewed formats. Save As, confirmed replacement and Open
-in app use the same records. Copies still come from cached bytes; saving never
-repeats a one-time request or POST. Normal records persist; private records stay
-in their window. Cancelled/failed saves add no Completed entry. Previewing alone
-is not a saved download. The fix is included in the new 0.1.7 package; delivery
-and owner-installed acceptance are tracked in its release ledger.
-Verification: units 308/308; focused viewer/save-history/PDF/download/private
-checks PASS; Windows preview **91/91 PASS**. [BUG-122 ledger](docs/VERIFY-BUG-122-2026-10-28.md).
-
-**Historical October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
-features below. Clean install/audit 0, typecheck/lint/build, source **905/905**,
-repeated native/package **20/20 groups**, package **84/84** (six new ASAR checks),
-E2E **6/6** and live canary **5 PASS**. Real clipboard NOT RUN. Installed and shared
-0.1.5 are unchanged. Nothing signed/published/installed by the agent.
-[0.1.6 ledger and owner signing command](docs/RC-0-1-6-2026-10-28.md).
-
-**October 28 — Reopen closed tab (source feature).** Press **Ctrl+Shift+T** or click
-**VOID HORIZON → Reopen closed tab**. The last 25 explicitly closed web tabs in a
-normal window can be reopened at their address during that run. Private tabs,
-new tabs and local/generated documents are excluded. A cancelled close is not
-remembered. Forms and navigation stacks are not restored; media needs activation.
-`npm run test:reopen` exercises native close/reopen with isolated profiles.
-The last read-only owner-install check targets **0.1.7** with matching EXE/ASAR.
-The 0.1.7 release adds the document-save history fix to the four features.
-
-**History suggestions (source feature).** The address bar now completes saved
-history URL prefixes locally, after checking bookmarks. While you type a hostname
-it suggests only the site of the most recent matching visit (`you` → `youtube.com`),
-never a deeper page or an earlier search; a hostname typed exactly as visited is
-left as typed. Once you type a `/` and a path character, the most recent matching
-full address is offered (`youtube.com/w` → the last watched page). Fixed in source
-by **BUG-123**; the installed 0.1.7 still has the old behavior until 0.1.8.
-It sends no typed text to a server. Removing/clearing history removes its suggestions
-immediately; visits older than 90 days are excluded. Private windows suggest neither
-bookmarks nor history. The existing selected-suffix editing controls still apply.
-
-**Bookmark folders + export (source feature).** In Bookmarks, create or rename
-named folders and use each bookmark's folder selector to move it. The folder filter
-shows All bookmarks, Unfiled or one folder. Deleting a folder keeps its bookmarks in
-Unfiled. Up to 200 folders, each with an 80-character name; one folder level.
-A refused name (duplicate in any letter case, blank, or the 200-folder limit) is
-explained under the folder buttons and kept in the field to correct (BUG-124).
-**Export bookmark HTML…** saves a standard UTF-8 Netscape HTML file, with folder
-structure, through Windows Save As. Titles, names and links are escaped. Cancel
-writes nothing. Imports still flatten incoming folders into Unfiled.
-Folder edits migrate `bookmarks.json` to schema 2, keeping the previous file as
-`bookmarks.backup.json`; merely opening the browser leaves schema 1 unchanged.
-Older versions cannot display schema 2 and leave it untouched. `npm run
-test:bookmark-folders` checks controls, persistence, export and private isolation.
-
-**Download pause/resume + history (source feature).** Downloads (Ctrl+J) offers
-**Pause** and **Resume** for live transfers when Chromium supports the action.
-Progress uses actual received bytes. A server without resumable range support may
-restart from zero on Resume ([Electron API](https://www.electronjs.org/docs/latest/api/download-item)).
-Downloads already in progress keep their destination and Ask choice.
-
-The normal profile saves the last 100 download records, up to 90 days, in
-`downloads.json` (schema 1, atomic writes, no history backup). It stores sanitized
-names, start times, byte counts, redacted source/initiator and completed-file paths;
-it stores no full retry URLs, query strings, credentials or resume capabilities.
-After restart, unfinished transfers appear as Interrupted and must be requested
-again from the page. Completed records offer **Open** and **Show in folder**; nothing opens or
-downloads automatically. **Clear finished records (keeps files)** removes finished
-metadata without deleting files or stopping active/paused transfers. Records whose
-bytes await Save again remain until handled. Private download records never persist;
-saved files remain. Read/write failures are shown in the panel, and newer schemas
-are left untouched. Corrupt copies are kept aside until Clear finished records.
-`npm run test:download-resume` includes a fresh-process restart check.
-
-Fixed in source for 0.1.9 (installed 0.1.8 still behaves the old way):
-- `downloads.json` is written when a record changes (a transfer starts, finishes,
-  is cancelled or cleared), not on every progress tick. A running transfer's live
-  byte count is not saved; if the browser stops unexpectedly, that row comes back
-  as Interrupted with 0 bytes (BUG-125).
-- If a completed file was moved, renamed or deleted, **Show in folder** says so and
-  is no longer offered, also after restart. If its drive or network share is
-  offline, the row says it is unavailable and keeps the location (BUG-126).
-- Files saved on a network share (`\\server\share\…`, when the Windows Downloads
-  folder itself lives there) keep their path after restart, like drive-letter
-  paths. Custom download folders and Save As still accept drive letters only
-  (BUG-127).
-
-Behavior, storage limits, implementation commits and verification:
-[Four-feature ledger](docs/FEATURES-2026-10-28.md).
-Final source verification: **905/905 PASS**, exit 0 (308 units + 597 native;
-real clipboard NOT RUN), plus typecheck/lint/build PASS. All four features are local
-source commits; packaged/installed acceptance remains for the next release.
-
-**October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
-accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
-handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
-**880/880** (real clipboard NOT RUN). The 0.1.5 candidate below is unchanged.
-
-**October 28 — standard Chromium user agent (BUG-120, owner-verified); 0.1.5 candidate gated.**
-Websites now see the same kind of user agent Chrome and Brave send, for example
-`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36`.
-Electron's default added `VOIDHORIZON/<version>` and `Electron/45.0.0`. This applies to every
-tab, private window and worker (`src/main/user-agent.ts`, set in `hardening.ts`). It fixes a
-bank signup confirmation that stalled even with Shield off. With it, the owner's retry
-advanced. It is a compatibility change, not fingerprint protection. Source gate **879/879**
-(real clipboard NOT RUN; BUG-121 intermittent text-editing timeout, passed on rerun), and the
-YouTube canary was 5 PASS. It ships in **0.1.5 candidate `rc-0-1-5-2026-10-28`**: clean
-install, audit 0, source **879/879**, native/package **20/20 groups**, packaged **78/78**, E2E
-**6/6**, canary 5 PASS. See the [0.1.5 ledger](docs/RC-0-1-5-2026-10-28.md). The installed
-0.1.5 already contains it (owner installation verified October 28). See
-[BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
-
-**October 28 — Download image / Copy image; 0.1.4 candidate gated.**
-Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same
-path) now offers **Download
-image** and **Copy image** above Copy / Select all. Download image is an ordinary download from
-that tab: Shield, the download folder, Ask where to save and the Downloads panel apply, and
-the name gets the right extension (an extensionless JPEG URL saves as `photo.jpg`). It ships in
-**0.1.4 candidate `rc-0-1-4-2026-10-28`**: clean install, audit 0, source **875/875**,
-native/package **20/20 groups**, packaged **78/78**, E2E **6/6**, YouTube canary 5 PASS. See
-the [0.1.4 ledger](docs/RC-0-1-4-2026-10-28.md). The installed 0.1.3 gets it after you sign
-and publish the candidate.
-
-**October 27 — 0.1.3 candidate gated: `rc-0-1-3-2026-10-27`** (supersedes 0.1.2 for
-signing). It adds BUG-116: right after an update or rollback, About shows the helper's
-result and the version actually kept, without a relaunch. Clean install, audit 0, source
-**870/870**, native/package **20/20 groups** (unchanged rerun after a BUG-113 fixture
-stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Updating 0.1.2 → 0.1.3 keeps
-0.1.2, which has Return, so BUG-114 can be checked on the device (reopen 0.1.2 once after
-switching back). See the [0.1.3 ledger](docs/RC-0-1-3-2026-10-27.md). **Owner installed it
-the same day** (0.1.2 → 0.1.3, hashes match). About showed the update line and the kept
-0.1.2 at once (BUG-116 verified). Rollback to 0.1.2 worked. After reopening 0.1.2, **Return
-to 0.1.3** brought it back to 0.1.3 (BUG-114 verified).
-
-**October 27 — 0.1.2 candidate gated: `rc-0-1-2-2026-10-27`** (supersedes 0.1.1 for
-signing). It adds BUG-114 **Return to <version>** after Use previous version. Clean install,
-audit 0, source **868/868**, native/package **20/20 groups** (unchanged rerun after a
-BUG-113 fixture stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Return
-appears only in a version that has it, so it can first be tried on a device after 0.1.3
-(roll back to 0.1.2). Do not test Use previous version on 0.1.2 with 0.1.0 as the previous
-version. See the [0.1.2 ledger](docs/RC-0-1-2-2026-10-27.md). **Owner installed it the same
-day** (0.1.0 → 0.1.2, hashes match). New BUG-116: right after an update, About can name a
-previous version the helper has just removed; it is correct after the next launch.
-
-**October 27 — 0.1.1 candidate rebuilt and gated: `rc2-0-1-1-2026-10-27`.** It replaces
-the October 26 candidate for signing because BUG-112 changed application code (a window
-closed during startup now quits normally). Clean install, typecheck/lint, audit (0),
-source **867/867**, native/package **20/20 groups**, packaged **75/75**, update/rollback
-E2E **6/6** and the YouTube canary (5 PASS) all pass. OS clipboard on the candidate, signed
-publication and owner device checks remain NOT RUN. A first remaining-bug run hit the
-file-lock fixture timeout again (BUG-113, test fixture). See the [candidate ledger](docs/RC-0-1-1-2026-10-27.md).
-
-**October 26 — Electron 45 candidate gated.** Electron **45.0.0** is stable
-(released October 20; announcement October 21). The owner authorized proceeding,
-replacing the prior point-release wait. App **0.1.1** is built at
-`release\electron45-final-2026-10-26\VOID HORIZON-win32-x64`, with a verified
-installer bootstrap beside it. Clean install, typecheck/lint/build, source
-**853/853**, native/package **20/20 groups**, packaged **75/75**, update/rollback
-E2E **6/6** and zero-advisory audit PASS. OS clipboard and final-candidate owner
-manual checks remain NOT RUN. **BUG-110** restores the trusted certificate-error
-message from native failure events, preserving TLS refusal; **BUG-111** fixes a
-Share test's asynchronous UI assertion. Both are Verified/Closed. The first
-native attempt had an unexplained file-lock fixture startup timeout; unchanged
-controls and a complete repeat pass, with the failed report retained.
-**Not published or installed:** existing 0.1.0 remains the 44.9.3 build. Next:
-owner signs/publishes this exact 0.1.1, verifies actual-device update/restart/
-rollback and installed completion (BUG-108), then completes manual acceptance.
-BUG-021 remains an accepted upstream limitation on 45.0.0.
-[Candidate hashes, commands, failures and final evidence](docs/ELECTRON45-2026-10-26.md).
-
-**October 26 — BUG-065 closed by owner acceptance.** The single 2026-10-13 test
-failure (a tab destroyed during the beforeunload suite) has no proven cause. Its trace
-matches a tab or window close from outside the test, and no product code closes a
-tab unprompted. It never recurred in 80 dedicated runs. The lifecycle gate and
-close-source tracing remain. No app change. Remaining open: BUG-021 (accepted
-limitation) and BUG-108 (delivery in the next signed release).
-
-**October 26 — second-PC update check: owner PASS.** After the Windows network
-credential flow, the owner opened the home share in Explorer, then About → Check
-now reported **0.1.0 is up to date (the share offers 0.1.0)** at 4:10:35 PM.
-The screenshot shows Electron 44.9.3 and automatic checks On. U5's second-device
-share/current-version check is complete; a real higher-version update/restart/
-rollback remains pending. No new release or app change was needed.
-
-**October 26 — open-bug/release refresh:** full source **852/852 PASS**, exit 0
-(real OS clipboard skipped); typecheck/lint/build and the live dependency audit
-(zero advisories) PASS. No product fix or bug closure is claimed: BUG-065 remains
-Investigating, BUG-021 remains upstream Blocked with its accepted personal-use
-disposition, and BUG-108 awaits delivery in a higher signed version. Read-only
-checks confirm installed 0.1.0 still lacks completion while the preview contains it.
-That earlier check retained the point-release wait; the later owner-authorized
-45.0.0 migration above supersedes it.
-**Next release work:** follow the
-[release order and current evidence](docs/VERIFY-OPEN-BUGS-2026-10-26.md): runtime
-migration and fresh gates, real update/restart/rollback and
-candidate-specific manual sign-off. No new package, publication or installation.
-
-**October 25 — remaining-bug investigation:** BUG-065's fixture now captures
-the source of close calls and retains caught-failure traces. Three deliberate-close
-controls PASS, as does the normal Stay/Leave suite; the historical cause remains
-unresolved. BUG-021 still reproduces, with fullscreen denied and its promise pending;
-the owner accepted that documented limitation for personal use. BUG-108 remains
-pending the next signed release: the owner reaffirmed waiting for Electron 45's
-first point release (registry still lists only 45.0.0). No runtime/release change.
-Full source regression **852/852 PASS**, exit 0, with real OS clipboard access
-skipped; typecheck/lint/build PASS. Packaging and update E2E were not rerun for
-this fixture-only change.
-[Commands, evidence and precise scope](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
-
-**October 25 — bookmark address completion:** type a saved address prefix such as
-`you` to fill `youtube.com` inline. The added text is selected: **Enter/Go** opens
-the saved URL, **Right Arrow / End / Tab** accepts it, and typing replaces it.
-**Backspace/Delete** removes the selected suffix; **Escape** dismisses it, then a
-second Escape cancels the edit. This uses saved bookmark URLs locally in normal
-windows. Typing makes no network requests; private windows keep their bookmark
-separation. Bare prefixes may omit the scheme and an initial `www.`, and completion
-retains the saved port/path/query on submission. HTTPS and shorter saved URLs are
-preferred when several match. Paste, undo and IME composition do not trigger a
-prediction. Run `npm run test:autocomplete` after a build for isolated native checks.
-Local Windows preview: `release\autocomplete-2026-10-25\VOID HORIZON-win32-x64`.
-Package verification **75/75 PASS**; installed/published 0.1.0 is unchanged.
-[Preview launch, exact controls and verification](docs/VERIFY-AUTOCOMPLETE-2026-10-25.md).
-BUG-106 also keeps generated `test-results/` evidence out of the maintained-code
-lint gate; those local helpers are preserved.
-Typecheck/lint/build and the feature's native checks **9/9 PASS**. **BUG-107** (installer
-`Get-FileHash` missing when Windows PowerShell inherits PowerShell 7's module path) is
-fixed: the installer hashes with .NET, installer suite **19/19**. Full `npm test` (real
-clipboard included) **exit 0, 864/864 PASS** after BUG-109 fixed a wrapping looped-audio
-check in the scheduled-update suite. **BUG-108:** the taskbar,
-Desktop and Start shortcuts open the installed 0.1.0, which has no completion; close it
-and launch the preview by its full path until the next signed release.
-
-This is the owner's **personal browser for their own devices**. Profiles remain
-local to each device; multi-device installation and the opt-in app updater
-do not imply profile sync or public distribution.
-
-**Replacement release key — October 24:** the owner replaced the encrypted signing
-key. Use **rekey-2026-10-24** (0.1.0, Electron 44.9.3) and its new installer bootstrap.
-Both packages and the authenticated ZIP contain public-key fingerprint
-`a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
-Typecheck/lint/build, units **277/277**, installer/key-replacement **15/15**, fresh
-Windows package **74/74**, bootstrap authentication and source-byte checks PASS.
-Older builds, including `bug101-2026-10-23`, retain the previous key. **Published by
-the owner October 24:** 0.1.0's replacement-key signature verifies; all **78 files**
-(411,710,708 bytes) match the signed manifest and tested package. Read access through
-`\\DESKTOP-HOME\VoidHorizonUpdates` passes from the build PC. **Installed on this PC:**
-owner accepted authenticated installation, automatic checks On and replacement of
-the source Desktop shortcut. Read-only checks confirm 0.1.0, the UNC share, checks
-enabled, installed EXE/ASAR matching the tested package, and Desktop/Start shortcuts
-targeting the install's `current` junction. **Owner PASS:** update check works and
-bookmarks/saved tabs are present after launching the installed copy. Second-device
-installation is owner PASS via the USB kit; real version upgrade/restart/rollback
-remains NOT RUN. Do not republish
-0.1.0; later releases must have a higher version.
-
-[New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
-
-**Install on a PC that cannot reach the share (BUG-105):** copy
-`release\rekey-2026-10-24\VOID HORIZON Install Kit` to a USB stick and double-click
-**`Install VOID HORIZON.cmd`** on the other PC. The kit carries the trusted starter,
-a new authenticated bootstrap (SHA-256 `221dd7dc…ee64`) and a verified copy of the
-published 0.1.0. The device installs from that copy and records
-`\\DESKTOP-HOME\VoidHorizonUpdates` for later update checks. Build a new kit after each
-publication with `npm run release:kit` ([Install kit](docs/INSTALL-BOOTSTRAP.md)). The
-current owner-facing walkthrough, with the 0.1.13 kit command, is [INSTALL.md](INSTALL.md).
-An unreachable share now gets a clear message pointing to the kit instead of a raw
-PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installed from
-the kit on the second PC and browsing works there.
-
-**Leaving development preview (updated December 16):** done: signed installs and updates on
-both PCs (the other PC updated to 0.1.30 on December 13, owner report), rollback on a PC (October 27) and the
-Electron 45 migration (0.1.1). Left: the hands-on checks M1–M15 on one exact candidate (the last full set was
-October 11); owner checks on real sites for BUG-141/142/143 and on downloads for BUG-125/126/127; then a recorded
-personal stable sign-off (version, commit, hashes, results), after which the app stops saying "Development
-preview". BUG-065 is closed by owner acceptance (October 26). BUG-021 remains technically upstream/Blocked; its
-documented limitation is owner-accepted for personal use as of October 25. BUG-150 (no Windows code signature)
-only stops PCs with Smart App Control on and is a separate owner decision. Earlier manual reports keep
-their own build scope. The current scope
-is personal use; public licensing/distribution and Windows Authenticode are separate
-decisions. [Current exit gates](docs/RC-CHECKLIST.md) distinguish each remaining step.
-
-**October 24 dependency maintenance:** BUG-103 updates only the compatible
-development/download-toolchain Undici resolution from 7.30.0 to 7.30.1, addressing
-three upstream advisories (one high); the live npm audit now reports zero. Direct
-pins, Electron 44.9.3, application behavior and the existing packaged candidate are
-unchanged. Clean install, typecheck/lint/build, full source **834/834** (real clipboard
-NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded in HANDOFF.
-
-**App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
-pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
-the share is registered, 0.1.0 published and installed on both PCs, the second via USB;
-real version update/rollback remains). Click **VOID HORIZON** (top left) for
-**About VOID HORIZON**: version and Electron runtime version (with Electron's atom mark,
-drawn in the UI; no image file), the [Appearance](#appearance) choices, update share, the automatic-check choice (every 6 hours,
-off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
-previous version**. After you use a previous version, automatic checks never re-download
-the version you left. If the version you switched back to is 0.1.2 or later, About shows
-**Return to X**, which re-verifies it first (BUG-114). Updates are verified with your own release key before use and are
-applied only when you choose Restart; the browser never restarts itself, and it asks
-first when audio is playing or a private window is open. Copies not installed from a
-share (the repository `release` folder, the Desktop source launcher) say so and never
-update. Release commands on the build PC: `npm run release:keygen` (once) and
-`npm run release:publish -- --build-label=<label> --share="C:\VoidHorizonUpdates"`
-(the build PC writes its local backing folder; devices read the UNC share).
-Owner setup steps: [docs/UPDATES.md → Owner setup (U5)](docs/UPDATES.md). Tests:
-`npm run test:install`, `test:update-helper`, `test:app-update` (all in `npm test`) and
-`npm run test:e2e-update` (separate: builds two real packages in TEMP with a throwaway
-key; it opens VOID HORIZON test windows for about ten minutes, so leave them open).
-
-**October 23 updater audit:** restart recovery now handles Windows refusing to launch
-the new executable (BUG-096). Update and installer copies enforce the manifest's size
-limits while copying, and reused local files are verified again as copied (BUG-097).
-**First-install repair (BUG-098, verified):** use the independently authenticated
-[installer bootstrap](docs/INSTALL-BOOTSTRAP.md). A trusted starter checks the ZIP's
-independently obtained SHA-256 before extracting/running its portable verifier; the
-pinned key then verifies the manifest before any installation changes. No Node install
-is needed on the destination. The old share-root installer command now refuses to run.
-The trusted starter itself must come from the trusted build PC/repository independently
-of the share. Installer fixtures and real-package E2E pass; owner-device acceptance
-remains separate. Fingerprint comparison alone is not the trust mechanism.
-Verification: typecheck/lint/build PASS, full source **830/830** with OS clipboard
-NOT RUN, fresh package **74/74**, real-package update/rollback E2E **6/6**. Candidate:
-`release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe` (0.1.0,
-Electron 44.9.3). It includes these fixes; older package folders are preserved.
-[Ordered fixes, remaining bugs and exact evidence](docs/VERIFY-BUG098-099.md).
-
-BUG-099 now reports actual file-copy and local-hash activity to the update worker's
-idle watchdog. The 60-second production inactivity limit remains; a stalled transfer
-still times out. Four controlled-deadline regressions and five size/hash controls pass.
-Final current-source and package/E2E acceptance PASS. BUG-100 also repairs the
-clipboard-safe fixture's simulated availability; production editing policy is unchanged.
-
-**Paths ending in a backslash (BUG-101/102):** the share may be a mapped drive root
-(`-Share Z:\`) or written with a trailing `\`, and the browser may be installed at a
-drive root (`-InstallRoot D:\`). Before this fix the first-install verifier refused such
-a share ("Expected absolute share and snapshot paths"), and Restart to update from a
-drive-root install quit without starting the new version. `start-install.ps1` now
-resolves a relative `-Destination` against the current PowerShell folder. Verified:
-full source **834/834** (clipboard NOT RUN), fresh package **74/74**, E2E **6/6**.
-**Earlier candidate (previous key):** `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`
-(0.1.0) with `install-bootstrap.zip` beside it; hashes in [docs/RELEASE.md](docs/RELEASE.md).
-The `bug-fixes-final-2026-10-23` candidate above lacks these fixes.
-
-## Remaining-bug gates — October 23
-
-**PASS:** open-bug suite **20/20 groups**, full source **787/787** (255 unit + 532
-native), existing package **72/72**, typecheck/lint/build. BUG-041/056/058/064/071/083
-are closed; BUG-021/065 retain the limits in [Bug Tracker](Bug%20Tracker.md). The
-owner accepted the focus-harness attribution and passed the normal-profile reopen
-(zero stderr bytes on three launches) and first-launch prompt checks.
-
-Run `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`.
-This builds and serially checks production startup/cache output, idle listeners,
-real Windows Save As replacement and cancellation, locked-file save recovery,
-scripted blank popups, focus attribution, permissions, repeated Stay/Leave, denied
-fullscreen and the packaged candidate. Without `--build-label`, it checks source
-and explicitly omits the package gate. `--repeat` accepts 1–50 (default 10).
-
-Logs and a fresh `report.json` go to a unique `test-results/open-bugs-*` folder.
-A failed child, timeout or missing completion marker fails the command; unrun
-gates remain NOT RUN. The native dialog driver requires **English Windows 11**
-and an unlocked interactive desktop. It only selects existing files in its own
-marked TEMP folder and clicks dialogs belonging to its own process. It uses the
-real Windows picker and overwrite prompt, preserves audio, and checks NTFS
-`Zone.Identifier`. No clipboard or signed-in account is needed. Native Windows
-Recent items may include the disposable fixture filenames.
-
-The owner authorized local fixtures in place of the forgotten original popup and
-attachment sites. Real-account behavior and the owner's original profile/ACL
-state are distinct from these fixtures. See [gate scope and results](docs/OPEN-BUG-GATES.md).
-
-**BUG-083 advisory refresh:** the [upstream advisory](https://github.com/advisories/GHSA-hp3w-g68c-fv3c)
-was withdrawn October 22; the approved online October 23 `npm audit --json` reports
-zero advisories. Existing packaged CLI/dependency exclusions remain. Historical
-reports of three moderate nodes below describe the earlier audit dates.
-
-> **Status: Phase 4a development preview — unsigned Windows x64 packaging.** Tabs, address/search
-> and navigation controls work, and `npm start` blocks ads and trackers with bundled,
-> hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
-> Shield panel shows blocked-request counts and can turn Shield off for one site.
-> Downloads show progress, cancellation, retry, Open and Show in folder, with safe filenames.
-> Strict adds the bundled Fanboy annoyance list; mode changes preserve playing pages.
-> The search provider, Shield mode and site exceptions are saved for the normal profile.
-> **Check for list updates** in the Shield panel downloads newer approved lists, and
-> the previous set can be restored. Only one VOID HORIZON process runs per profile.
-> **Check lists automatically (daily)** is an optional saved normal-profile choice.
-> Failed checks retain protection and retry with bounded backoff; open pages keep playing.
-> Bookmarks (☆ / Ctrl+D) and history (Ctrl+H) are saved for the normal profile.
-> Normal tabs return after restart, unloaded until you explicitly open one.
-> Find / Zoom adds native text matches, next/previous and case sensitivity, plus
-> isolated 25–500% tab zoom without reloading pages or interrupting started audio.
-> F11 window fullscreen and top-frame page/video fullscreen now have controlled exit
-> behavior, with a trusted origin strip during page fullscreen.
-> Bookmark HTML import now previews a selected local export before merging and saving.
-> Downloads can optionally ask where to save each file (native Windows Save As).
-> **Downloads → Change folder…** selects the default folder for future downloads;
-> **Reset to default** restores `Downloads\VOID HORIZON`.
-> Panels now keep keyboard focus reachable, with contrast-theme and reduced-motion styles.
-> Shield now offers opt-in, redacted request capture with pause/clear and a 200-entry memory limit.
-> `npm run bench` records local startup, memory, tab and Shield-overhead measurements
-> ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)); they are not a Brave comparison.
-> HTTPS/WSS fixture checks now verify blocking, isolation, private storage, restore and
-> certificate refusal with trust scoped to disposable test sessions.
-> **Private + / Ctrl+Shift+N** opens a visibly private window with its own in-memory
-> session. Closing it clears site storage and session handlers; saved downloads remain.
-> **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
-> location, notifications and clipboard reads for an exact origin on the current page.
-> Normal choices are saved; private choices disappear with their window.
-> **⤴ Share** copies the page link (optionally without tracking parts), emails it, or shows a local QR code.
-> **Document viewer:** PDF, Word (.docx), Markdown and text/JSON/CSV/XML/log files open
-> in a tab from a single download, with Download / Open in app / Print in the toolbar.
-> Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
-> development preview. Daily-driver and Brave-replacement gates have not passed.
-
-## October 21 — pre-release maintenance (earlier candidate)
-
-Electron is updated to the **44.9.3** security release (69 backported Chromium/V8/
-PDFium fixes) and the public suffix list to tldts 7.4.19. A crashed page now says so:
-the tab shows **Crashed ·**, the status reads "Page stopped working" and tells you to
-press **Reload (F5)** (BUG-094). A 300-cycle soak and 20 crash recoveries found no
-growth in tabs, processes or listeners, with music playing throughout. Launch the
-[pre-release candidate](release/prerelease-2026-10-21/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. Typecheck/lint/build PASS; source **785/785**, Windows
-package **72/72**. SHA-256 `1931FA2A7D3D636CDF635EB6CD11C2B2AB501500A58A371CD78441761BC3185F`.
-[Runtime review, benchmarks, soak and test findings](docs/PRERELEASE-2026-10-21.md).
-
-## October 19 — every tab can be closed
-
-BUG-093: with many tabs open, the far-right tabs were cut off and could not be
-closed. Tabs now shrink to fit (down to a minimum width); when even more are open,
-the current tab stays in view and the mouse wheel scrolls the tab row sideways.
-**Middle-click** any tab to close it. Launch the
-[tab-strip candidate](release/tab-strip-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder; it includes the bookmark and BUG-092 changes below.
-Typecheck/lint/build PASS; source **783/783**, Windows package **72/72**, all 68 app
-modules and 12 assets match. SHA-256
-`986183C343E1C626FB7C6EB45780B34C04E27C4D8E2B3FB4ED659022B4CC439E`.
-
-## October 19 — bookmarks open in a new tab
-
-**Bookmarks → Open** now loads the bookmark in a new tab and switches to it, leaving
-the page you were on (and anything playing) untouched. From an untouched new tab it
-loads there instead of adding another. History **Open** is unchanged (current tab).
-Launch the [bookmark-tabs candidate](release/bookmark-tabs-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder; it includes BUG-092 below. Typecheck/lint/build PASS;
-source **782/782** (including the real-clipboard suite), Windows package **72/72**,
-all 68 app modules and 12 assets match. SHA-256
-`A5ECDF95F18CC63BB19A354C237C177D3EDA25EB7CAF64A088B2454D0667A923`.
-
-## October 19 — websites keep their own editing shortcuts
-
-BUG-092: the October 18 editing menus also intercepted Ctrl+Z/Y/A/C/X/V and the
-Insert/Delete alternatives, so websites never saw them (e.g. Docs undo, a web
-terminal's Ctrl+C, an editor's own Select all). Pages now get the key first and
-Chromium runs the native edit afterwards, as in Chrome; right-click menus are unchanged.
-Launch the [page-shortcuts candidate](release/page-shortcuts-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. Typecheck/lint/build PASS; source **766/766**, Windows
-package **72/72**, all 68 app modules and 12 assets match.
-[Commands, hash and scope](docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md).
-With owner approval, `npm run test:clipboard` (part of `npm test`, now **780/780**)
-checks real Windows clipboard copy/cut/paste, rich and plain paste, and round trips
-with a separate process. It backs up and restores your clipboard
-([details](docs/VERIFY-CLIPBOARD-2026-10-19.md)).
-
-## October 18 — selection polish (previous candidate)
-
-The owner confirmed copy/paste working, with a LibreOffice Writer screenshot.
-BUG-090 fixes the follow-up visible there: new-tab Select all no longer includes
-browser toolbar labels. Welcome text stays selectable and address-bar editing works.
-Launch the [selection candidate](release/selection-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. It includes text editing and all earlier repairs below.
-Typecheck/lint/build PASS; source **765/765**, Windows package **71/71**, all 68 app
-modules and 12 assets match. [Commands, hash and scope](docs/VERIFY-SELECTION-2026-10-18.md).
-The owner clipboard PASS remains scoped to the supplied report; new-build physical
-selection, rich/plain formats and remaining RC/manual gates still need acceptance.
-
-## Earlier October 18 — text editing and Windows candidate
-
-Copy, Cut, Paste, Paste as plain text, Select all and Undo/Redo now have native
-context menus and Windows keyboard shortcuts in browser inputs and website fields.
-Selected page/Markdown text can be copied. Private menus explain that the Windows
-clipboard is shared. BUG-089 is verified closed for the missing editing menu.
-Launch the [text-editing candidate](release/text-editing-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. It includes the earlier popup, clean-link and runtime fixes.
-Typecheck/lint/build PASS; source **764/764**, fresh Windows package **70/70**,
-all 68 app modules and 12 assets match. [Evidence/hash and remaining manual checks](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
-Automated clipboard operations use safe test seams. On October 18 the owner
-confirmed copy/paste working and supplied a LibreOffice Writer screenshot.
-Reverse transfers, rich/plain formats and physical menu/DPI acceptance remain manual gates.
-[The editing plan](docs/PLAN-TEXT-EDITING.md) records the remaining acceptance work.
-
-## Earlier October 18 — embedded-frame popup repair and Windows candidate
-
-BUG-087 is verified closed: an embedded site can open a generated blob document
-in a protected tab when the actual initiating frame owns that blob. Foreign/opaque
-origins and missing gestures remain refused. Launch the
-[blob-popup candidate](release/blob-popups-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. It includes the runtime and clean-link fixes below.
-Typecheck/lint/build PASS; source **750/750**, fresh Windows package **61/61**,
-all 66 app modules and 12 assets match. [Evidence/hash](docs/VERIFY-BLOB-POPUPS-2026-10-18.md).
-Original-owner-site and remaining Windows acceptance gates remain distinct from
-these automated fixtures. Text editing followed in the newer candidate above.
-
-## Earlier October 18 — clean-link repair and Windows candidate
-
-**Copy clean link** now preserves YouTube search terms, redirect destinations,
-embed/playback controls and unknown functional parameters, removing only reviewed
-tracking keys. BUG-085 is verified closed. Launch the
-[clean-links candidate](release/clean-links-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. It includes the runtime/dependency maintenance below.
-Typecheck/lint/build PASS; full source **737/737**, fresh Windows package **53/53**.
-[Exact evidence and executable hash](docs/VERIFY-CLEAN-LINKS-2026-10-18.md).
-No owner/manual acceptance is inferred. BUG-087 embedded-frame blob popups and the
-original Windows release gates remain open; previous packages are preserved.
-
-## Earlier October 18 — verified runtime/dependency maintenance candidate
-
-Source now pins **Electron 44.9.0** and **markdown-it 15.0.3**. Windows packaging
-excludes Mammoth's unused CLI and its vulnerable argparse/sprintf-js dependency
-chain, with explicit version/metadata review guards and original library code.
-The source install still reports the one upstream advisory through three moderate
-dependency nodes; no zero-advisory claim or incompatible downgrade is made.
-Clean install and typecheck/lint/build PASS; source **734/734** (238 unit + 496
-native), fresh Windows package **52/52**. Launch the
-[maintenance candidate](release/maintenance-2026-10-17/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
-keeping its entire folder. Executed runtime: Electron 44.9.0 / Chromium
-152.0.7977.167 / Node 24.22.0. Exact hash, commands and limits are in the
-[maintenance ledger](docs/MAINTENANCE-2026-10-17.md). Owner/manual acceptance remains
-pending for this candidate; the previous owner-accepted package below is preserved.
-
-## Earlier 2026-10-17 Windows audit and owner-accepted build
-
-The latest owner-accepted build is
-[doc-toolbar-2026-10-15](release/doc-toolbar-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
-(`0aeb7db`, owner acceptance `cfc3d6e`). It includes the original-PDF save fix,
-the single-row document actions and PDF file-name tabs. Keep its entire folder;
-`-fixture` is test-only. Prior recorded evidence: source **730/730**, Windows package
-**52/52**. Fresh audit results and the remaining work are recorded in the
-[October 17 audit](docs/AUDIT-2026-10-17.md).
-
-New open findings: a moderate advisory in the DOCX dependency tree (browser
-reachability not established), Electron runtime maintenance, and **Copy clean link**
-losing YouTube search/redirect parameters. Use **Copy link** for those pages.
-BUG-087 also records a refused blob-document popup created by an embedded origin:
-the popup policy compares it with the top page's origin. The
-audit changes documentation and adds reproducible probes; browser behavior and
-packages are unchanged. Daily-driver/release acceptance remains incomplete.
-
-## Earlier 2026-10-15 catch-up — PDF controls and download resource bounds
-
-The new source addresses a site opening a loading popup before its PDF: same-origin
-generated blob documents, deferred popup navigation and embedded PDF stream frames.
-It adds **Download PDF / Print PDF** for website PDF components, **Print** for ordinary
-pages, and **Ctrl+P**. PDF printing targets the loaded component's print controller;
-Electron hides the cached-PDF toolbar's print button. Unknown-length previews stop
-beyond 100 MiB, with cancellation deferred out of Chromium's progress callback.
-
-New package: [VOID HORIZON executable](release/pdf-original-save-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe).
-Keep its entire folder. Its Windows package gate passes **52/52** and full source
-verification passes **729/729**, exit 0. It includes the cache, queue, PDF controls
-and original-byte embedded-save fixes. Existing candidates are retained.
-
-Native popup tests now pass **22/22**, including real PDF rendering, original-byte
-saves, private cleanup, a chunked oversized transfer and advancing audible media.
-Print/Ctrl+P dispatch is tested with only the printer action stubbed. On 2026-10-15
-the owner also confirmed PDF viewing and printing both work; BUG-072/073/075 are closed.
-No particular printer or private-mode result was specified. BUG-076 (saving an embedded
-HTTP PDF whose URL has expired) now has a source fix: its original bytes are exported
-locally through the component and saved through Downloads, without requesting the URL
-again. The expanded native suite passes **22/22**, including native Save, Ask/cancel,
-POST, iframe replacement, private saving, a 17 MiB multi-block file and audible media.
-Full source verification passes **729/729**, exit 0 (234 unit + 495 native), with
-typecheck/lint/build PASS. Fresh package **52/52 PASS**, with all 65 modules and 12
-assets byte-matching; BUG-076 is closed in `ad332a6`. See the
-[original-save verification](docs/VERIFY-PDF-ORIGINAL-2026-10-15.md),
-[audit](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
-[handoff](HANDOFF.md). The previous `share-2026-10-15` candidate is retained for rollback.
-
-After a build, run the new regression with:
+**Own your horizon.** A Windows 11 web browser with ad and tracker blocking built in, made for everyday
+browsing. It is built with TypeScript and Electron (Chromium), and its blocker is called **Horizon Shield**.
+
+> **Status: personal project, early version (0.1.35).** Its author uses it daily, but it has not had an outside
+> security review and is not presented as a replacement for Brave or Chrome. There is no ready-made download yet:
+> you build it from source.
+
+## What it does
+
+- **Blocks ads and trackers** before the request is sent, using EasyList, EasyPrivacy and uBlock filters. **Strict**
+  mode adds Fanboy's Annoyance List. You can turn blocking off for one site and back on again.
+- **Shows what it blocked**: a counter for each page and a local request inspector.
+- **Removes YouTube video ads** (on by default). YouTube changes often, so this can stop working at any time.
+- **Private windows** keep cookies, history and site data in memory only and clear them on close.
+- **Site permissions** such as camera, microphone and location are blocked until you allow them.
+- **Everyday browsing:** tabs you can rearrange, bookmarks, history, session restore, find, zoom, downloads, dark and
+  light themes, and a viewer for PDF, Markdown and Word (DOCX) files.
+- **No account, telemetry, cloud sync or paid service.**
+
+## What to know first
+
+- Windows 11 (x64) only.
+- Builds are not signed with a Windows certificate. A PC with **Smart App Control** on blocks them from starting.
+- No blocker catches every ad, and some sites may need Shield turned off to work.
+- Chrome extensions are not supported, and playback of protected (DRM) video has not been verified.
+- It does not make you anonymous. Websites, your network and your internet provider can still see your traffic.
+
+## Try it
+
+You need Windows 11, [Git](https://git-scm.com/) and [Node.js 24](https://nodejs.org/). In PowerShell:
 
 ```powershell
-npm run test:pdf-popups
+git clone https://github.com/trilogydg503/void-horizon.git
+cd void-horizon
+npm ci
+npm run setup:electron
+npm start
 ```
+
+## Find your way around
+
+- [Setup and all commands](#setup-and-commands-powershell-from-the-repository-folder) and
+  [launch and controls](#launch-and-controls)
+- [How Horizon Shield works](#horizon-shield-current-state) and [private windows](#private-windows)
+- [Troubleshooting](#troubleshooting) and the [Bug Tracker](Bug%20Tracker.md)
+- [Installing on another PC](INSTALL.md) and [architecture](docs/ARCHITECTURE.md)
+- [Status notes](#status-notes): dated release and test history
+- [License](#license): GPL-3.0-or-later
+
+In these docs `DESKTOP-HOME` stands for the PC that holds the update share; use your own PC name. "The owner" is
+the project's author. Commit IDs quoted before December 21, 2026 are from before the history was cleaned for
+publishing; [docs/COMMIT-MAP.txt](docs/COMMIT-MAP.txt) lists the old and new IDs.
 
 ## Implemented (spike level, verified by automated tests)
 
@@ -1369,7 +454,7 @@ Keep the entire folder together; it runs without this repository or Node/npm on
 the destination Windows x64 machine. It shares `%APPDATA%\VOID HORIZON` with the
 development launcher. Build output is preserved: move an existing version folder
 aside before rebuilding. The optional home-share installer and signed app updater are
-described above; Windows Authenticode signing remains unavailable. See BUG-098 for the
+described in [INSTALL.md](INSTALL.md) and [docs/UPDATES.md](docs/UPDATES.md); Windows Authenticode signing remains unavailable. See BUG-098 for the
 first-install trust limitation. Existing package folders retain their original code.
 See [`docs/RELEASE.md`](docs/RELEASE.md) for packaged verification, full notices,
 maintenance/rollback and remaining release gates.
@@ -3237,3 +2322,970 @@ only a header notice, so the full upstream LICENSE is kept in
 No telemetry, cloud sync, remote UI assets or paid services are required or implemented.
 Submitted searches, visited sites, downloads, manual list checks and explicitly enabled
 automatic list checks make network requests. Automatic checks are off by default.
+
+## Status notes
+
+Dated release and test history, kept as written and not always in date order. "Latest" and "not yet released" mean
+at the time of each note, and "below" often points to sections that are now above. The current state is in
+[HANDOFF.md](HANDOFF.md).
+
+**November 4 independent review:** the minimized-window fix and 0.1.13's experimental
+YouTube mitigation match their implementations. BUG-134's diagnostic probe exit status is now
+fixed: automatic runs report completed cycles and fail on incomplete runs, invalid layout,
+hidden pages or capture errors. Dark pixels alone remain diagnostic. Signed-in
+multi-day acceptance and installed taskbar checks are now done (owner, November 11; see below).
+[Findings, verification and next work](docs/REVIEW-2026-11-04-WINDOW-YOUTUBE.md).
+
+**December 18 — uninstaller:** VOID HORIZON can now be removed with **Settings → Apps → Installed apps → VOID
+HORIZON → Uninstall** (installs made with a kit from today on; an older install gets the entry when a new kit's
+`Install VOID HORIZON.cmd` repairs it) or with a kit's new **`Uninstall VOID HORIZON.cmd`**, which also works on a broken
+install. It asks first, removes only what the installer and updater made, and keeps your profile unless you say yes.
+Details in [INSTALL.md](INSTALL.md#removing-it-from-a-pc). The uninstaller ships in the install kit and bootstrap, not
+inside the app, so it needed no new release. Automated: install suite 30/30 (8 new uninstall checks).
+
+**December 18 — known issue (BUG-156):** on the third PC every Restart to update (and Use previous version) closed
+VOID HORIZON silently, and the restart helper never started. The cause there is still unknown. To repair such a PC,
+run a 0.1.33 kit's `Install VOID HORIZON.cmd`, or uninstall with the kit first and then install.
+
+**December 18 — next release (0.1.35, branch `claude/bug-156-launch-during-restart`, not released):** opening VOID
+HORIZON while it restarts for an update no longer gets in the way. The click does nothing, and the new version opens by
+itself a moment later (BUG-156).
+
+**December 18 — 0.1.34 published and installed** on all three PCs (Electron 45.8.2). Every automated gate passed. The
+clipboard suite (14/14) and the radio check on COM4 (8/8) passed afterwards. On the third PC, Restart, Use previous
+version and Return all worked. The USB kit on `E:` is 0.1.34. Details in
+[docs/RC-0-1-34-2026-12-18.md](docs/RC-0-1-34-2026-12-18.md).
+
+**December 18 — fixes in 0.1.34 (from branch `claude/bug-157-156-update-fixes`):**
+- **BUG-156:** Restart now starts the update helper *before* the browser closes and closes only once the helper says it
+  is waiting. If the helper cannot start, the browser stays open and About says so. If the helper stops as the browser
+  closes, the next start says the restart did not finish. Updates *to* 0.1.34 still run the old way, so install 0.1.34
+  on the third PC with the kit.
+- **BUG-157:** a damaged or half-deleted `app-<version>` folder no longer blocks Check now: it is set aside and copied
+  again. The uninstaller never leaves a half version folder; a file in use is reported and the folder kept whole.
+
+Automated: update-helper 10/10, app-update 10/10, install 31/31, units 440/440, typecheck and lint clean.
+
+**December 18 — 0.1.33 published and installed:** on the share, on this PC and on your second PC. Share, candidate and
+this PC's install verified (79/79 files each, signature PASS; 0.1.32 kept for rollback). About reads "Version 0.1.33 ·
+Electron 45.8.2".
+
+**December 18 — 0.1.33 candidate gated (published the same day):** carries the BUG-154 fix below; Electron stays 45.8.2.
+All required automated gates PASS in one complete run (the second attempt; the first stopped on an intermittent PDF
+pop-up test timeout, logged as BUG-155): full `npm test` (units 440/440, 717 native PASS lines), audits 0, open bugs
+20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the
+[candidate ledger](docs/RC-0-1-33-2026-12-18.md).
+
+**December 18 — cancelled stream downloads stop moving (BUG-154, in the 0.1.33 candidate):** when a radio
+station sends its MP3 stream as a download (the station's setup; Brave does the same) and you Cancel it, the row's bar
+in Downloads no longer slides back and forth forever. Only a download that is still running with an unknown size shows
+the sliding bar; a cancelled or failed one stands still (empty), a completed one is full.
+
+**December 18 — 0.1.32 published (06:09 local) and installed on your PCs:** share and this PC's install verified
+(79/79 files, signature PASS; 0.1.31 kept for rollback); a fresh 0.1.32 USB install kit is on **`E:`** (stick check
+14/14; the older VOID HORIZON kits were deleted on your request the same morning). About should read "Version 0.1.32 · Electron 45.8.2".
+
+**December 17 — 0.1.32 candidate gated on Electron 45.8.2 (published December 18):** carries **Save link as...** and the
+BUG-153 fix (both below) and **Electron 45.8.2** (released today: Chromium 156.0.8078.159, Node.js 24.24.0 unchanged; no
+CVEs or breaking changes listed). All required automated gates PASS in one run: full `npm test` (units 440/440, 716
+native PASS lines), audits 0, open bugs 20/20 with packaged 103/103, update E2E 6/6, YouTube regression 7/7, Strict
+canary 5/0/0. Publish with the command in the [candidate ledger](docs/RC-0-1-32-2026-12-17.md).
+
+**December 16 — 0.1.31 published (13:09 local) and installed on your PCs:** share and this PC's install verified
+(79/79 files, signature PASS; 0.1.30 kept for rollback); the radio's serial stage passes on COM4 (8/8); a fresh
+0.1.31 USB install kit is on **`E:`** (the 0.1.30 kit renamed aside, not deleted; stick check 13/13). About should read
+"Version 0.1.31 · Electron 45.8.0".
+
+**December 17 — Save link as (released in 0.1.32):** right-click a link on a website, then **More link
+options** → **Save link as...**, as in Brave. Windows' Save As dialog always asks where to save that file, even with
+**Ask where to save each file** off (the setting itself is unchanged). A PDF link saves the PDF instead of opening the
+document viewer. Horizon Shield still checks the request first. Also fixed (**BUG-153**): with Ask on, a download that
+Shield refused opened a Save As dialog for a file that could never arrive; it now just shows as failed in Downloads.
+See **Links** under Downloads below.
+
+**December 16 — 0.1.31 candidate gated on Electron 45.8.0:** carries YouTube ad removal on by
+default, the BUG-152 dependency fix and **Electron 45.8.0** (released today: Chromium 156.0.8078.149, Node.js 24.24.0,
+backported upstream Chromium/V8/PDFium/Skia fixes; no CVEs or breaking changes listed). All required automated gates PASS
+in one run: full `npm test` (units 439/439, 711 native PASS lines), audits 0, open bugs 20/20 with packaged 99/99, update
+E2E 6/6, YouTube regression 7/7, Strict canary 5/0/0. Publish with the command in the
+[candidate ledger](docs/RC-0-1-31-2026-12-16.md).
+
+**December 16 — dependency advisory fixed (BUG-152, in source):** the build and download tools' `semver` moves from
+7.8.5 to 7.8.6 (moderate ReDoS advisory GHSA-rfgr-cjwv-66j6); `npm audit` and `npm audit --omit=dev` are 0 again. Only
+the lockfile changes; nothing inside the packaged app does (its bundled modules are byte-identical).
+
+**December 16 — YouTube ad removal is on by default (in source, not yet released):** the Shield panel setting is now
+**Remove YouTube video ads**, without "(experimental)", and it is on for a new profile. Profiles from before the setting
+existed read it as on too. If you saved a choice, on or off, it is kept: both PCs already have it ticked, so nothing
+changes there. If YouTube ever shows its ad-blocker warning, the panel says what to do: turn it off and reload the page.
+This means no ad seen in your plays and in every canary since October 31, not that every ad is blocked.
+[Details](docs/YOUTUBE-ADS.md#december-16-no-longer-experimental-on-by-default-owner-decision).
+
+**December 13 — 0.1.30 published on Electron 45.7.0 (14:57 local):** Chromium 156.0.8078.129 and Node.js
+24.23.0 are unchanged; this version adds backported upstream fixes (Chromium, V8, ANGLE, Skia, WebRTC and others). App
+features as 0.1.29. Required automated gates PASS: full `npm test` (710 native PASS lines, units 438/438), audits 0,
+package 99/99, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0 (after a test-harness fix, BUG-149). Share and
+this PC's install verified (79/79), 0.1.29 kept for rollback; USB install kit rebuilt on `F:` and checked. The owner's
+other PC updated too. **Known limit:** a PC with Windows **Smart App Control** on installs it but blocks it from starting,
+because the app has no Windows code-signing certificate (BUG-150; see [INSTALL.md](INSTALL.md)). The installer
+in the current install kit on `F:` warns about this first and installs only after a clear yes. [Candidate and evidence](docs/RC-0-1-30-2026-12-13.md).
+
+**December 8 — install kit date (BUG-148, in source):** the kit's `README.txt` now says the day the kit was made on
+this PC. Before, a kit made in the evening (after 4 PM Pacific) was dated the next day because the date was in UTC.
+The 0.1.29 kit on the stick still says 2026-12-09; the next kit will be right.
+
+**December 8 — 0.1.29 published (16:34 local):** owner reports the PCs on 45.6.2; share and this PC's install
+verified (79/79), 0.1.28 kept for rollback; USB install kit rebuilt on `F:` and checked. Tab rearrangement and the YouTube Shorts window fix
+(BUG-146), both below, on Electron **45.6.2** (Chromium 156.0.8078.129 and Node.js 24.23.0 unchanged; fixes Ctrl+C in
+child console windows and slow script loading from the V8 code cache). Required automated gates PASS: full `npm test`
+(709 native PASS lines, units 438/438), audits 0, package 99/99, open bugs 20/20 (after a one-line test-harness fix,
+BUG-147: the gate still expected 32 tab-strip test stages), update E2E 6/6, Strict canary 5/0/0.
+[Candidate and evidence](docs/RC-0-1-29-2026-12-08.md).
+
+**December 7 — YouTube Shorts fit at 100 % (BUG-146, in source, not yet released):** VOID HORIZON now opens as tall
+as the screen the first time and remembers its window size, position and Maximize between launches (like Brave). A
+window saved partly off screen, or on a monitor that is gone, opens fully on screen. Private windows open just beside
+the normal window and remember nothing. Before, every launch opened at 1280×800, which left YouTube 633 px of page;
+the Shorts player needs 632 px before YouTube stops shrinking it and cuts it off. On screens shorter than about 800
+px (after Windows scaling) Shorts can still be cut, because VOID HORIZON's toolbar is taller than Brave's. With the
+comments panel open, YouTube moves the player left of centre in every browser. Owner-confirmed on a source preview;
+full `npm test` (709 native PASS lines, units 438/438) and the package gate (99/99) PASS.
+
+**December 7 — rearrange tabs (in source, not yet released):** drag a tab sideways along the tab strip to move it,
+or press **Ctrl+Shift+PageUp / Ctrl+Shift+PageDown** to move the current tab one place left / right (the same keys as
+Brave). Escape while dragging puts the tab back. Dragging never selects a tab, so a saved tab stays unloaded, and a
+playing tab keeps playing. The new order is what Ctrl+1…9 and Ctrl+Tab follow and what returns after a restart.
+Not yet: dragging a tab into another window or out into a new one, and dragging with touch (a finger scrolls the
+strip). Owner-confirmed on a source preview; full `npm test` (708 native PASS lines, units 432/432) and the package
+gate (99/99) PASS.
+
+**December 2 — latest daily app published: 0.1.27 on Electron 45.6.0:** Chromium 156.0.8078.114, Node.js 24.23.0;
+build tooling past new audit advisories (BUG-144); app features as 0.1.26. Every required automated gate PASS on the
+first run (full `npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6,
+Strict canary 5/0/0, audits 0). Share and this PC's install verified (79/79); owner reports the PCs on 45.6.0; 0.1.26
+is kept for rollback. USB install kit on `D:` rebuilt for 0.1.27 and checked.
+[Candidate and evidence](docs/RC-0-1-27-2026-12-02.md). `npm run lint` no longer lints Claude Code's `.claude`
+folder (worktree copies); project source, tests, scripts and tools are linted as before.
+
+**December 5 — 0.1.28 published (09:42 local):** owner reports all PCs on 45.6.1; share and this PC's install
+verified (79/79), 0.1.27 kept for rollback; USB install kit rebuilt on the stick (`F:` this time) and checked.
+Print selection (below), Electron **45.6.1** (Chromium
+156.0.8078.129 with backported upstream security fixes) and DOMPurify 3.5.1 (BUG-145). Required automated gates PASS:
+full `npm test` (706 native PASS lines, units 431/431), audits 0, package 99/99, open bugs 20/20 (after one rerun: the
+first run's test helper could not fill the Windows Save dialog), update E2E 6/6, Strict canary 5/0/0.
+[Candidate and evidence](docs/RC-0-1-28-2026-12-05.md).
+
+**December 5 — Print selection (in source, not yet released):** highlight text on a website, right-click it and
+choose **Print selection** to print just that text through the Windows print dialog. It prints plain text: bold,
+images and links are not kept. See **Print selection** under Downloads below. Owner-confirmed on a source preview;
+full `npm test` (706 native PASS lines, units 431/431) and the package gate (99/99) PASS.
+
+**November 29 — 0.1.26 published (17:25 local):** address bar **Paste and go** and Downloads **Open**;
+Electron 45.5.0, dependencies and bundled lists unchanged. Every required automated gate PASS on the first run (full
+`npm test` 704 native PASS lines and units 427/427, package 97/97, open bugs 20/20, update E2E 6/6, Strict canary
+5/0/0, audits 0). [Candidate and evidence](docs/RC-0-1-26-2026-11-29.md).
+
+**November 29 — Open a download (in source, not yet released):** a finished download in the Downloads panel
+(Ctrl+J) now has **Open** next to **Show in folder**. It opens the file with its usual Windows app. Programs, installers,
+scripts, shortcuts and disk images ask first, and Cancel is the default. See **Downloads** below.
+
+**November 29 — Paste and go (in source, not yet released):** right-click the address bar (or press Shift+F10 in it)
+and choose **Paste and go** to open a copied link, or search for copied text, in one step. See **Address bar** under
+Downloads below.
+
+**November 28 — text-based hiding rules now apply (BUG-142, in source, not yet released):** EasyList and Fanboy
+ship ~690 rules that hide page parts by their text (e.g. a card containing "Sponsored"), written as `#?#…:has-text(…)`.
+The engine silently dropped all of them. Horizon Shield now applies them, hide-only, with Ghostery's own matcher. Engine
+question answered in [ARCHITECTURE](docs/ARCHITECTURE.md): we stay on Ghostery. Brave's `adblock-rs` needs a Rust
+build toolchain, AdGuard's TSUrlFilter is GPL-3.0, and uBlock Origin Lite's `declarativeNetRequest` isn't available in
+Electron. Units 393/393, native `test:procedural` 7/7 (new).
+
+**November 27 — pop-up ad rules now apply (BUG-141, in source, not yet released):** EasyList ships ~2,978
+pop-up rules (`$popup`, including its adult pop-up ad-server sections), but the filter engine dropped every one of them,
+so a click anywhere on a page could open an ad tab. Horizon Shield now applies them to clicked pop-ups, `target=_blank`
+links, blank pop-ups a script sends elsewhere, and redirect hops inside a fresh pop-up. Normal pop-ups (sign-in windows,
+real links) still open. Units 381/381, native `test:popups` 11/11 (new), spike 87/0/0. Reaches installed copies with
+the next release. Pre-roll video ads and fake download buttons are separate, not yet addressed (see "Horizon Shield").
+
+**November 28 — latest daily app published: 0.1.25:** filter scripts and the bundled uBlock filters list
+(BUG-143), the lists' procedural hiding rules (BUG-142) and pop-up rules (BUG-141); Electron 45.5.0 unchanged. Every
+required automated gate PASS (full `npm test` 696 native PASS lines and units 420/420, package 95/95, open bugs 20/20,
+update E2E 6/6, Strict canary 5/0/0, audits 0). Owner-confirmed on a preview: adult-site ads no longer slip in, YouTube
+works. Share and this PC's install verified (79/79); the owner reports both PCs on 0.1.25; 0.1.24 is kept for
+rollback. Merged to `main`. A fresh 0.1.25 USB install kit is on the stick (`D:`), checked read-only.
+[Candidate and evidence](docs/RC-0-1-25-2026-11-28.md).
+
+**November 24, later — latest daily app published: 0.1.24:** Electron 45.5.0 (Chromium 156.0.8078.109,
+renderer crash fixes including Web Audio); app source unchanged. Every required automated gate PASS on the first run
+(full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0).
+Share and this PC's install verified (78/78); the owner reports every PC on 45.5.0; 0.1.23 is kept for rollback. A
+fresh 0.1.24 USB install kit is on the stick (`F:`), checked read-only. [Candidate and evidence](docs/RC-0-1-24-2026-11-24.md).
+
+**November 24 — published: 0.1.23:** the Web Serial port chooser (BUG-139; owner flashed a
+radio through UV Studio with it) plus the version bump; Electron 45.4.1 unchanged. Every required automated gate PASS on
+the first run (full `npm test` 668 native PASS lines, package 95/95, open bugs 20/20, update E2E 6/6, Strict canary
+5/0/0, audits 0). Share and this PC's install verified (78/78); 0.1.22 is kept for rollback.
+[Candidate and evidence](docs/RC-0-1-23-2026-11-24.md).
+
+**November 23 — latest daily app published: 0.1.22:** the refreshed bundled filter lists below; Electron 45.4.1
+unchanged. Every required automated gate PASS on the first run (full `npm test` 661 native PASS lines, package 95/95,
+open bugs 20/20, update E2E 6/6, Strict canary 5/0/0, audits 0). Share and this PC's install verified; other PC not
+yet reported; 0.1.21 is kept for rollback. A fresh 0.1.22 USB install kit is on the stick (`F:` that day) and installed
+cleanly in Windows Sandbox. [Candidate and evidence](docs/RC-0-1-22-2026-11-23.md).
+
+**November 23 — bundled filter lists refreshed (in source, not yet released):** EasyList, EasyPrivacy and
+Fanboy's Annoyance List are now version `202611232117` (were `202610101521`/`202610101929`), fetched with
+`tools\update_baseline.py`, unmodified. Fresh installs get them with the next release and USB kit. Installed copies
+that check lists (daily or **Check for list updates**) already use their own newer downloads. Units 367 (366 PASS, 1
+NOT RUN: see HANDOFF), native strict/https/lists/youtube/youtube-variants PASS, youtube-regression 7/7, live YouTube
+canary on the bundled lists Balanced 5/0/0 and Strict 5/0/0.
+
+**November 23 — clean-Windows install test PASS:** the 0.1.21 USB kit installed and ran in Windows Sandbox (a
+Windows with no VOID HORIZON, Node, profile or share access). Shield blocked the fixture ads before they reached the
+server in normal and private windows, About reported the unreachable share honestly, close/relaunch/restore worked,
+and no crash or error was logged. No defect found. [Evidence](docs/VERIFY-SANDBOX-2026-11-23.md).
+
+**November 19 — latest daily app published: 0.1.21:** Electron 45.4.1 (upstream security backports for
+ANGLE, Chromium, Dawn, FFmpeg, PDFium and V8; same Chromium 156 and Node 24); no app change. All required automated gates
+PASS on the first run, including the YouTube canary (5 PASS). Full and production `npm audit` are both 0 again. Share and
+this PC's install verified; the other PC updated (owner-reported); 0.1.20 is kept for rollback. A fresh 0.1.21 USB
+install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-21-2026-11-19.md).
+
+**November 17 — published: 0.1.20:** Electron 45.3.4 (one upstream fix: right-clicked page elements
+no longer leak after removal); no app change. All required automated gates PASS on the first run, including the YouTube
+canary (5 PASS). A new advisory in `picomatch`, used only by the lint tool, makes the full `npm audit` report 9 high
+findings; the shipped app's audit is 0 (owner chose to note it and continue). Share and this PC's install verified; the
+other PC updated (owner-reported); 0.1.19 is kept for rollback. A fresh 0.1.20 USB install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-20-2026-11-17.md).
+
+**November 16 (evening) — published: 0.1.19:** a bigger **VOID HORIZON** label with a soft emerald
+glow (see [Appearance](#appearance)); Electron 45.3.3 and everything else unchanged, so rolling back to 0.1.18 is safe.
+All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install
+verified; 0.1.18 is kept for rollback. A fresh 0.1.19 USB install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-19-2026-11-16.md).
+
+**November 16 — published earlier that day: 0.1.18.** Appearance (below), the right-click link menu and Electron
+45.3.3 (Node.js 24.22.3; a DevTools-extension timing fix). All required automated gates PASS, including the YouTube canary
+(5 PASS); one package-gate count was stale and fixed (BUG-138, test only). Share and this PC's install verified; 0.1.17
+is kept for rollback. A fresh 0.1.18 USB install kit is on `E:`. Saved preferences become schema 8, so after you
+change Appearance choices, **Use previous version** (0.1.17) runs on default preferences until you return.
+[Candidate and evidence](docs/RC-0-1-18-2026-11-16.md).
+
+**November 14 — Appearance (released in 0.1.18):** **About VOID HORIZON → Appearance** has a **Theme**
+choice (**Dark**, the default; **Light**; **Match Windows**) and **Force dark mode on light websites** (off by default).
+Both apply live in every window without reloading pages, and playing audio/video continues. With the default Dark
+theme, websites are told you prefer dark, so sites with their own dark design (YouTube's "device theme", for example)
+use it. Before, they followed Windows' app mode, which is Light on this PC. See [Appearance](#appearance).
+
+**November 11 — YouTube ad removal accepted (BUG-128 closed):** with **Remove YouTube video ads (experimental)**
+ticked and signed in on both PCs, the owner has seen no video ads and no ad-blocker warning since 0.1.13 (November 4),
+including first use in the morning, playlists, the mini player and taskbar minimize/restore. Expect a few seconds of
+spinner and YouTube's "Experiencing interruptions?" popup when a video starts. The setting stays off by default.
+This means no ad seen in the owner's plays, not that every ad is blocked.
+[Entry](Bug%20Tracker.md#bug-128--youtube-refuses-playback-with-easylist-enabled).
+
+**November 14 — right-click a link (released in 0.1.18).** Right-clicking a link on a website now
+offers **Open link in new tab** (opens behind the current page, which keeps keyboard focus) and a **More link options**
+submenu with **Open link in private window** and **Copy link address**. See **Links** under Downloads below.
+
+**November 13 — daily app published: 0.1.17.** Electron runtime 45.3.2 only (Chromium 156.0.8078.100;
+upstream fix for cookies set just before quitting not being saved; eMudhra's revoked certificate intermediates no longer
+trusted). All required automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's
+install verified; 0.1.16 is kept for rollback. A fresh 0.1.17 USB install kit is on `E:`.
+[Candidate and evidence](docs/RC-0-1-17-2026-11-13.md).
+
+**November 10 (evening) — 0.1.16 published (now the rollback version).** Electron runtime 45.3.0 only (Chromium
+156.0.8078.96; upstream fixes for webRequest redirect-loop crashes and hidden-window display on Windows). All required
+automated gates PASS on the first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the
+other PC updated (owner-reported). 0.1.15 is kept for rollback.
+[Candidate and evidence](docs/RC-0-1-16-2026-11-10.md).
+
+**November 10 — 0.1.15 published (now the rollback version).** Electron runtime 45.2.3 (upstream Chromium/V8/PDFium
+and other backports) and Electron's atom mark beside the runtime version in About. All required automated gates PASS on the
+first run, including the YouTube canary (5 PASS). Share and this PC's install verified; the other PC updated
+(owner-reported). 0.1.14 is kept for rollback.
+[Candidate and evidence](docs/RC-0-1-15-2026-11-10.md).
+
+**November 7 — latest daily app published: 0.1.14.** It carries the Google sign-in fix (BUG-129) and the router
+**Open over HTTP** offer (BUG-136). All required automated gates PASS (one `npm test` rerun after the new intermittent
+BUG-137), and the YouTube canary got 5 PASS. Share and this PC's install verified; the other PC updated (owner-reported).
+**Google sign-in works on the other PC now** (owner PASS: fresh sign-in, YouTube videos there). Pending: the router
+check on this package (M14).
+[Candidate and evidence](docs/RC-0-1-14-2026-11-07.md).
+
+**November 7 — Google sign-in fixed (BUG-129, released in 0.1.14, owner-verified):** on a PC Google doesn't know yet,
+Google's sign-in refused VOID HORIZON with "This browser or app may not be secure". Google turns away
+browsers that claim to be Chrome but aren't, and since BUG-120 every site saw a Chrome-shaped user agent.
+Now only Google's two sign-in addresses (`accounts.google.com`, `accounts.youtube.com`) see VOID HORIZON's
+own Electron user agent. Every other site still sees the plain one. On 0.1.14 the other PC signed in fresh.
+Details: `Bug Tracker.md` BUG-129.
+
+**Installing on another PC:** step-by-step guide in [INSTALL.md](INSTALL.md): make an install
+kit on the main PC, connect the other PC to `\\DESKTOP-HOME\VoidHorizonUpdates`, install, then
+receive updates whenever the main PC publishes. A verified 0.1.22 kit is on the owner's USB stick
+(`F:\VOID HORIZON Install Kit`, built November 23; the 0.1.21 and 0.1.20 kits are renamed aside next to it). The drive
+letter depends on what else is plugged in (it has been `E:` and `F:`). The kit passed a clean-Windows install test in
+Windows Sandbox the day it was built ([ledger](docs/RC-0-1-22-2026-11-23.md), [method](docs/VERIFY-SANDBOX-2026-11-23.md)). BUG-135 fixed `npm run release:kit` for kit folders
+on a drive root and for arguments with spaces.
+
+**November 4 — latest daily app published:** **0.1.13**: **Remove YouTube video ads (experimental)** now removes `adSlots`
+only, after that avoided YouTube's refusal in owner test-mode runs. It stays off by default, and it is a mitigation, not a closed
+cause. Full gates PASS on the first run; share and installed hashes verified. The owner's first report on it is no ads and a spinner
+of about 4 seconds at the start. Real clipboard and full manual acceptance NOT RUN.
+[Candidate and evidence](docs/RC-0-1-13-2026-11-04.md).
+
+**November 4 — previous daily app:** **0.1.12** moves the runtime to **Electron 45.2.2** (Chromium
+156.0.8078.80) with no other product change. Full gates PASS; one first-run test-helper failure (BUG-113) passed on an
+unchanged rerun. Share and installed hashes verified, and the owner confirms rollback and return work. Real clipboard and
+full manual acceptance NOT RUN. Known: with **YouTube's refusal showing**, its mini player has no X (BUG-133).
+[Candidate and evidence](docs/RC-0-1-12-2026-11-04.md).
+
+**November 4 — previous daily app:** **0.1.11** fixes the window staying blank after being minimized
+(BUG-132). `rc-0-1-11-2026-11-04`: audits 0, typecheck/lint/build PASS, full source (345 units + 616 native PASS
+lines), focused YouTube 7/7 stages, repeated/package 20/20 groups and 91/91, update/rollback E2E 6/6, signed-out
+live canary 5 PASS. Owner signed/published it; signature and all 78 files match the tested candidate through
+local/UNC paths, and this PC's installed EXE/ASAR match. Real clipboard and full manual acceptance NOT RUN.
+[Candidate and delivery state](docs/RC-0-1-11-2026-11-04.md).
+
+**November 1 — latest daily app published:** **0.1.10** candidate
+`rc-0-1-10-2026-11-01` is gated: typecheck/lint/build and audits 0, full source
+(339 units + 614 native PASS lines), focused YouTube 7/7 stages, repeated/package
+20/20 groups and 91/91, update/rollback E2E 6/6, signed-out live canary 5 PASS.
+Artifacts/freshness/bootstrap reverified unchanged after gates. Real clipboard
+and full manual behavior acceptance NOT RUN. Owner signed/published **0.1.10**;
+signature, inventory and all 78 files match the tested candidate through local/UNC
+share paths. Follow-up verifies this PC installed **0.1.10** (EXE/ASAR match).
+The second PC's share-read `UNKNOWN` cleared after Windows authentication;
+the owner confirms its **0.1.8 → 0.1.10 update completed**. Remote file hashes and
+credential persistence across reboot were not independently checked.
+[Second-PC checks](docs/UPDATES.md#when-the-second-pc-asks-for-network-credentials).
+This supersedes older status lines below.
+Production YouTube behavior and the default-off
+experimental choice remain unchanged; source diagnostic flags are ignored in packages.
+[Current candidate and delivery state](docs/RC-0-1-10-2026-11-01.md).
+
+**November 1 — YouTube parity investigation (YT-1):** a pinned Brave/uBlock source
+audit, synthetic tests of our current player-hook boundaries, and aggregate player
+endpoint counts in the test-only canary. Playback behavior and the experimental
+default-off choice are unchanged. This does not establish signed-in Brave parity;
+the owner comparison now shows an ad with removal Off and refusal with it On
+(EasyList reported on; Strict and third-party cookie blocking visibly on).
+BUG-128 is Investigating; reliable signed-in removal remains unresolved.
+Checks PASS: 331 units, 14 native player
+checks, and five signed-out canary plays with no ad/refusal observed. Commands,
+evidence and the next slices:
+[YouTube compatibility plan](docs/PLAN-YOUTUBE-PARITY.md).
+
+**0.1.9 candidate gated (October 31):** includes download-history fixes
+BUG-125/126/127 and the independent, default-off YouTube video-ad setting (BUG-128).
+The October 31 owner source comparison passed; November 1 refusal recurred with
+the experimental choice On. Automated release gates PASS for their recorded scope;
+published version remains 0.1.8. BUG-130 updates build/lint transitives through exact
+overrides (`glob` 14.0.3, `minimatch` 11.0.3): clean install 190 packages, audit 0,
+typecheck/lint/build and units 323/323 PASS. Direct dependencies and Electron 45.0.0
+are unchanged. Full source gate PASS (323 units + 607 native PASS lines, including
+one repeated fresh-process child check), repeat groups 20/20, package 91/91, E2E
+6/6, live Strict canary 5 PASS (experimental removal on, signed out; no ad/refusal
+observed in five plays). All artifact hashes unchanged after gates. Real clipboard
+NOT RUN. Ready for owner signing/publication; installed 0.1.9 acceptance pending.
+[Candidate ledger and signing command](docs/RC-0-1-9-2026-10-31.md).
+
+**Published version: 0.1.7** (October 28). Includes the BUG-122 document-history
+fix. Clean install/audit 0, typecheck/lint/build, source **912/912**, repeated
+native/package **20/20 groups**, package **91/91**, E2E **6/6**, live canary **5 PASS**.
+Signed update share verified through local/UNC paths: all 78 files match the
+tested package. Installed 0.1.7 EXE/ASAR also match (read-only observation).
+Real clipboard and hands-on installed acceptance NOT RUN.
+[0.1.7 release ledger and artifact hashes](docs/RC-0-1-7-2026-10-28.md).
+The owner confirmed saved DOCX/PDF copies appear as Completed rows in installed 0.1.7.
+
+**Published version: 0.1.8** (October 28, evening; supersedes the 0.1.7 line
+above). `rc2-0-1-8-2026-10-28` carries BUG-123 (site-first history suggestions)
+and BUG-124 (folder name feedback). Source **914/914**, groups **20/20**, package
+**91/91**, E2E **6/6**, canary **5 PASS**. Signed share verified via local/UNC paths
+(78 files match); installed EXE/ASAR match. Owner confirmed both fixes and
+download-history persistence after restart.
+[0.1.8 ledger](docs/RC-0-1-8-2026-10-28.md).
+
+**October 28 — document-save history fix (BUG-122, source):** saving a document
+from the viewer now adds one Completed entry to Downloads, with its actual saved
+name, path and byte count. This covers PDF (including the built-in Save button),
+DOC/DOCX and the other previewed formats. Save As, confirmed replacement and Open
+in app use the same records. Copies still come from cached bytes; saving never
+repeats a one-time request or POST. Normal records persist; private records stay
+in their window. Cancelled/failed saves add no Completed entry. Previewing alone
+is not a saved download. The fix is included in the new 0.1.7 package; delivery
+and owner-installed acceptance are tracked in its release ledger.
+Verification: units 308/308; focused viewer/save-history/PDF/download/private
+checks PASS; Windows preview **91/91 PASS**. [BUG-122 ledger](docs/VERIFY-BUG-122-2026-10-28.md).
+
+**Historical October 28 — 0.1.6 candidate gated:** `rc-0-1-6-2026-10-28` carries all four
+features below. Clean install/audit 0, typecheck/lint/build, source **905/905**,
+repeated native/package **20/20 groups**, package **84/84** (six new ASAR checks),
+E2E **6/6** and live canary **5 PASS**. Real clipboard NOT RUN. Installed and shared
+0.1.5 are unchanged. Nothing signed/published/installed by the agent.
+[0.1.6 ledger and owner signing command](docs/RC-0-1-6-2026-10-28.md).
+
+**October 28 — Reopen closed tab (source feature).** Press **Ctrl+Shift+T** or click
+**VOID HORIZON → Reopen closed tab**. The last 25 explicitly closed web tabs in a
+normal window can be reopened at their address during that run. Private tabs,
+new tabs and local/generated documents are excluded. A cancelled close is not
+remembered. Forms and navigation stacks are not restored; media needs activation.
+`npm run test:reopen` exercises native close/reopen with isolated profiles.
+The last read-only owner-install check targets **0.1.7** with matching EXE/ASAR.
+The 0.1.7 release adds the document-save history fix to the four features.
+
+**History suggestions (source feature).** The address bar now completes saved
+history URL prefixes locally, after checking bookmarks. While you type a hostname
+it suggests only the site of the most recent matching visit (`you` → `youtube.com`),
+never a deeper page or an earlier search; a hostname typed exactly as visited is
+left as typed. Once you type a `/` and a path character, the most recent matching
+full address is offered (`youtube.com/w` → the last watched page). Fixed in source
+by **BUG-123**; the installed 0.1.7 still has the old behavior until 0.1.8.
+It sends no typed text to a server. Removing/clearing history removes its suggestions
+immediately; visits older than 90 days are excluded. Private windows suggest neither
+bookmarks nor history. The existing selected-suffix editing controls still apply.
+
+**Bookmark folders + export (source feature).** In Bookmarks, create or rename
+named folders and use each bookmark's folder selector to move it. The folder filter
+shows All bookmarks, Unfiled or one folder. Deleting a folder keeps its bookmarks in
+Unfiled. Up to 200 folders, each with an 80-character name; one folder level.
+A refused name (duplicate in any letter case, blank, or the 200-folder limit) is
+explained under the folder buttons and kept in the field to correct (BUG-124).
+**Export bookmark HTML…** saves a standard UTF-8 Netscape HTML file, with folder
+structure, through Windows Save As. Titles, names and links are escaped. Cancel
+writes nothing. Imports still flatten incoming folders into Unfiled.
+Folder edits migrate `bookmarks.json` to schema 2, keeping the previous file as
+`bookmarks.backup.json`; merely opening the browser leaves schema 1 unchanged.
+Older versions cannot display schema 2 and leave it untouched. `npm run
+test:bookmark-folders` checks controls, persistence, export and private isolation.
+
+**Download pause/resume + history (source feature).** Downloads (Ctrl+J) offers
+**Pause** and **Resume** for live transfers when Chromium supports the action.
+Progress uses actual received bytes. A server without resumable range support may
+restart from zero on Resume ([Electron API](https://www.electronjs.org/docs/latest/api/download-item)).
+Downloads already in progress keep their destination and Ask choice.
+
+The normal profile saves the last 100 download records, up to 90 days, in
+`downloads.json` (schema 1, atomic writes, no history backup). It stores sanitized
+names, start times, byte counts, redacted source/initiator and completed-file paths;
+it stores no full retry URLs, query strings, credentials or resume capabilities.
+After restart, unfinished transfers appear as Interrupted and must be requested
+again from the page. Completed records offer **Open** and **Show in folder**; nothing opens or
+downloads automatically. **Clear finished records (keeps files)** removes finished
+metadata without deleting files or stopping active/paused transfers. Records whose
+bytes await Save again remain until handled. Private download records never persist;
+saved files remain. Read/write failures are shown in the panel, and newer schemas
+are left untouched. Corrupt copies are kept aside until Clear finished records.
+`npm run test:download-resume` includes a fresh-process restart check.
+
+Fixed in source for 0.1.9 (installed 0.1.8 still behaves the old way):
+- `downloads.json` is written when a record changes (a transfer starts, finishes,
+  is cancelled or cleared), not on every progress tick. A running transfer's live
+  byte count is not saved; if the browser stops unexpectedly, that row comes back
+  as Interrupted with 0 bytes (BUG-125).
+- If a completed file was moved, renamed or deleted, **Show in folder** says so and
+  is no longer offered, also after restart. If its drive or network share is
+  offline, the row says it is unavailable and keeps the location (BUG-126).
+- Files saved on a network share (`\\server\share\…`, when the Windows Downloads
+  folder itself lives there) keep their path after restart, like drive-letter
+  paths. Custom download folders and Save As still accept drive letters only
+  (BUG-127).
+
+Behavior, storage limits, implementation commits and verification:
+[Four-feature ledger](docs/FEATURES-2026-10-28.md).
+Final source verification: **905/905 PASS**, exit 0 (308 units + 597 native;
+real clipboard NOT RUN), plus typecheck/lint/build PASS. All four features are local
+source commits; packaged/installed acceptance remains for the next release.
+
+**October 28 — test and release-tooling fixes (no app change).** The bootstrap builder now
+accepts a forward-slash `--out` (BUG-118). An intermittent right-click-menu test failure is
+handled (BUG-121), and the lock-fixture stall (BUG-113) now records where it stops. Source gate
+**880/880** (real clipboard NOT RUN). The 0.1.5 candidate below is unchanged.
+
+**October 28 — standard Chromium user agent (BUG-120, owner-verified); 0.1.5 candidate gated.**
+Websites now see the same kind of user agent Chrome and Brave send, for example
+`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36`.
+Electron's default added `VOIDHORIZON/<version>` and `Electron/45.0.0`. This applies to every
+tab, private window and worker (`src/main/user-agent.ts`, set in `hardening.ts`). It fixes a
+bank signup confirmation that stalled even with Shield off. With it, the owner's retry
+advanced. It is a compatibility change, not fingerprint protection. Source gate **879/879**
+(real clipboard NOT RUN; BUG-121 intermittent text-editing timeout, passed on rerun), and the
+YouTube canary was 5 PASS. It ships in **0.1.5 candidate `rc-0-1-5-2026-10-28`**: clean
+install, audit 0, source **879/879**, native/package **20/20 groups**, packaged **78/78**, E2E
+**6/6**, canary 5 PASS. See the [0.1.5 ledger](docs/RC-0-1-5-2026-10-28.md). The installed
+0.1.5 already contains it (owner installation verified October 28). See
+[BANK-COMPATIBILITY.md](docs/BANK-COMPATIBILITY.md).
+
+**October 28 — Download image / Copy image; 0.1.4 candidate gated.**
+Right-clicking a website image (tested with JPEG, PNG and GIF; other formats take the same
+path) now offers **Download
+image** and **Copy image** above Copy / Select all. Download image is an ordinary download from
+that tab: Shield, the download folder, Ask where to save and the Downloads panel apply, and
+the name gets the right extension (an extensionless JPEG URL saves as `photo.jpg`). It ships in
+**0.1.4 candidate `rc-0-1-4-2026-10-28`**: clean install, audit 0, source **875/875**,
+native/package **20/20 groups**, packaged **78/78**, E2E **6/6**, YouTube canary 5 PASS. See
+the [0.1.4 ledger](docs/RC-0-1-4-2026-10-28.md). The installed 0.1.3 gets it after you sign
+and publish the candidate.
+
+**October 27 — 0.1.3 candidate gated: `rc-0-1-3-2026-10-27`** (supersedes 0.1.2 for
+signing). It adds BUG-116: right after an update or rollback, About shows the helper's
+result and the version actually kept, without a relaunch. Clean install, audit 0, source
+**870/870**, native/package **20/20 groups** (unchanged rerun after a BUG-113 fixture
+stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Updating 0.1.2 → 0.1.3 keeps
+0.1.2, which has Return, so BUG-114 can be checked on the device (reopen 0.1.2 once after
+switching back). See the [0.1.3 ledger](docs/RC-0-1-3-2026-10-27.md). **Owner installed it
+the same day** (0.1.2 → 0.1.3, hashes match). About showed the update line and the kept
+0.1.2 at once (BUG-116 verified). Rollback to 0.1.2 worked. After reopening 0.1.2, **Return
+to 0.1.3** brought it back to 0.1.3 (BUG-114 verified).
+
+**October 27 — 0.1.2 candidate gated: `rc-0-1-2-2026-10-27`** (supersedes 0.1.1 for
+signing). It adds BUG-114 **Return to <version>** after Use previous version. Clean install,
+audit 0, source **868/868**, native/package **20/20 groups** (unchanged rerun after a
+BUG-113 fixture stall), packaged **75/75**, E2E **6/6**, YouTube canary 5 PASS. Return
+appears only in a version that has it, so it can first be tried on a device after 0.1.3
+(roll back to 0.1.2). Do not test Use previous version on 0.1.2 with 0.1.0 as the previous
+version. See the [0.1.2 ledger](docs/RC-0-1-2-2026-10-27.md). **Owner installed it the same
+day** (0.1.0 → 0.1.2, hashes match). New BUG-116: right after an update, About can name a
+previous version the helper has just removed; it is correct after the next launch.
+
+**October 27 — 0.1.1 candidate rebuilt and gated: `rc2-0-1-1-2026-10-27`.** It replaces
+the October 26 candidate for signing because BUG-112 changed application code (a window
+closed during startup now quits normally). Clean install, typecheck/lint, audit (0),
+source **867/867**, native/package **20/20 groups**, packaged **75/75**, update/rollback
+E2E **6/6** and the YouTube canary (5 PASS) all pass. OS clipboard on the candidate, signed
+publication and owner device checks remain NOT RUN. A first remaining-bug run hit the
+file-lock fixture timeout again (BUG-113, test fixture). See the [candidate ledger](docs/RC-0-1-1-2026-10-27.md).
+
+**October 26 — Electron 45 candidate gated.** Electron **45.0.0** is stable
+(released October 20; announcement October 21). The owner authorized proceeding,
+replacing the prior point-release wait. App **0.1.1** is built at
+`release\electron45-final-2026-10-26\VOID HORIZON-win32-x64`, with a verified
+installer bootstrap beside it. Clean install, typecheck/lint/build, source
+**853/853**, native/package **20/20 groups**, packaged **75/75**, update/rollback
+E2E **6/6** and zero-advisory audit PASS. OS clipboard and final-candidate owner
+manual checks remain NOT RUN. **BUG-110** restores the trusted certificate-error
+message from native failure events, preserving TLS refusal; **BUG-111** fixes a
+Share test's asynchronous UI assertion. Both are Verified/Closed. The first
+native attempt had an unexplained file-lock fixture startup timeout; unchanged
+controls and a complete repeat pass, with the failed report retained.
+**Not published or installed:** existing 0.1.0 remains the 44.9.3 build. Next:
+owner signs/publishes this exact 0.1.1, verifies actual-device update/restart/
+rollback and installed completion (BUG-108), then completes manual acceptance.
+BUG-021 remains an accepted upstream limitation on 45.0.0.
+[Candidate hashes, commands, failures and final evidence](docs/ELECTRON45-2026-10-26.md).
+
+**October 26 — BUG-065 closed by owner acceptance.** The single 2026-10-13 test
+failure (a tab destroyed during the beforeunload suite) has no proven cause. Its trace
+matches a tab or window close from outside the test, and no product code closes a
+tab unprompted. It never recurred in 80 dedicated runs. The lifecycle gate and
+close-source tracing remain. No app change. Remaining open: BUG-021 (accepted
+limitation) and BUG-108 (delivery in the next signed release).
+
+**October 26 — second-PC update check: owner PASS.** After the Windows network
+credential flow, the owner opened the home share in Explorer, then About → Check
+now reported **0.1.0 is up to date (the share offers 0.1.0)** at 4:10:35 PM.
+The screenshot shows Electron 44.9.3 and automatic checks On. U5's second-device
+share/current-version check is complete; a real higher-version update/restart/
+rollback remains pending. No new release or app change was needed.
+
+**October 26 — open-bug/release refresh:** full source **852/852 PASS**, exit 0
+(real OS clipboard skipped); typecheck/lint/build and the live dependency audit
+(zero advisories) PASS. No product fix or bug closure is claimed: BUG-065 remains
+Investigating, BUG-021 remains upstream Blocked with its accepted personal-use
+disposition, and BUG-108 awaits delivery in a higher signed version. Read-only
+checks confirm installed 0.1.0 still lacks completion while the preview contains it.
+That earlier check retained the point-release wait; the later owner-authorized
+45.0.0 migration above supersedes it.
+**Next release work:** follow the
+[release order and current evidence](docs/VERIFY-OPEN-BUGS-2026-10-26.md): runtime
+migration and fresh gates, real update/restart/rollback and
+candidate-specific manual sign-off. No new package, publication or installation.
+
+**October 25 — remaining-bug investigation:** BUG-065's fixture now captures
+the source of close calls and retains caught-failure traces. Three deliberate-close
+controls PASS, as does the normal Stay/Leave suite; the historical cause remains
+unresolved. BUG-021 still reproduces, with fullscreen denied and its promise pending;
+the owner accepted that documented limitation for personal use. BUG-108 remains
+pending the next signed release: the owner reaffirmed waiting for Electron 45's
+first point release (registry still lists only 45.0.0). No runtime/release change.
+Full source regression **852/852 PASS**, exit 0, with real OS clipboard access
+skipped; typecheck/lint/build PASS. Packaging and update E2E were not rerun for
+this fixture-only change.
+[Commands, evidence and precise scope](docs/VERIFY-OPEN-BUGS-2026-10-25.md).
+
+**October 25 — bookmark address completion:** type a saved address prefix such as
+`you` to fill `youtube.com` inline. The added text is selected: **Enter/Go** opens
+the saved URL, **Right Arrow / End / Tab** accepts it, and typing replaces it.
+**Backspace/Delete** removes the selected suffix; **Escape** dismisses it, then a
+second Escape cancels the edit. This uses saved bookmark URLs locally in normal
+windows. Typing makes no network requests; private windows keep their bookmark
+separation. Bare prefixes may omit the scheme and an initial `www.`, and completion
+retains the saved port/path/query on submission. HTTPS and shorter saved URLs are
+preferred when several match. Paste, undo and IME composition do not trigger a
+prediction. Run `npm run test:autocomplete` after a build for isolated native checks.
+Local Windows preview: `release\autocomplete-2026-10-25\VOID HORIZON-win32-x64`.
+Package verification **75/75 PASS**; installed/published 0.1.0 is unchanged.
+[Preview launch, exact controls and verification](docs/VERIFY-AUTOCOMPLETE-2026-10-25.md).
+BUG-106 also keeps generated `test-results/` evidence out of the maintained-code
+lint gate; those local helpers are preserved.
+Typecheck/lint/build and the feature's native checks **9/9 PASS**. **BUG-107** (installer
+`Get-FileHash` missing when Windows PowerShell inherits PowerShell 7's module path) is
+fixed: the installer hashes with .NET, installer suite **19/19**. Full `npm test` (real
+clipboard included) **exit 0, 864/864 PASS** after BUG-109 fixed a wrapping looped-audio
+check in the scheduled-update suite. **BUG-108:** the taskbar,
+Desktop and Start shortcuts open the installed 0.1.0, which has no completion; close it
+and launch the preview by its full path until the next signed release.
+
+This is the owner's **personal browser for their own devices**. Profiles remain
+local to each device; multi-device installation and the opt-in app updater
+do not imply profile sync or public distribution.
+
+**Replacement release key — October 24:** the owner replaced the encrypted signing
+key. Use **rekey-2026-10-24** (0.1.0, Electron 44.9.3) and its new installer bootstrap.
+Both packages and the authenticated ZIP contain public-key fingerprint
+`a317a26214a085990b259234d4ff907916a782a50e0e7271988d7528f8892038`.
+Typecheck/lint/build, units **277/277**, installer/key-replacement **15/15**, fresh
+Windows package **74/74**, bootstrap authentication and source-byte checks PASS.
+Older builds, including `bug101-2026-10-23`, retain the previous key. **Published by
+the owner October 24:** 0.1.0's replacement-key signature verifies; all **78 files**
+(411,710,708 bytes) match the signed manifest and tested package. Read access through
+`\\DESKTOP-HOME\VoidHorizonUpdates` passes from the build PC. **Installed on this PC:**
+owner accepted authenticated installation, automatic checks On and replacement of
+the source Desktop shortcut. Read-only checks confirm 0.1.0, the UNC share, checks
+enabled, installed EXE/ASAR matching the tested package, and Desktop/Start shortcuts
+targeting the install's `current` junction. **Owner PASS:** update check works and
+bookmarks/saved tabs are present after launching the installed copy. Second-device
+installation is owner PASS via the USB kit; real version upgrade/restart/rollback
+remains NOT RUN. Do not republish
+0.1.0; later releases must have a higher version.
+
+[New bootstrap digest and device instructions](docs/INSTALL-BOOTSTRAP.md).
+
+**Install on a PC that cannot reach the share (BUG-105):** copy
+`release\rekey-2026-10-24\VOID HORIZON Install Kit` to a USB stick and double-click
+**`Install VOID HORIZON.cmd`** on the other PC. The kit carries the trusted starter,
+a new authenticated bootstrap (SHA-256 `221dd7dc…ee64`) and a verified copy of the
+published 0.1.0. The device installs from that copy and records
+`\\DESKTOP-HOME\VoidHorizonUpdates` for later update checks. Build a new kit after each
+publication with `npm run release:kit` ([Install kit](docs/INSTALL-BOOTSTRAP.md)). The
+current owner-facing walkthrough, with the 0.1.13 kit command, is [INSTALL.md](INSTALL.md).
+An unreachable share now gets a clear message pointing to the kit instead of a raw
+PowerShell error. Installer suite **18/18**. **Owner PASS October 25:** installed from
+the kit on the second PC and browsing works there.
+
+**Leaving development preview (updated December 16):** done: signed installs and updates on
+both PCs (the other PC updated to 0.1.30 on December 13, owner report), rollback on a PC (October 27) and the
+Electron 45 migration (0.1.1). Left: the hands-on checks M1–M15 on one exact candidate (the last full set was
+October 11); owner checks on real sites for BUG-141/142/143 and on downloads for BUG-125/126/127; then a recorded
+personal stable sign-off (version, commit, hashes, results), after which the app stops saying "Development
+preview". BUG-065 is closed by owner acceptance (October 26). BUG-021 remains technically upstream/Blocked; its
+documented limitation is owner-accepted for personal use as of October 25. BUG-150 (no Windows code signature)
+only stops PCs with Smart App Control on and is a separate owner decision. Earlier manual reports keep
+their own build scope. The current scope
+is personal use; public licensing/distribution and Windows Authenticode are separate
+decisions. [Current exit gates](docs/RC-CHECKLIST.md) distinguish each remaining step.
+
+**October 24 dependency maintenance:** BUG-103 updates only the compatible
+development/download-toolchain Undici resolution from 7.30.0 to 7.30.1, addressing
+three upstream advisories (one high); the live npm audit now reports zero. Direct
+pins, Electron 44.9.3, application behavior and the existing packaged candidate are
+unchanged. Clean install, typecheck/lint/build, full source **834/834** (real clipboard
+NOT RUN), existing package **74/74** and live audit PASS. Evidence is recorded in HANDOFF.
+
+**App updates from your home share** ([docs/UPDATES.md](docs/UPDATES.md)): automated tests
+pass; owner setup (U5) is in progress (release key made, release 0.1.0 built and gated;
+the share is registered, 0.1.0 published and installed on both PCs, the second via USB;
+real version update/rollback remains). Click **VOID HORIZON** (top left) for
+**About VOID HORIZON**: version and Electron runtime version (with Electron's atom mark,
+drawn in the UI; no image file), the [Appearance](#appearance) choices, update share, the automatic-check choice (every 6 hours,
+off unless you chose it at install), **Check now**, **Restart to update to X** and **Use
+previous version**. After you use a previous version, automatic checks never re-download
+the version you left. If the version you switched back to is 0.1.2 or later, About shows
+**Return to X**, which re-verifies it first (BUG-114). Updates are verified with your own release key before use and are
+applied only when you choose Restart; the browser never restarts itself, and it asks
+first when audio is playing or a private window is open. Copies not installed from a
+share (the repository `release` folder, the Desktop source launcher) say so and never
+update. Release commands on the build PC: `npm run release:keygen` (once) and
+`npm run release:publish -- --build-label=<label> --share="C:\VoidHorizonUpdates"`
+(the build PC writes its local backing folder; devices read the UNC share).
+Owner setup steps: [docs/UPDATES.md → Owner setup (U5)](docs/UPDATES.md). Tests:
+`npm run test:install`, `test:update-helper`, `test:app-update` (all in `npm test`) and
+`npm run test:e2e-update` (separate: builds two real packages in TEMP with a throwaway
+key; it opens VOID HORIZON test windows for about ten minutes, so leave them open).
+
+**October 23 updater audit:** restart recovery now handles Windows refusing to launch
+the new executable (BUG-096). Update and installer copies enforce the manifest's size
+limits while copying, and reused local files are verified again as copied (BUG-097).
+**First-install repair (BUG-098, verified):** use the independently authenticated
+[installer bootstrap](docs/INSTALL-BOOTSTRAP.md). A trusted starter checks the ZIP's
+independently obtained SHA-256 before extracting/running its portable verifier; the
+pinned key then verifies the manifest before any installation changes. No Node install
+is needed on the destination. The old share-root installer command now refuses to run.
+The trusted starter itself must come from the trusted build PC/repository independently
+of the share. Installer fixtures and real-package E2E pass; owner-device acceptance
+remains separate. Fingerprint comparison alone is not the trust mechanism.
+Verification: typecheck/lint/build PASS, full source **830/830** with OS clipboard
+NOT RUN, fresh package **74/74**, real-package update/rollback E2E **6/6**. Candidate:
+`release\bug-fixes-final-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe` (0.1.0,
+Electron 44.9.3). It includes these fixes; older package folders are preserved.
+[Ordered fixes, remaining bugs and exact evidence](docs/VERIFY-BUG098-099.md).
+
+BUG-099 now reports actual file-copy and local-hash activity to the update worker's
+idle watchdog. The 60-second production inactivity limit remains; a stalled transfer
+still times out. Four controlled-deadline regressions and five size/hash controls pass.
+Final current-source and package/E2E acceptance PASS. BUG-100 also repairs the
+clipboard-safe fixture's simulated availability; production editing policy is unchanged.
+
+**Paths ending in a backslash (BUG-101/102):** the share may be a mapped drive root
+(`-Share Z:\`) or written with a trailing `\`, and the browser may be installed at a
+drive root (`-InstallRoot D:\`). Before this fix the first-install verifier refused such
+a share ("Expected absolute share and snapshot paths"), and Restart to update from a
+drive-root install quit without starting the new version. `start-install.ps1` now
+resolves a relative `-Destination` against the current PowerShell folder. Verified:
+full source **834/834** (clipboard NOT RUN), fresh package **74/74**, E2E **6/6**.
+**Earlier candidate (previous key):** `release\bug101-2026-10-23\VOID HORIZON-win32-x64\VOID HORIZON.exe`
+(0.1.0) with `install-bootstrap.zip` beside it; hashes in [docs/RELEASE.md](docs/RELEASE.md).
+The `bug-fixes-final-2026-10-23` candidate above lacks these fixes.
+
+### Remaining-bug gates — October 23
+
+**PASS:** open-bug suite **20/20 groups**, full source **787/787** (255 unit + 532
+native), existing package **72/72**, typecheck/lint/build. BUG-041/056/058/064/071/083
+are closed; BUG-021/065 retain the limits in [Bug Tracker](Bug%20Tracker.md). The
+owner accepted the focus-harness attribution and passed the normal-profile reopen
+(zero stderr bytes on three launches) and first-launch prompt checks.
+
+Run `npm run test:open-bugs -- --build-label=prerelease-2026-10-21 --repeat=10`.
+This builds and serially checks production startup/cache output, idle listeners,
+real Windows Save As replacement and cancellation, locked-file save recovery,
+scripted blank popups, focus attribution, permissions, repeated Stay/Leave, denied
+fullscreen and the packaged candidate. Without `--build-label`, it checks source
+and explicitly omits the package gate. `--repeat` accepts 1–50 (default 10).
+
+Logs and a fresh `report.json` go to a unique `test-results/open-bugs-*` folder.
+A failed child, timeout or missing completion marker fails the command; unrun
+gates remain NOT RUN. The native dialog driver requires **English Windows 11**
+and an unlocked interactive desktop. It only selects existing files in its own
+marked TEMP folder and clicks dialogs belonging to its own process. It uses the
+real Windows picker and overwrite prompt, preserves audio, and checks NTFS
+`Zone.Identifier`. No clipboard or signed-in account is needed. Native Windows
+Recent items may include the disposable fixture filenames.
+
+The owner authorized local fixtures in place of the forgotten original popup and
+attachment sites. Real-account behavior and the owner's original profile/ACL
+state are distinct from these fixtures. See [gate scope and results](docs/OPEN-BUG-GATES.md).
+
+**BUG-083 advisory refresh:** the [upstream advisory](https://github.com/advisories/GHSA-hp3w-g68c-fv3c)
+was withdrawn October 22; the approved online October 23 `npm audit --json` reports
+zero advisories. Existing packaged CLI/dependency exclusions remain. Historical
+reports of three moderate nodes below describe the earlier audit dates.
+
+> **Status: Phase 4a development preview — unsigned Windows x64 packaging.** Tabs, address/search
+> and navigation controls work, and `npm start` blocks ads and trackers with bundled,
+> hash-verified **EasyList + EasyPrivacy** lists, offline from first launch. The
+> Shield panel shows blocked-request counts and can turn Shield off for one site.
+> Downloads show progress, cancellation, retry, Open and Show in folder, with safe filenames.
+> Strict adds the bundled Fanboy annoyance list; mode changes preserve playing pages.
+> The search provider, Shield mode and site exceptions are saved for the normal profile.
+> **Check for list updates** in the Shield panel downloads newer approved lists, and
+> the previous set can be restored. Only one VOID HORIZON process runs per profile.
+> **Check lists automatically (daily)** is an optional saved normal-profile choice.
+> Failed checks retain protection and retry with bounded backoff; open pages keep playing.
+> Bookmarks (☆ / Ctrl+D) and history (Ctrl+H) are saved for the normal profile.
+> Normal tabs return after restart, unloaded until you explicitly open one.
+> Find / Zoom adds native text matches, next/previous and case sensitivity, plus
+> isolated 25–500% tab zoom without reloading pages or interrupting started audio.
+> F11 window fullscreen and top-frame page/video fullscreen now have controlled exit
+> behavior, with a trusted origin strip during page fullscreen.
+> Bookmark HTML import now previews a selected local export before merging and saving.
+> Downloads can optionally ask where to save each file (native Windows Save As).
+> **Downloads → Change folder…** selects the default folder for future downloads;
+> **Reset to default** restores `Downloads\VOID HORIZON`.
+> Panels now keep keyboard focus reachable, with contrast-theme and reduced-motion styles.
+> Shield now offers opt-in, redacted request capture with pause/clear and a 200-entry memory limit.
+> `npm run bench` records local startup, memory, tab and Shield-overhead measurements
+> ([`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)); they are not a Brave comparison.
+> HTTPS/WSS fixture checks now verify blocking, isolation, private storage, restore and
+> certificate refusal with trust scoped to disposable test sessions.
+> **Private + / Ctrl+Shift+N** opens a visibly private window with its own in-memory
+> session. Closing it clears site storage and session handlers; saved downloads remain.
+> **Horizon Shield → Site permissions** lets you allow or block camera, microphone,
+> location, notifications and clipboard reads for an exact origin on the current page.
+> Normal choices are saved; private choices disappear with their window.
+> **⤴ Share** copies the page link (optionally without tracking parts), emails it, or shows a local QR code.
+> **Document viewer:** PDF, Word (.docx), Markdown and text/JSON/CSV/XML/log files open
+> in a tab from a single download, with Download / Open in app / Print in the toolbar.
+> Not yet: automatic permission prompts, device choosers or bookmark folders/export. This is a
+> development preview. Daily-driver and Brave-replacement gates have not passed.
+
+### October 21 — pre-release maintenance (earlier candidate)
+
+Electron is updated to the **44.9.3** security release (69 backported Chromium/V8/
+PDFium fixes) and the public suffix list to tldts 7.4.19. A crashed page now says so:
+the tab shows **Crashed ·**, the status reads "Page stopped working" and tells you to
+press **Reload (F5)** (BUG-094). A 300-cycle soak and 20 crash recoveries found no
+growth in tabs, processes or listeners, with music playing throughout. Launch the
+[pre-release candidate](release/prerelease-2026-10-21/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. Typecheck/lint/build PASS; source **785/785**, Windows
+package **72/72**. SHA-256 `1931FA2A7D3D636CDF635EB6CD11C2B2AB501500A58A371CD78441761BC3185F`.
+[Runtime review, benchmarks, soak and test findings](docs/PRERELEASE-2026-10-21.md).
+
+### October 19 — every tab can be closed
+
+BUG-093: with many tabs open, the far-right tabs were cut off and could not be
+closed. Tabs now shrink to fit (down to a minimum width); when even more are open,
+the current tab stays in view and the mouse wheel scrolls the tab row sideways.
+**Middle-click** any tab to close it. Launch the
+[tab-strip candidate](release/tab-strip-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder; it includes the bookmark and BUG-092 changes below.
+Typecheck/lint/build PASS; source **783/783**, Windows package **72/72**, all 68 app
+modules and 12 assets match. SHA-256
+`986183C343E1C626FB7C6EB45780B34C04E27C4D8E2B3FB4ED659022B4CC439E`.
+
+### October 19 — bookmarks open in a new tab
+
+**Bookmarks → Open** now loads the bookmark in a new tab and switches to it, leaving
+the page you were on (and anything playing) untouched. From an untouched new tab it
+loads there instead of adding another. History **Open** is unchanged (current tab).
+Launch the [bookmark-tabs candidate](release/bookmark-tabs-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder; it includes BUG-092 below. Typecheck/lint/build PASS;
+source **782/782** (including the real-clipboard suite), Windows package **72/72**,
+all 68 app modules and 12 assets match. SHA-256
+`A5ECDF95F18CC63BB19A354C237C177D3EDA25EB7CAF64A088B2454D0667A923`.
+
+### October 19 — websites keep their own editing shortcuts
+
+BUG-092: the October 18 editing menus also intercepted Ctrl+Z/Y/A/C/X/V and the
+Insert/Delete alternatives, so websites never saw them (e.g. Docs undo, a web
+terminal's Ctrl+C, an editor's own Select all). Pages now get the key first and
+Chromium runs the native edit afterwards, as in Chrome; right-click menus are unchanged.
+Launch the [page-shortcuts candidate](release/page-shortcuts-2026-10-19/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. Typecheck/lint/build PASS; source **766/766**, Windows
+package **72/72**, all 68 app modules and 12 assets match.
+[Commands, hash and scope](docs/VERIFY-PAGE-SHORTCUTS-2026-10-19.md).
+With owner approval, `npm run test:clipboard` (part of `npm test`, now **780/780**)
+checks real Windows clipboard copy/cut/paste, rich and plain paste, and round trips
+with a separate process. It backs up and restores your clipboard
+([details](docs/VERIFY-CLIPBOARD-2026-10-19.md)).
+
+### October 18 — selection polish (previous candidate)
+
+The owner confirmed copy/paste working, with a LibreOffice Writer screenshot.
+BUG-090 fixes the follow-up visible there: new-tab Select all no longer includes
+browser toolbar labels. Welcome text stays selectable and address-bar editing works.
+Launch the [selection candidate](release/selection-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes text editing and all earlier repairs below.
+Typecheck/lint/build PASS; source **765/765**, Windows package **71/71**, all 68 app
+modules and 12 assets match. [Commands, hash and scope](docs/VERIFY-SELECTION-2026-10-18.md).
+The owner clipboard PASS remains scoped to the supplied report; new-build physical
+selection, rich/plain formats and remaining RC/manual gates still need acceptance.
+
+### Earlier October 18 — text editing and Windows candidate
+
+Copy, Cut, Paste, Paste as plain text, Select all and Undo/Redo now have native
+context menus and Windows keyboard shortcuts in browser inputs and website fields.
+Selected page/Markdown text can be copied. Private menus explain that the Windows
+clipboard is shared. BUG-089 is verified closed for the missing editing menu.
+Launch the [text-editing candidate](release/text-editing-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes the earlier popup, clean-link and runtime fixes.
+Typecheck/lint/build PASS; source **764/764**, fresh Windows package **70/70**,
+all 68 app modules and 12 assets match. [Evidence/hash and remaining manual checks](docs/VERIFY-TEXT-EDITING-2026-10-18.md).
+Automated clipboard operations use safe test seams. On October 18 the owner
+confirmed copy/paste working and supplied a LibreOffice Writer screenshot.
+Reverse transfers, rich/plain formats and physical menu/DPI acceptance remain manual gates.
+[The editing plan](docs/PLAN-TEXT-EDITING.md) records the remaining acceptance work.
+
+### Earlier October 18 — embedded-frame popup repair and Windows candidate
+
+BUG-087 is verified closed: an embedded site can open a generated blob document
+in a protected tab when the actual initiating frame owns that blob. Foreign/opaque
+origins and missing gestures remain refused. Launch the
+[blob-popup candidate](release/blob-popups-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes the runtime and clean-link fixes below.
+Typecheck/lint/build PASS; source **750/750**, fresh Windows package **61/61**,
+all 66 app modules and 12 assets match. [Evidence/hash](docs/VERIFY-BLOB-POPUPS-2026-10-18.md).
+Original-owner-site and remaining Windows acceptance gates remain distinct from
+these automated fixtures. Text editing followed in the newer candidate above.
+
+### Earlier October 18 — clean-link repair and Windows candidate
+
+**Copy clean link** now preserves YouTube search terms, redirect destinations,
+embed/playback controls and unknown functional parameters, removing only reviewed
+tracking keys. BUG-085 is verified closed. Launch the
+[clean-links candidate](release/clean-links-2026-10-18/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. It includes the runtime/dependency maintenance below.
+Typecheck/lint/build PASS; full source **737/737**, fresh Windows package **53/53**.
+[Exact evidence and executable hash](docs/VERIFY-CLEAN-LINKS-2026-10-18.md).
+No owner/manual acceptance is inferred. BUG-087 embedded-frame blob popups and the
+original Windows release gates remain open; previous packages are preserved.
+
+### Earlier October 18 — verified runtime/dependency maintenance candidate
+
+Source now pins **Electron 44.9.0** and **markdown-it 15.0.3**. Windows packaging
+excludes Mammoth's unused CLI and its vulnerable argparse/sprintf-js dependency
+chain, with explicit version/metadata review guards and original library code.
+The source install still reports the one upstream advisory through three moderate
+dependency nodes; no zero-advisory claim or incompatible downgrade is made.
+Clean install and typecheck/lint/build PASS; source **734/734** (238 unit + 496
+native), fresh Windows package **52/52**. Launch the
+[maintenance candidate](release/maintenance-2026-10-17/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe),
+keeping its entire folder. Executed runtime: Electron 44.9.0 / Chromium
+152.0.7977.167 / Node 24.22.0. Exact hash, commands and limits are in the
+[maintenance ledger](docs/MAINTENANCE-2026-10-17.md). Owner/manual acceptance remains
+pending for this candidate; the previous owner-accepted package below is preserved.
+
+### Earlier 2026-10-17 Windows audit and owner-accepted build
+
+The latest owner-accepted build is
+[doc-toolbar-2026-10-15](release/doc-toolbar-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe)
+(`0aeb7db`, owner acceptance `cfc3d6e`). It includes the original-PDF save fix,
+the single-row document actions and PDF file-name tabs. Keep its entire folder;
+`-fixture` is test-only. Prior recorded evidence: source **730/730**, Windows package
+**52/52**. Fresh audit results and the remaining work are recorded in the
+[October 17 audit](docs/AUDIT-2026-10-17.md).
+
+New open findings: a moderate advisory in the DOCX dependency tree (browser
+reachability not established), Electron runtime maintenance, and **Copy clean link**
+losing YouTube search/redirect parameters. Use **Copy link** for those pages.
+BUG-087 also records a refused blob-document popup created by an embedded origin:
+the popup policy compares it with the top page's origin. The
+audit changes documentation and adds reproducible probes; browser behavior and
+packages are unchanged. Daily-driver/release acceptance remains incomplete.
+
+### Earlier 2026-10-15 catch-up — PDF controls and download resource bounds
+
+The new source addresses a site opening a loading popup before its PDF: same-origin
+generated blob documents, deferred popup navigation and embedded PDF stream frames.
+It adds **Download PDF / Print PDF** for website PDF components, **Print** for ordinary
+pages, and **Ctrl+P**. PDF printing targets the loaded component's print controller;
+Electron hides the cached-PDF toolbar's print button. Unknown-length previews stop
+beyond 100 MiB, with cancellation deferred out of Chromium's progress callback.
+
+New package: [VOID HORIZON executable](release/pdf-original-save-2026-10-15/VOID%20HORIZON-win32-x64/VOID%20HORIZON.exe).
+Keep its entire folder. Its Windows package gate passes **52/52** and full source
+verification passes **729/729**, exit 0. It includes the cache, queue, PDF controls
+and original-byte embedded-save fixes. Existing candidates are retained.
+
+Native popup tests now pass **22/22**, including real PDF rendering, original-byte
+saves, private cleanup, a chunked oversized transfer and advancing audible media.
+Print/Ctrl+P dispatch is tested with only the printer action stubbed. On 2026-10-15
+the owner also confirmed PDF viewing and printing both work; BUG-072/073/075 are closed.
+No particular printer or private-mode result was specified. BUG-076 (saving an embedded
+HTTP PDF whose URL has expired) now has a source fix: its original bytes are exported
+locally through the component and saved through Downloads, without requesting the URL
+again. The expanded native suite passes **22/22**, including native Save, Ask/cancel,
+POST, iframe replacement, private saving, a 17 MiB multi-block file and audible media.
+Full source verification passes **729/729**, exit 0 (234 unit + 495 native), with
+typecheck/lint/build PASS. Fresh package **52/52 PASS**, with all 65 modules and 12
+assets byte-matching; BUG-076 is closed in `ad332a6`. See the
+[original-save verification](docs/VERIFY-PDF-ORIGINAL-2026-10-15.md),
+[audit](docs/AUDIT-2026-10-15.md), [tracker](Bug%20Tracker.md) and
+[handoff](HANDOFF.md). The previous `share-2026-10-15` candidate is retained for rollback.
+
+After a build, run the new regression with:
+
+```powershell
+npm run test:pdf-popups
+```

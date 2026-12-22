@@ -2332,7 +2332,7 @@ Dated release and test history, kept as written and not always in date order. "L
 at the time of each note, and "below" often points to sections that are now above. The current state is in
 [HANDOFF.md](HANDOFF.md).
 
-**December 22 — Shield refuses list updates that would break the web (in source, not yet released):** every new set of
+**December 22 — Shield refuses list updates that would break the web (in the 0.1.37 candidate, not yet published):** every new set of
 filter lists is asked about 70 ordinary web addresses before it is used. If three or more would be blocked, the update
 is refused, the current lists stay active and the Shield panel says why. Saved lists get the same check at startup.
 It cannot catch a rule that breaks a single site. Automated: units 450/450; the list set that caused BUG-160 is refused

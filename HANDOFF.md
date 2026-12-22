@@ -1,6 +1,15 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-22 (afternoon) — Claude Code: old kits deleted; BUG-161 fixed; Shield overblocking guard (current)
+## 2026-12-22 (10:48) — Claude Code: 0.1.37 candidate gated; ready for the owner to publish (current)
+
+- Owner: "build 0.1.37 and run the full release checks". Branch `claude/release-0-1-37` (local), gated at `2361fac`, label
+  `rc-0-1-37-2026-12-22`. Ledger with hashes and the publish command: `docs/RC-0-1-37-2026-12-22.md`.
+- PASS on the first attempt: both audits 0, full `npm test` (units 450/450, 734 PASS lines, 0 FAIL, serial 8/8), builds,
+  YouTube regression 7/7, open-bug gates 21/21, update E2E 7/7, canary 5/0/0. The packaged guard refuses the
+  2026-12-22 lists with the BUG-160 fix off and accepts them with it on.
+- Next: the owner publishes; then verify read-only, merge to `main`, push, README Status line, USB kit (now 0.1.36).
+
+## 2026-12-22 (earlier) — Claude Code: old kits deleted; BUG-161 fixed; Shield overblocking guard
 
 - Owner: "delete the four old kits. Fix Bug-161 next and then do the Horizon Shield tweak last".
 - **Kits:** the 0.1.32–0.1.35 VOID HORIZON kits were checked and deleted from `E:`. Only the 0.1.36 kit remains; other

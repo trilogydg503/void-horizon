@@ -476,7 +476,8 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 ## BUG-150 — A PC with Smart App Control on installs VOID HORIZON but Windows blocks it from starting
 
 - **Severity/status:** High on an affected PC (the browser cannot start); none where Smart App Control is off /
-  **Open**: the installer now warns first (below); the block itself remains until the app is code-signed (owner decision).
+  **Open, signing on hold** (owner, 2026-12-22): the installer warns first (below); the block itself remains until the app is
+  code-signed.
 - **Discovered/environment:** 2026-12-13 15:14 local, Windows Sandbox on the build PC (guest Windows 11 24H2 build
   26100.10251), the 0.1.30 USB kit from `F:`, mapped read-only.
 - **Reproduction:** on a Windows 11 with Smart App Control **On**, run the kit, then open the Desktop shortcut.
@@ -499,7 +500,21 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
   Researched 2026-12-13 (Microsoft Learn): Azure Artifact Signing Basic, about $9.99/month, individuals in the USA and
   Canada only, paid (pay-as-you-go) Azure subscription, identity check 1 to 30 business days, the validated legal name plus
   city/state/country are public in the certificate. It is Microsoft's preferred way to sign for Smart App Control; a pass
-  is not promised there, so test in Windows Sandbox before relying on it. Owner has not decided.
+  is not promised there, so test in Windows Sandbox before relying on it.
+- **Owner decision (2026-12-22):** "hold off on signing for now". Nothing bought or set up. Reopen the question if a PC with
+  Smart App Control on needs the browser, or before a public download. Options checked that day (recheck before buying):
+  - **SignPath Foundation:** free for open source; asks for an already released project with some reputation, a published
+    signing policy and approval of every release. SignPath Foundation is the publisher shown. No public download yet, so
+    probably not eligible.
+  - **Certum Open Source, cloud:** EUR 49, 1 year, no card or reader. The certificate shows "Open Source Developer" plus the
+    person's real name. Not confirmed that Smart App Control accepts it.
+  - **Azure Artifact Signing:** as above; the price was not shown on Microsoft's page that day. Preferred choice if signing is
+    needed: the likeliest to work, and one month is enough to test.
+  - **Sectigo and similar:** about USD 211–220 a year from resellers; no benefit here.
+  - A self-signed certificate does not help: only trusted providers count.
+- **If signing goes ahead:** 6 program files in the 0.1.37 package are unsigned (`VOID HORIZON.exe`, `dxcompiler.dll`,
+  `electron_wer.dll`, `ffmpeg.dll`, `vk_swiftshader.dll`, `vulkan-1.dll`; `d3dcompiler_47.dll` is signed by its maker). Sign
+  every release before its update manifest is made, because signing changes the file hashes.
 - **Verification (2026-12-13, automated):** RED first (the old installer installed without a word); then `test:install`
   **22/22** (1 new: on + unattended/Enter/n create nothing, on + y installs after one question, evaluation, off, unknown);
   typecheck, lint, build PASS. Windows Sandbox with Smart App Control really on (state 1) and a throwaway kit: Enter →
@@ -2295,6 +2310,7 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 | BUG-141 | High | Fixed — awaiting verification | EasyList pop-up rules ($popup) never ran; click-triggered ad pop-ups opened as tabs |
 | BUG-142 | Medium | Fixed — awaiting verification | Procedural cosmetic rules (#?# … :has-text) in EasyList/Fanboy never applied |
 | BUG-143 | Medium | Fixed — awaiting verification | List scriptlet rules (##+js) never ran; no script support for pop-unders and anti-adblock |
+| BUG-150 | High on an affected PC | Open, signing on hold (owner) | Smart App Control blocks the unsigned browser from starting (row added 2026-12-22; it was missing) |
 | BUG-153 | Low | Fixed — awaiting verification | A download Shield refused still opened a Save As dialog (Ask mode, Save link as) |
 | BUG-155 | Low | Investigating | PDF pop-up suite intermittently times out waiting for the blob-top pop-up to open |
 | BUG-156 | Medium | Fixed — awaiting verification (0.1.35; morning cause unknown, not reproduced) | Opening VOID HORIZON during an update restart breaks the update, and About offers no way back |

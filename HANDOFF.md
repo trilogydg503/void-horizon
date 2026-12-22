@@ -10,6 +10,8 @@
   (`test-results/kit-0-1-37-check.log`). NOT RUN: an install from the new kit.
 - Next: update the other PCs (not confirmed yet).
   No open work from this release. Next free ID **BUG-162**.
+- **Code signing (BUG-150):** owner said "hold off on signing for now". Options and prices are in BUG-150; don't raise it
+  again unless a PC with Smart App Control on needs the browser or a public download is planned.
 
 ## 2026-12-22 (10:48) — Claude Code: 0.1.37 candidate gated; ready for the owner to publish
 

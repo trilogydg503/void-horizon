@@ -37,7 +37,9 @@ async function copy(source, target = source, filter) {
 }
 const jsOnly = async (file) => (await fs.lstat(file)).isDirectory() || file.endsWith('.js');
 const notices = ['VOID HORIZON third-party software notices', '',
-  'Application code: proprietary / UNLICENSED. This file covers unmodified dependencies, not a public release license.',
+  'Application code: Copyright (C) 2026 jass3n1337, GPL-3.0-or-later. See resources/VOID-HORIZON-LICENSE.txt.',
+  'Application source code: https://github.com/trilogydg503/void-horizon',
+  'The rest of this file covers unmodified third-party dependencies, which keep their own licenses.',
   'Runtime: see LICENSE and LICENSES.chromium.html beside the executable.',
   'Filter lists: see resources/filter-notices/NOTICE.md and PROVENANCE.json.', '',
   'Preferred MPL source code is linked per module below; npm archives contain the distributed builds.',
@@ -138,12 +140,14 @@ try {
   }
   await fs.writeFile(path.join(stage, 'THIRD-PARTY-NOTICES.txt'), notices.join('\n'));
   await fs.writeFile(path.join(stage, 'DEPENDENCIES.json'), JSON.stringify(inventory, null, 2));
+  // Named apart from Electron's own LICENSE, which sits beside the executable.
+  await copy('LICENSE', 'VOID-HORIZON-LICENSE.txt');
   const paths = await packager({
     dir: stage, out: destination, name: pkg.productName, executableName: pkg.productName,
     platform: 'win32', arch: 'x64', electronVersion: pkg.devDependencies.electron,
     icon: path.join(root, 'assets/icons/void-horizon.ico'), asar: true, prune: false,
     overwrite: false, win32metadata: { ProductName: pkg.productName, FileDescription: pkg.description, 'requested-execution-level': 'asInvoker' },
-    extraResource: [path.join(stage, 'THIRD-PARTY-NOTICES.txt'), path.join(stage, 'DEPENDENCIES.json'), path.join(root, 'scripts/update-helper.ps1')],
+    extraResource: [path.join(stage, 'THIRD-PARTY-NOTICES.txt'), path.join(stage, 'DEPENDENCIES.json'), path.join(stage, 'VOID-HORIZON-LICENSE.txt'), path.join(root, 'scripts/update-helper.ps1')],
   });
   const appDir = paths[0];
   await fs.cp(path.join(root, 'assets/filters'), path.join(appDir, 'resources/filter-notices'), { recursive: true,

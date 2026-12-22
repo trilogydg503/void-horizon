@@ -590,8 +590,9 @@ Keep these with the complete folder:
   attribution, dual-license terms, source versions, upstream commits and hashes.
   Unmodified filter texts and headers are inside the ASAR.
 
-Missing dependency license text fails the build. The app itself remains
-`UNLICENSED`; these notices do not grant a public distribution license. Review the
+Missing dependency license text fails the build. The app itself is GPL-3.0-or-later
+since 2026-12-21; its text ships as `resources/VOID-HORIZON-LICENSE.txt`. Anyone given a
+build must be able to get its matching source, so push the released commit. Review the
 filter license choice and full redistribution obligations before public release.
 Preferred-source metadata is checked in at `assets/licenses/MPL-SOURCES.json`.
 Run `npm run licenses:refresh` explicitly after MPL dependency changes; this uses

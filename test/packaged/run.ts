@@ -68,6 +68,8 @@ async function run(): Promise<void> {
   const filterProvenance = JSON.parse(fs.readFileSync(path.join(directory, 'resources/filter-notices/PROVENANCE.json'), 'utf8')) as { lists: { licenseFile?: string }[] };
   for (const list of filterProvenance.lists.filter((item) => item.licenseFile !== undefined))
     assert.ok(fs.readFileSync(path.join(directory, 'resources/filter-notices', list.licenseFile!), 'utf8').includes('GNU GENERAL PUBLIC LICENSE'), `Missing ${list.licenseFile!}`);
+  assert.ok(fs.readFileSync(path.join(directory, 'resources/VOID-HORIZON-LICENSE.txt')).equals(fs.readFileSync(path.join(ROOT, 'LICENSE'))), 'Missing or changed application license');
+  assert.ok(notice.includes('GPL-3.0-or-later. See resources/VOID-HORIZON-LICENSE.txt'));
   pass('full dependency license texts, source archives, runtime notices and filter provenance are shipped');
   assert.ok(fs.readFileSync(path.join(directory, 'resources/update-helper.ps1')).equals(fs.readFileSync(path.join(ROOT, 'scripts/update-helper.ps1'))), 'Stale or missing restart helper');
   pass('the app-update restart helper ships beside the archive and byte-matches its source');

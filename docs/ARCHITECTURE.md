@@ -143,7 +143,7 @@ uBlock Origin Lite next to Ghostery? Checked 2026-11-28 with `npm view` and the 
 | Candidate | Facts | Verdict |
 | --- | --- | --- |
 | `adblock-rs` 0.13.6 (Brave) | MPL-2.0. No prebuilt binary: `postinstall` compiles Rust (`cargo build --release`), and this PC has no Rust toolchain. Native `.node` module: needs asar unpacking and new package gates. Same EasyList data as Ghostery; Brave's edge comes from its lists, scriptlet injection and browser integration, not the matcher. | Not now: build toolchain on every build machine plus a second engine, for little gain |
-| `@adguard/tsurlfilter` 6.1.0 | **GPL-3.0-only** (its `@adguard/scriptlets` dependency too); VOID HORIZON is `UNLICENSED`. Pure TypeScript, Node ≥22; built around AdGuard's extension runtime. | Owner licensing decision first; not added |
+| `@adguard/tsurlfilter` 6.1.0 | **GPL-3.0-only** (its `@adguard/scriptlets` dependency too); VOID HORIZON was `UNLICENSED` then (GPL-3.0-or-later since 2026-12-21). Pure TypeScript, Node ≥22; built around AdGuard's extension runtime. | Owner licensing decision first; not added |
 | uBlock Origin Lite | MV3 extension built on `declarativeNetRequest`. Electron's extension docs do not list that API ("not a goal… to be perfectly compatible"), extensions cannot load into in-memory sessions (private windows), and an extension's `chrome.webRequest` loses to Electron's own `webRequest` (our single pipeline). | Not feasible in Electron |
 
 Electron itself ships no ad-block engine; any of these would be a library or extension wired

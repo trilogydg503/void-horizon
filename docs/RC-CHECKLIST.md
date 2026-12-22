@@ -577,8 +577,8 @@ packaged browser is open.
 
 These are decisions, not checks; nothing here is automated.
 
-- **Application license.** `package.json` says `UNLICENSED`. Choose a license
-  before sharing the package with anyone else.
+- **Application license.** Decided 2026-12-21: GPL-3.0-or-later (`LICENSE`). When sharing
+  a build, its exact source commit must be available on GitHub.
 - **Filter-list license choice.** EasyList lists are dual-licensed (GPLv3 or
   CC BY-SA 3.0). Pick one for redistribution; the bundled notices record both.
 - **MPL source availability.** Ghostery modules are MPL-2.0. The package ships

@@ -1,6 +1,16 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-21 (evening) — Claude Code: source on GitHub, history cleaned first (current)
+## 2026-12-21 (evening) — Claude Code: licensed GPL-3.0-or-later (current)
+
+- Owner: "go with GPL-3.0 or later and push it". Added `LICENSE` (unmodified GPL text), package metadata, README
+  License section and docs. Patch `tools/patches/license_gpl_3_0_or_later.py`. No `src` change.
+- Packaging now ships `resources/VOID-HORIZON-LICENSE.txt` and names the license and source URL in the notices;
+  the packaged suite checks both. Published 0.1.35 still carries the old "UNLICENSED" notice.
+- Packages built before this change fail that new check, so gate a fresh build, not the 0.1.35 candidate.
+- NOT RUN: `test:packaged` and full `npm test`. The next release gate covers them.
+- Filter lists and npm packages keep their own licenses. GPL-3.0 code can now be considered for the app.
+
+## 2026-12-21 (evening) — Claude Code: source on GitHub, history cleaned first
 
 - Owner: "setup the repo on github and start pushing commits there. this can be public". That authorizes normal
   pushes of `main`. Force pushes and further history rewrites still need the owner's explicit OK.

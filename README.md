@@ -3193,7 +3193,22 @@ close/exit. The requested shortcut was created on the owner's Desktop.
 - [`docs/AUDIT-2026-10-11.md`](docs/AUDIT-2026-10-11.md): full audit results, new defects and prioritized remaining work
 - [`docs/AUDIT-2026-10-15.md`](docs/AUDIT-2026-10-15.md): PDF popup/source audit, new bugs, verification blocks and acceptance work
 
-## Licensing notes
+## License
+
+VOID HORIZON is Copyright (C) 2026 jass3n1337.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
+[LICENSE](LICENSE) for the full text (SPDX: `GPL-3.0-or-later`).
+
+The bundled filter lists and npm packages are not covered by that notice. They keep their own licenses, listed
+below. The license is for the code: it does not grant trademark rights in the VOID HORIZON name or icon.
+
+Builds made from December 21, 2026 on ship the license as `resources\VOID-HORIZON-LICENSE.txt`.
+
+## Third-party licensing notes
 
 Ghostery adblocker packages are MPL-2.0 and are used unmodified from npm. EasyList,
 EasyPrivacy and Fanboy's Annoyance List are bundled unmodified under their dual licence
@@ -3202,7 +3217,7 @@ attributed to "The EasyList authors (https://easylist.to/)". uBlock filters (BUG
 bundled unmodified under GPL-3.0, attributed to "The uBlock Origin uAssets contributors",
 with the full licence text beside it (`assets\filters\ublock-filters-LICENSE.txt`; in a
 build, also `resources\filter-notices\`). Only the list (data) is shipped; no uBlock Origin
-code is. See `assets\filters\NOTICE.md`. Review the licence choice before any public release.
+code is. See `assets\filters\NOTICE.md`.
 Keep Electron's Chromium runtime current and review dependency advisories before
 release. Phase 2b declares Ghostery's core engine, `@ghostery/adblocker` 2.20.1
 (MPL-2.0), as a direct dependency. It was already installed as a dependency of the

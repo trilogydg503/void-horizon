@@ -4,7 +4,7 @@
   "version": "0.1.35",
   "private": true,
   "description": "Own your horizon. A Windows 11 clear-web browser with built-in ad and tracker blocking (Horizon Shield).",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-or-later",
   "main": "out/src/main/main.js",
   "scripts": {
     "licenses:refresh": "node scripts/update-mpl-sources.mjs",

@@ -6,7 +6,7 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 
 ## BUG-161 — Full `npm audit` flags plist 3.1.1 in the packaging tool; no compatible patched version
 
-- **Severity/status:** Low / **Blocked** (upstream; development tooling only, nothing ships in the package).
+- **Severity/status:** Low / **Verified/Closed** 2026-12-22 (automated; development tooling only, nothing ships in the package).
 - **Discovered/environment:** 2026-12-22, 0.1.36 gate at `b8cf8e9`. `npm audit`: 4 high, exit 1. `npm audit --omit=dev`: 0.
 - **Evidence:** [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp), plist <5.0.1: uncontrolled recursion
   in `parseBinary`. It is one package; `@electron/packager` 20.3.0, `@electron/osx-sign` and `@electron/universal` are counted
@@ -16,9 +16,15 @@ Contract: see `AGENTS.md` → "Bug Tracker.md contract". IDs are never reused.
 - **Tried:** an exact override to 5.0.1 makes the audit clean but breaks packaging: plist 5.x has no default export, and
   the packaging tool uses `import plist from 'plist'`. 5.1.3, 5.2.2 and 6.0.1 have none either. Reverted; no file changed. `npm audit fix
   --force` proposes `@electron/packager@0.0.0`: do not run it.
-- **Close when:** `@electron/packager` (20.3.1 and its siblings still ask for `^3.x`) moves to a patched plist, or the
-  advisory's range is corrected.
-- **Fixing commit(s):** none.
+- **Fix (owner: "Fix Bug-161 next"):** `tools/plist-compat` is a small adapter named `plist` that re-exports plist **5.2.2**
+  (`plist-patched` in the lockfile) with the default export the packaging tool imports. An exact override sends every
+  `plist` in the tree to it. Patch `tools/patches/BUG-161_plist_compat.py` (replay: 0 hunks).
+- **Verification (automated, 2026-12-22):** after a clean `npm ci`, full and production `npm audit` both **0**. A production
+  package built with the adapter is byte-identical to the released 0.1.36 (80 files). `test/unit/plist-compat.test.ts` checks the
+  tree, a parse/build round trip and that the packaging tool loads. macOS packaging is not used and NOT RUN.
+- **Remove the adapter when:** `@electron/packager` itself depends on a patched plist (electron/packager#1989 is open;
+  20.3.1 still asks for `^3.x`).
+- **Fixing commit(s):** the commit that adds this fix.
 
 ## BUG-160 — A uBlock list update blocked every address containing "de"; claude.ai and other sites stopped loading
 
@@ -2277,7 +2283,6 @@ install from a mapped drive root and Restart from a drive-root install) and BUG-
 
 | ID | Severity | Status | Title |
 | --- | --- | --- | --- |
-| BUG-161 | Low | Blocked | Full `npm audit` flags plist 3.1.1 in the packaging tool; no compatible patched version |
 | BUG-021 | Low | Blocked | Upstream: denied fullscreen promises remain pending |
 | BUG-113 | Low | Investigating | File-lock fixture intermittently never reports ready inside the remaining-bug gate |
 | BUG-115 | Low | Investigating | Media suite's first "video ready" wait intermittently times out |

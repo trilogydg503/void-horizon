@@ -1,6 +1,14 @@
 # HANDOFF — VOID HORIZON
 
-## 2026-12-22 (10:48) — Claude Code: 0.1.37 candidate gated; ready for the owner to publish (current)
+## 2026-12-22 (10:52) — Claude Code: 0.1.37 published, verified, merged (current)
+
+- Owner published 0.1.37 (`publishedAt` 2026-12-22T18:51:40.984Z). Read-only check: signature PASS with the repository key;
+  share, candidate and this PC's install **80/80** files each. Helper log: "result: updated 0.1.37 (previous 0.1.36)".
+- Owner: "verify it and merge to main". `main` fast-forwarded to the release branch and pushed.
+- Next: update the other PCs (not confirmed yet); refresh the USB kit (still 0.1.36, which works but lacks the guard).
+  No open work from this release. Next free ID **BUG-162**.
+
+## 2026-12-22 (10:48) — Claude Code: 0.1.37 candidate gated; ready for the owner to publish
 
 - Owner: "build 0.1.37 and run the full release checks". Branch `claude/release-0-1-37` (local), gated at `2361fac`, label
   `rc-0-1-37-2026-12-22`. Ledger with hashes and the publish command: `docs/RC-0-1-37-2026-12-22.md`.

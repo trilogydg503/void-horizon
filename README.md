@@ -5,7 +5,7 @@ browsing. It is built with TypeScript and Electron (Chromium), and its blocker i
 
 ![VOID HORIZON showing this project's GitHub page, with the Horizon Shield panel open and 8 requests blocked on the page](docs/images/void-horizon.png)
 
-> **Status: personal project, early version (0.1.36).** Its author uses it daily, but it has not had an outside
+> **Status: personal project, early version (0.1.37).** Its author uses it daily, but it has not had an outside
 > security review and is not presented as a replacement for Brave or Chrome. There is no ready-made download yet:
 > you build it from source.
 
@@ -2332,7 +2332,7 @@ Dated release and test history, kept as written and not always in date order. "L
 at the time of each note, and "below" often points to sections that are now above. The current state is in
 [HANDOFF.md](HANDOFF.md).
 
-**December 22 — Shield refuses list updates that would break the web (in the 0.1.37 candidate, not yet published):** every new set of
+**December 22 — Shield refuses list updates that would break the web (0.1.37):** every new set of
 filter lists is asked about 70 ordinary web addresses before it is used. If three or more would be blocked, the update
 is refused, the current lists stay active and the Shield panel says why. Saved lists get the same check at startup.
 It cannot catch a rule that breaks a single site. Automated: units 450/450; the list set that caused BUG-160 is refused
